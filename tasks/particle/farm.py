@@ -325,6 +325,9 @@ class ParticleFarm(FieldWorldGuard, FieldCombat, World, ParticleUI):
             logger.warning(f'A special kibo is near {e.args[0]}: the camp is left, nothing pressed')
             self.control_release()
             self.device.screenshot_interval_set()
+            if e.args[0][0] == 'marker' and self.field_special_marker():
+                logger.info('The special kibo is gone, the camp is fought at its next turn')
+                return 'special'
             self.field_kibo_away()
             return 'special'
         finally:
@@ -622,11 +625,8 @@ class ParticleFarm(FieldWorldGuard, FieldCombat, World, ParticleUI):
 
     @alasio_task('ParticleFarm')
     def run(self):
-        if self.field_must_leave():
-            # The camps that drop particles are all of groupType 0
-            self.field_unproven_log('锄大地刷元素微粒今天全部跳过', 'Element particle sweep, skipped today')
-            self.config.task_delay(server_update=True)
-            return
+        # The camps that drop particles are all of groupType 0. Under SpecialKibo.Unproven strict each one is fought
+        # only after a mount scan next to it showed no special kibo (field_fight, special_clear_scan)
         self.particle_update()
         before = dict(self.particle_amounts or {})
         if before and particles_reached(before, self.particle_caps, self.particle_target, self.particle_chosen):

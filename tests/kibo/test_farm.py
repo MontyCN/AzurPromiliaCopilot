@@ -185,6 +185,9 @@ class _FakeDev:
 
 
 class StubFarmKibo(KiboCatch):
+    # No screen to look at, the tests of the marker give what is seen
+    SPECIAL_WATCH = False
+
     def __init__(self, tmp_path, clock_now=None, outcomes=(), wild_results=()):
         super().__init__(
             config=Config('template', task='KiboCatch'),
@@ -279,6 +282,21 @@ class TestKiboFarmLoop:
         assert sum(main.slept) == pytest.approx(120.0)
         assert main.stock.count(1000004) == 17
         assert not main.kibo_no_card
+
+    @pytest.mark.parametrize('reaction, fights', [(True, 2), (False, 1)])
+    def test_special_kibo_after_a_boss(self, tmp_path, monkeypatch, reaction, fights):
+        # Seen after the first kill: caught or gone, the farm goes on; left, no second fight next to it
+        main = StubFarmKibo(tmp_path, outcomes=[BossCatchOutcome(status='died')] * fights
+                            + [BossCatchOutcome(status='caught', throws=1, cards_spent=1)])
+        sights = ['sight', None, None]
+        reacted = []
+        monkeypatch.setattr(main, 'special_after_fight', lambda: sights.pop(0))
+        monkeypatch.setattr(main, 'control_release', lambda: None)
+        monkeypatch.setattr(main, 'handle_special_marker', lambda: reacted.append(1) or reaction)
+        main.kibo_farm('森彩灵蝶', count=1, method='boss_only', boss_reserve=5, max_wait=600,
+                       now_fn=lambda: main.now[0], sleep_fn=lambda s: main.now.__setitem__(0, main.now[0] + s))
+        assert reacted == [1]
+        assert len(main.boss_calls) == (3 if reaction else 1)
 
     def test_boss_card_reserve_stops_farm_and_triggers_no_card(self, tmp_path):
         main = StubFarmKibo(

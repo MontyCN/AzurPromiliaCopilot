@@ -193,6 +193,8 @@ STEPS = {
     'Minigame T{} pl={} (3★={})': ('小游戏 T{}（地图 {}，三星 {}）', 'Minigame T{} (map {}, 3 stars {})'),
     'Unlock energy door {} for {}': ('解锁能量门 {}（{}）', 'Unlock energy door {} ({})'),
     'Kibo catch': ('捕捉奇波', 'Catch kibo'),
+    'Special kibo': ('附近有特殊奇波', 'Special kibo nearby'),
+    '珍迹奇波': ('附近有珍迹奇波', 'Rare 珍迹 kibo nearby'),
     'Kibo spot {}': ('奇波点位：{}', 'Kibo spot: {}'),
     'Kibo farm: {} ({}, family={}, target={})': (
         '刷奇波：{}（{}，家族 {}，目标 {}）', 'Kibo farm: {} ({}, family {}, target {})'),

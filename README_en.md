@@ -59,7 +59,7 @@ APC starts the game, restarts it after the 04:00 reset to claim the monthly card
 - **Exploration**: teleports, finds its way and flies on mounts to collect Astraxiom, 乌咪, viewpoints, books, boost facilities and field chests until each region's exploration is full (off by default).
 - **Exploration challenges and minigames**: plays the challenges and minigames on the map for three stars (still being tested, off by default).
 - **Field fights and farming**: fights field elites for the weekly tasks, gathers and farms element particles (off by default); offers Astraxiom when enough has piled up.
-- **Hands off rare kibo**: never attacks near a shiny, starlight or rare kibo, and can push a phone alert when it sees one.
+- **Off-color, flash and star-color kibo**: when the icon of one shows nearby during a task, APC stops attacking, goes to catch it with star-link cards only, then carries on, and sends a message to your phone. It can also just tell you.
 - **Main story**: advances the main story like a player (in development, off by default).
 
 **Tools**

@@ -316,7 +316,8 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
         state = self._kibo_way_state
         state['tries'] += 1
         self.kibo_way_skip_add()
-        if self.field_special_kibo() is not None:
+        special = self.field_special_kibo()
+        if special is not None and not (special[0] == 'marker' and self.field_special_marker()):
             logger.warning('Kibo on the way next to a special kibo, leaving it')
             return True
         self.device.screenshot()
@@ -509,8 +510,9 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
         if on_way:
             spot = self.kibo_here_target()
         plane = getattr(spot, 'plane', 0) if spot is not None else 0
-        if self.field_special_kibo() is not None:
-            # The owner's rule: a 异色 / 星彩 / 珍迹 kibo is never caught or attacked, its 40 m are left alone
+        special = self.field_special_kibo()
+        if special is not None and not (special[0] == 'marker' and self.field_special_marker()):
+            # One known from the big map only, or left by the reaction the player set: its 40 m are left alone
             logger.warning('A special kibo is known near this spot, leaving it')
             return 0
         self.kibo_follower_away()

@@ -2,6 +2,64 @@
   "card-SpecialKibo-SpecialKibo": {
     "_info": {"group": "SpecialKibo", "arg": "_info", "card": "card-SpecialKibo-SpecialKibo"},
     "SpecialKibo": {
+      "OffColor": {
+        "task": "SpecialKibo",
+        "group": "SpecialKibo",
+        "arg": "OffColor",
+        "dt": "select",
+        "value": "catch",
+        "option": ["catch", "notify", "wait"]
+      },
+      "Flash": {
+        "task": "SpecialKibo",
+        "group": "SpecialKibo",
+        "arg": "Flash",
+        "dt": "select",
+        "value": "catch",
+        "option": ["catch", "notify", "wait"]
+      },
+      "StarColor": {
+        "task": "SpecialKibo",
+        "group": "SpecialKibo",
+        "arg": "StarColor",
+        "dt": "select",
+        "value": "catch",
+        "option": ["catch", "notify", "wait"]
+      },
+      "Rare": {
+        "task": "SpecialKibo",
+        "group": "SpecialKibo",
+        "arg": "Rare",
+        "dt": "select",
+        "value": "notify",
+        "option": ["notify", "wait", "weaken"]
+      },
+      "RareRate": {
+        "task": "SpecialKibo",
+        "group": "SpecialKibo",
+        "arg": "RareRate",
+        "dt": "input-int",
+        "value": 60,
+        "ge": 10,
+        "le": 100
+      },
+      "Card": {
+        "task": "SpecialKibo",
+        "group": "SpecialKibo",
+        "arg": "Card",
+        "dt": "select",
+        "value": "best",
+        "option": ["best", "purple", "blue"]
+      },
+      "CardReserve": {
+        "task": "SpecialKibo",
+        "group": "SpecialKibo",
+        "arg": "CardReserve",
+        "dt": "input-int",
+        "value": 5,
+        "ge": 0,
+        "le": 999
+      },
       "Unproven": {
         "task": "SpecialKibo",
         "group": "SpecialKibo",

@@ -238,6 +238,22 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
         """
         return None
 
+    def field_special_marker(self):
+        """
+        React to a special kibo whose marker field_special_kibo() saw, ('marker', ...)
+
+        Returns:
+            bool: If it is gone, the fight may go on
+        """
+        return False
+
+    def field_clear(self):
+        """
+        Returns:
+            bool: If it is proven that no special kibo stands here (FieldWorldGuard)
+        """
+        return False
+
     def field_strict(self, boss=None):
         """
         Args:
@@ -280,7 +296,10 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
             return False
         if not groups and boss is not None:
             groups = (boss.enemy_group,)
-        return enemy_proof(groups=groups) != PROOF_ORDINARY
+        if enemy_proof(groups=groups) == PROOF_ORDINARY:
+            return False
+        # A boss is not covered by the scan
+        return boss is not None or not self.field_clear()
 
     def field_kibo_away(self, plates=()):
         """
@@ -602,6 +621,18 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
                     break
 
                 special = self.field_special_kibo()
+                if special is not None and special[0] == 'marker':
+                    # Its marker is on screen: no attack from here on, star-link as the player set it, then the fight
+                    # goes on without it, or is left to it
+                    self.control_release()
+                    if not self.field_special_marker():
+                        self.field_leave_combat()
+                        result = 'avoid'
+                        break
+                    locked = False
+                    self._manual_locked = False
+                    last_bars, last_plates = [], []
+                    continue
                 if special is not None:
                     # Nothing pressed near a special kibo, not even the lock: away, then look again
                     self.control_release()
@@ -908,8 +939,12 @@ class FieldWorldGuard:
     def field_special_kibo(self):
         """
         Returns:
-            tuple | None: (kind, x, z, last seen) of a special kibo within SPECIAL_KIBO_METRES, None if none known
+            tuple | None: (kind, x, z, last seen) of a special kibo within SPECIAL_KIBO_METRES, None if none known.
+                Kind 'marker' for one whose marker is on screen
         """
+        sight = self.special_look_now()
+        if sight is not None:
+            return 'marker', *(sight.position or self.minimap.position or (0., 0.)), time.time()
         if (hasattr(self.minimap, 'update') and getattr(self.minimap, 'map', None) is not None
                 and self.minimap.position is not None and self.device.image is not None
                 and (not hasattr(self, 'is_in_main') or self.is_in_main())
@@ -920,3 +955,9 @@ class FieldWorldGuard:
             return None
         return special_kibo_near(self.config, plane, position, metres=SPECIAL_KIBO_METRES,
                                  since=time.time() - SPECIAL_KIBO_AGE)
+
+    def field_special_marker(self):
+        return self.handle_special_marker()
+
+    def field_clear(self):
+        return self.special_clear_scan()

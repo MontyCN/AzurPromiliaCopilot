@@ -23,6 +23,7 @@ from module.turns import time_up, turn_stopped
 from tasks.combat.boss_catch import boss_card_choice, is_boss_catchable
 from tasks.kibo.hunt import HUNT_PLANES, fogged_regions, route_metres, spots, usable_landings
 from tasks.kibo.keywords import KiboSource, KiboSpecies
+from tasks.kibo.special import LEFT_SECONDS
 from tasks.kibo.target import SPOT_LINK, group_spots, spot_target
 from tasks.map.keywords import MapRegion, Teleport
 from tasks.map.route.target import RouteTarget, select_targets
@@ -1405,6 +1406,24 @@ class KiboFarmMixin:
             return 'killed'
         return self.farm_wild_spot(spot, card=card, reserve=reserve, max_throws=max_throws)
 
+    def farm_marker(self, sight):
+        """
+        React to a special kibo at a boss of the route (the player's setting, SpecialKibo).
+
+        Args:
+            sight (SpecialSight | None):
+
+        Returns:
+            bool: If the farm may fight here: none is near, or it is caught or gone
+        """
+        if sight is None:
+            return True
+        self.control_release()
+        if self.handle_special_marker():
+            return True
+        logger.warning('A special kibo stays near this boss, no fight here for a while')
+        return False
+
     def farm_boss_spot(self, spot, boss_card, boss_reserve, max_throws, shiny_action):
         """
         Returns:
@@ -1635,11 +1654,18 @@ class KiboFarmMixin:
 
             t0 = now_fn()
             if spot.kind == 'boss':
+                if not self.farm_marker(self.special_look_now()):
+                    state.ready[spot.key] = now_fn() + LEFT_SECONDS
+                    stats.visit(spot, 'special')
+                    continue
                 outcome = self.farm_boss_spot(spot, boss_card, boss_reserve, max_throws, shiny_action)
-                stats.fight_s += now_fn() - t0
+                # The respawn counts from here, the look falls into the wait for it
+                now_ts = now_fn()
+                stats.fight_s += now_ts - t0
+                # The fight hid the marker of a special kibo near
+                safe = self.farm_marker(self.special_after_fight())
                 status = outcome.status
                 stats.visit(spot, status)
-                now_ts = now_fn()
                 if status in ('caught', 'died'):
                     boss_failures = 0
                     state.boss_cleared(spot, now_ts)
@@ -1695,6 +1721,8 @@ class KiboFarmMixin:
                     boss_failures += 1
                     if boss_failures >= self.BOSS_FAILURES_IN_ROW:
                         block_bosses('Boss not caught several times in a row')
+                if not safe:
+                    state.ready[spot.key] = max(state.ready.get(spot.key, 0.), now_fn() + LEFT_SECONDS)
             else:
                 if action == 'hunt':
                     res = self.farm_hunt_spot(spot, card=card, reserve=card_reserve, max_throws=max_throws)

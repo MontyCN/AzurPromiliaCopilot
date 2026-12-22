@@ -11,7 +11,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 ## True for every task
 
 - APC never spends 秘虹晶 (premium currency), never pulls gacha and never buys stamina with premium currency.
-- It never attacks a kibo it has recognized as off-color, flash, star-color or rare. At most it throws star-link cards at one. For enemies it cannot tell apart, see [Special Kibo](#special-kibo).
+- It never attacks a kibo it has recognized as off-color, flash or star-color, it only throws star-link cards at one. It does not attack a rare kibo (珍迹) either, unless you choose "Weaken, then catch". For enemies it cannot tell apart, see [Special Kibo](#special-kibo).
 - It never releases a kibo, unless you switch releasing on under Kibo Box Organizer.
 - It never uses the 幻彩 star-link card.
 - Your UID and nickname are blacked out in the screenshots of error records.
@@ -110,7 +110,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 **Element Particle Sweep** (off by default)
 - Defeats camps of wild kibo for element particles, the scarcest element first. It can also farm only what the growth plan still lacks, or the elements and target amount you choose.
 - Turn on "Elites as well" to fight elites too (off by default): up to six times a day each, one gives about as much as six camps.
-- Leaves camps near a special kibo alone, and uses no star-link cards.
+- Leaves camps alone where the big map marks a special kibo nearby. If the icon of one shows on the way, the settings under [Special Kibo](#special-kibo) decide.
 - By default the three highest-level characters fight, and your own squad is put back afterwards ("Use the combat squad").
 
 ## Homestead
@@ -206,9 +206,14 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 
 ### Special Kibo
 
+- When an off-color, flash or star-color kibo is within 35 m, the game shows a coloured kibo icon with its distance. Every open-world task watches for it while walking and fighting, and stops attacking when it shows.
+- For each of the three you choose "Catch it" (default), "Only notify" or "Stop and wait for me". "Catch it" walks there, throws star-link cards only, never attacks, then goes on with the task.
+- You can set which cards to use and how many of each to keep. The 幻彩 card is never used. One that flies too high to reach is only reported to you, with distance and direction.
+- During a boss fight the game hides the icon, and it shows again afterwards. When farming a boss, APC waits a few seconds after each one, looks again, and deals with a special kibo first.
+- For rare kibo (珍迹) the default is "Only notify". "Weaken, then catch" looks at the success rate first and throws at once if it is high enough; only if not, it hits the kibo lightly. It can die this way, and then it is gone.
 - A flash kibo most likely shows its plain name, so the name does not give it away. "Enemies that cannot be told apart" decides what to do, for every fight in the open world.
 - "Fight as usual" (default): attacks when nothing looks special. The chance of hitting such a flash kibo is below 0.1%.
-- "Strict": attacks only enemies that can never be special. The price: Field Elites and the particle sweep are skipped all day, and so are many story fights, chests, puzzles and minigames.
+- "Strict": attacks only enemies the game data says can never be special, or camps where APC got on the mount and looked first without the icon showing (no guarantee). The price: Field Elites are skipped all day, the particle sweep takes about 20 s more per camp, and many story fights, chests, puzzles and minigames are skipped.
 - Two exceptions: while APC leaves, the game's own auto battle may hit what stands next to you, and the minigames 守护稻草人 and 阻止捣乱的地息灵 still attack.
 
 **Kibo Catching**

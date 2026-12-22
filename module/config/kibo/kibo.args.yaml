@@ -105,6 +105,32 @@ KiboCodexInfo:
 
 SpecialKibo:
   args:
+    # What to do when the marker of a special kibo shows (tasks/kibo/special.py), by kind; a double one follows its
+    # rarer half. catch: star-link cards only. A 珍迹 kibo has none of the tags, weaken is the only reaction that attacks
+    OffColor:
+      value: catch
+      option: [ catch, notify, wait ]
+    Flash:
+      value: catch
+      option: [ catch, notify, wait ]
+    StarColor:
+      value: catch
+      option: [ catch, notify, wait ]
+    Rare:
+      value: notify
+      option: [ notify, wait, weaken ]
+    # Percent: at this star-link rate a 珍迹 kibo is not weakened first. 100 weakens it nearly every time
+    RareRate:
+      value: 60
+      range: 10~100
+    # Best card thrown at a special kibo, weaker ones follow when it runs out
+    Card:
+      value: best
+      option: [ best, purple, blue ]
+    # Cards of a kind kept back
+    CardReserve:
+      value: 5
+      range: 0~999
     # Enemies that may be a special kibo and look ordinary (tasks/kibo/shiny.py enemy_proof), for every task that fights
     # in the open world. usual: fought with the checks of names, plates and markers. strict: never attacked
     Unproven:

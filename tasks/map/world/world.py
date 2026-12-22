@@ -35,6 +35,7 @@ import numpy as np
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
+from tasks.kibo.special import SpecialWatch
 from tasks.map.bigmap.bigmap import nearest_teleport
 from tasks.map.bigmap.scan import BigmapScan
 from tasks.map.control.control import MapControl
@@ -100,7 +101,7 @@ class RouteRun:
         return text + ')'
 
 
-class World(MapControl, BigmapScan):
+class World(SpecialWatch, MapControl, BigmapScan):
     # On a plane without a walk grid: walk instead of teleporting when the target is this close (with a grid,
     # world_start() chooses)
     WALK_LIMIT = 80.
@@ -835,7 +836,11 @@ class World(MapControl, BigmapScan):
         relocations = 0
         try:
             while waypoints:
-                results = self.goto(*waypoints)
+                self._special_armed = True
+                try:
+                    results = self.goto(*waypoints)
+                finally:
+                    self._special_armed = False
                 reached = sum(1 for r in results if r == 'arrive')
                 last = results[-1] if results else 'arrive'
                 if last == 'arrive' and reached >= len(waypoints):
@@ -1453,13 +1458,13 @@ class World(MapControl, BigmapScan):
 
     def world_hud_interrupts(self):
         """
-        The same, checked only on the world HUD (MapControl.nav_interrupts): the checks that read the HUD, e.g. the
-        chest indicator (ChestOpen)
+        The same, checked only on the world HUD (MapControl.nav_interrupts): the checks that read the HUD, the marker
+        of a special kibo for every task, the chest indicator (ChestOpen)
 
         Returns:
             list[tuple[callable, callable]]:
         """
-        return []
+        return [(self.is_special_marker, self.handle_special_marker), (self.is_rare_kibo, self.handle_rare_kibo)]
 
     def nav_interrupts(self):
         return super().nav_interrupts() + [check for check, _ in self.world_hud_interrupts()]

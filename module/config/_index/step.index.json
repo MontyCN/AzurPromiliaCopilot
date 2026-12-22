@@ -668,6 +668,14 @@
       "zh-CN": "捕捉奇波",
       "en-US": "Catch kibo"
     },
+    "Special kibo": {
+      "zh-CN": "附近有特殊奇波",
+      "en-US": "Special kibo nearby"
+    },
+    "珍迹奇波": {
+      "zh-CN": "附近有珍迹奇波",
+      "en-US": "Rare 珍迹 kibo nearby"
+    },
     "Kibo spot {}": {
       "zh-CN": "奇波点位：{}",
       "en-US": "Kibo spot: {}"

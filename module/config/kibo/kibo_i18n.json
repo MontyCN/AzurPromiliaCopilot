@@ -937,17 +937,137 @@
     "_info": {
       "zh-CN": {
         "name": "特殊奇波",
-        "help": "异色 / 闪光 / 星彩 / 珍迹奇波一经认出绝不攻击。这里决定认不准的敌人怎么处理，对所有会在野外战斗的任务生效"
+        "help": "附近有异色 / 闪光 / 星彩奇波时，画面上会出现彩色奇波图标和距离。APC 做野外任务时看到它就停止攻击，再按这里的设置处理，然后继续原来的任务。这三种只用星结卡抓，绝不攻击。和头目战斗时游戏会藏起图标，打完才看得到"
       },
       "en-US": {
         "name": "Special Kibo",
-        "help": "Special kibo (off-color, flash, star-color, rare) are never attacked once recognized. This decides what to do with enemies that cannot be told apart, for every task that fights in the open world"
+        "help": "When an off-color, flash or star-color kibo is near, the game shows a coloured kibo icon with its distance. In every open world task APC stops attacking as soon as it sees it, does what you choose here, then goes on with the task. These three are caught with star-link cards only and never attacked. During a boss fight the game hides the icon, it shows again afterwards"
+      }
+    },
+    "OffColor": {
+      "zh-CN": {
+        "name": "异色奇波",
+        "help": "自动捕捉 = 走过去用星结卡抓，会消耗星结卡，并推送通知；它飞在高处够不到时，只把距离和方向推送给你。只提醒 = 推送通知后继续任务。停下等我 = 推送通知后停止 APC，等你上线。推送要先在「错误处理」里设置好。同时带两种特征的，按更少见的那一种处理",
+        "option_i18n": {
+          "catch": "自动捕捉",
+          "notify": "只提醒",
+          "wait": "停下等我"
+        }
+      },
+      "en-US": {
+        "name": "Off-color kibo",
+        "help": "Catch it = walk there and throw star-link cards; this spends cards, and sends push messages. One that flies too high to reach is only reported, with distance and direction. Only notify = push message, then the task goes on. Stop and wait = push message, then APC stops until you come. Push messages need to be set up under Error first. One with two traits follows the rarer of them",
+        "option_i18n": {
+          "catch": "Catch it",
+          "notify": "Only notify",
+          "wait": "Stop and wait for me"
+        }
+      }
+    },
+    "Flash": {
+      "zh-CN": {
+        "name": "闪光奇波",
+        "help": "选项同上。闪光的名字和普通奇波一样，APC 靠图标认它：有图标、名字没有异色或星彩，就是闪光",
+        "option_i18n": {
+          "catch": "自动捕捉",
+          "notify": "只提醒",
+          "wait": "停下等我"
+        }
+      },
+      "en-US": {
+        "name": "Flash kibo",
+        "help": "Same choices. A flash kibo has a plain name; APC knows it by the icon: icon shown, and no off-color or star-color in the name",
+        "option_i18n": {
+          "catch": "Catch it",
+          "notify": "Only notify",
+          "wait": "Stop and wait for me"
+        }
+      }
+    },
+    "StarColor": {
+      "zh-CN": {
+        "name": "星彩奇波",
+        "help": "选项同上",
+        "option_i18n": {
+          "catch": "自动捕捉",
+          "notify": "只提醒",
+          "wait": "停下等我"
+        }
+      },
+      "en-US": {
+        "name": "Star-color kibo",
+        "help": "Same choices",
+        "option_i18n": {
+          "catch": "Catch it",
+          "notify": "Only notify",
+          "wait": "Stop and wait for me"
+        }
+      }
+    },
+    "Rare": {
+      "zh-CN": {
+        "name": "珍迹奇波",
+        "help": "星云伊欧和绒心布里尼。每张地图最多一只，周一和周四刷新，每周各能抓两只。打残再抓 = 先看成功率，够高就直接抓，不够才一下一下轻打，再用星结卡抓。注意：这样有可能把它打死，打死就没了，要等下次刷新。带异色 / 闪光 / 星彩的珍迹绝不攻击，只用星结卡抓",
+        "option_i18n": {
+          "notify": "只提醒",
+          "wait": "停下等我",
+          "weaken": "打残再抓"
+        }
+      },
+      "en-US": {
+        "name": "Rare kibo (珍迹)",
+        "help": "星云伊欧 and 绒心布里尼. At most one per map, new on Monday and Thursday, two of each a week. Weaken, then catch = look at the success rate first and throw at once if it is high enough; only if not, hit it lightly, then throw. Note: it can die this way, and then it is gone until the next refresh. One that is also off-color, flash or star-color is never attacked, only caught with cards",
+        "option_i18n": {
+          "notify": "Only notify",
+          "wait": "Stop and wait for me",
+          "weaken": "Weaken, then catch"
+        }
+      }
+    },
+    "RareRate": {
+      "zh-CN": {
+        "name": "珍迹：成功率达到多少就直接抓（%）",
+        "help": "只在「打残再抓」时用。成功率不低于这个数就不打，直接抓。想每次都先打残就填 100"
+      },
+      "en-US": {
+        "name": "Rare kibo: throw at once from this rate (%)",
+        "help": "Used by \"Weaken, then catch\" only. At this success rate or more it is not hit but caught at once. Enter 100 to weaken it nearly every time"
+      }
+    },
+    "Card": {
+      "zh-CN": {
+        "name": "用什么星结卡",
+        "help": "最好的 = 先用金卡，再紫卡，再蓝卡。永远不会用幻彩的星结卡",
+        "option_i18n": {
+          "best": "最好的",
+          "purple": "最好到紫卡",
+          "blue": "最好到蓝卡"
+        }
+      },
+      "en-US": {
+        "name": "Star-link cards to use",
+        "help": "Best = gold first, then purple, then blue. The 幻彩 card is never used",
+        "option_i18n": {
+          "best": "Best",
+          "purple": "Purple at most",
+          "blue": "Blue at most"
+        }
+      }
+    },
+    "CardReserve": {
+      "zh-CN": {
+        "name": "每种星结卡保留数量",
+        "help": "到这个数量就不再抓，只提醒"
+      },
+      "en-US": {
+        "name": "Cards of each kind to keep",
+        "help": "At this number APC stops throwing and only notifies"
       }
     },
     "Unproven": {
       "zh-CN": {
         "name": "认不准的敌人",
-        "help": "闪光奇波很可能显示普通名字，只看名字分不出来。照常战斗 = 名字、名牌、地图标记都没有异常就打，每只奇波恰好是这种闪光的概率：04:00 刷新的约 0.06%~0.09%，之后重生的约 0.01%~0.02%。严格保护 = 只打游戏数据标明不会刷出特殊奇波的敌人，其余由 APC 一律不出手，被打就跑开。代价：「野外头目」和「锄大地刷元素微粒」整天跳过，主线剧情遇到野外战斗就停下，有敌人守着的宝箱、解谜和小游戏跳过，不打 24 个野外首领；甩不掉敌人时会多几次重启游戏。跳过时日志会写明是这个设置。还管不到的：离开途中游戏自带的自动战斗可能会打到身边的敌人；小游戏「守护稻草人」和「阻止捣乱的地息灵」仍会攻击。「星结奇波」定点刷种的野外点位和营地不看这个设置，始终只用星结卡；路线上的首领要先打残才能抓，按这个设置来",
+        "help": "闪光奇波很可能显示普通名字，只看名字分不出来。照常战斗 = 名字、名牌、地图标记都没有异常就打，每只奇波恰好是这种闪光的概率：04:00 刷新的约 0.06%~0.09%，之后重生的约 0.01%~0.02%。严格保护 = 只打两种敌人：游戏数据标明不会刷出特殊奇波的；或者开打前先在旁边骑上坐骑看过、没有出现特殊奇波图标的（能大大降低风险，但不是绝对保证）。其余由 APC 一律不出手，被打就跑开。首领不看图标，只看游戏数据。代价：「野外头目」整天跳过，「锄大地刷元素微粒」每个营地多花约 20 秒，主线剧情遇到野外战斗就停下，有敌人守着的宝箱、解谜和小游戏跳过，不打 24 个野外首领；甩不掉敌人时会多几次重启游戏。跳过时日志会写明是这个设置。还管不到的：离开途中游戏自带的自动战斗可能会打到身边的敌人；小游戏「守护稻草人」和「阻止捣乱的地息灵」仍会攻击。「星结奇波」定点刷种的野外点位和营地不看这个设置，始终只用星结卡；路线上的首领要先打残才能抓，按这个设置来",
         "option_i18n": {
           "usual": "照常战斗（有极小风险）",
           "strict": "严格保护（会跳过很多战斗）"
@@ -955,7 +1075,7 @@
       },
       "en-US": {
         "name": "Enemies that cannot be told apart",
-        "help": "A flash kibo most likely shows its plain name, so the name alone does not tell. Fight as usual = attack when name, plate and map marker show nothing special; the chance that a kibo is such a flash one is about 0.06-0.09% on the 04:00 spawn and 0.01-0.02% on a respawn. Strict = APC attacks only enemies the game data says can never be special, everything else is left and run away from. The price: Field Elites and the element particle sweep are skipped for the day, the main story stops at a fight in the open world, chests, puzzles and minigames guarded by enemies are skipped, 24 world bosses are not fought, and enemies that keep chasing cost a few more game restarts. The log names this setting whenever something is skipped. Not covered: while leaving, the game's own auto battle may hit what is next to you, and the minigames 守护稻草人 (scarecrow) and 阻止捣乱的地息灵 (moles) still attack. The wild and camp spots of the Kibo Catching farm do not look at this setting, they always use star-link cards only; the boss of a route has to be weakened before it can be caught and follows this setting",
+        "help": "A flash kibo most likely shows its plain name, so the name alone does not tell. Fight as usual = attack when name, plate and map marker show nothing special; the chance that a kibo is such a flash one is about 0.06-0.09% on the 04:00 spawn and 0.01-0.02% on a respawn. Strict = APC attacks only two sorts of enemies: those the game data says can never be special, and those next to which it got on the mount and looked first without the special kibo icon showing (this lowers the risk a lot, it is no guarantee). Everything else is left and run away from. Bosses go by the game data only. The price: Field Elites are skipped for the day, the element particle sweep takes about 20 s more per camp, the main story stops at a fight in the open world, chests, puzzles and minigames guarded by enemies are skipped, 24 world bosses are not fought, and enemies that keep chasing cost a few more game restarts. The log names this setting whenever something is skipped. Not covered: while leaving, the game's own auto battle may hit what is next to you, and the minigames 守护稻草人 (scarecrow) and 阻止捣乱的地息灵 (moles) still attack. The wild and camp spots of the Kibo Catching farm do not look at this setting, they always use star-link cards only; the boss of a route has to be weakened before it can be caught and follows this setting",
         "option_i18n": {
           "usual": "Fight as usual (tiny risk)",
           "strict": "Strict (skips many fights)"

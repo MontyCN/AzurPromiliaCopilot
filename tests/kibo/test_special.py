@@ -1,0 +1,441 @@
+"""
+The reaction to a special kibo nearby: the marker on two frames, what the walk and the fights do then, the player's
+choice per kind, and that nothing but a plain 珍迹 kibo is ever hit.
+"""
+import time
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from module.config.config import Config
+from module.exception import RequestHumanTakeover
+from tasks.combat.field import FieldCombat, FieldWorldGuard
+from tasks.kibo import special, special_catch
+from tasks.kibo.marker import SpecialMarker
+from tasks.kibo.special import FLASH, OFF_COLOR, RARE, STAR_COLOR, SpecialSight, special_kind, special_reaction
+from tasks.kibo.special_catch import SpecialKiboCatch
+from tasks.map.world.world import World
+
+MARKER = SpecialMarker((640, 300), 20)
+# A world_enemy_group whose enemies can be special kibo
+OPEN_GROUP, SAFE_GROUP = 23110, 105
+
+
+class Device:
+    image = np.zeros((720, 1280, 3), dtype=np.uint8)
+
+    def __getattr__(self, item):
+        return lambda *args, **kwargs: None
+
+
+@pytest.fixture(autouse=True)
+def clean(monkeypatch):
+    monkeypatch.setattr(special, '_LEFT', [])
+
+
+@pytest.fixture
+def config():
+    return Config('template')
+
+
+def tracker(position=(100., 100.)):
+    return SimpleNamespace(plane=100000, position=position, result=SimpleNamespace(camera=0.))
+
+
+@pytest.fixture
+def world(config, monkeypatch):
+    main = World(config, device=Device())
+    main.__dict__['minimap'] = tracker()
+    main.shown = [MARKER]
+    monkeypatch.setattr(special, 'special_markers', lambda image: list(main.shown))
+    return main
+
+
+class TestKind:
+    @pytest.mark.parametrize('name, kind', [
+        ('异色小浮蝶', OFF_COLOR), ('星彩小浮蝶', STAR_COLOR), ('闪光小浮蝶', FLASH), ('異彩のハルウ', OFF_COLOR),
+        ('星彩のハルウ', STAR_COLOR), ('猎燃狂鲨', FLASH), ('星云伊欧', FLASH), ('', ''),
+    ])
+    def test_with_marker(self, name, kind):
+        # 珍迹 with the marker is a special one: never the kind that may be hit
+        assert special_kind(name) == kind
+
+    @pytest.mark.parametrize('name, kind', [
+        ('星云伊欧', RARE), ('绒心布里尼', RARE), ('异色星云伊欧', OFF_COLOR), ('猎燃狂鲨', ''), ('', '')])
+    def test_without_marker(self, name, kind):
+        assert special_kind(name, marker=False) == kind
+
+    def test_reaction(self, config):
+        assert [special_reaction(config, k) for k in (OFF_COLOR, FLASH, STAR_COLOR, RARE, '')] == [
+            'catch', 'catch', 'catch', 'notify', 'catch']
+        config.SpecialKibo.Flash = 'wait'
+        # Its kind unread and the choices differ: only a message
+        assert special_reaction(config, '') == 'notify'
+
+
+class TestLook:
+    def test_two_frames(self, world):
+        assert world.special_look() is None
+        sight = world.special_look()
+        assert sight.position == pytest.approx((100., 120.))
+        # One frame with it and then none: nothing
+        world._special_time = 0
+        assert world.special_look() is None
+        world.shown = []
+        assert world.special_look() is None
+
+    def test_walk(self, world, monkeypatch):
+        ran = []
+        monkeypatch.setattr(SpecialKiboCatch, 'special_run', lambda self, sight: ran.append(sight) or 'left')
+        # A goto() without the handlers of route_walk() is not stopped
+        assert not world.is_special_marker() and not world.is_special_marker()
+        world._special_armed = True
+        assert world.nav_interrupted() == '' and world.nav_interrupted() == 'is_special_marker'
+        assert world.handle_special_marker() is False and len(ran) == 1
+        # Left there: the walk is not stopped by it again, a fight still sees it
+        world._special_time = 0
+        assert not world.is_special_marker() and not world.is_special_marker()
+        world._special_time = 0
+        world.special_look()
+        assert world.special_look().left
+        assert world.handle_special_marker() is False and len(ran) == 1
+
+    def test_watch_off(self, world):
+        world._special_armed = True
+        with world.special_watch_off():
+            assert not world.is_special_marker() and not world.is_special_marker()
+            # No look is no proof either
+            assert not world.special_clear_scan()
+
+
+class Fighter(FieldWorldGuard, FieldCombat, World):
+    def field_attack(self, taps=3):
+        raise AssertionError('attacked')
+
+    field_tap = field_attack
+
+    def control_step(self, *args, **kwargs):
+        raise AssertionError('attacked')
+
+    def appear(self, *args, **kwargs):
+        return False
+
+    def is_in_main(self):
+        return True
+
+    def is_auto_fighting(self):
+        return True
+
+    def field_leave_combat(self, *args, **kwargs):
+        return True
+
+
+class TestFight:
+    @pytest.mark.parametrize('gone, result', [(False, 'avoid'), (True, 'win')])
+    def test_no_attack(self, config, monkeypatch, gone, result):
+        main = Fighter(config, device=Device())
+        main.__dict__['minimap'] = tracker()
+        sights = [('marker', 0., 0., 0.)]
+        monkeypatch.setattr(main, 'field_special_kibo', lambda: sights.pop() if sights else None)
+        monkeypatch.setattr(main, 'field_special_marker', lambda: gone)
+        if gone:
+            # The fight goes on after it
+            monkeypatch.setattr('tasks.combat.field.boss_hp_ratio', lambda image: pytest.fail('went on'))
+            with pytest.raises(pytest.fail.Exception):
+                main.field_fight(provoke=True)
+        else:
+            assert main.field_fight(provoke=True) == result
+
+    @pytest.mark.parametrize('clear', [True, False])
+    def test_strict_after_a_scan(self, config, monkeypatch, clear):
+        config.SpecialKibo.Unproven = 'strict'
+        main = Fighter(config, device=Device())
+        monkeypatch.setattr(main, 'special_clear_scan', lambda: clear)
+        assert main.field_must_leave() is not clear
+        # A boss goes by the game data only
+        assert main.field_must_leave(boss=SimpleNamespace(enemy_group=OPEN_GROUP))
+
+
+class TestScan:
+    @pytest.fixture
+    def main(self, world, monkeypatch, clock):
+        world.mounts = []
+        monkeypatch.setattr(world, 'is_in_main', lambda: True)
+        monkeypatch.setattr(world, 'is_field_combat', lambda: False)
+        monkeypatch.setattr(world, 'is_mounted', lambda: False)
+        monkeypatch.setattr(world, 'mount_set', lambda ride: world.mounts.append(ride) or True)
+        monkeypatch.setattr(world, 'ensure_on_foot', lambda: True)
+        # A frame a second
+        def loop(**kwargs):
+            for _ in range(int(kwargs.get('timeout', 8))):
+                clock.tick(1)
+                yield
+
+        monkeypatch.setattr(world, 'loop', loop)
+        monkeypatch.setattr(world, 'is_special_hidden', lambda: False)
+        world.shown = []
+        return world
+
+    def test_clear(self, main):
+        assert main.special_clear_scan() and main.special_clear_scan()
+        assert main.mounts == [True]
+        # Too far from where it was scanned, or too long ago
+        main.minimap.position = (100., 140.)
+        assert not main.is_special_clear()
+        main.minimap.position = (100., 100.)
+        main._special_clear = (time.time() - 100, 100000, (100., 100.))
+        assert not main.is_special_clear()
+
+    def test_marker(self, main):
+        main.shown = [MARKER]
+        assert not main.special_clear_scan()
+
+    def test_fight_hides_it(self, main, monkeypatch):
+        monkeypatch.setattr(main, 'is_special_hidden', lambda: True)
+        assert not main.special_clear_scan()
+
+    def test_no_mount_or_fight(self, main, monkeypatch):
+        monkeypatch.setattr(main, 'mount_set', lambda ride: False)
+        assert not main.special_clear_scan()
+        monkeypatch.setattr(main, 'is_field_combat', lambda: True)
+        assert not main.special_clear_scan()
+
+
+class Catcher(SpecialKiboCatch):
+    """Everything of the device replaced, the hits and throws written down"""
+
+    def __init__(self, config, name='', results=(), marker=MARKER):
+        super().__init__(config, device=Device())
+        self.__dict__['minimap'] = tracker()
+        self.__dict__['joystick'] = SimpleNamespace(camera_turn=lambda d: None)
+        self.log, self.reports = [], []
+        self.name, self.results, self.marker = name, list(results), marker
+        self.bars = [150]
+        # Looks at which a fight hides the marker
+        self.hidden = 0
+
+    def is_special_hidden(self):
+        self.hidden -= 1
+        return self.hidden >= 0
+
+    def special_gone(self):
+        return self.marker is None
+
+    def special_frame(self, what):
+        return ''
+
+    def special_report(self, status, kind, action):
+        self.reports.append((status, kind))
+
+    def special_approach(self, position=None):
+        return self.marker
+
+    def special_marker(self, seconds=1.2):
+        return self.marker
+
+    def special_read_name(self, marker=None):
+        return self.name
+
+    def special_end(self):
+        pass
+
+    def field_tap(self, button):
+        pass
+
+    def field_attack(self, taps=3):
+        self.log.append(f'hit{taps}')
+        if len(self.bars) > 1:
+            self.bars.pop(0)
+
+    def rare_bar(self):
+        return self.bars[0]
+
+    def hp_ratio(self):
+        return 1.
+
+    def is_hp_bar(self):
+        return True
+
+    def boss_lock_camera(self):
+        pass
+
+    def mount_set(self, ride):
+        return True
+
+    def goto(self, *waypoints):
+        return ['arrive']
+
+    def kibo_look(self):
+        return 0.
+
+    def kibo_approach(self, *args, **kwargs):
+        return 0
+
+    def rare_beatable(self):
+        return True
+
+    def rare_week_done(self):
+        return False
+
+    def loop(self, **kwargs):
+        return range(1)
+
+    def special_throw(self, throws=30, min_rate=0.):
+        result = self.results.pop(0)
+        self.throws_log = [] if result in ('low_rate', 'none', 'no_card', 'refused') else [{'result': result}]
+        self.log.append(f'throw{min_rate:.0f}')
+        if result == 'caught':
+            self.marker = None
+        return result
+
+
+class TestReaction:
+    def test_catch(self, config):
+        main = Catcher(config, '猎燃狂鲨', ['missed', 'caught'])
+        assert main.special_run(None) == 'caught'
+        assert main.reports == [('seen', FLASH), ('caught', FLASH)]
+        assert not any(entry.startswith('hit') for entry in main.log)
+
+    def test_hidden_by_a_fight_is_not_gone(self, config):
+        main = Catcher(config, '异色小浮蝶', ['missed', 'missed', 'caught'])
+        throw = main.special_throw
+
+        def fights(**kwargs):
+            result = throw(**kwargs)
+            main.marker = None
+            main.hidden = 1 if result == 'missed' else 0
+            return result
+
+        main.special_throw = fights
+        assert main.special_run(None) == 'caught'
+        assert main.log == ['throw0'] * 3
+
+    @pytest.mark.parametrize('result', ['no_card', 'box_full'])
+    def test_left(self, config, result):
+        main = Catcher(config, '异色小浮蝶', [result])
+        assert main.special_run(None) == 'left'
+        assert main.reports[-1] == ('left', OFF_COLOR)
+
+    def test_never_hit_whatever_happens(self, config):
+        main = Catcher(config, '星彩小浮蝶', ['none', 'refused'] * 5)
+        assert main.special_run(None) == 'left'
+        assert not any(entry.startswith('hit') for entry in main.log)
+
+    def test_notify_and_wait(self, config):
+        config.SpecialKibo.OffColor = 'notify'
+        config.SpecialKibo.StarColor = 'wait'
+        main = Catcher(config, '异色小浮蝶')
+        assert main.special_run(None) == 'left' and main.log == []
+        main = Catcher(config, '星彩小浮蝶')
+        with pytest.raises(RequestHumanTakeover):
+            main.special_run(None)
+        assert main.log == []
+
+
+class TestRare:
+    @pytest.fixture(autouse=True)
+    def weaken(self, config):
+        config.SpecialKibo.Rare = 'weaken'
+
+    def run(self, config, results, name='星云伊欧', bars=(150,), marker=None):
+        main = Catcher(config, name, results, marker=marker)
+        main.bars = list(bars)
+        return main, main.rare_run((0., 0.))
+
+    def test_high_rate_no_hit(self, config):
+        main, result = self.run(config, ['caught'])
+        assert result == 'caught' and main.log == ['throw60']
+
+    def test_low_rate_weakens(self, config):
+        main, result = self.run(config, ['low_rate', 'low_rate', 'caught'], bars=(150, 140, 130, 120, 110))
+        assert result == 'caught'
+        assert main.log == ['throw60', 'hit1', 'hit1', 'throw60', 'hit1', 'hit1', 'throw60']
+
+    def test_two_failed_throws_weaken(self, config):
+        main, result = self.run(config, ['missed', 'missed', 'caught'], bars=(150, 140, 130))
+        assert main.log == ['throw60', 'throw60', 'hit1', 'hit1', 'throw0'] and result == 'caught'
+
+    def test_a_strong_hit_ends_the_hitting(self, config):
+        main, result = self.run(config, ['low_rate', 'missed', 'missed', 'caught'], bars=(150, 100, 90, 80))
+        assert main.log == ['throw60', 'hit1', 'throw0', 'throw0', 'throw0'] and result == 'caught'
+
+    def test_low_bar_ends_the_hitting(self, config):
+        main, _ = self.run(config, ['low_rate', 'low_rate', 'caught'], bars=(150, 130, 105, 80, 52, 30))
+        assert main.log.count('hit1') <= 4
+
+    def test_bar_gone_ends_the_hitting(self, config):
+        main, _ = self.run(config, ['low_rate', 'caught'], bars=(150, None))
+        assert main.log == ['throw60', 'hit1', 'throw0']
+
+    @pytest.mark.parametrize('name, marker', [
+        ('异色星云伊欧', None), ('星云伊欧', MARKER), ('猎燃狂鲨', None), ('', None)])
+    def test_not_plain_not_hit(self, config, name, marker):
+        main, _ = self.run(config, ['caught'], name=name, marker=marker)
+        assert not any(entry.startswith('hit') for entry in main.log)
+
+    def test_too_strong(self, config, monkeypatch):
+        monkeypatch.setattr(Catcher, 'rare_beatable', lambda self: False)
+        main, result = self.run(config, [])
+        assert result == 'left' and main.log == []
+
+    def test_default_only_notifies(self, config):
+        config.SpecialKibo.Rare = 'notify'
+        main, result = self.run(config, [])
+        assert result == 'left' and main.log == [] and main.reports == [('seen', RARE)]
+
+
+class TestAfterFight:
+    """The boss farm of 12-20 went on for over an hour under a special kibo"""
+
+    @pytest.fixture
+    def main(self, world, monkeypatch, clock):
+        monkeypatch.setattr(world, 'is_in_main', lambda: True)
+        world.frames = 0
+        # The fight hides the marker for so many frames, it shows after so many
+        world.fight, world.shows = 3, None
+
+        def loop(**kwargs):
+            for _ in range(int(kwargs['timeout'])):
+                clock.tick(1)
+                world.frames += 1
+                world.shown = [MARKER] if world.shows is not None and world.frames >= world.shows else []
+                yield
+
+        monkeypatch.setattr(world, 'loop', loop)
+        monkeypatch.setattr(world, 'is_special_hidden', lambda: world.frames <= world.fight)
+        return world
+
+    def test_shows_after_the_fight(self, main):
+        main.shows = 3 + 5
+        assert main.special_after_fight() is not None
+
+    def test_nothing_there(self, main):
+        assert main.special_after_fight() is None
+        # Not given up before it had the time to come back
+        assert main.frames >= 3 + special.FIGHT_HIDES
+
+    def test_fight_goes_on(self, main):
+        main.fight = 100
+        assert main.special_after_fight() is None
+
+
+def test_where():
+    assert special.special_where(44, 44.) == '东北方向 44 米'
+    assert special.special_where(36, 359., high=True) == '北方向 36 米，在高处'
+    assert special.special_where(0, 180.) == '南方向'
+
+
+def test_position():
+    sight = SpecialSight(SpecialMarker((640, 300), 30), 100000, (0., 0.), 90.)
+    assert sight.position == pytest.approx((30., 0.), abs=1e-6)
+    sight.marker = SpecialMarker((227, 360), 30, 'left')
+    assert sight.position is None
+    # High above: the distance is no way on the map
+    sight.marker = SpecialMarker((640, 128), 40, 'up')
+    assert sight.position is None
+
+
+def test_card_order():
+    from tasks.kibo.card import FAMILIES
+    assert all(set(order) <= set(FAMILIES) for order in special_catch.CARD_ORDER.values())

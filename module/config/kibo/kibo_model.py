@@ -123,8 +123,18 @@ class SchedulerCodex(a.SchedulerEnable):
     ServerUpdate: LITERAL_SchedulerCodex_ServerUpdate = 'weekday1-04:00'
 
 
+LITERAL_SpecialKibo_OffColor = t.Literal['catch', 'notify', 'wait']
+LITERAL_SpecialKibo_Rare = t.Literal['notify', 'wait', 'weaken']
+LITERAL_SpecialKibo_Card = t.Literal['best', 'purple', 'blue']
 LITERAL_SpecialKibo_Unproven = t.Literal['usual', 'strict']
 
 
 class SpecialKibo(a.GroupBase):
+    OffColor: LITERAL_SpecialKibo_OffColor = 'catch'
+    Flash: LITERAL_SpecialKibo_OffColor = 'catch'
+    StarColor: LITERAL_SpecialKibo_OffColor = 'catch'
+    Rare: LITERAL_SpecialKibo_Rare = 'notify'
+    RareRate: e.Annotated[int, m.Meta(ge=10, le=100)] = 60
+    Card: LITERAL_SpecialKibo_Card = 'best'
+    CardReserve: e.Annotated[int, m.Meta(ge=0, le=999)] = 5
     Unproven: LITERAL_SpecialKibo_Unproven = 'usual'
