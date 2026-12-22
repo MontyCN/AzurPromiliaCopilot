@@ -30,6 +30,10 @@ DETOUR = 30.
 NEVER = 300.
 # Seconds another side has to be better than the one she walks to
 KEEP = 3.
+# Metres from the best side that count as there: she runs 2 m between two looks
+ARRIVED = 1.3
+# Seconds another side has to be better to stop a push
+GIVE_UP = 2.5
 
 
 class Drive:
@@ -186,14 +190,14 @@ class Drive:
         The best direction to run while pushing.
 
         Returns:
-            tuple: (degrees, where the Dulu will be)
+            tuple: (degrees, seconds until the Dulu is in)
         """
         straight = math.degrees(math.atan2(dulu[0] - here[0], dulu[1] - here[1]))
         headings = straight + HEADINGS
         players, after, inside = self.play(here, headings, dulu)
         cost = np.where(np.isfinite(inside), inside, AHEAD + self.left(players, after)) + np.abs(HEADINGS) / 400.
         best = int(np.argmin(cost))
-        return float(headings[best] % 360), tuple(map(float, after[best]))
+        return float(headings[best] % 360), float(cost[best])
 
     def stand(self, here, dulu, others=(), keep=None):
         """
@@ -245,13 +249,21 @@ class Drive:
         free = np.all([self.ground.is_free(players + d * u) for d in (.4, .8, 1.2, 1.6, PUSH)], axis=0)
         return np.where(free, total / len(self.cone) + PUSH / RUN_SPEED, NEVER)
 
-    def ready(self, field, here, dulu, pushing=False):
-        """Whether to push from here: once the best side is reached, then until another one is clearly better."""
-        if math.dist(here, dulu) > 11.:
+    def ready(self, field, here, dulu, cost, place, pushing=False):
+        """
+        Whether to push from here: once the best side is reached, then until another one is clearly better.
+
+        Args:
+            cost: Seconds with the best heading from here, heading()
+            place: Best side of the Dulu, None if there is none yet
+        """
+        apart = math.dist(here, dulu)
+        if apart > 11.:
             return False
-        place = self.ground.nearest(here)
-        now = float(self.pushing(np.array([place], float), np.array([dulu], float))[0])
-        return now < NEVER and now <= float(self.ground.at(field, [place])[0]) / RUN_SPEED + (1.5 if pushing else .25)
+        if not pushing and place is not None and math.dist(here, place) < ARRIVED:
+            return True
+        return cost <= float(self.ground.at(field, [self.ground.nearest(here)])[0]) / RUN_SPEED + (
+            GIVE_UP if pushing else .25)
 
 
 class Driver:
@@ -301,11 +313,13 @@ class Driver:
                 or not np.isfinite(self.ground.at(self.field, [self.ground.nearest(here)])[0])):
             self.field = self.drive.stand(here, dulu, others, None if self.pushing else self.keep)
             self.target = dulu
-        self.pushing = self.drive.ready(self.field, here, dulu, self.pushing)
+        to, place = self.ground.down(self.field, here)
+        heading, cost = self.drive.heading(here, dulu)
+        self.pushing = self.drive.ready(self.field, here, dulu, cost, self.keep and place, self.pushing)
         if self.pushing:
             self.keep = None
-            return self.drive.heading(here, dulu)[0], dulu
-        to, self.keep = self.ground.down(self.field, here)
+            return heading, dulu
+        self.keep = place
         if math.dist(to, here) <= .3:
             return None, self.keep
         return math.degrees(math.atan2(to[0] - here[0], to[1] - here[1])) % 360, self.keep
