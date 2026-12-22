@@ -810,8 +810,11 @@ class MapControl(MountSnackMixin, NavState):
             self.device.screenshot()
             now = time.time()
             if not self.is_in_main():
-                if self.ui_additional():
-                    continue
+                self.ui_additional()
+                if self.guide_running():
+                    # The guide of the first ride has more steps than there is time, it ends in the saddle
+                    tapped = 0
+                    start = now
                 continue
             if not self.is_mount_available():
                 # Right after a teleport the button shows up a moment later than the HUD

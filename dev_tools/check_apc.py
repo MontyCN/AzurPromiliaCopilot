@@ -341,7 +341,7 @@ def check_ocr_discipline(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
             var_name = assigned_name.get(id(node)) or ocr_label or ''
 
             # Rule 2: Frozen tasks/base/popup.py OCR allowlist
-            if rel == 'tasks/base/popup.py' and var_name not in POPUP_OCR_ALLOWLIST:
+            if rel in ('tasks/base/popup.py', 'tasks/base/guide.py') and var_name not in POPUP_OCR_ALLOWLIST:
                 errors.append(
                     f'{rel}:{node.lineno}: new `{fname}` ({var_name or "unnamed"}) is forbidden in '
                     f'`tasks/base/popup.py` (`ui_additional` hot path); extract a `.webp` `Asset` template '
