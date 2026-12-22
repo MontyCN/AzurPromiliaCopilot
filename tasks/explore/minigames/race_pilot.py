@@ -159,6 +159,8 @@ def vertical_gap(metres, planar):
 # ways and four times over, 5-10 m for a .8 s pulse. With 8.5 as the limit it swung 30 m over and under seed 3 for 60 s.
 RATE_MIN = 3.5
 RATE_MAX = 16.
+# The fit over the pickups only goes further than this where a seed seen on screen has shown it
+FIT_MAX = 8.5
 
 
 class Altitude:
@@ -224,8 +226,8 @@ class Altitude:
         det = a11 * a22 - a12 * a12
         if det <= 0:
             return
-        self.climb = min(RATE_MAX, max(RATE_MIN, (b1 * a22 - a12 * b2) / det))
-        self.dive = min(RATE_MAX, max(RATE_MIN, (a11 * b2 - a12 * b1) / det))
+        self.climb = min(max(FIT_MAX, self.climb), max(RATE_MIN, (b1 * a22 - a12 * b2) / det))
+        self.dive = min(max(FIT_MAX, self.dive), max(RATE_MIN, (a11 * b2 - a12 * b1) / det))
 
     def calibrate(self, marker, forward, seed):
         """

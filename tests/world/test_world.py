@@ -489,6 +489,21 @@ class TestIndoors:
             ('teleport', 1), ('init', (0., 0.)), ('teleport', 1), ('init', (0., 0.))]
         del main.DETOUR_SIDES
 
+    @pytest.mark.parametrize('outcome, teleports', [(FAILED, 2), (DONE, 1)])
+    @image('base/world_day.webp')
+    def test_restart_after_a_stop_failed_where_the_walk_got_stuck(self, main: World, outcome, teleports):
+        # Close enough for the challenge, yet nothing came of it: the second stop does not start from that spot
+        main.DETOUR_SIDES = ()
+        script = Script(main, goto=[['stuck']])
+        main.route_stuck_arrived = lambda stop: stop.object_id == 1
+        plan = RoutePlan(plane=100000, legs=[
+            RouteLeg(teleport=FakeTeleport(1, 'one', (0., 0.)), stops=stops(target(1, 10, 10), target(2, 20, 20)))],
+            unreachable=[])
+        run = main.route_run(plan, lambda stop: outcome if stop.object_id == 1 else DONE)
+        assert run.done == (2 if outcome == DONE else 1)
+        assert len([c for c in script.calls if c[0] == 'teleport']) == teleports
+        del main.DETOUR_SIDES
+
     @image('base/world_day.webp')
     def test_start_unresolved(self, main: World):
         # No start has a way to the first stop: not walked, counted apart, the route goes on

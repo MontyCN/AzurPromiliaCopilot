@@ -1180,7 +1180,8 @@ class World(SpecialWatch, MapControl, BigmapScan):
                     if again is not None:
                         teleport = again[0]
                         result = self.route_walk(again[1] or [], stop)
-                if result in ('stuck', 'timeout') and self.route_stuck_arrived(stop):
+                close_by = result in ('stuck', 'timeout') and self.route_stuck_arrived(stop)
+                if close_by:
                     result = 'arrive'
                 # Out of time is stuck too: she circled or ran at a wall somewhere on the way. The next stop from there
                 # fails the same way (12-22 13:01: two stops lost in 60 s from one spot, then the rest of the leg)
@@ -1188,6 +1189,8 @@ class World(SpecialWatch, MapControl, BigmapScan):
                 self.route_walk_log(stop, result, start, started)
                 if result == 'arrive':
                     outcome = handler(stop)
+                    # Nothing came of it: she may still stand where the walk ended
+                    trapped = close_by and outcome == FAILED
                 elif result == 'lost':
                     logger.warning(f'Leg {leg.teleport.cn} lost, the rest of the leg is skipped')
                     run.failed += 1

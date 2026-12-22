@@ -23,5 +23,8 @@ def test_the_camera_drag_begins_above_the_prompts(rows):
     assert len(rows) == 4
     assert on_a_row((900, 300), rows)
     assert not on_a_row(CAMERA_DRAG_START, rows)
-    # Two more rows move the first one up by half of their 49 px each
-    assert CAMERA_DRAG_START[1] < min(top for _, top, _, _ in rows) - 49 - 6
+    # Every further row moves the first one up by half of the 49 px between two; seven were seen (10101, 12-18), so
+    # room for eight, four more than here
+    first = min(top for _, top, _, _ in rows)
+    assert not on_a_row(CAMERA_DRAG_START, [(735, first - 4 * 24.5, 950, first - 4 * 24.5 + 26)])
+    assert CAMERA_DRAG_START[1] < first - 4 * 24.5 - 6
