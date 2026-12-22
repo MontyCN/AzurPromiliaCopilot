@@ -1,4 +1,5 @@
 """A shop run that is cut off: what it bought is counted, what it was buying is found out by the next run"""
+import contextlib
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -8,7 +9,7 @@ from alasio.ext.path import PathStr
 
 from module.base import server_day
 from module.exception import GameNotRunningError
-from tasks.shop.clerk import UNMOVED, UNTOLD, ShopClerk, ShopReceipt, is_refreshed
+from tasks.shop.clerk import UNMOVED, UNTOLD, ShopClerk, ShopReceipt, is_refreshed, plan_text
 from tasks.shop.keywords import Shop_200022, Shop_200024, Shop_200025, ShopGoods
 from tasks.shop.planner import GACHA, goods_class
 from tasks.shop.ui import ShopCard, same_goods
@@ -33,6 +34,8 @@ class Shop:
         self.left = {A: 5, B: 4}
         # Goods whose purchase the connection does not survive: True if the game still made it
         self.cut = {}
+        # If the page of the shop is on the screen
+        self.shown = True
         self.booked = []
         self.budget = []
         clerk = ShopClerk.__new__(ShopClerk)
@@ -41,6 +44,12 @@ class Shop:
         monkeypatch.setattr(clerk, 'shop_scan', lambda *args, **kwargs: self.cards())
         monkeypatch.setattr(clerk, 'shop_find', lambda grid, goods, *args, **kwargs: self.cards()[goods])
         monkeypatch.setattr(clerk, 'shop_buy', self.buy)
+        monkeypatch.setattr(clerk, 'shop_page', lambda: None)
+        monkeypatch.setattr(clerk, 'shop_page_shown', lambda *args, **kwargs: self.shown)
+        monkeypatch.setattr(clerk, 'handle_reward', lambda *args, **kwargs: False)
+        monkeypatch.setattr(clerk, 'loop', lambda **kwargs: range(6))
+        monkeypatch.setattr(clerk, '_rescue_notice', lambda: None)
+        monkeypatch.setattr(clerk, 'ui_additional', lambda: False)
         monkeypatch.setattr('tasks.shop.clerk.unseen_first', lambda *args, **kwargs: None)
         monkeypatch.setattr('tasks.shop.clerk.plan_purchase', self.plan)
         self.clerk = clerk
@@ -60,7 +69,7 @@ class Shop:
             self.left[card.goods] -= count
         if made is not None:
             raise GameNotRunningError('Cloud session terminated')
-        receipt.close()
+        receipt.result(card.goods, count)
         return count
 
     def trade(self, goods=(A, B), counter='shiny', booked=None):
@@ -73,6 +82,11 @@ class Shop:
     def receipt(self):
         return ShopReceipt(self.clerk.config, 'shiny')
 
+    @property
+    def open(self):
+        """Goods whose purchase is not told yet"""
+        return [note['id'] for note in self.receipt.pending()]
+
 
 @pytest.fixture
 def shop(monkeypatch):
@@ -82,7 +96,7 @@ def shop(monkeypatch):
 def test_whole_run(shop):
     assert sorted(shop.trade(), key=str) == sorted([(A, 2), (B, 2)], key=str)
     assert sorted(shop.booked, key=str) == sorted([(A, 2), (B, 2)], key=str)
-    assert shop.receipt.pending() == {}
+    assert shop.open == []
 
 
 @pytest.mark.parametrize('made', [True, False])
@@ -92,7 +106,7 @@ def test_cut_after_the_confirm(shop, made):
     with pytest.raises(GameNotRunningError):
         shop.trade()
     assert shop.booked == []
-    assert shop.receipt.pending()['id'] == B.id
+    assert shop.open == [B.id]
     shop.trade()
     # A purchase that was made is counted, before anything new is planned
     assert shop.booked[0] == ((B, 2) if made else shop.booked[0])
@@ -100,7 +114,7 @@ def test_cut_after_the_confirm(shop, made):
     # Whatever happened, APC has counted what the account has bought
     count = {A: 5 - shop.left[A], B: 4 - shop.left[B]}
     assert {g: sum(n for goods, n in shop.booked if goods == g) for g in (A, B)} == count
-    assert shop.receipt.pending() == {}
+    assert shop.open == []
 
 
 def test_earlier_purchases_of_a_cut_run_are_counted(shop):
@@ -116,8 +130,14 @@ def test_no_limit_to_read(shop):
     shop.cut = {B: True}
     with pytest.raises(GameNotRunningError):
         shop.trade()
-    assert shop.trade() == [(A, 2)]
+    assert shop.trade() == [(B, 2), (A, 2)]
     assert shop.booked == [(B, 2), (A, 2)]
+    # and it says that nothing proves it
+    assert shop.clerk.shop_assumed == ((B, 2),)
+    assert '(assumed)' in plan_text([(B, 2), (A, 2)], shop.clerk.shop_assumed).split(', ')[0]
+    assert '(assumed)' not in plan_text([(A, 2)], shop.clerk.shop_assumed)
+    # What it paid itself, for the check of the balance
+    assert shop.clerk.shop_spent == A.price * 2
     # The next run buys it again
     assert (B, 2) in shop.trade()
 
@@ -149,10 +169,9 @@ def test_goods_no_longer_wanted_are_counted(shop):
 
 def rewind(shop, **kwargs):
     """The open purchase was made that long ago"""
-    data = shop.receipt.pending()
-    data['time'] -= timedelta(**kwargs).total_seconds()
-    data['time'] = int(data['time'])
-    shop.receipt.file.save({'shiny': data})
+    note, = shop.receipt.pending()
+    note['time'] = int(note['time'] - timedelta(**kwargs).total_seconds())
+    shop.receipt.file.save({'shiny': {str(note['id']): note}})
 
 
 WEDNESDAY = datetime(2026, 12, 23, 12, tzinfo=timezone(timedelta(hours=8)))
@@ -174,15 +193,16 @@ class TestRefresh:
         shop.left = {DAILY: 10}
         rewind(shop, hours=9)
         # and today's may be bought
-        assert shop.trade([DAILY]) == [(DAILY, 2)]
+        assert shop.trade([DAILY]) == [(DAILY, 2), (DAILY, 2)]
+        assert shop.clerk.shop_assumed == ((DAILY, 2),)
         assert shop.booked == [(DAILY, 2), (DAILY, 2)]
 
     def test_kept_until_the_end_of_the_week(self, shop):
         shop.receipt.open(shop.cards()[B], 2)
         rewind(shop, days=2)
-        assert shop.receipt.pending()['id'] == B.id
+        assert shop.open == [B.id]
         rewind(shop, days=1)
-        assert shop.receipt.pending() == {}
+        assert shop.open == []
 
     @pytest.mark.parametrize('goods, ago, refreshed', [
         ('daily', timedelta(hours=7), False),
@@ -208,80 +228,220 @@ def test_caps_shrink_by_what_was_bought(shop, monkeypatch):
 
 
 class Page:
-    """What a card shows on the looks after a purchase, the last one stays: ShopCard, None if it is not in view"""
+    """
+    What the page shows on the looks after a purchase, the last one stays: the limit on the card, None if the card is
+    not in view, 'popup' for 获得, 'black' for a picture that is gone, 'dialog' for one that does not answer
+    """
 
-    def __init__(self, monkeypatch, looks, goods=A):
+    def __init__(self, monkeypatch, clock, looks, goods=A):
+        self.looks = list(looks)
+        self.goods = goods
         clerk = ShopClerk.__new__(ShopClerk)
-        looks = [None if left is None else ShopCard(goods=goods, button=None, left=left, price=0) for left in looks]
-        monkeypatch.setattr(clerk, 'loop', lambda **kwargs: range(6))
-        monkeypatch.setattr(clerk, 'shop_cards', lambda *args, **kwargs: [
-            card for card in [looks.pop(0) if len(looks) > 1 else looks[0]] if card is not None])
+        clerk.config = SimpleNamespace(config_name='template')
+        clerk.device = SimpleNamespace(screenshot=self.screenshot)
+        self.clock = clock
+        self.closed = 0
+        for name, value in (
+                ('handle_reward', self.reward), ('appear', self.appear), ('shop_settle', lambda grid: None),
+                ('shop_names', lambda grid: {'other'}), ('_rescue_notice', lambda: None),
+                ('ui_additional', lambda: False), ('shop_cards', self.cards),
+                ('click_interval', lambda *args, **kwargs: True)):
+            monkeypatch.setattr(clerk, name, value)
         self.clerk = clerk
 
-    def bought(self, left, quantity, goods=A, shown=False, candidates=(A, B)):
+    def screenshot(self):
+        self.clock.tick(1)
+        if len(self.looks) > 1:
+            self.looks.pop(0)
+
+    @property
+    def look(self):
+        return self.looks[0]
+
+    def reward(self):
+        if self.look == 'popup':
+            self.closed += 1
+            return True
+        return False
+
+    def appear(self, button):
+        if button == 'dialog':
+            return self.look == 'dialog'
+        if button == 'page':
+            return self.look not in ('popup', 'black', 'dialog')
+        return self.look == 'popup'
+
+    def cards(self, *args, **kwargs):
+        left = self.look
+        return [] if left is None else [ShopCard(goods=self.goods, button=None, left=left, price=0)]
+
+    def bought(self, left, quantity, goods=A, candidates=(A, B), others=('other',)):
+        # the frame before the first screenshot
+        self.looks.insert(0, 'dialog')
         card = ShopCard(goods=goods, button=None, left=left, price=0)
-        return self.clerk.shop_bought(None, card, quantity, candidates, shown=shown)
+        dialog = SimpleNamespace(check='dialog', close='close', name='dialog')
+        return self.clerk.shop_bought(None, dialog, card, quantity, candidates, page='page', others=others)
 
 
-@pytest.mark.parametrize('looks,left,quantity,shown,result', [
-    ([3], 5, 2, False, 2),
+@pytest.mark.parametrize('looks,left,quantity,result', [
+    ([3], 5, 2, 2),
     # The limit goes down a moment after the page is back
-    ([5, 5, 3], 5, 2, False, 2),
+    ([5, 5, 3], 5, 2, 2),
     # The page alone is no proof, nor is the popup against the card
-    ([5], 5, 2, False, UNMOVED),
-    ([5], 5, 2, True, UNMOVED),
+    ([5], 5, 2, UNMOVED),
+    (['popup', 5], 5, 2, UNMOVED),
     # Misread once
-    ([None, 3], 5, 2, False, 2),
+    ([5, None, 3], 5, 2, 2),
+    ([5, 5, 0, 3], 5, 2, 2),
     # All there was, and the card is gone
-    ([None], 2, 2, False, 2),
+    ([None], 2, 2, 2),
     # Some should be left: where is the card?
-    ([None], 5, 2, False, UNTOLD),
-    ([None], 5, 2, True, 2),
+    ([None], 5, 2, UNTOLD),
+    (['popup', None], 5, 2, 2),
     # No limit on the card
-    ([-1], -1, 2, False, UNTOLD),
-    ([-1], -1, 2, True, 2),
+    ([-1], -1, 2, UNTOLD),
+    (['popup', -1], -1, 2, 2),
+    # The popup comes seconds after the page: the card under it is not gone
+    ([5, 5, 5, 'popup', 'popup', 3], 5, 2, 2),
+    ([-1, -1, -1, -1, 'popup', -1], -1, 2, 2),
+    ([2, 2, 2, 'popup', 2], 2, 2, UNMOVED),
+    # Nothing to see: neither bought nor an error
+    (['black'], 5, 2, UNTOLD),
+    (['black'], 2, 2, UNTOLD),
+    (['dialog'], 5, 2, UNTOLD),
+    (['popup', 'black'], 5, 2, 2),
 ])
-def test_what_tells_a_purchase(monkeypatch, looks, left, quantity, shown, result):
-    assert Page(monkeypatch, looks).bought(left, quantity, shown=shown) == result
+def test_what_tells_a_purchase(monkeypatch, clock, looks, left, quantity, result):
+    assert Page(monkeypatch, clock, looks).bought(left, quantity) == result
 
 
-def test_a_twin_tells_nothing(monkeypatch):
+def test_the_last_goods_of_a_small_shop(monkeypatch, clock):
+    """Sold out it leaves an empty grid, the sign of the page is enough then"""
+    page = Page(monkeypatch, clock, [None])
+    monkeypatch.setattr(page.clerk, 'shop_names', lambda grid: set())
+    assert page.bought(1, 1, others=()) == 1
+    # One of two goods left
+    page = Page(monkeypatch, clock, [None])
+    assert page.bought(1, 1, others={'other'}) == 1
+    # but not if the other cards are not to be seen
+    page = Page(monkeypatch, clock, [None])
+    monkeypatch.setattr(page.clerk, 'shop_names', lambda grid: set())
+    assert page.bought(1, 1, others={'other'}) == UNTOLD
+
+
+def test_a_twin_tells_nothing(monkeypatch, clock):
     goods = next(g for g in GOODS if any(o != g and same_goods(o, g) for o in GOODS))
-    page = Page(monkeypatch, [1], goods=goods)
-    assert page.bought(2, 1, goods=goods, candidates=GOODS) == UNTOLD
-    assert page.bought(2, 1, goods=goods, candidates=GOODS, shown=True) == 1
+    assert Page(monkeypatch, clock, [1], goods=goods).bought(2, 1, goods=goods, candidates=GOODS) == UNTOLD
+    assert Page(monkeypatch, clock, ['popup', 1], goods=goods).bought(2, 1, goods=goods, candidates=GOODS) == 1
+
+
+def not_told(shop, monkeypatch, result, made):
+    """The next purchase ends with `result`, the ones after it work"""
+    def buy(grid, dialog, card, count, candidates, receipt):
+        monkeypatch.setattr(shop.clerk, 'shop_buy', shop.buy)
+        receipt.open(card, count)
+        receipt.result(card.goods, result)
+        shop.left[card.goods] -= count if made else 0
+        return result
+
+    monkeypatch.setattr(shop.clerk, 'shop_buy', buy)
+
+
+def counted(shop):
+    return {g: sum(n for goods, n in shop.booked if goods == g) for g in (A, B)} == {
+        A: 5 - shop.left[A], B: 4 - shop.left[B]}
+
+
+@pytest.mark.parametrize('result', [UNMOVED, UNTOLD])
+def test_a_second_look_tells(shop, monkeypatch, result):
+    not_told(shop, monkeypatch, result, made=True)
+    assert sorted(shop.trade(), key=str) == sorted([(A, 2), (B, 2)], key=str)
+    assert shop.open == [] and shop.clerk.shop_untold == () and counted(shop)
+
+
+@pytest.mark.parametrize('result', [UNMOVED, UNTOLD])
+def test_a_second_look_shows_the_same_limit(shop, monkeypatch, result):
+    """Nothing is booked, its note stays, the other goods are bought and the next run looks it up before it buys"""
+    not_told(shop, monkeypatch, result, made=False)
+    assert shop.trade() == [(A, 2)]
+    # The note of A did not take its place
+    assert shop.open == [B.id] and shop.clerk.shop_untold == (B,) and shop.booked == [(A, 2)]
+    shop.trade()
+    assert counted(shop) and shop.open == []
 
 
 @pytest.mark.parametrize('made', [True, False])
-def test_not_told(shop, monkeypatch, made):
-    """Nothing is booked, nothing else is bought, and the next run looks it up before it buys"""
-    real = shop.buy
-
-    def buy(grid, dialog, card, count, candidates, receipt):
-        receipt.open(card, count)
-        receipt.unmoved()
-        shop.left[card.goods] -= count if made else 0
-        return UNMOVED
-
-    monkeypatch.setattr(shop.clerk, 'shop_buy', buy)
+def test_the_page_stays_away(shop, monkeypatch, made):
+    """No error, nothing booked, nothing else bought in this shop, and the next run finds out"""
+    not_told(shop, monkeypatch, UNTOLD, made=made)
+    monkeypatch.setattr(shop.clerk, 'shop_page_shown', lambda *args, **kwargs: False)
     assert shop.trade() == []
-    assert shop.booked == [] and shop.receipt.pending()['id'] == B.id
-    monkeypatch.setattr(shop.clerk, 'shop_buy', real)
+    assert shop.booked == [] and shop.open == [B.id] and shop.clerk.shop_untold == (B,)
+    monkeypatch.setattr(shop.clerk, 'shop_page_shown', lambda *args, **kwargs: True)
     shop.trade()
-    count = {A: 5 - shop.left[A], B: 4 - shop.left[B]}
-    assert {g: sum(n for goods, n in shop.booked if goods == g) for g in (A, B)} == count
+    assert counted(shop) and shop.open == []
+
+
+def test_a_late_popup_tells(shop, monkeypatch):
+    """No limit to read, and 获得 comes when nobody waits for it any more"""
+    shop.left[B] = -1
+    not_told(shop, monkeypatch, UNTOLD, made=False)
+    popups = [True]
+    monkeypatch.setattr(shop.clerk, 'handle_reward', lambda *args, **kwargs: bool(popups and popups.pop()))
+    assert (B, 2) in shop.trade()
+    assert shop.open == [] and shop.clerk.shop_assumed == ()
+
+
+def test_no_page_to_settle_on(shop):
+    """A page that is not there is no reason to take a purchase for made: the note stays"""
+    shop.receipt.open(shop.cards()[B], 2)
+    shop.shown = False
+    shop.left = {}
+    assert shop.trade() == []
+    assert shop.open == [B.id] and shop.clerk.shop_untold == (B,) and shop.booked == []
+
+
+def test_settled_when_nothing_is_affordable(shop):
+    shop.receipt.open(shop.cards()[B], 2)
+    shop.left[B] -= 2
+    booked = []
+    assert shop.clerk.shop_trade(None, None, [A, B], 0, counter='shiny', filter_text=f'{A.id} > {B.id}',
+                                 book=lambda goods, count: booked.append((goods, count)),
+                                 kibo_wants=None, egg_priority=None)[0] == (B, 2)
+    assert booked[0] == (B, 2) and shop.open == []
+
+
+PERMANENT = next(g for g in GOODS if g.period == 'permanent' and not any(o != g and same_goods(o, g) for o in GOODS))
+WEEKLY = next(g for g in GOODS if g.period == 'weekly' and not any(o != g and same_goods(o, g) for o in GOODS))
+
+
+@pytest.mark.parametrize('goods, left, count, after, shown, result', [
+    # A permanent limit sold out leaves the grid, a weekly one stays with 0 left
+    (PERMANENT, 1, 1, None, True, 1),
+    (PERMANENT, 1, 1, None, False, UNTOLD),
+    (PERMANENT, 3, 1, None, True, UNTOLD),
+    (WEEKLY, 1, 1, None, True, UNTOLD),
+    (WEEKLY, 1, 1, 0, True, 1),
+    (WEEKLY, 3, 1, 3, True, UNMOVED),
+    (WEEKLY, 3, 1, -1, True, UNTOLD),
+])
+def test_the_whole_grid(goods, left, count, after, shown, result):
+    cards = {} if after is None else {goods: ShopCard(goods=goods, button=None, left=after, price=0)}
+    note = {'id': goods.id, 'count': count, 'left': left, 'time': 0}
+    assert ShopClerk.shop_told(note, cards, [goods], shown) == result
 
 
 def test_unmoved_before_a_refresh(shop, monkeypatch):
     """A daily limit that had not moved and is new today: nothing was bought"""
     receipt = shop.receipt
-    receipt.open(ShopCard(goods=DAILY, button=None, left=3, price=0), 2)
+    card = ShopCard(goods=DAILY, button=None, left=3, price=0)
+    receipt.open(card, 2)
     monkeypatch.setattr('tasks.shop.clerk.is_refreshed', lambda goods, since: True)
-    cards = {DAILY: ShopCard(goods=DAILY, button=None, left=3, price=0)}
-    receipt.unmoved()
-    assert shop.clerk.shop_settle_receipt(receipt, cards, [DAILY]) == (DAILY, 0, True)
-    receipt.open(ShopCard(goods=DAILY, button=None, left=3, price=0), 2)
-    assert shop.clerk.shop_settle_receipt(receipt, cards, [DAILY]) == (DAILY, 2, True)
+    receipt.result(DAILY, UNMOVED)
+    settle = shop.clerk.shop_settle_receipt
+    assert settle(receipt.pending()[0], {DAILY: card}, [DAILY], True) == (0, False, True)
+    receipt.open(card, 2)
+    assert settle(receipt.pending()[0], {DAILY: card}, [DAILY], True) == (2, True, True)
 
 
 def test_the_open_purchase_is_scanned(shop, monkeypatch):
@@ -292,3 +452,57 @@ def test_the_open_purchase_is_scanned(shop, monkeypatch):
         shop.clerk, 'shop_scan', lambda grid, candidates, wanted, sections: scanned.extend(wanted) or shop.cards())
     shop.clerk.shop_trade(None, None, [A, B], 10 ** 7, counter='shiny', filter_text=str(A.id), buyable=[A])
     assert set(scanned) == {A, B}
+
+
+class TestCallers:
+    """A purchase that is not told is no flag for good and no week without a second try"""
+
+    @pytest.fixture
+    def totem(self, monkeypatch):
+        from tasks.home import totem
+        monkeypatch.setattr(totem, 'SHINY_BALANCE', SimpleNamespace(ocr_single_line=lambda image: 10 ** 6))
+        main = totem.HomeTotem.__new__(totem.HomeTotem)
+        main.config = SimpleNamespace(config_name='alas', is_template_config=False)
+        main.device = SimpleNamespace(image=None)
+        monkeypatch.setattr(main, 'shiny_goto', lambda: None)
+        monkeypatch.setattr(main, 'shop_reserve', lambda: 0)
+        monkeypatch.setattr(main, 'shop_page_shown', lambda *args: True)
+        return main
+
+    @pytest.mark.parametrize('plan, untold, shown, complete', [
+        ((), (), True, True),
+        ((), (), False, False),
+        (('goods',), ('goods',), True, False),
+        (('goods',), (), True, False),
+        ((), ('goods',), True, False),
+    ])
+    def test_totems(self, totem, monkeypatch, plan, untold, shown, complete):
+        from tasks.home.totem import TotemRecord
+
+        def trade(*args, **kwargs):
+            totem.shop_plan, totem.shop_untold = plan, untold
+            return []
+
+        monkeypatch.setattr(totem, 'shop_trade', trade)
+        monkeypatch.setattr(totem, 'shop_page_shown', lambda *args: shown)
+        assert totem.totem_buy() == 0
+        assert TotemRecord(totem.config).complete is complete
+
+    @pytest.mark.parametrize('untold, calls', [((A,), ['retry']), ((), ['delay'])])
+    def test_special_exchange(self, monkeypatch, untold, calls):
+        from tasks.shop import special
+        done = []
+        main = special.SpecialExchange.__new__(special.SpecialExchange)
+        counter = SimpleNamespace(set=lambda n: None, update=lambda: None, add=lambda n: None)
+        main.config = SimpleNamespace(
+            SpecialExchange=SimpleNamespace(Filter=(), ShellReserve=0), KiboShell=counter, KiboEggWeek=counter,
+            batch_set=lambda: contextlib.nullcontext(), task_delay=lambda **kwargs: done.append('delay'))
+        main.device = SimpleNamespace(shop_ready=True)
+        main.shop_codex = main.shop_labour = None
+        main.shop_untold = untold
+        for name, value in (('special_open', lambda: True), ('shop_balance', lambda read: 100),
+                            ('shop_trade', lambda *args, **kwargs: []), ('ui_goto', lambda page: None),
+                            ('shop_retry', lambda name: done.append('retry'))):
+            monkeypatch.setattr(main, name, value)
+        main.run()
+        assert done == calls

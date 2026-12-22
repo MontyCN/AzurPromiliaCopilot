@@ -12,9 +12,12 @@ from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
 from assets.base.popup.asset import GET_REWARD
+from assets.codex.shop.asset import SHOP_CHECK as CODEX_SHOP_CHECK
+from assets.freebies.asset import SHOP_CHECK
+from assets.home.scene.asset import RARE_SHOP_CHECK
+from assets.shop.world.asset import WORLD_SHOP_CHECK
 from module.base.server_day import server_date, server_day, server_week
 from module.config.config_file import ConfigFile
-from module.exception import GameNotRunningError
 from module.ocr.ocr import Digit, Ocr
 from tasks.codex.plan import labour_order
 from tasks.codex.record import CodexRecord
@@ -43,15 +46,21 @@ class ShopDialog:
     close: object = None
 
 
-def plan_text(plan):
-    return ', '.join(f'{g.cn}({g.id}) x{n}' for g, n in plan) or 'nothing'
+def plan_text(plan, assumed=()):
+    """
+    Args:
+        plan (list[tuple[ShopGoods, int]]):
+        assumed (list[tuple[ShopGoods, int]]): Those of them nothing proves, see shop_settle_receipt()
+    """
+    return ', '.join(f'{g.cn}({g.id}) x{n}{" (assumed)" if (g, n) in assumed else ""}' for g, n in plan) or 'nothing'
 
 
 class ShopReceipt:
     """
-    The purchases that were confirmed and not read yet, one per counter, config/<config name>.shop_receipt.json. When
-    the connection breaks in between, the next trade of the same counter has to find out whether it was made. The
-    trades of other counters leave it alone: 礼物 of 闪亮奇珍 are counted by Affinity, everything else there by Shop.
+    The purchases that were confirmed and not read yet, by counter and goods, config/<config name>.shop_receipt.json.
+    When the connection breaks in between, the next trade of the same counter has to find out whether they were made.
+    The trades of other counters leave them alone: 礼物 of 闪亮奇珍 are counted by Affinity, everything else there by
+    Shop.
     """
 
     def __init__(self, config, counter):
@@ -67,35 +76,55 @@ class ShopReceipt:
         data = self.file.load() if self.file.exists() else {}
         return data if isinstance(data, dict) else {}
 
+    def _save(self, notes):
+        """
+        Args:
+            notes (list[dict]):
+        """
+        data = self._load()
+        data.pop(self.counter, None)
+        if notes:
+            data[self.counter] = {str(note['id']): note for note in notes}
+        self.file.save(data)
+
     def open(self, card, count):
-        self.file.save({**self._load(), self.counter: {
-            'id': card.goods.id, 'count': count, 'left': card.left, 'time': int(time.time())}})
-
-    def unmoved(self):
         """
-        The limit was read after the purchase and had not moved: if it is refreshed before the next look, that says
-        that nothing was bought
-        """
-        data = self._load()
-        if isinstance(data.get(self.counter), dict):
-            data[self.counter]['unmoved'] = True
-            self.file.save(data)
+        Args:
+            card (ShopCard): Before the purchase
+            count (int):
 
-    def close(self):
-        data = self._load()
-        if data.pop(self.counter, None) is not None:
-            self.file.save(data)
+        Returns:
+            dict: The note of the purchase
+        """
+        note = {'id': card.goods.id, 'count': count, 'left': card.left, 'time': int(time.time())}
+        self._save([n for n in self.pending() if n['id'] != note['id']] + [note])
+        return note
+
+    def result(self, goods, bought):
+        """
+        Args:
+            goods (ShopGoods):
+            bought (int): What a look at the page says, UNMOVED or UNTOLD. The note stays then, with the mark
+                `unmoved`: if the limit is refreshed before the next look, that says that nothing was bought
+        """
+        notes = self.pending()
+        if bought >= 0:
+            notes = [n for n in notes if n['id'] != goods.id]
+        elif bought == UNMOVED:
+            notes = [{**n, 'unmoved': True} if n['id'] == goods.id else n for n in notes]
+        self._save(notes)
 
     def pending(self):
         """
         Returns:
-            dict: {'id', 'count', 'left', 'time'} of the open purchase, {} if there is none. What was spent counts for
-                its game week, one of an earlier week is over
+            list[dict]: {'id', 'count', 'left', 'time'} of the open purchases, the oldest first. What was spent counts
+                for its game week, one of an earlier week is over
         """
         data = self._load().get(self.counter)
-        if not isinstance(data, dict) or not all(isinstance(data.get(k), int) for k in ('id', 'count', 'left', 'time')):
-            return {}
-        return data if server_week(data['time']) == server_week() else {}
+        notes = list(data.values()) if isinstance(data, dict) else []
+        notes = [n for n in notes if isinstance(n, dict) and all(
+            isinstance(n.get(k), int) for k in ('id', 'count', 'left', 'time')) and n['id'] in ShopGoods.instances]
+        return sorted((n for n in notes if server_week(n['time']) == server_week()), key=lambda n: n['time'])
 
 
 def is_refreshed(goods, since):
@@ -121,11 +150,21 @@ def is_refreshed(goods, since):
 # day the next day only: the village may not be open to the account yet
 RETRY_MINUTES = 120
 RETRY_TRIES = 3
-# shop_bought(): the limit on the card did not go down; nothing on the page tells if something was bought
+# After a purchase: the limit on its card did not go down; nothing on the page tells if something was bought
 UNMOVED, UNTOLD = -1, -2
+# What shows a page of a shop, none of it is seen through a dialog or a popup
+SHOP_PAGES = (RARE_SHOP_CHECK, SHOP_CHECK, CODEX_SHOP_CHECK, WORLD_SHOP_CHECK)
 
 
 class ShopClerk(ShopUI):
+    # Of the last shop_trade(): what it planned, what is not told yet (its notes stay for the next trade), and the
+    # currency it spent itself
+    shop_plan = ()
+    shop_untold = ()
+    shop_spent = 0
+    # Purchases of earlier runs taken for made without a proof, of all trades since it was cleared
+    shop_assumed = ()
+
     def shop_balance(self, read, timeout=4):
         """
         A balance as two frames in a row show it: the bar fades in with the page and one frame may be misread, and a
@@ -291,16 +330,15 @@ class ShopClerk(ShopUI):
             int: How many were bought, read on the card after. UNMOVED or UNTOLD if nothing tells that they were, the
                 receipt stays open then
 
-        Raises:
-            GameNotRunningError: If the game went away meanwhile, the receipt stays open for the next run
-
         Pages:
             in: the page of the grid, the card in view
             out: the page of the grid
         """
         goods = card.goods
         logger.hr(f'Buy {goods.cn}({goods.id}) x{count}', level=3)
-        view = self.shop_names(grid)
+        page = self.shop_page()
+        # The grid does not scroll by a purchase, only the card of goods sold out goes elsewhere
+        others = self.shop_names(grid) - {goods.cn}
         if not self.shop_dialog_open(dialog, card, candidates):
             return 0
         quantity = self.shop_dialog_quantity(dialog, goods, count)
@@ -311,46 +349,17 @@ class ShopClerk(ShopUI):
         if receipt is not None:
             receipt.open(card, quantity)
         self.device.click(dialog.confirm)
-        # it is over once the game takes the dialog away or shows what was bought: 获得, or the showcase of a 灵子
-        # (live: 耕种之时, no 获得 popup). If something was bought is read after it
-        done = shown = False
-        back = Timer(2, count=4)
-        for _ in self.loop(timeout=15):
-            if self.handle_reward():
-                done = shown = True
-                back.clear()
-                continue
-            if self.appear(GET_REWARD):
-                # the popup closes a moment after its tap (live: still up on the next screenshot)
-                back.clear()
-                continue
-            if self.appear(dialog.check):
-                back.clear()
-                if done:
-                    if dialog.close is None:
-                        # the panel of 特殊兑换 stays
-                        break
-                    # a dialog that stays open after its purchase
-                    self.click_interval(dialog.close, interval=2)
-                continue
-            done = True
-            if not back.started():
-                back.start()
-            if back.reached():
-                break
-            self.ui_additional()
-        else:
-            logger.warning(f'{goods.cn}: the purchase did not end')
-            self.shop_dialog_close(dialog)
-            if dialog.close is not None and self.appear(dialog.check):
-                raise GameNotRunningError(f'{goods.cn}: the dialog does not answer after the purchase')
-        self.shop_page_back(grid, goods, view)
-        bought = self.shop_bought(grid, card, quantity, candidates, shown=shown)
-        if receipt is not None and bought >= 0:
-            receipt.close()
-        elif receipt is not None and bought == UNMOVED:
-            receipt.unmoved()
+        bought = self.shop_bought(grid, dialog, card, quantity, candidates, page=page, others=others)
+        if receipt is not None:
+            receipt.result(goods, bought)
         return bought
+
+    def shop_page(self):
+        """
+        Returns:
+            Asset | None: What shows the page of the shop on the screen, None if it is none known
+        """
+        return next((button for button in SHOP_PAGES if self.appear(button)), None)
 
     def shop_names(self, grid):
         """
@@ -360,118 +369,225 @@ class ShopClerk(ShopUI):
         everything = list(ShopGoods.instances.values())
         return {goods.cn for goods in self._read_cards(grid, everything, wanted_names=set())[1]}
 
-    def shop_page_back(self, grid, goods, view, timeout=10):
+    def shop_page_shown(self, grid, page=None, others=()):
         """
         No dialog on the screen says nothing about a purchase: with the connection gone the picture of the cloud game
         is black (live 12-22, cut right after the tap: counted as bought without a look at the card).
 
         Args:
             grid (ShopGrid):
-            goods (ShopGoods): What was bought
-            view (set[str]): shop_names() before the purchase. The grid does not scroll by it, only the card of goods
-                sold out goes elsewhere
-            timeout (int): Seconds
-
-        Raises:
-            GameNotRunningError: If this page of the shop does not come back
-        """
-        for _ in self.loop(timeout=timeout, skip_first=False):
-            # The client of a phone says so, with the page behind it
-            self._rescue_notice()
-            self.shop_settle(grid)
-            names = self.shop_names(grid)
-            if names and len(names & view) >= min(2, len(view)):
-                return
-        raise GameNotRunningError(f'{goods.cn}: the page of the shop is gone after the purchase')
-
-    def shop_settle_receipt(self, receipt, cards, candidates):
-        """
-        A purchase of an earlier run whose result was never read: what is left on the card tells if it was made.
-
-        Args:
-            receipt (ShopReceipt):
-            cards (dict[ShopGoods, ShopCard]): shop_scan()
-            candidates (list[ShopGoods]): Goods of the shop
+            page (Asset | None): shop_page() before the purchase
+            others (set[str]): Names of the goods in view that were not bought, they are still there
 
         Returns:
-            tuple[ShopGoods, int, bool]: What was bought then, 0 if the purchase was not made, and if more may be bought
-                now. A purchase nothing tells about counts as made and is not repeated now. None if there is none
+            bool: If the page of the shop is on the screen with nothing over it
         """
-        data = receipt.pending()
-        receipt.close()
-        goods = ShopGoods.instances.get(data.get('id'))
-        if goods is None:
-            return None
-        count = data['count']
-        if is_refreshed(goods, data['time']) and data.get('unmoved') is True:
-            logger.info(f'{goods.cn}: a purchase of x{count} did not move its limit, which is new since: not made')
-            return goods, 0, True
-        if is_refreshed(goods, data['time']):
-            logger.warning(f'{goods.cn}: a purchase of x{count} was cut off and its limit is new since, count it')
-            return goods, count, True
-        card = cards.get(goods)
-        # A twin may be the card that was read, see shop_bought()
-        twins = any(g != goods and same_goods(g, goods) for g in candidates)
-        if card is None or card.left < 0 or data['left'] < 0 or twins:
-            logger.warning(f'{goods.cn}: a purchase of x{count} was cut off, no limit tells if it was made, '
-                           f'count it and buy none now')
-            return goods, count, False
-        made = min(max(data['left'] - card.left, 0), count)
-        logger.info(f'{goods.cn}: a purchase of x{count} was cut off, left {data["left"]} -> {card.left}, '
-                    f'bought x{made}')
-        return goods, made, True
+        if self.appear(GET_REWARD) or page is not None and not self.appear(page):
+            return False
+        if others:
+            return len(self.shop_names(grid) & set(others)) >= min(2, len(others))
+        # The last goods of a small shop: once sold out there may be no card at all
+        return page is not None or bool(self.shop_names(grid))
 
-    def shop_bought(self, grid, card, quantity, candidates, shown=False, timeout=4):
+    def shop_card_tells(self, grid, card, quantity, candidates):
         """
-        Read the card again after a purchase. That the page is there proves nothing, it may be an old frame.
-
         Args:
             grid (ShopGrid):
             card (ShopCard): Before the purchase
             quantity (int):
             candidates (list[ShopGoods]): Goods of the shop
-            shown (bool): If the game showed 获得
-            timeout (int): Seconds for the limit to go down
 
         Returns:
-            int: What is left on the card went down by. If no limit tells it (none on the card, an equal twin, the
-                card is gone): `quantity` if the game showed it, or if it was all there was and the card left its
-                place. UNMOVED if the limit did not go down, UNTOLD if nothing tells
+            int | None: What was bought as this view of the page says, 0 if the limit did not go down, None if it does
+                not tell: no limit on the card, an equal twin, or the card is gone with some left to buy
         """
         goods = card.goods
-        # goods with an equal twin (纯粹忆痕 2030101 and 2030201) are not told apart once one sold out and moved to the
-        # end of its section (live: the twin read 2 -> 2 at the place of the one bought)
-        twins = any(g != goods and same_goods(g, goods) for g in candidates)
-        after = None
-        gone = 0
-        if not twins:
-            for _ in self.loop(timeout=timeout, skip_first=False):
-                after = next((c for c in self.shop_cards(grid, candidates, wanted_names={goods.cn},
-                                                         read_unique_price=False)
-                              if c.goods == goods and not c.others), None)
-                if after is None or card.left < 0 or after.left < 0:
-                    # Two frames, one may be misread
-                    gone += 1
-                    if gone >= 2:
-                        break
-                    continue
-                gone = 0
-                if after.left < card.left:
-                    break
-        if not twins and after is not None and card.left >= 0 and after.left >= 0:
-            bought = card.left - after.left
-            if bought <= 0:
-                logger.warning(f'{goods.cn}: x{quantity} not bought by its card, left {card.left} -> {after.left}')
-                return UNMOVED
-            logger.attr('Bought', f'{goods.cn} x{bought}, left {card.left} -> {after.left}')
-            if bought != quantity:
-                logger.warning(f'{goods.cn}: bought x{quantity}, the card says x{bought}')
-            return bought
-        if shown or not twins and after is None and 0 < card.left <= quantity:
-            logger.attr('Bought', f'{goods.cn} x{quantity}, left not read again')
-            return quantity
-        logger.warning(f'{goods.cn}: nothing tells if x{quantity} was bought')
-        return UNTOLD
+        if card.left < 0 or has_twin(goods, candidates):
+            return None
+        after = next((c for c in self.shop_cards(grid, candidates, wanted_names={goods.cn}, read_unique_price=False)
+                      if c.goods == goods and not c.others), None)
+        if after is None:
+            # All there was: the card leaves its place
+            return quantity if card.left <= quantity else None
+        if after.left < 0:
+            return None
+        return max(card.left - after.left, 0)
+
+    def shop_bought(self, grid, dialog, card, quantity, candidates, page=None, others=(), timeout=30):
+        """
+        What came of a purchase. The page alone proves nothing, it may be an old frame: the limit on the card has to go
+        down, the card has to be gone after its last piece, or the game shows 获得. The popup may come late, over a page
+        that was there already.
+
+        Args:
+            grid (ShopGrid):
+            dialog (ShopDialog):
+            card (ShopCard): Before the purchase
+            quantity (int):
+            candidates (list[ShopGoods]): Goods of the shop
+            page (Asset | None): shop_page() before the purchase
+            others (set[str]): Names of the other goods in view before it
+            timeout (int): Seconds
+
+        Returns:
+            int: How many were bought. UNMOVED if the limit did not go down, UNTOLD if nothing tells
+
+        Pages:
+            in: the dialog, its buy button tapped
+            out: the page of the grid
+        """
+        goods = card.goods
+        shown = False
+        last = result = None
+        # The page is back: without 获得 yet, and with a card that says nothing new
+        popup, unmoved = Timer(2), Timer(4, count=2)
+        for _ in self.loop(timeout=(timeout, 10), skip_first=False):
+            if self.handle_reward():
+                shown = True
+                unmoved.clear()
+                continue
+            open_ = dialog.close is not None and self.appear(dialog.check)
+            if open_ or not self.shop_page_shown(grid, page, others):
+                unmoved.clear()
+                if not open_:
+                    # The client of a phone says that the connection is gone. Else the showcase of a 灵子 (live:
+                    # 耕种之时, no 获得 popup)
+                    self._rescue_notice()
+                    self.ui_additional()
+                elif shown:
+                    # a dialog that stays open after its purchase
+                    self.click_interval(dialog.close, interval=2)
+                continue
+            if not unmoved.started():
+                self.shop_settle(grid)
+                last = None
+                popup.reset()
+                unmoved.reset()
+                continue
+            tells = self.shop_card_tells(grid, card, quantity, candidates)
+            if tells is None and shown:
+                tells = quantity
+            # Two frames, one may be misread
+            if tells and tells == last and (shown or popup.reached()):
+                result = tells
+                break
+            if not tells and tells == last and unmoved.reached():
+                result = UNTOLD if tells is None else UNMOVED
+                break
+            last = tells
+        else:
+            logger.warning(f'{goods.cn}: the page of the shop did not come back after the purchase')
+            self.shop_dialog_close(dialog)
+            result = quantity if shown else UNTOLD
+        if result == UNMOVED:
+            logger.warning(f'{goods.cn}: x{quantity} not bought by its card, left {card.left}')
+        elif result == UNTOLD:
+            logger.warning(f'{goods.cn}: nothing tells if x{quantity} was bought')
+        else:
+            logger.attr('Bought', f'{goods.cn} x{result} of x{quantity}, left {card.left} before, '
+                                  f'获得 {"shown" if shown else "not seen"}')
+        return result
+
+    def shop_look_again(self, grid, note, candidates, sections=None, page=None):
+        """
+        A purchase that nothing told: one more look, now at the whole grid. The grid that moves is no old frame.
+
+        Args:
+            grid (ShopGrid):
+            note (dict): Of ShopReceipt
+            candidates (list[ShopGoods]): Goods of the shop
+            sections (tuple[int, ...] | list[int] | None): shop_scan()
+            page (Asset | None): shop_page() before the purchase
+
+        Returns:
+            int: How many were bought, UNMOVED or UNTOLD
+
+        Pages:
+            in: the page of the grid
+            out: the page of the grid
+        """
+        goods = ShopGoods.instances[note['id']]
+        logger.info(f'{goods.cn}({goods.id}): look at the page again')
+        shown = False
+        for _ in self.loop(timeout=(5, 5), skip_first=False):
+            if self.handle_reward():
+                shown = True
+                continue
+            if self.shop_page_shown(grid, page):
+                break
+            self._rescue_notice()
+            self.ui_additional()
+        else:
+            return note['count'] if shown else UNTOLD
+        told = UNTOLD
+        if note['left'] >= 0 and not has_twin(goods, candidates):
+            cards = self.shop_scan(grid, candidates, wanted=[goods], sections=sections)
+            told = self.shop_told(note, cards, candidates, self.shop_page_shown(grid, page))
+        if told == UNTOLD and shown:
+            told = note['count']
+        logger.attr('LookAgain', {UNMOVED: 'not bought, the limit is the same', UNTOLD: 'nothing tells'}.get(
+            told, f'{goods.cn} x{told} bought'))
+        return told
+
+    @staticmethod
+    def shop_told(note, cards, candidates, page_shown):
+        """
+        What the whole grid tells about a purchase.
+
+        Args:
+            note (dict): Of ShopReceipt
+            cards (dict[ShopGoods, ShopCard]): shop_scan()
+            candidates (list[ShopGoods]): Goods of the shop
+            page_shown (bool): If the page of the shop is on the screen after the scan
+
+        Returns:
+            int: How many were bought, UNMOVED or UNTOLD
+        """
+        goods, count, left = ShopGoods.instances[note['id']], note['count'], note['left']
+        if left < 0 or has_twin(goods, candidates):
+            return UNTOLD
+        card = cards.get(goods)
+        if card is None or card.others:
+            # Sold out by this purchase: goods of a permanent limit leave the grid, of the others no card is on sale
+            sold = goods.period == 'permanent' if card is None else True
+            return count if sold and count >= left and page_shown else UNTOLD
+        if card.left < 0:
+            return UNTOLD
+        logger.info(f'{goods.cn}: left {left} -> {card.left}')
+        return min(left - card.left, count) if card.left < left else UNMOVED
+
+    def shop_settle_receipt(self, note, cards, candidates, page_shown):
+        """
+        A purchase of an earlier run whose result was never read.
+
+        Args:
+            note (dict): Of ShopReceipt
+            cards (dict[ShopGoods, ShopCard]): shop_scan()
+            candidates (list[ShopGoods]): Goods of the shop
+            page_shown (bool): If the page of the shop is on the screen after the scan
+
+        Returns:
+            tuple[int, bool, bool]: What was bought then, UNTOLD if the page was not there to tell; if that is only
+                assumed, which errs towards spending less; and if more may be bought now
+        """
+        goods, count = ShopGoods.instances[note['id']], note['count']
+        if is_refreshed(goods, note['time']):
+            if note.get('unmoved') is True:
+                logger.info(f'{goods.cn}: a purchase of x{count} did not move its limit, which is new since: not made')
+                return 0, False, True
+            logger.warning(f'{goods.cn}: a purchase of x{count} was cut off and its limit is new since. '
+                           f'Nothing proves it, it is assumed to be made and counted')
+            return count, True, True
+        told = self.shop_told(note, cards, candidates, page_shown)
+        if told == UNTOLD and not page_shown:
+            logger.warning(f'{goods.cn}: a purchase of x{count} was cut off and the page is not there to tell')
+            return UNTOLD, False, False
+        if told == UNTOLD:
+            logger.warning(f'{goods.cn}: a purchase of x{count} was cut off and no limit tells if it was made. '
+                           f'Nothing proves it, it is assumed to be made and counted, none is bought now')
+            return count, True, False
+        logger.info(f'{goods.cn}: a purchase of x{count} was cut off, bought x{max(told, 0)}')
+        return max(told, 0), False, True
 
     def _kibo_planner_shop_hints(self):
         from tasks.kibo_planner.model import kibo_plan_hints
@@ -502,12 +618,15 @@ class ShopClerk(ShopUI):
             **plan_kwargs: plan_purchase()
 
         Returns:
-            list[tuple[ShopGoods, int]]: What was bought
+            list[tuple[ShopGoods, int]]: What was bought, with the purchases of earlier runs that were settled now.
+                What it spent itself is `shop_spent`
 
         Pages:
             in: the page of the grid
             out: the page of the grid
         """
+        self.shop_plan = self.shop_untold = ()
+        self.shop_spent = 0
         if 'kibo_wants' not in plan_kwargs or 'egg_priority' not in plan_kwargs:
             wants, eggs = self._kibo_planner_shop_hints()
             plan_kwargs.setdefault('kibo_wants', wants)
@@ -523,16 +642,19 @@ class ShopClerk(ShopUI):
             g for g in wanted
             if g.price <= spendable and (budget is None or goods_class(g) == GACHA or g.price <= budget)
         ]
-        if not affordable:
+        # A purchase nobody has read yet is looked up before anything is bought, also when nothing can be bought
+        receipt = ShopReceipt(self.config, counter or f'shop_{candidates[0].shop}')
+        notes = receipt.pending()
+        if not affordable and not notes:
             logger.info(f'Skip grid scan: balance {balance} (reserve {reserve}, budget {budget}) affords nothing')
             logger.attr('ShopPlan', 'nothing')
             logger.attr('ShopPlanned', 'nothing')
             logger.attr('ShopBought', 'nothing')
             return []
-        # A purchase nobody has read yet is looked up before anything is bought
-        receipt = ShopReceipt(self.config, counter or f'shop_{candidates[0].shop}')
-        scanned = affordable + [
-            g for g in candidates if g.id == receipt.pending().get('id') and g not in affordable]
+        opened = [ShopGoods.instances[note['id']] for note in notes]
+        # the candidates of gifts are the ones wanted today
+        candidates = list(candidates) + [g for g in opened if g not in candidates]
+        scanned = affordable + [g for g in opened if g not in affordable]
         cards = self.shop_scan(grid, candidates, wanted=scanned, sections=sections)
         cur_view = getattr(self, '_shop_scan_view', 0)
         first = unseen_first(cards, affordable, balance, buyable=buyable, **plan_kwargs)
@@ -547,20 +669,33 @@ class ShopClerk(ShopUI):
             first = unseen_first(cards, affordable, balance, buyable=buyable, **plan_kwargs)
             if first is not None:
                 logger.info(f'{first.cn}({first.id}) is not on the page')
-        settled = self.shop_settle_receipt(receipt, cards, candidates)
-        if settled is not None:
-            goods, count, known = settled
-            if count and book is not None:
+        settled, assumed, untold = [], [], []
+        page = self.shop_page()
+        for note in notes:
+            goods = ShopGoods.instances[note['id']]
+            count, guess, more = self.shop_settle_receipt(
+                note, cards, candidates, page_shown=self.shop_page_shown(grid, page))
+            receipt.result(goods, count)
+            if not more:
+                buyable = [g for g in buyable if g != goods]
+            if count == UNTOLD:
+                untold.append(goods)
+            if count <= 0:
+                continue
+            settled.append((goods, count))
+            if guess:
+                assumed.append((goods, count))
+            if book is not None:
                 book(goods, count)
             if budget is not None and goods_class(goods) != GACHA:
-                plan_kwargs['budget'] = max(budget - goods.price * count, 0)
+                budget = max(budget - goods.price * count, 0)
+                plan_kwargs['budget'] = budget
             caps = plan_kwargs.get('caps')
             if caps and tuple(goods.item[:2]) in caps:
                 item = tuple(goods.item[:2])
                 plan_kwargs['caps'] = {**caps, item: max(caps[item] - count * max(int(goods.item[2] or 1), 1), 0)}
-            if not known:
-                buyable = [g for g in buyable if g != goods]
         plan = plan_purchase(shop_offers(cards, buyable), balance, **plan_kwargs)
+        self.shop_plan = tuple(plan)
         logger.attr('ShopPlan', plan_text(plan))
         bought = []
         # the grid is where the scan stopped, buy from the end back
@@ -579,11 +714,23 @@ class ShopClerk(ShopUI):
                 count = min(count, card.left)
             count = self.shop_buy(grid, dialog, card, count, candidates, receipt=receipt)
             if count < 0:
-                # The next purchase would take the place of the receipt
-                logger.warning(f'{goods.cn}({goods.id}): not told if it was bought, no more purchases in this run')
+                note = next((n for n in receipt.pending() if n['id'] == card.goods.id), None)
+                if note is not None:
+                    count = self.shop_look_again(grid, note, candidates, sections=sections, page=page)
+                    receipt.result(card.goods, count)
+                    # the grid is where that look ended
+                    cur_view = getattr(self, '_shop_scan_view', cur_view)
+            if count < 0:
+                # Nothing is counted, the next trade looks it up first
+                untold.append(goods)
                 bought.append((goods, 0))
+                if count == UNMOVED:
+                    logger.warning(f'{goods.cn}({goods.id}): not bought as far as its limit tells, go on')
+                    continue
+                logger.warning(f'{goods.cn}({goods.id}): not told if it was bought, no more purchases in this shop now')
                 break
             bought.append((goods, count))
+            self.shop_spent += goods.price * count
             if count > 0 and book is not None:
                 book(goods, count)
         planned = {g: n for g, n in plan}
@@ -592,7 +739,13 @@ class ShopClerk(ShopUI):
         for goods, n in bought:
             if n != planned.get(goods, 0):
                 logger.warning(f'{goods.cn}({goods.id}): planned x{planned.get(goods, 0)}, bought x{n}')
-        return [(g, n) for g, n in bought if n > 0]
+        if settled:
+            logger.attr('ShopSettled', plan_text(settled, assumed))
+        if untold:
+            logger.attr('ShopUntold', ', '.join(f'{g.cn}({g.id})' for g in untold))
+        self.shop_untold = tuple(untold)
+        self.shop_assumed = (*self.shop_assumed, *assumed)
+        return settled + [(g, n) for g, n in bought if n > 0]
 
 
 def unseen_first(cards, wanted, balance, buyable=None, **plan_kwargs):
@@ -623,6 +776,14 @@ def unseen_first(cards, wanted, balance, buyable=None, **plan_kwargs):
     if ideal and ideal[0][0] not in cards:
         return ideal[0][0]
     return None
+
+
+def has_twin(goods, candidates):
+    """
+    Goods with an equal twin (纯粹忆痕 2030101 and 2030201) are not told apart once one sold out and moved to the end of
+    its section (live: the twin read 2 -> 2 at the place of the one bought).
+    """
+    return any(g != goods and same_goods(g, goods) for g in candidates)
 
 
 def spent(bought):

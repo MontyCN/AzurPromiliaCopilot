@@ -269,6 +269,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - Gacha tickets first, then goods with a purchase limit in the order you set.
 - 闪亮奇珍 spends at most 50,000 闪亮的硬币 a week by default (tickets not counted) and keeps 20,000. The weekly 原初水滴 is bought here with coins.
 - Never buys goods without a limit, vehicles or the 幻彩 star-link card.
+- If a purchase cannot be confirmed, it looks at the page once more. If that does not tell either, nothing is counted and the next visit checks it before buying.
 
 **Special Exchange**
 - Trades 精致的贝壳 (shells) for limited goods every week. "Shells to keep" sets a reserve.

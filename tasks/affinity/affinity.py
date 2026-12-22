@@ -636,7 +636,7 @@ class Affinity(ShinyShop, PlannerScan, FieldCombat):
                                  filter_text=' > '.join(str(g.id) for g in goods), reserve=reserve, budget=budget,
                                  caps=caps, kibo_wants=None, egg_priority=None, book=book,
                                  counter='affinity')
-        logger.attr('GiftBought', plan_text(bought))
+        logger.attr('GiftBought', plan_text(bought, self.shop_assumed))
         return bought
 
     @alasio_task('Affinity')

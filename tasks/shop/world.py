@@ -32,7 +32,7 @@ from tasks.map.keywords import (
 from tasks.map.route.objects import load_objects
 from tasks.map.world.world import World
 from tasks.planner.stock import OCR_BAG_UNI
-from tasks.shop.clerk import ShopClerk, plan_text, spent
+from tasks.shop.clerk import ShopClerk, plan_text
 from tasks.shop.keywords import (
     Shop_1000, Shop_1110, Shop_1120, Shop_1211, Shop_1212, Shop_1221, Shop_1222, Shop_130200)
 from tasks.shop.special import SPECIAL_GRID, SPECIAL_PANEL
@@ -348,7 +348,7 @@ class WorldShop(WorldShopUI):
                                   record=self.shop_codex, labour=self.shop_labour, **kwargs)
             bought += got
             after = self.shop_balance(self.world_shop_balance)
-            logger.attr('Balance', f'{balance} -> {after}, spent {spent(got)}')
+            logger.attr('Balance', f'{balance} -> {after}, spent {self.shop_spent}')
             cards = self.shop_scan(SPECIAL_GRID, shop.goods)
             self.world_shop_save(shop, cards, after, time.time())
         self.world_shop_close()
@@ -401,13 +401,14 @@ class WorldShop(WorldShopUI):
         visited = set()
         bought = []
         missed = []
+        self.shop_assumed = ()
         for npc in WORLD_NPCS:
             if npc in plan:
                 got, done = self.world_shop_visit(npc, plan, visited, settings)
                 bought += got
                 if not done:
                     missed.append(npc)
-        logger.attr('WorldShopBought', plan_text(bought))
+        logger.attr('WorldShopBought', plan_text(bought, self.shop_assumed))
         self.ui_goto(page_main)
         return bought, missed
 

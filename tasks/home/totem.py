@@ -192,8 +192,9 @@ class HomeTotem(ShinyShop, HomeBuild, WorldInteract):
                                  filter_text='buildings', reserve=reserve, budget=None)
         count = sum(n for g, n in bought if goods_class(g) == 'buildings')
         logger.attr('TotemsBought', count)
-        if not bought and balance - reserve >= sum(g.price for g in goods):
-            # the coins reach every totem and none is on sale: all of them are owned
+        if (not bought and not self.shop_plan and not self.shop_untold
+                and balance - reserve >= sum(g.price for g in goods) and self.shop_page_shown(SHINY_GRID)):
+            # the coins reach every totem and none is on sale, on a page that was read: all of them are owned
             record.complete = True
             record.save()
         if count:

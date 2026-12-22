@@ -133,5 +133,5 @@ class ShinyShop(ShopClerk):
         capped = spent([(g, n) for g, n in bought if goods_class(g) != GACHA])
         if bought:
             after = self.shop_balance(lambda: SHINY_BALANCE.ocr_single_line(self.device.image))
-            logger.attr('Balance', f'{balance} -> {after}, spent {spent(bought)}, {capped} of the week')
+            logger.attr('Balance', f'{balance} -> {after}, spent {self.shop_spent}, {capped} of the week')
         return bought
