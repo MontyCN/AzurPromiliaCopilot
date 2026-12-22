@@ -8,7 +8,9 @@ import pytest
 
 from tasks.explore.minigames import dulu, dulu_herd, escort
 from tasks.explore.minigames.data import minigame_spec, minigame_specs
-from tasks.explore.minigames.dulu_herd import Dulu, HerdRound, Marker, RoundOver, best_camera, clock_left, follow, place
+from tasks.explore.minigames.camera_track import CameraTrack
+from tasks.explore.minigames.dulu_herd import (Dulu, HerdRound, Marker, RoundOver, clock_left, follow, landmark_camera,
+                                               place)
 from tasks.explore.minigames.dulu_plan import FLEE_AT, FLEE_TO, PEN_RADIUS, flight, plan_step
 from tasks.map.control.waypoint import GotoController
 
@@ -63,17 +65,54 @@ def test_markers_of_a_recorded_look_find_their_dulu():
     assert abs(math.dist(herd[0].position, (628., 181.)) - 20.) < .1
 
 
-def test_two_markers_correct_a_misread_cone():
-    here, herd = (0., 0.), [Dulu((0., 10.)), Dulu((8., 25.))]
+def view(here, places, camera=0.):
     markers = []
-    for d in herd:
-        r = math.dist(here, d.position)
-        rel = math.atan2(d.position[0], d.position[1]) + math.radians(4.)
+    for p in places:
+        r = math.dist(here, p)
+        rel = math.atan2(p[0] - here[0], p[1] - here[1]) + math.radians(4. - camera)
         markers.append(Marker(640 + 600 * r * math.sin(rel) / (r * math.cos(rel) + 5.25), 360, round(r)))
-    assert abs((best_camera(70., None, markers, here, herd) + 180) % 360 - 180) < 4
-    assert best_camera(2., None, markers, here, herd) == 2.
-    assert best_camera(None, 1., markers[:1], here, herd) == 1.
-    assert best_camera(None, None, [], here, herd) is None
+    return markers
+
+
+def test_two_dulu_at_their_places_show_the_camera():
+    herd = [Dulu(p, spawn=p) for p in ((0., 10.), (8., 25.))]
+    markers = view((0., 0.), [d.spawn for d in herd])
+    assert abs((landmark_camera(markers, (0., 0.), herd) + 180) % 360 - 180) < 4
+    assert landmark_camera(markers[:1], (0., 0.), herd) is None
+    # One that was driven is no landmark
+    herd[0].spawn = None
+    assert landmark_camera(markers, (0., 0.), herd) is None
+
+
+def test_a_read_while_the_camera_turns_does_not_stay():
+    # 20111, 12-22 18:24:57: 67.5 read once after the drag, 103 from then on, 68 was used for the next 50 s
+    track = CameraTrack()
+    track.turned(98.)
+    for cone in (67.5, 103., 66.9, 102.6, 102.5, 103.5, 68.1, 103.1):
+        track.cone(cone)
+    assert abs(track.read() - 103.) < 1.
+
+
+def test_the_way_two_runs_went_outweighs_a_steady_misread():
+    track = CameraTrack()
+    for _ in range(4):
+        track.cone(200.)
+    assert track.read() == pytest.approx(200.)
+    track.witness(100.)
+    track.witness(104.)
+    assert track.read() == pytest.approx(102.)
+    track.turned(30.)
+    assert not track.settled and track.read() == 30.
+
+
+def test_a_run_shows_the_camera(monkeypatch):
+    game = Game(minigame_spec(20113), 1, monkeypatch)
+    pen, animals, props = _parts(game.spec)
+    play = HerdRound(game, game.spec, pen, animals, props, game.duration)
+    # 20111, 12-22 18:25:20: aimed at 66 with 65 taken for the camera, went to 101
+    play.expected = (837.7, 1298.9), (839.5, 1299.7), 66. - 65.
+    play.check_run((839.4, 1298.8), 101.)
+    assert play.track.read() == pytest.approx(100. - GotoController.CONE_OFFSET)
 
 
 class Game:
@@ -92,6 +131,7 @@ class Game:
         self.device = SimpleNamespace(image=None)
         self.minimap = SimpleNamespace(update=self.fix)
         self.steps = []
+        self.before, self.turned, self.facing = self.view, -9., None
         game = self
 
         class Clock:
@@ -108,7 +148,7 @@ class Game:
         monkeypatch.setattr(dulu_herd, 'Timer', Clock)
         monkeypatch.setattr(dulu_herd, 'read_markers', lambda image: self.markers())
         monkeypatch.setattr(dulu, 'escort_hud', lambda ui: self.left > 0 and bool(self.dulu))
-        monkeypatch.setattr(dulu, '_step', lambda ui, here, end, hop=False: self.run(end))
+        monkeypatch.setattr(dulu, '_step', lambda ui, here, end, hop=False: self.stick(end))
         monkeypatch.setattr(escort, '_herd_count', lambda ui, total: total - len(self.dulu))
         monkeypatch.setattr(dulu_herd, 'OCR_HERD_CLOCK', SimpleNamespace(
             ocr_single_line=lambda image: f'{int(self.left) // 60:02d}:{int(self.left) % 60:02d}:00'))
@@ -132,10 +172,14 @@ class Game:
         return False
 
     def fix(self, *args, **kwargs):
-        cone = self.view + self.rng.gauss(0, 3) + (self.rng.uniform(40, 180) if self.rng.random() < self.flips else 0)
-        return SimpleNamespace(position=self.here, camera=cone % 360, similarity=.97, local=True)
+        # The minimap follows a drag late
+        view = self.before if self.now < self.turned + 1.1 else self.view
+        cone = view + self.rng.gauss(0, 3) + (self.rng.uniform(40, 180) if self.rng.random() < self.flips else 0)
+        return SimpleNamespace(position=self.here, camera=cone % 360, similarity=.97, local=True,
+                               rotation=self.facing)
 
     def camera_set(self, target, **kwargs):
+        self.before, self.turned = self.view, self.now
         self.view = (target - GotoController.CONE_OFFSET + self.rng.gauss(0, 6)) % 360
         self.now += .7
 
@@ -159,6 +203,13 @@ class Game:
                 read.append(Marker(1055 if side > 0 else 225, 360, round(r), 'right' if side > 0 else 'left'))
         return read
 
+    def stick(self, end):
+        """The run goes where the stick points seen from the real camera, not from the one we believe in."""
+        off = math.radians(self.view + GotoController.CONE_OFFSET - self.map_camera)
+        x, z = end[0] - self.here[0], end[1] - self.here[1]
+        self.run((self.here[0] + x * math.cos(off) + z * math.sin(off),
+                  self.here[1] - x * math.sin(off) + z * math.cos(off)))
+
     def run(self, end):
         self.steps.append((self.here, end))
         length = math.dist(self.here, end)
@@ -181,7 +232,7 @@ class Game:
                     d[1] += math.cos(way) * 5.5 * .05
                 if math.dist(d, self.pen[:2]) < 2.:
                     inside.add(i)
-        self.here = tuple(at)
+        self.here, self.facing = tuple(at), math.degrees(heading) % 360
         self.dulu = [tuple(d) for i, d in enumerate(dulu_at) if i not in inside]
         self.now += length / 4.25 + .9
 
@@ -227,14 +278,18 @@ def test_a_blocked_run_is_jumped_once_then_avoided(monkeypatch):
     game = Game(minigame_spec(20113), 1, monkeypatch)
     pen, animals, props = _parts(game.spec)
     play = HerdRound(game, game.spec, pen, animals, props, game.duration)
-    play.expected = (0., 0.), (0., 6.)
+    play.expected = (0., 0.), (0., 6.), 0.
     play.check_run((0., .5))
     assert play.hopped == 'next' and not play.walls
-    play.hopped, play.expected = 'done', ((0., 0.), (0., 6.))
+    play.hopped, play.expected = 'done', ((0., 0.), (0., 6.), 0.)
     play.check_run((0., .5))
     assert len(play.walls) == 1
     assert not play.allowed((0., .5))((0., 6.), (0., 20.), (0., 20.))
     assert play.allowed((0., .5))((0., -6.), (0., 20.), (0., 20.))
+    # Next to it the first blocked run counts
+    play.expected = (0., .5), (6., .5), 0.
+    play.check_run((.3, .5))
+    assert len(play.walls) == 2 and play.hopped is None
 
 
 def test_place_is_the_inverse_of_the_view():

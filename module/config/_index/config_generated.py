@@ -273,6 +273,7 @@ class ConfigGenerated(AlasioConfigBase):
     ShopDusk: "shop.ShopDusk"
     ShopStarTrack: "shop.ShopStarTrack"
     ShopShiny: "shop.ShopShiny"
+    ShopEvent: "shop.ShopEvent"
     ShopTickets: "shop.ShopTickets"
     ShopShinySpent: "shop.ShopShinySpent"
 

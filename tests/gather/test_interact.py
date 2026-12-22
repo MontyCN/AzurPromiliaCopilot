@@ -2,15 +2,19 @@
 The 采集 rows of the interaction list and the toast of what was gathered, on captures of the world HUD
 (everything but the menu button, the rows and the toast is masked).
 """
+import pytest
+from alasio.base.image.imfile import image_load
 from alasio.testing.screenshot import image
 
 from module.base.button import ClickButton
-from tasks.gather.interact import (SPAWNER_ITEMS, GatherInteract, GatherRow, name_match, node_names, node_row,
-                                   row_names, toast_amount)
+from module.config.config import Config
+from tasks.gather.interact import (SPAWNER_ITEMS, GatherInteract, GatherRow, known_names, name_match, node_names,
+                                   node_row, row_names, row_unknown, toast_amount)
 from tasks.gather.keywords import GatherItem
 from tasks.map.route.extra import load_explore_extra
 from tasks.map.route.planner import RouteStop
 from tasks.map.route.target import select_targets
+from tests.sim import SimDevice
 
 
 def stop_of(object_id, plane=100000, **kwargs):
@@ -56,6 +60,102 @@ def test_names_and_amounts():
     assert not name_match('椒', ['普通狼椒']) and not name_match('灌木', ['岚灵花'])
     assert (toast_amount('尘石x10'), toast_amount('岚灵花x1'), toast_amount('岚灵花'), toast_amount('软木 X 3')) \
         == (10, 1, 1, 3)
+
+
+@pytest.mark.parametrize('text, name', [
+    # As the OCR model read them on the JP client
+    ('夕力豆', '普通のタカ豆'), ('ペペッリー', 'ペペツリー'), ('エイジル', 'エイプル'), ('ム-ンベリー', 'ムーンベリー'),
+    ('ムーンベリーム', 'ムーンベリー'), ('タカ豆', '普通のタカ豆'), ('狼椒', '普通狼椒'),
+])
+def test_misread_names(text, name):
+    assert name_match(text, [name])
+
+
+@pytest.mark.parametrize('text, name', [
+    # The name of another node, however near
+    ('チシキ', '赤チシキ'), ('ユースベリー', 'ムーンベリー'), ('低木', 'ペペツリー'), ('', '普通狼椒'),
+])
+def test_names_of_others(text, name):
+    assert not name_match(text, [name])
+
+
+def test_every_name_is_its_own():
+    # No name of the game data is taken for another one
+    names = known_names()
+    assert len(names) > 100
+    assert all(name_match(name, [name]) for name in names)
+    assert not [(a, b) for a in names for b in names if a != b and name_match(a, [b])]
+
+
+def test_row_unknown():
+    def row(name, kind='pick'):
+        return GatherRow(button=ClickButton((786, 352, 882, 378)), kind=kind, name=name)
+
+    strange = row('謎草木花')
+    assert row_unknown([row('狼椒'), strange], kind='flower') is strange
+    # Another plant, a bush, a row of another tool or without a name say nothing about the node
+    assert row_unknown([row('狼椒'), row('灌木'), row('低木'), row('謎草木花', 'hit'), row('')], kind='flower') is None
+
+
+class Node(SimDevice):
+    """A 尘石 whose row shows from another stance only, whose tap can open the page of a facility"""
+    frames = {name: image_load(f'collection/{name}.webp')
+              for name in ('gather/row_stone', 'gather/toast_stone', 'gather/no_rows', 'home/cook_idle',
+                           'home/building')}
+
+    def __init__(self, clock, state='gather/no_rows', tap='gather/toast_stone', close='gather/no_rows'):
+        self.state = state
+        self.tap = tap
+        self.close = close
+        super().__init__(clock)
+
+    def render(self):
+        return self.frames[self.state]
+
+    def on_click(self, button):
+        if self.state == 'gather/row_stone':
+            self.state = self.tap
+        elif button.name in ('MENU_CLOSE', 'MENU_BACK'):
+            self.state = self.close
+
+
+class TestGatherLoop:
+    STOP = dict(object_id=401032, categories=['stone'])
+
+    def gather(self, device, shown_at=0):
+        main = GatherInteract(Config('template'), device=device)
+        looks = []
+
+        def look_again(stop, look):
+            looks.append(look)
+            if look == shown_at:
+                device.state = 'gather/row_stone'
+            return True
+
+        main.gather_look_again = look_again
+        return main.gather_interact(stop_of(**self.STOP)), looks
+
+    def test_done(self, clock):
+        assert self.gather(Node(clock, state='gather/row_stone')) == ('done', [])
+
+    def test_row_from_another_stance(self, clock):
+        assert self.gather(Node(clock), shown_at=1) == ('done', [1])
+
+    def test_nothing_there(self, clock):
+        # Somebody took it: no failure
+        device = Node(clock)
+        assert self.gather(device) == ('skip', [1])
+        assert device.clicks == []
+
+    def test_cannot_walk(self, clock):
+        main = GatherInteract(Config('template'), device=Node(clock))
+        assert main.gather_interact(stop_of(**self.STOP)) == 'skip'
+
+    @pytest.mark.parametrize('page, button', [('home/cook_idle', 'MENU_CLOSE'), ('home/building', 'MENU_BACK')])
+    def test_page_of_a_facility(self, clock, page, button):
+        device = Node(clock, state='gather/row_stone', tap=page)
+        assert self.gather(device) == ('failed', [])
+        assert [click.name for click in device.clicks][1:] == [button]
 
 
 def test_tool_row():

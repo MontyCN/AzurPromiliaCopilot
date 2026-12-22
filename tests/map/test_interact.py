@@ -1,6 +1,7 @@
 import re
 from dataclasses import dataclass
 
+import pytest
 from alasio.base.image.imfile import image_load
 from alasio.testing.screenshot import image
 
@@ -141,3 +142,42 @@ class TestUntilGone:
         assert not world(device).interact_until_gone(CHEST, wait=3)
         assert device.clicks == []
         assert clock.now - start >= 3
+
+    @pytest.mark.parametrize('back', [0., 1.5])
+    @pytest.mark.parametrize('pages, opened, clicks', [
+        # The tap after the page opens the chest
+        (1, True, ['page', 'MENU_CLOSE', 'chest']),
+        # Its row opens the page every time: not done, and not for ever
+        (9, False, ['page', 'MENU_CLOSE', 'page', 'MENU_CLOSE']),
+    ])
+    def test_page_of_a_facility(self, clock, back, pages, opened, clicks):
+        """The tap hits something next to it and opens a page nothing closes by itself; the row is `back` later"""
+        class Facility(Chest):
+            frames = {**Chest.frames, 'page': image_load('collection/home/cook_idle.webp')}
+            pages_left = pages
+            closed_at = 0.
+            log = []
+
+            def render(self):
+                if self.state == 'page':
+                    return self.frames['page']
+                if self.state == 'row' and self.clock.now - self.closed_at < back:
+                    return self.frames['base/world_day']
+                return super().render()
+
+            def on_click(self, button):
+                if self.state == 'page':
+                    self.state, self.closed_at = 'row', self.clock.now
+                    self.log.append(button.name)
+                elif self.pages_left:
+                    self.pages_left -= 1
+                    self.state = 'page'
+                    self.log.append('page')
+                else:
+                    self.state = 'opened'
+                    self.log.append('chest')
+
+        device = Facility(clock)
+        device.log = []
+        assert world(device).interact_until_gone(CHEST) is opened
+        assert device.log == clicks and device.state == ('opened' if opened else 'row')

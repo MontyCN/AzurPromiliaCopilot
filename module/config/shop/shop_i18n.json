@@ -3,11 +3,11 @@
     "_info": {
       "zh-CN": {
         "name": "商店",
-        "help": "每天 04:00 后去商城的资源交换（危机讨伐、日渡尘影）、星轨兑换（星辉重聚、星轨回归）和家园中枢的闪亮奇珍购物：抽卡券总是最先；再按购买类别顺序兑换限购商品（价值类别优先于刷新周期，同类或启用 permanent 时永久限购先于周期限购）。追忆观测只卖秘虹晶，从不打开"
+        "help": "每天 04:00 后去商城的资源交换（危机讨伐、日渡尘影）、星轨兑换（星辉重聚、星轨回归）、家园中枢的闪亮奇珍和限时活动的商店购物：抽卡券总是最先；再按购买类别顺序兑换限购商品（价值类别优先于刷新周期，同类或启用 permanent 时永久限购先于周期限购）。追忆观测只卖秘虹晶，从不打开"
       },
       "en-US": {
         "name": "Shops",
-        "help": "Every day after 04:00: the exchanges of the 商城 (危机讨伐, 日渡尘影, 星辉重聚, 星轨回归) and 闪亮奇珍 of the home hub. Gacha tickets first, then goods with a purchase limit in filter order (value class before refresh period; permanent limits before periodic ones within a class or via permanent). 追忆观测 sells for premium currency only and is never opened"
+        "help": "Every day after 04:00: the exchanges of the 商城 (危机讨伐, 日渡尘影, 星辉重聚, 星轨回归), 闪亮奇珍 of the home hub and the shop of a running event. Gacha tickets first, then goods with a purchase limit in filter order (value class before refresh period; permanent limits before periodic ones within a class or via permanent). 追忆观测 sells for premium currency only and is never opened"
       }
     }
   },
@@ -284,6 +284,70 @@
       "en-US": {
         "name": "Coins to keep",
         "help": "Always keep this many 闪亮的硬币 for the homestead (seeds), gacha tickets included"
+      }
+    }
+  },
+  "ShopEvent": {
+    "_info": {
+      "zh-CN": {
+        "name": "活动商店（流光棱片）",
+        "help": "祖灵战歌的星光商店，用活动关卡得到的流光棱片兑换，活动结束时关闭。活动给的棱片大约只够买下一半商品，所以按下面的顺序买。第一次进店只列出要买什么，第二天才开始买；活动只剩两天时直接买"
+      },
+      "en-US": {
+        "name": "Event Shop (流光棱片)",
+        "help": "星光商店 of 祖灵战歌, for the 流光棱片 its stages give; it closes with the event. An event gives about half of what everything costs, so the order below decides. The first visit only lists what it will buy and the next day buys, unless the event ends within two days"
+      }
+    },
+    "Enable": {
+      "zh-CN": {"name": "启用", "help": ""},
+      "en-US": {"name": "Enable", "help": ""}
+    },
+    "Filter": {
+      "zh-CN": {
+        "name": "购买类别",
+        "help": "按顺序购买这些类别的限购商品，抽卡券总是最先；买不起下一件时会攒着，结束前两天不再攒，能买的都买。不在列表里的类别不买。从不买幻彩的星结卡和不限购的商品，也从不花秘虹晶",
+        "option_i18n": {
+          "gacha": "抽卡券（忆痕）",
+          "stamina": "体力药水（原初水滴，仅闪亮奇珍）",
+          "permanent": "永久限购（已选类别）",
+          "runes": "灵子与星赐",
+          "gear": "装备与装备材料",
+          "kibo": "奇波养成（潜能果实、源脉、因子、回响）",
+          "materials": "灵粹",
+          "exp": "经验（星脉结晶、星语果）",
+          "cards": "星结卡",
+          "eggs": "奇波蛋（图鉴缺少的优先）",
+          "evolution": "奇波进化道具",
+          "gifts": "好感礼物",
+          "buildings": "家园建筑（图腾）",
+          "books": "书籍",
+          "currency": "尤尼",
+          "home": "家园材料（只买家园缺的：建材、月麻、食材）",
+          "training": "潜能训练补给（APC 不做潜能训练，自己训练才需要）"
+        }
+      },
+      "en-US": {
+        "name": "Classes to buy",
+        "help": "Classes of goods with a purchase limit to buy, in order; gacha tickets always come first. It saves for the next goods it cannot pay yet, except in the last two days, when it buys whatever it can pay. Classes not in the list are not bought. Never 幻彩的星结卡, goods without a limit or premium currency",
+        "option_i18n": {
+          "gacha": "Gacha tickets",
+          "stamina": "Stamina potion (原初水滴, Shiny Shop only)",
+          "permanent": "Permanent limits (enabled classes)",
+          "runes": "Runes and 星赐",
+          "gear": "Equipment",
+          "kibo": "Kibo growth",
+          "materials": "Spirit essences",
+          "exp": "Experience",
+          "cards": "Star bond cards",
+          "eggs": "Kibo eggs (codex gaps first)",
+          "evolution": "Kibo evolution items",
+          "gifts": "Affection gifts",
+          "buildings": "Home buildings",
+          "books": "Books",
+          "currency": "Uni",
+          "home": "Homestead materials (only what the homestead lacks)",
+          "training": "Potential training supplies (APC never trains)"
+        }
       }
     }
   },

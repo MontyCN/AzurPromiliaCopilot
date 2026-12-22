@@ -265,6 +265,9 @@ class TestSweep:
         hold = _DummyHold()
 
         class _GlareStub(KiboCatchUI):
+            def aim_probe(self, h, offset, settle=None):
+                return False
+
             def __init__(self):
                 self.device = SimpleNamespace(image=np.zeros((720, 1280, 3), dtype=np.uint8))
 

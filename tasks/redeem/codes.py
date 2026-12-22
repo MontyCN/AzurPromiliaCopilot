@@ -37,11 +37,12 @@ class RedeemResult:
 # Others from the text table of the game (words: notice_option_cdk*, ui_cdkey_*):
 #   兑换成功！已将物品发送至邮箱。 / 兑换失败！兑换码无效。 / 兑换码已被使用
 #   不符合兑换码使用条件 / 点击过快，请稍后尝试
-# The JP client has the same rows. What its server answers itself (不存在, 过期 on CN) was not seen yet, such an
-# answer is recorded as it reads
+# The JP client has the same rows. Seen on it: 引き換えコードの交換回数が上限に達しました. Its 不存在 and 过期
+# were not, such an answer is recorded as it reads
 REDEEMED = RedeemResult('redeemed', '兑换成功', ('兑换成功', '交換に成功'))
 INVALID = RedeemResult('invalid', '兑换码不存在', ('不存在', '无效', '無効'))
-USED = RedeemResult('used', '兑换码已超过可兑换次数', ('可兑换次数', '已被使用', '已兑换', '使用済み'))
+USED = RedeemResult(
+    'used', '兑换码已超过可兑换次数', ('可兑换次数', '已被使用', '已兑换', '使用済み', '交換回数が上限'))
 EXPIRED = RedeemResult('expired', '兑换码已过期', ('过期',))
 INELIGIBLE = RedeemResult('ineligible', '不符合兑换码使用条件', ('使用条件',))
 TOO_FAST = RedeemResult('too_fast', '点击过快', ('点击过快', '稍后尝试', '間隔が短'), final=False)

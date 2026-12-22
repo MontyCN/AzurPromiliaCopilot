@@ -111,6 +111,13 @@ class CombatStamina(UI):
                 return None
         return None
 
+    def chest_cost_area(self):
+        """
+        Returns:
+            tuple[int, int, int, int]: Where the chest popup says its price
+        """
+        return OCR_CHEST_COST
+
     def chest_get_cost(self, default):
         """
         Read the cost of the chest from 可能获得的奖励如下(获取宝箱需要消耗 30)
@@ -121,7 +128,7 @@ class CombatStamina(UI):
         Returns:
             int:
         """
-        text = Ocr(OCR_CHEST_COST, name='ChestCost').ocr_single_line(self.device.image)
+        text = Ocr(self.chest_cost_area(), name='ChestCost').ocr_single_line(self.device.image)
         res = re.search(r'(?:消耗|獲得には)\D*(\d+)', text.replace(' ', ''))
         if res:
             cost = int(res.group(1))

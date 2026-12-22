@@ -231,6 +231,26 @@ EXPLAIN = _table({
         ('不用马上处理，APC 会重启游戏再试。' + FEEDBACK[0],
          'Nothing to do now, APC restarts the game and tries again. ' + FEEDBACK[1]),
     ),
+    'guide_waits': (
+        ('游戏的新手引导等你点一下', 'A guide of the game waits for you'),
+        ('第一次打开某个功能时，游戏会变暗，只让点它指的那个按钮；'
+         '这一步要花东西、卖东西、买东西或开始战斗，或者 APC 点了没反应',
+         'On the first visit of a feature the game dims the screen and takes one button only; '
+         'this step spends, sells, buys or starts a fight, or did not take the click of APC'),
+        ('打开游戏，照引导点完，APC 会自己继续；不想等就在总览里再运行一次这个任务。'
+         '也可以在「出错处理 → 新手引导要花东西时」改成用游戏自带的跳过',
+         'Open the game and follow the guide to its end, APC goes on by itself; run the task from the overview if you '
+         'do not want to wait. Error Handling can also be set to use the skip of the game'),
+    ),
+    'guide_stop': (
+        ('游戏的新手引导一直在等你', 'A guide of the game is still waiting for you'),
+        ('重启了几次游戏，每次进去都被引导挡住主界面，这一步只有你能点。APC 停了下来，不再重启游戏',
+         'The game was restarted a few times and a guide covers the main screen each time, only you can go on with '
+         'it. APC stopped and does not restart the game any more'),
+        ('打开游戏，照引导点完，再启动 APC。也可以在「出错处理 → 新手引导要花东西时」改成用游戏自带的跳过',
+         'Open the game, follow the guide to its end and start APC again. Error Handling can also be set to use the '
+         'skip of the game'),
+    ),
     'too_many_click': (
         ('同一个按钮点了很多次没反应', 'A button was clicked many times without effect'),
         ('条件没有满足（例如材料不够），或者按钮位置变了',
@@ -269,6 +289,12 @@ EXPLAIN = _table({
         ('看日志最后几行，处理后重新启动 APC', 'Read the last lines of the log, then start APC again'),
     ),
     # Things to do that stop nothing
+    'event_shop_plan': (
+        ('活动商店明天开始买，今天只列清单', 'The event shop is bought from tomorrow on, today only the list'),
+        ('活动货币只有一次，花掉就回不来', 'The currency of an event comes once and cannot be returned'),
+        ('想换顺序或不买，今天在「商店 → 活动商店」里改',
+         'To change the order or keep the points, use Shops > Event Shop today'),
+    ),
     'mine_unstaffed': (
         ('家园有采集建筑没有奇波干活', 'A gathering building at home has no kibo'),
         ('劳作位可能满了，或者没有会这个工种的奇波；空着的时候什么都不产',

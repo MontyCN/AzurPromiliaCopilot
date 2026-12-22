@@ -40,6 +40,7 @@ def test_result_match():
     assert result_match('不符合兑换码使用条件') is INELIGIBLE
     assert result_match('兑换码已过期') is EXPIRED
     assert result_match('点击过快，请稍后尝试') is TOO_FAST
+    assert result_match('引き換えコードの交換回数が上限に達しました。') is USED
     assert not TOO_FAST.final
     assert result_match('请输入兑换码') is None
 

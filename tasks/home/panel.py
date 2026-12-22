@@ -25,6 +25,7 @@ from assets.home.produce.asset import PANEL_MIN, PANEL_QUALITY_SWITCH, PRODUCE_L
 from module.base.button import ClickButton, get_button
 from module.base.lang import game_lang
 from module.base.number import AMOUNT, scale
+from module.base.words import has_any_word
 from module.ocr.keyword import names_of, normalize
 from module.ocr.ocr import Digit, Duration, Ocr
 from module.ui.draggable_list import DragList
@@ -120,10 +121,10 @@ class PanelTabs(Switch):
 
 
 class QueueRowDuration(Duration):
-    """Queue row countdown OCR: treats queued '等待中' rows quietly without logging a warning."""
+    """Queue row countdown OCR: treats queued '等待中' (JP 開始待ち) rows quietly without logging a warning."""
 
     def format_result(self, result):
-        if '等待' in str(result):
+        if has_any_word(result, '等待', '等待中'):
             from datetime import timedelta
             return timedelta(0)
         return super().format_result(result)

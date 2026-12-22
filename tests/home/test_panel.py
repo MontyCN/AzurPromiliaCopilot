@@ -187,6 +187,20 @@ class TestQuantity:
         assert ocr.format_result('等待中') == timedelta(0)
         assert ocr.format_result('02:19') == timedelta(minutes=2, seconds=19)
 
+    def test_queue_row_duration_jp(self, monkeypatch):
+        from datetime import timedelta
+        from module.ocr import ocr as ocr_module
+        from tasks.home.panel import QueueRowDuration
+
+        warned = []
+        monkeypatch.setattr(ocr_module.logger, 'warning', warned.append)
+        ocr = QueueRowDuration((0, 0, 10, 10), name='OCR_ROW_TIME')
+        # the hours of a JP row were dropped, 1時間34分 was 34 minutes
+        assert ocr.format_result('1時間34分') == timedelta(hours=1, minutes=34)
+        assert ocr.format_result('2日3時間') == timedelta(days=2, hours=3)
+        assert ocr.format_result('1分0秒') == timedelta(minutes=1)
+        assert ocr.format_result('開始待ち') == timedelta(0) and not warned
+
 
 class TestIssue13CookBuildingLookup:
     def test_page_home_building_has_no_static_no5_cook_link(self):

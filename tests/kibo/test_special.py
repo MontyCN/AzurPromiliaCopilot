@@ -15,6 +15,7 @@ from tasks.kibo import special, special_catch
 from tasks.kibo.marker import SpecialMarker
 from tasks.kibo.special import FLASH, OFF_COLOR, RARE, STAR_COLOR, SpecialSight, special_kind, special_reaction
 from tasks.kibo.special_catch import SpecialKiboCatch
+from tasks.kibo.special_plate import SpecialPlate
 from tasks.map.world.world import World
 
 MARKER = SpecialMarker((640, 300), 20)
@@ -107,6 +108,18 @@ class TestLook:
             assert not world.is_special_marker() and not world.is_special_marker()
             # No look is no proof either
             assert not world.special_clear_scan()
+
+
+class TestPlateInAFight:
+    def test_word_above_the_bar(self, world, monkeypatch):
+        world.shown = []
+        monkeypatch.setattr(special, 'special_plates', lambda image: [])
+        monkeypatch.setattr(special, 'special_fight_plates', lambda image, bars: [SpecialPlate((640, 300), 36)])
+        monkeypatch.setattr('tasks.combat.enemy.enemy_bars', lambda image: ['bar'])
+        # Not on a walk, the marker shows there
+        assert world.special_look(interval=0.) is None and not world._special_hits
+        world._special_time = 0
+        assert world.special_look_now().position == pytest.approx((100., 110.))
 
 
 class Fighter(FieldWorldGuard, FieldCombat, World):
@@ -205,13 +218,16 @@ class TestScan:
 class Catcher(SpecialKiboCatch):
     """Everything of the device replaced, the hits and throws written down"""
 
+    # Read off the showcase of a catch
+    showcase = ''
+
     def __init__(self, config, name='', results=(), marker=MARKER):
         super().__init__(config, device=Device())
         self.__dict__['minimap'] = tracker()
         self.__dict__['joystick'] = SimpleNamespace(camera_turn=lambda d: None)
         self.log, self.reports = [], []
         self.name, self.results, self.marker = name, list(results), marker
-        self.bars = [150]
+        self.bars, self.around = [150], []
         # Looks at which a fight hides the marker
         self.hidden = 0
 
@@ -220,7 +236,7 @@ class Catcher(SpecialKiboCatch):
         return self.hidden >= 0
 
     def special_gone(self):
-        return self.marker is None
+        return self.marker is None and not self.is_special_hidden()
 
     def special_frame(self, what):
         return ''
@@ -228,8 +244,15 @@ class Catcher(SpecialKiboCatch):
     def special_report(self, status, kind, action):
         self.reports.append((status, kind))
 
-    def special_approach(self, position=None):
+    def special_approach(self, position=None, around=False):
+        self.around.append(around)
         return self.marker
+
+    def special_sign(self, seconds=1.2):
+        return self.marker
+
+    def special_step_back(self):
+        self.log.append('back')
 
     def special_marker(self, seconds=1.2):
         return self.marker
@@ -287,6 +310,7 @@ class Catcher(SpecialKiboCatch):
         self.log.append(f'throw{min_rate:.0f}')
         if result == 'caught':
             self.marker = None
+            self.caught_name = self.showcase
         return result
 
 
@@ -304,12 +328,12 @@ class TestReaction:
         def fights(**kwargs):
             result = throw(**kwargs)
             main.marker = None
-            main.hidden = 1 if result == 'missed' else 0
+            main.hidden = 2 if result == 'missed' else 0
             return result
 
         main.special_throw = fights
         assert main.special_run(None) == 'caught'
-        assert main.log == ['throw0'] * 3
+        assert main.log == ['throw0', 'back', 'throw0', 'back', 'throw0']
 
     @pytest.mark.parametrize('result', ['no_card', 'box_full'])
     def test_left(self, config, result):
@@ -317,10 +341,41 @@ class TestReaction:
         assert main.special_run(None) == 'left'
         assert main.reports[-1] == ('left', OFF_COLOR)
 
-    def test_never_hit_whatever_happens(self, config):
-        main = Catcher(config, '星彩小浮蝶', ['none', 'refused'] * 5)
+    def test_never_hit_whatever_happens(self, config, clock):
+        main = Catcher(config, '星彩小浮蝶', ['none', 'none', 'refused', 'missed'] * 50)
+        throw = main.special_throw
+
+        def slow(**kwargs):
+            clock.tick(15)
+            return throw(**kwargs)
+
+        main.special_throw = slow
         assert main.special_run(None) == 'left'
+        # Its marker is there: tried until the time is over, from another side when nothing is locked twice
+        assert main.log.count('throw0') >= special_catch.SPECIAL_SECONDS // 15
         assert not any(entry.startswith('hit') for entry in main.log)
+        assert main.around[1:5] == [False, True, False, False]
+        # Nor is anything hit back on its walks
+        assert main.field_must_leave() and not main._special_only
+
+    def test_kind_from_the_showcase(self, config):
+        # It fought, no name on its plate (live 12-22)
+        main = Catcher(config, '', ['missed', 'caught'])
+        main.showcase = '星彩棕木鹿'
+        assert main.special_run(None) == 'caught'
+        assert main.reports == [('seen', ''), ('caught', STAR_COLOR)] and main.special_name == '星彩棕木鹿'
+
+    def test_another_one_caught(self, config):
+        main = Catcher(config, '异色小浮蝶', ['caught', 'caught'])
+        throw = main.special_throw
+
+        def still_here(**kwargs):
+            result = throw(**kwargs)
+            main.marker = MARKER if main.results else None
+            return result
+
+        main.special_throw = still_here
+        assert main.special_run(None) == 'caught' and main.results == []
 
     def test_notify_and_wait(self, config):
         config.SpecialKibo.OffColor = 'notify'

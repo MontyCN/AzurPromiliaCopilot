@@ -387,7 +387,7 @@ class DigitCounter(Ocr):
 
 class Duration(Ocr):
     """
-    A duration, e.g. "18小时5分钟", "05:32", "2天3小时", "01:25:30"
+    A duration, e.g. "18小时5分钟", "05:32", "2天3小时", "01:25:30", on JP "1時間34分", "2日3時間"
     """
 
     def format_result(self, result) -> timedelta:
@@ -398,8 +398,8 @@ class Duration(Ocr):
         res = re.search(r'(\d+):(\d+)', text)
         if res:
             return timedelta(minutes=int(res.group(1)), seconds=int(res.group(2)))
-        days = self._unit(text, r'(\d+)(?:天|d)')
-        hours = self._unit(text, r'(\d+)(?:小时|时|h)')
+        days = self._unit(text, r'(\d+)(?:天|日|d)')
+        hours = self._unit(text, r'(\d+)(?:小时|时|時|h)')
         minutes = self._unit(text, r'(\d+)(?:分钟|分|m)')
         seconds = self._unit(text, r'(\d+)(?:秒|s)')
         if not (days or hours or minutes or seconds):

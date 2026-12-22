@@ -138,6 +138,12 @@ STEPS = {
     'Totem upgrade {} Lv{}': ('图腾柱：升级 {} 到 Lv{}', 'Totems: upgrade {} to Lv{}'),
     # shops and bag
     'Shop {}': ('商店：{}', 'Shop: {}'),
+    # events
+    'Event stage {}': ('活动关卡：{}', 'Event stages: {}'),
+    'Event stage enter': ('活动关卡：进入', 'Event stages: open the page'),
+    'Event road claim': ('活动关卡：领取指引之路奖励', 'Event stages: claim the rewards for stars and clears'),
+    'Event clears: {} wins': ('活动关卡：补 {} 场通关次数', 'Event stages: {} more wins for the clears'),
+    'Event shop {}': ('活动商店：{}', 'Event shop: {}'),
     'Shop 闪亮奇珍': ('商店：闪亮奇珍', 'Shop: 闪亮奇珍'),
     'Shop scan {}': ('商店：查看货架', 'Shop: read the shelf'),
     'Buy {}({}) x{}': ('购买 {}（{}）×{}', 'Buy {} ({}) x{}'),

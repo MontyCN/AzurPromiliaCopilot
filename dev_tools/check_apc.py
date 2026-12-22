@@ -103,6 +103,8 @@ POPUP_OCR_ALLOWLIST = frozenset({
     'OCR_EXPLORE_SECRET',
     # The text of a forced guide, one of 200: read only once its star and its bubble were found by template
     'OCR_GUIDE_SPOT',
+    # 跳过引导 of the game, nobody has a frame of it. Read once a second while a guide waits for it
+    'OCR_GUIDE_SKIP',
     'OCR_PUZZLE_GRID',
     'OCR_PUZZLE_GRID_EDITOR',
 })

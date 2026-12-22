@@ -45,7 +45,7 @@ from tasks.combat.field import FieldCombat, FieldWorldGuard
 from tasks.combat.team import SIDE_PORTRAITS
 from tasks.map.control.state import NavState
 from tasks.map.control.waypoint import GotoController
-from tasks.map.keywords import MapPlane, Teleport
+from tasks.map.keywords import MapMarkerType, MapPlane, Teleport
 from tasks.map.resource.resource import distance
 from tasks.map.route.objects import load_objects
 from tasks.map.route.planner import RouteStop, route_points
@@ -530,8 +530,9 @@ class Stroll(FieldWorldGuard, FieldCombat, World):
         """
         census = self.stroll_census
         since = time.time() - KIBO_FRESH
-        # All the icons: a marker is named by the one it matches best, a kibo icon alone would name other markers
-        for marker in self.bigmap_scan(plane):
+        # Compared with all the icons where one of theirs matches: a kibo icon alone would name other markers
+        wanted = [kind for kind in MapMarkerType.instances.values() if kind.id in KIBO_KINDS]
+        for marker in self.bigmap_scan(plane, wanted=wanted):
             kind = KIBO_KINDS.get(marker.kind.id) if marker.kind is not None else None
             if kind is None or marker.position is None:
                 continue

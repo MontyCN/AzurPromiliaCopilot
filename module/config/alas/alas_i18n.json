@@ -237,6 +237,24 @@
         "name": "Minutes Before Logging In Again",
         "help": "Only for \"Log in again later\", 5 to 720 minutes. To have it back at once, stop and start APC"
       }
+    },
+    "FirstVisitGuide": {
+      "zh-CN": {
+        "name": "新手引导要花东西时",
+        "help": "第一次打开某个功能时，游戏会强制引导。只是打开、选择的步骤 APC 会点完；要观测、制作、购买、出售、交订单、开打或进多人模式的，按这里的选择处理。选「跳过」：等 3 分钟，游戏自己会给出「跳过引导」，APC 只点它，不点引导要你点的按钮；跳过的引导不再出现。没等到跳过按钮时仍然停下并提醒",
+        "option_i18n": {
+          "stop": "停下并提醒我",
+          "skip": "3 分钟后用游戏自带的跳过"
+        }
+      },
+      "en-US": {
+        "name": "When a First-Visit Guide Wants to Spend",
+        "help": "The game forces a guide on the first visit of a feature. APC answers the steps that only open or select something. For a step that pulls, crafts, buys, sells, delivers an order, starts a fight or enters multiplayer, this decides. Skip: the game offers \"Skip guide\" after 3 minutes, APC presses only that and never the button of the guide; a skipped guide does not come back. If the skip does not show up, APC stops the task and tells you",
+        "option_i18n": {
+          "stop": "Stop and tell me",
+          "skip": "Use the game's own skip after 3 minutes"
+        }
+      }
     }
   },
   "DataUpdate": {

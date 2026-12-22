@@ -24,7 +24,7 @@ _GROUPS = {
     'KiboPlanner', *KIBO_PLANNER_SLOT_GROUPS, 'KiboCatch', 'KiboDuel',
     'Home', 'HomeCollect', 'HomeFarm', 'HomeBuild', 'HomeFeed', 'HomeLabour',
     'HomeForge', 'HomeOrder', 'HomeCook', 'HomeHatch', 'HomeProduce',
-    'Freebies', 'ShopCrisis', 'ShopDusk', 'ShopStarTrack', 'ShopShiny',
+    'Freebies', 'ShopCrisis', 'ShopDusk', 'ShopStarTrack', 'ShopShiny', 'ShopEvent',
     'SpecialExchange', 'StoryQuest',
     'MainQuestClear', 'WorldTrial', 'ParticleFarm', 'BagBox', 'KiboGrow', 'KiboSkill', 'Affinity',
     'HomeFruitTree', 'HomeRanch', 'HomeTech', 'HomeTotem', 'HomeMill', 'WorldShop',

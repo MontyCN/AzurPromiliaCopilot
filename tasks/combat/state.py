@@ -13,6 +13,7 @@ from assets.combat.state.asset import (
     COMBAT_APPROACH,
     COMBAT_AUTO_OFF,
     COMBAT_AUTO_ON,
+    COMBAT_CHEST_GOAL,
     COMBAT_COMBO,
     COMBAT_EXIT,
     COMBAT_FIGHTING,
@@ -31,6 +32,8 @@ from tasks.map.control.joystick import RADIUS_RUN, Joystick
 OCR_COMBAT_DAMAGE = (182, 281, 248, 306)
 # Seconds between two reads of the damage, the stall it watches for lasts minutes
 DAMAGE_INTERVAL = 3
+# The row holds more than this after the first hits
+DAMAGE_REAL = 100
 # HP bar of the member on the field, the same on the dungeon HUD and the world HUD.
 # White fill from the left, the lost part dark (red for a moment after a hit), the HP text drawn over it.
 # On the world HUD the slot badge covers the last pixels
@@ -158,6 +161,8 @@ class CombatState(UI):
     # Damage dealt as last confirmed, the last read, when the damage last increased and
     # when it was last looked at, see combat_progress_update()
     _progress_damage = 0
+    # If hits (COMBO) are progress where no damage is read. False where hits can go on for nothing: a lesson
+    combat_combo_progress = True
     _progress_read = None
     _progress_time = 0.
     _progress_seen = 0.
@@ -262,7 +267,8 @@ class CombatState(UI):
         """
         if self._auto_off_timer is None:
             self._auto_off_timer = Timer(2.5, count=3)
-        if self.is_combat_auto_on() or not self.appear(COMBAT_AUTO_OFF):
+        # The toggle goes off once every wave is beaten, a tap then lands beside the chest popup and closes it
+        if self.is_combat_auto_on() or not self.appear(COMBAT_AUTO_OFF) or self.appear(COMBAT_CHEST_GOAL):
             self._auto_off_timer.clear()
             return False
         # The toggle also shows its off look for a moment when the last wave is cleared,
@@ -392,6 +398,10 @@ class CombatState(UI):
                 self._progress_damage = lower
                 self._progress_time = now
         self._progress_read = damage
+        # The HUD of the JP client has no 1P row, scenery is read there as a digit or two: hits show in the COMBO
+        # counter only (12-22, a fight in its second wave was left as stalled)
+        if self.combat_combo_progress and self._progress_damage < DAMAGE_REAL and self.is_combo():
+            self._progress_time = now
         return now - self._progress_time
 
     @cached_property

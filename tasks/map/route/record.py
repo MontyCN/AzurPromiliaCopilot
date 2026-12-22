@@ -58,6 +58,11 @@ NEVER = float('inf')
 # Categories that come back at the daily reset although their spawner has no rule, placed anew at random (wild kibo,
 # pet.petDailyRefreshProb): one reached and not there is gone for today, that day does not make it unreachable
 DAILY_WITHOUT_RULE = ('kibo',)
+# Nodes with a 采集 row
+GATHER_KINDS = ('flower', 'crop', 'herb', 'fruit', 'ore', 'tree', 'fibre', 'stone')
+# A node with nothing there on this many days since it was last taken rests for EMPTY_SECONDS
+EMPTY_DAYS = 3
+EMPTY_SECONDS = 3 * 86400
 
 
 def next_daily_reset(after):
@@ -127,6 +132,7 @@ class RouteRecord:
         # 'stars': stars of a scored challenge won below 3 (done),
         # 'fails': failures in a row, 'taken': times taken, 'days': server days it failed on since it was last taken,
         # 'data': objects.json data version an unreachable one was marked with,
+        # 'empty': server days a node had nothing there since it was last taken,
         # 'seen': days a daily chest spot was looked at, 1 filled or 0 empty,
         # 'tries', 'solver', 'level': tries of a challenge its solver lost, with which version and 星识等级}
         self.entries = file.load().get('targets', {})
@@ -266,9 +272,11 @@ class RouteRecord:
         wild egg nests) without incrementing failure days or marking permanently unreachable.
 
         Args:
+            cooldown (float): Seconds to rest; a node with one is not known to be empty, today does not count
             seen (bool): False if nobody looked at a daily chest spot, its group was finished
         """
         now = time.time() if now is None else now
+        empty = set(self.entries.get(target.key, {}).get('empty', []))
         if cooldown is None:
             if getattr(target, 'kind', '') == 'chest' and getattr(target, 'reborn', '') == '2':
                 # Empty daily spawn location. Revisit at reset, never count it as opened.
@@ -277,10 +285,17 @@ class RouteRecord:
                 until = int(respawn_time(target.reborn, now, target.kind))
             elif getattr(target, 'kind', '') == 'kibo_egg' and getattr(target, 'reborn', ''):
                 until = max(int(now + SKIPPED_RETRY), int(next_daily_reset(now)))
+            elif target.kind in GATHER_KINDS and target.reborn:
+                # A node somebody took, it is back when it would be after that
+                until = max(int(now + SKIPPED_RETRY), int(respawn_time(target.reborn, now, target.kind)))
+                empty.add(server_day(now))
+                if len(empty) >= EMPTY_DAYS:
+                    until = max(until, int(now + EMPTY_SECONDS))
             else:
                 until = int(now + SKIPPED_RETRY)
         else:
             until = int(now + cooldown)
+            empty.discard(server_day(now))
         entry = self.entries.get(target.key, {})
         out = {'status': 'skipped', 'time': int(now), 'until': until}
         if getattr(target, 'kind', '') == 'minigame':
@@ -289,6 +304,8 @@ class RouteRecord:
             out['days'] = list(entry['days'])
         if entry.get('taken'):
             out['taken'] = entry['taken']
+        if empty:
+            out['empty'] = sorted(empty)[-EMPTY_DAYS:]
         out.update(self._spot_days(target, now, 0 if seen else None))
         self.entries[target.key] = out
 

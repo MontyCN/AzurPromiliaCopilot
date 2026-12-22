@@ -1,13 +1,18 @@
 """The PL20100 preview is separate from build, start, teardown and payment confirmations."""
+import math
+import random
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import cv2
 import numpy as np
 import pytest
 
 from module.ocr.ocr import BoxedResult
 from tasks.explore.minigames import runner, totem_pillow as pillow
 from tasks.explore.minigames.data import minigame_spec
+from tasks.explore.minigames.totem_phase import RIGHT_LEAD
+from tasks.explore.minigames.totem_pillow import PillowTrack
 
 
 @pytest.fixture
@@ -105,3 +110,80 @@ def test_pillow_preview_requires_its_own_title_conditions_and_start(pillow_ui, m
     if bad == 'still_active':
         assert ui._mg_exit_unresolved
     ui.device.click.assert_not_called()
+
+
+def flight(seconds, phase=1., level=108.):
+    angle = phase - 1.6 * seconds
+    return 640 + 166 * math.cos(angle), level - 53 * math.sin(2 * angle)
+
+
+def pillow_frame(point, colour=(150, 40, 55)):
+    """The scene, the carried pillow with its two eyes and the one on the stump."""
+    image = np.full((720, 1280, 3), (90, 140, 190), np.uint8)
+    for x, y in (point, (640, 455)):
+        x, y = round(x), round(y)
+        cv2.ellipse(image, (x, y), (66, 46), 0, 0, 360, (225, 220, 210), -1)
+        for dx in (-19, 19):
+            cv2.ellipse(image, (x + dx, y), (9, 8), 0, 0, 360, colour, -1)
+    return image
+
+
+@pytest.mark.parametrize('colour, tolerance', [((150, 40, 55), 1.5), ((70, 110, 60), 16.)])
+def test_the_carried_pillow_is_found_by_its_eyes_or_its_motion(colour, tolerance):
+    track = PillowTrack()
+    found = []
+    for i in range(12):
+        point = flight(i * .45)
+        seen = track.find(pillow_frame(point, colour))
+        if seen is not None:
+            found.append(math.dist(seen, point))
+    assert len(found) >= 7 and max(found) <= tolerance
+
+
+@pytest.mark.parametrize('step', [.12, .6, .9])
+def test_the_release_is_planned_from_heads_far_apart(step):
+    # 12-22 18:28: .6 s between two screenshots, their age spread by .1 s
+    late = random.Random(3)
+    track, planned = PillowTrack(), []
+    for i in range(80):
+        now = i * step
+        delay = track.observe(flight(now - late.uniform(0, .15), level=130.), now, step)
+        if delay is not None:
+            planned.append(now + delay + RIGHT_LEAD)
+    assert len(planned) >= 5
+    for crossing in planned:
+        x, _ = flight(crossing)
+        assert abs(x - 640) < 40 and flight(crossing - .4)[0] > 640
+    track.reset()
+    assert track.observe(flight(0.), 0., step) is None
+
+
+def test_the_flight_of_a_stone_totem_is_no_pillow():
+    assert PillowTrack.for_board(minigame_spec(10223)) is None
+
+
+@pytest.mark.parametrize('visible', [True, False])
+def test_every_pillow_is_thrown_even_if_none_is_ever_seen(monkeypatch, visible):
+    """12-22 18:28: no pillow was found, nothing was thrown and the round was stopped by the watchdog."""
+    from tasks.explore.minigames import totem
+
+    ui, clock, thrown = Mock(), SimpleNamespace(now=0.), []
+    ui.appear.return_value = ui.is_in_main.return_value = ui.handle_guide_card.return_value = False
+
+    def frames(timeout, **kw):
+        while clock.now < timeout:
+            clock.now += .5
+            ui.device.image = pillow_frame(flight(clock.now)) if visible else np.zeros((720, 1280, 3), np.uint8)
+            yield
+
+    ui.loop.side_effect = frames
+    ui.device.touch_send.side_effect = lambda **kw: thrown.append(clock.now)
+    for module in (pillow, totem):
+        monkeypatch.setattr(module, 'game_lang', lambda: 'cn')
+    monkeypatch.setattr(totem, 'time', SimpleNamespace(monotonic=lambda: clock.now))
+    monkeypatch.setattr(totem, 'running', lambda _: True)
+    monkeypatch.setattr(totem, 'stack_count', lambda *a: len(thrown))
+    monkeypatch.setattr(totem.OCR_STACK_STACKED, 'ocr_single_line', lambda *a: f'{len(thrown):05d}')
+    monkeypatch.setattr(totem, '_finish_stack', lambda *a: 'finished')
+    assert totem.play_totem(ui, minigame_spec(20100)) == 'finished'
+    assert len(thrown) == 14

@@ -233,11 +233,16 @@ def overlays(image, view, panel=False):
 
 
 class MarkerFinder:
-    def __init__(self, kinds):
+    def __init__(self, kinds, wanted=None):
         """
         Args:
             kinds (list[MapMarkerType]): Types to name the markers by, the ones without an exported icon are left out
+            wanted (list[MapMarkerType]): Only these are looked for, the other markers are left out unless they are
+                static. An overlay is compared with the icons of these first and with all icons only if one matches:
+                the wanted markers found are the same, 20 times faster (0.4 to 6 s a view instead of 9 to 135)
         """
+        # Overlays of the last find(), whether named or not, None before it
+        self.overlays = None
         self.icons = []
         # Types that draw the same icon, e.g. 未知气息·头目 and 未知气息·影: the name under the icon tells them apart
         self.shared = {}
@@ -247,6 +252,18 @@ class MarkerFinder:
                     self.shared.setdefault(file, []).append(kind)
                     if len(self.shared[file]) == 1:
                         self.icons.append((kind, MarkerIcon.get(file)))
+        self.wanted = None if wanted is None else [
+            MarkerIcon.get(file) for file in dict.fromkeys(f for kind in wanted for f in kind.icon_files if f)]
+
+    def is_wanted(self, image, centre, radius, area=None):
+        """
+        Returns:
+            bool: If a wanted icon matches where name() or, with an area, name_all() would look for it
+        """
+        if self.wanted is None:
+            return True
+        return any(icon.match(image, centre, radius=radius)[0] >= SIMILARITY for icon in self.wanted) \
+            or area is not None and bool(self.name_all(image, area, icons=[(None, icon) for icon in self.wanted]))
 
     def name(self, image, point, radius=12):
         """
@@ -279,9 +296,12 @@ class MarkerFinder:
             marker.kind = max(named, key=lambda k: len(k.cn))
         return marker
 
-    def name_all(self, image, area, margin=6):
+    def name_all(self, image, area, margin=6, icons=None):
         """
         Every icon inside a large overlay, markers drawn next to each other join into one overlay.
+
+        Args:
+            icons (list[tuple[MapMarkerType, MarkerIcon]]): Default all
 
         Returns:
             list[Marker]: The icons that reach SIMILARITY, not overlapping
@@ -290,7 +310,7 @@ class MarkerFinder:
         ox, oy = max(0, x1 - margin), max(0, y1 - margin)
         crop = image[oy:min(image.shape[0], y2 + margin), ox:min(image.shape[1], x2 + margin)]
         found = []
-        for kind, icon in self.icons:
+        for kind, icon in self.icons if icons is None else icons:
             for rgb, mask in icon.templates:
                 h, w = rgb.shape[:2]
                 if crop.shape[0] < h or crop.shape[1] < w:
@@ -325,7 +345,9 @@ class MarkerFinder:
         out = []
         seen = set()
         static = StaticMarkers.of(view.plane)
-        for centre, (x1, y1, x2, y2) in overlays(image, view, panel=panel):
+        drawn = overlays(image, view, panel=panel)
+        self.overlays = len(drawn)
+        for centre, (x1, y1, x2, y2) in drawn:
             x, z = view.world(*centre)
             known = [(np.hypot(px - x, pz - z), marker, kind, (px, pz)) for marker, kind, (px, pz) in static]
             known = min(known, key=lambda row: row[0]) if known else None
@@ -345,12 +367,15 @@ class MarkerFinder:
                 continue
             if max(x2 - x1, y2 - y1) > MAX_LARGE_OVERLAY:
                 continue
-            if max(x2 - x1, y2 - y1) > LARGE_OVERLAY:
+            radius = int(max(12, max(x2 - x1, y2 - y1) / 2))
+            large = max(x2 - x1, y2 - y1) > LARGE_OVERLAY
+            if not self.is_wanted(image, centre, radius, area=(x1, y1, x2, y2) if large else None):
+                continue
+            if large:
                 markers = self.name_all(image, (x1, y1, x2, y2))
                 if markers:
                     out += markers
                     continue
-            radius = int(max(12, max(x2 - x1, y2 - y1) / 2))
             marker = self.name(image, centre, radius=radius)
             marker.size = (x2 - x1, y2 - y1)
             out.append(marker)

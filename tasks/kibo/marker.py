@@ -59,6 +59,12 @@ MINIMAP_SCALES = (0.275, 0.29, 0.305)
 MINIMAP_SIMILARITY = 0.80
 MINIMAP_FIRST_SCALES = (0.29,)
 MINIMAP_FIRST_CANDIDATES = 4
+# The marker above the crosshair while a kibo is locked: the ring and the rate of the lock cover its lower part, the
+# upper share of the figure is compared. 0.87 at least on the locks at a special kibo (12-22), 0.67 at most on 720
+# recorded ones at others, 0.72 on 5900 frames of everything
+LOCK_AREA = (575, 225, 705, 335)
+LOCK_SHARE = 0.6
+LOCK_SIMILARITY = 0.78
 # Metres on the map within which the marker shows
 MARKER_RANGE = 35.
 
@@ -213,6 +219,24 @@ def special_markers(image):
     if found:
         logger.info(f'Special kibo marker: {found}')
     return found
+
+
+def marker_over_crosshair(image):
+    """
+    Args:
+        image (np.ndarray): Star-link mode, the throw button held, RGB 1280x720
+
+    Returns:
+        SpecialMarker | None: The marker of what the crosshair is on, its distance unread
+    """
+    x1, y1, x2, y2 = LOCK_AREA
+    template, mask = _colour_template(MIDDLE_SCALE)
+    h, w = template.shape[:2]
+    rows = int(h * LOCK_SHARE)
+    _, score, _, (dx, dy) = cv2.minMaxLoc(_match(_blur(image[y1:y2, x1:x2]), template[:rows], mask[:rows]))
+    if score < LOCK_SIMILARITY:
+        return None
+    return SpecialMarker(point=(x1 + dx + w / 2, y1 + dy + h / 2), distance=0, similarity=float(score))
 
 
 @dataclass

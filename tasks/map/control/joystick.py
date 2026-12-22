@@ -44,7 +44,9 @@ FLY_DOWN_BUTTON = (1148, 483)
 # Camera drag: an empty part of the scene right of the character, and the drag length per degree.
 # Measured: a drag to the right turns the camera clockwise, 212 px gave 38-88 degrees, 360 px 94 degrees:
 # the turn is not linear in the drag, close the loop with the view cone (MapControl.camera_set)
-CAMERA_DRAG_START = (900, 300)
+# Above the list of prompts: from y=300 a drag pressed the first of three and picked it up, the camera stood still
+# (20002, 12-22 18:41:43)
+CAMERA_DRAG_START = (900, 215)
 CAMERA_PX_PER_DEG = 4.
 CAMERA_DRAG_MAX = 360
 

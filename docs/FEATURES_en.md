@@ -29,6 +29,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 
 **Error Handling**
 - Unknown dialogs are only left by close, cancel or back. APC never confirms them and never presses a button with a price.
+- Forced guides on the first visit of a feature: steps that only open, close, switch or select are answered. Steps that spend, sell, buy, deliver an order, pull or start a fight are left to you, the task is paused and the message quotes the guide; or set it to take the game's own skip after 3 minutes (off by default).
 - A stuck task first goes back to the main screen. If that fails, the game is restarted and the task tried again.
 - A task that keeps failing is paused alone (30 minutes, 2 hours, then until 04:00) while the others go on. Shops, Special Exchange, World Shops and Character Affinity spend currency, so they are not retried and rest until 04:00 at once.
 - Running the task by hand or updating APC ends the pause.
@@ -79,6 +80,11 @@ What each task does, which setting decides, and whether it is on by default, in 
 - Double-drop events come first. Each week it also does the runs the battle pass asks for.
 - It keeps stamina for Weekly Remnant while that has rewards left this week.
 - "Keep Stamina" and "Max Runs per Day" set limits.
+
+**Event Stages (祖灵战歌)**
+- New stages first (the first claim costs no stamina), then stamina for the 6 bonus claims of the day, then Daily Commissions.
+- Claims the rewards for stars and clears. A stage your team loses is remembered, and the highest one it wins is played instead.
+- "Event Stages" can be switched off, or set to put the rest of the stamina into the event too.
 
 **Stamina Potions**
 - Expiring potions (凝萃原初水滴) are used before they run out.
@@ -208,6 +214,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 
 - When an off-color, flash or star-color kibo is within 35 m, the game shows a coloured kibo icon with its distance. Every open-world task watches for it while walking and fighting, and stops attacking when it shows.
 - For each of the three you choose "Catch it" (default), "Only notify" or "Stop and wait for me". "Catch it" walks there, throws star-link cards only, never attacks, then goes on with the task.
+- Close by and in a fight the icon gives way to the word SPECIAL above the kibo. APC knows both, and throws only while it sees one of them above the crosshair, so that no good card goes to an ordinary kibo next to it. It keeps trying while the kibo is there, for up to 7 minutes or down to the cards you keep.
 - You can set which cards to use and how many of each to keep. The 幻彩 card is never used. One that flies too high to reach is only reported to you, with distance and direction.
 - During a boss fight the game hides the icon, and it shows again afterwards. When farming a boss, APC waits a few seconds after each one, looks again, and deals with a special kibo first.
 - For rare kibo (珍迹) the default is "Only notify". "Weaken, then catch" looks at the success rate first and throws at once if it is high enough; only if not, it hits the kibo lightly. It can die this way, and then it is gone.
@@ -274,6 +281,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - Visits 危机讨伐, 日渡尘影, 星轨兑换 and 闪亮奇珍 every day, each with its own switch and classes to buy.
 - Gacha tickets first, then goods with a purchase limit in the order you set.
 - 闪亮奇珍 spends at most 50,000 闪亮的硬币 a week by default (tickets not counted) and keeps 20,000. The weekly 原初水滴 is bought here with coins.
+- The event shop (星光商店) spends the event's 流光棱片 in the order you set. On the first day it only lists what it will buy, so you can still change the order. It saves for the next goods it cannot pay yet, except in the last two days.
 - Never buys goods without a limit, vehicles or the 幻彩 star-link card.
 
 **Special Exchange**

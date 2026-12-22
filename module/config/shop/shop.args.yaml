@@ -41,6 +41,15 @@ ShopShiny:
       value: 20000
       range: 0~9999999
 
+# The shop of a limited-time event (星光商店 of 祖灵战歌, tasks/event/shop.py)
+ShopEvent:
+  args:
+    Enable: true
+    Filter:
+      dt: filter-order
+      value: gacha
+      option: [ gacha ]
+
 # Gacha tickets bought this week in the shops
 ShopTickets:
   parent: DashboardAmount

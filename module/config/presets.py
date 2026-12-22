@@ -91,6 +91,7 @@ FORBIDDEN_GROUPS = frozenset({
     'ShopDusk',
     'ShopStarTrack',
     'ShopShiny',
+    'ShopEvent',
     'SpecialExchange',
     'Redeem',
     'PresetApply',

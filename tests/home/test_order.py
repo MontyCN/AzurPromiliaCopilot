@@ -147,6 +147,50 @@ class TestOrderCardsJP:
         assert [(card[2].cn, card[3], card[4]) for card in cards] == [('闪锡海量收购', 167, 167)]
         assert submits == 4
 
+    @image('home/jp_order_ready.webp')
+    def test_tier(self, main: Home, monkeypatch):
+        from tasks.home import order as home_order
+        assert main._read_order_tier(483, 350) == 1
+        # OCR gives the 上級 of the JP board (鏡鉄工芸品の特級依頼, 12-20) with the CN 级
+        for text, level in (('上级', 3), ('上級', 3), ('中級', 2), ('中级', 2), ('普通', 1), ('高级', 3), ('', 0)):
+            monkeypatch.setattr(home_order.Ocr, 'ocr_single_line', lambda self, img, text=text: text)
+            assert main._read_order_tier(483, 350) == level, text
+
+    def test_two_orders_of_one_jp_name(self, monkeypatch):
+        # 轻羽冠批量委托 (8, 星识 20-29) and 轻羽冠大量委托 (28, 星识 30-44) have one JP name; only the first was a
+        # candidate, so the counter of the second was no known need and the card was left out
+        from types import SimpleNamespace
+
+        from module.base.lang import set_game_lang
+        from tasks.home import order as home_order
+        from tasks.home.order import HomeOrder, order_candidates
+
+        ho = HomeOrder.__new__(HomeOrder)
+        ho.config = SimpleNamespace(is_template_config=True)
+        ho.device = SimpleNamespace(image=None)
+        ho.match_multi = lambda asset, search=None: [SimpleNamespace(area=(502, 266, 560, 286))]
+        read = {}
+        monkeypatch.setattr(home_order.Ocr, 'ocr_single_line', lambda self, img: self.format_result(read[self.name]))
+        set_game_lang('jp')
+        try:
+            for title, few, many in (('軽羽の冠の大量依頼', '轻羽冠批量委托', '轻羽冠大量委托'),
+                                     ('宝石箱の大量依頼', '首饰盒批量委托', '首饰盒大量委托'),
+                                     ('森鏡の木鼓の大量依頼', '森镜木鼓批量委托', '森镜木鼓大量委托')):
+                assert {o.cn for o in order_candidates(title)} == {few, many}
+                for name in (few, many):
+                    need = needed_by(name)
+                    read.update(OCR_ORDER_TITLE=title, OCR_ORDER_COUNTER=f'3/{need}')
+                    assert [(c[2].cn, c[3], c[4]) for c in ho.order_cards()] == [(name, 3, need)]
+        finally:
+            set_game_lang('cn')
+        # the CN names differ, one stays one
+        assert {o.cn for o in order_candidates('轻羽冠大量委托')} == {'轻羽冠大量委托'}
+
+
+def needed_by(cn):
+    from tasks.home.keywords import HomeOrder as OrderKeyword
+    return next(o.needs[0][2] for o in OrderKeyword.instances.values() if o.cn == cn)
+
 
 class SimBoard(SimDevice):
     """A board of `count` orders, the first card goes away a few frames after its submit is clicked"""

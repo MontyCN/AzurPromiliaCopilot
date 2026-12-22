@@ -5,6 +5,7 @@ Shop:
     ShopDusk:
     ShopStarTrack:
     ShopShiny:
+    ShopEvent:
     ShopTickets:
     ShopShinySpent:
   displays:
@@ -13,6 +14,7 @@ Shop:
     - ShopDusk
     - ShopStarTrack
     - [ ShopShiny, ShopShinySpent ]
+    - ShopEvent
 
 SpecialExchange:
   groups:

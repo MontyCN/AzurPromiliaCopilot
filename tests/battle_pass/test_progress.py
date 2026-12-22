@@ -1,6 +1,8 @@
+import pytest
 from alasio.testing.screenshot import image
 
 from tasks.battle_pass.progress import BattlePassProgress
+from tests.jp_util import jp
 
 
 class TestTaskCards:
@@ -23,6 +25,14 @@ class TestTaskCards:
         # 挑战或星结3只特异体奇波 claimed in a week without field fights: 危机讨伐 bosses count
         cards = {c.task.name: c for c in main.battle_pass_task_cards('weekly')}
         assert cards['BattlePassTask_1001211'].claimed
+
+    @pytest.mark.usefixtures(jp.__name__)
+    @image('battle_pass/jp_task_daily.webp')
+    def test_claimable_jp(self, main: BattlePassProgress):
+        # 受け取る under the first two: done, they show no progress
+        cards = [(c.task.cn, c.current, c.total, c.done) for c in main.battle_pass_task_cards('daily')]
+        assert cards == [('登录游戏', 1, 1, True), ('消耗100点原初之流', 100, 100, True),
+                         ('日常活跃度达到100', 0, 100, False)]
 
 
 class TestTaskCardPairing:

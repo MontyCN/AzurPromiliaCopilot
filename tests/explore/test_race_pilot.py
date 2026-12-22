@@ -538,6 +538,33 @@ def test_altitude_holds_through_a_jump_until_three_readings_agree():
     assert altitude.height == pytest.approx(224.6 - (22 ** 2 - 16) ** .5, abs=1.)
 
 
+def test_a_side_seen_twice_corrects_the_height_although_it_still_moves():
+    # 20118, 12-22 18:20:37-39: the seed 20 m, then 30 m under the rider, believed 8 m under it. Both were refused
+    seed = (0., 0., 240.7)
+    altitude = Altitude(232.7)
+    altitude.anchor(232.7)
+    assert altitude.measure(seed, 6.4, Marker(425, 566, 20), 6.4) == 0.
+    altitude.move(1, .8)
+    altitude.measure(seed, 6.1, Marker(544, 594, 30), 6.1)
+    assert altitude.height == pytest.approx(240.7 + 29.4, abs=1.)
+
+
+def test_a_roof_over_the_rider_is_left_the_way_it_came():
+    # 20017, 12-22 18:37:03: under the arch, the climb held, the seed 29 m off for a minute
+    course = race.Course.from_spec(minigame_spec(20017))
+    ui = SimpleNamespace(is_flying=lambda: True)
+    pilot = race_pilot.Pilot(ui, course, None, None)
+    for i in range(12):
+        pilot._ceiling((346.7, 684.5 + 2. * (11 - i)), None, i * .5)
+    pilot.vertical = 1
+    for i in range(6):
+        pilot._ceiling((346.7, 684.5), Marker(645, 132, 29 - i), 10. + i)
+    assert not pilot.detour
+    for i in range(6):
+        pilot._ceiling((346.7, 684.5), Marker(645, 132, 24), 16. + i)
+    assert pilot.detour == [(346.7, 696.5)]
+
+
 def test_pilot_flies_on_through_one_frame_off_the_world_hud(fly, monkeypatch):
     # PL10117 04:59:34: one frame off the world HUD 7 s in ended the pilot; the race ran on unflown
     original = Rider.fix

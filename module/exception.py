@@ -53,6 +53,14 @@ class FieldCombatBlockedError(GameStuckError):
     pass
 
 
+class GuideWaitsError(GameStuckError):
+    """
+    A guide of the game asks for something only the player decides (a pull, a purchase, a craft) and takes no other
+    touch. The text of the exception is what the guide says
+    """
+    pass
+
+
 class BrowserInUseError(GameNotRunningError):
     """
     Another running APC plays in the cloud game browser of this config: it is not closed, the start is tried again later
@@ -182,6 +190,7 @@ __all__ = [
     'GameStuckError',
     'GameTooManyClickError',
     'GameUpdateError',
+    'GuideWaitsError',
     'NeedPlayerError',
     'OtherDeviceError',
     'RequestHumanTakeover',

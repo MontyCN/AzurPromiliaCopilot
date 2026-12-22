@@ -4,7 +4,9 @@ What APC knows about the limited-time events of an account, config/<config>.even
     {"version": 1, "events": {"10001": {"end": 1799092740, "seen": 1797900000, "delivered": [101, 102]}}}
 
 `end` is read off the countdown of the event page, `seen` is when. The page decides what is done, `delivered` only tells
-the other tasks which items they may use again.
+the other tasks which items they may use again. Events with stages (tasks/event/stage.py) also keep the last visit:
+{"day": "2026-12-22", "bonus": 0, "tab": true}, the bonus claims left on that game day and if the event was there. Its
+shop (tasks/event/shop.py): {"shop_seen": "2026-12-22", "shop_plan": [[1001515, 10]]}, the first visit and its list.
 """
 from datetime import datetime, timedelta, timezone
 
@@ -16,6 +18,8 @@ from tasks.event.keywords import EventDelivery
 
 # (start, end) of events as announced, UTC+8, by client: used until the page gives the real end
 ANNOUNCED = {
+    # Read off its page on 2026-12-22
+    10001: {'cn': (None, '2027-01-05 03:59'), 'jp': (None, '2027-01-05 03:59')},
     # JP: 12-24 05:00 to 01-05 04:59 JST. The CN start is not announced, taken as the same moment
     30001: {'cn': ('2026-12-24 04:00', '2027-01-05 03:59'), 'jp': ('2026-12-24 04:00', '2027-01-05 03:59')},
 }

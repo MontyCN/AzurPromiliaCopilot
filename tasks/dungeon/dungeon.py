@@ -27,6 +27,7 @@ from tasks.dungeon.double_drop import (
 )
 from tasks.dungeon.keywords import DailyDungeon, MainQuestStage
 from tasks.dungeon.main_quest import MainQuest
+from tasks.event.stage import EventStageRun
 from tasks.grow.feed import grow_wanted, stage_drops
 from tasks.planner.dungeon import DungeonPlanner
 from tasks.weekly.keywords import WeeklyBoss
@@ -56,7 +57,8 @@ WEEKLY_TASK_COUNTERS = {
 }
 
 
-class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePassProgress, DungeonPlanner):
+class Dungeon(EventStageRun, MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePassProgress,
+              DungeonPlanner):
     # Max chest claim multiplier for normal daily commission runs (weekly/main quest always keep 1x)
     dungeon_max_multiplier = CHEST_MULTI_MAX
     # Active double-drop event group IDs (from event_staminachestup.json). Nothing sets them yet: the tables have no
@@ -66,6 +68,8 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
     dungeon_double_drop_used = 0
     # False once a run gave what the data does not list (a main quest stage)
     dungeon_drops_known = True
+    # Stamina of the claim of an event stage the next visit is for, 0 for none
+    dungeon_event_cost = 0
 
     @cached_property
     def dungeon_drops(self):
@@ -731,6 +735,9 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
             int: Stamina worth the next visit: one chest claims up to Dungeon.ChestMultiplier times, so one fight for
                 that many claims
         """
+        if self.dungeon_event_cost:
+            # The bonus claims of an event are per claim and end with the day
+            return cost
         times = self.dungeon_chest_multiplier()
         left = self.dungeon_runs_left()
         if left is not None:
@@ -757,6 +764,27 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         logger.info(f'Stamina {stamina}, next run needs {batch + reserve}, wait {minute} min')
         self.config.task_delay(minute=minute, server_update=True)
 
+    def dungeon_stage_run(self, dungeon, reserve):
+        """
+        What is left of the stamina after the bonus claims and the weekly runs.
+
+        Args:
+            dungeon (DailyDungeon): The configured stage
+
+        Returns:
+            str: As dungeon_run()
+        """
+        if self.config.Dungeon.EventStage == 'all':
+            self.dungeon_event_cost = self.event_stage_run(reserve, every=True)
+            if self.dungeon_event_cost:
+                return 'stamina'
+        result = self.dungeon_double_drop_run(dungeon, reserve)
+        if result is not None:
+            return result
+        if self.dungeon_is_auto():
+            return self.dungeon_auto_run(reserve)
+        return self.dungeon_run(dungeon, reserve)
+
     @alasio_task('Dungeon')
     def run(self):
         self.config.DungeonRunsToday.update()
@@ -777,16 +805,13 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         reserve = self.config.Dungeon.StaminaReserve + self.dungeon_weekly_reserve()
         runs = self.config.DungeonRunsToday.Value
         result = 'stamina'
-        self.dungeon_weekly_sync(dungeon)
-        if self.dungeon_weekly(dungeon, reserve):
-            dd_result = self.dungeon_double_drop_run(dungeon, reserve)
-            if dd_result is not None:
-                result = dd_result
-            elif self.dungeon_is_auto():
-                result = self.dungeon_auto_run(reserve)
-            else:
-                result = self.dungeon_run(dungeon, reserve)
-        if self.config.DungeonRunsToday.Value > runs:
+        # The bonus claims of an event end with the day, the weekly runs have the whole week
+        self.dungeon_event_cost = self.event_stage_run(reserve)
+        if not self.dungeon_event_cost:
+            self.dungeon_weekly_sync(dungeon)
+            if self.dungeon_weekly(dungeon, reserve):
+                result = self.dungeon_stage_run(dungeon, reserve)
+        if self.event_claimed or self.config.DungeonRunsToday.Value > runs:
             self.combat_call_quests()
             # Grow only for what it ran short of, not after every run (12-22: four 6-min runs in two hours)
             if grow_wanted(self.config, self.dungeon_drops if self.dungeon_drops_known else None):
@@ -797,5 +822,5 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
             return
         self.ui_ensure(page_dungeon_daily)
         stamina = self.stamina_get()
-        cost = max(dungeon.stage(d).stamina for d in dungeon.difficulties)
+        cost = self.dungeon_event_cost or max(dungeon.stage(d).stamina for d in dungeon.difficulties)
         self.dungeon_stamina_delay(stamina, cost=cost, reserve=reserve)

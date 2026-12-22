@@ -164,6 +164,27 @@
       }
     }
   },
+  "card-Shop-ShopEvent": {
+    "_info": {"group": "ShopEvent", "arg": "_info", "card": "card-Shop-ShopEvent"},
+    "ShopEvent": {
+      "Enable": {
+        "task": "Shop",
+        "group": "ShopEvent",
+        "arg": "Enable",
+        "dt": "checkbox",
+        "value": true
+      },
+      "Filter": {
+        "task": "Shop",
+        "group": "ShopEvent",
+        "arg": "Filter",
+        "dt": "filter-order",
+        "value": ["gacha", "runes", "gear", "currency", "kibo", "materials", "exp", "cards"],
+        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home", "training"],
+        "layout": "vert"
+      }
+    }
+  },
   "card-SpecialExchange-SpecialExchange": {
     "_info": {"group": "SpecialExchange", "arg": "_info", "card": "card-SpecialExchange-SpecialExchange"},
     "SpecialExchange": {

@@ -36,6 +36,8 @@ class TestCookJP:
     @image('home/jp_cook_queue.webp')
     def test_queue_rows(self, main: HomeCookTask):
         assert main.panel_idle_rows() == 2
+        # 06秒 left, and a row that waits (開始待ち)
+        assert main.panel_finish_times() == [6, 60]
         assert main.panel_finished_rows() == []
 
     def test_counter_with_k(self):

@@ -44,6 +44,13 @@ class ShopShiny(a.GroupBase):
     CoinReserve: e.Annotated[int, m.Meta(ge=0, le=9999999)] = 20000
 
 
+class ShopEvent(a.GroupBase):
+    Enable: bool = True
+    Filter: t.Tuple[LITERAL_ShopCrisis_Filter, ...] = (
+        'gacha', 'runes', 'gear', 'currency', 'kibo', 'materials', 'exp', 'cards',
+    )
+
+
 LITERAL_ShopTickets_ServerUpdate = t.Literal['weekday1-04:00']
 
 

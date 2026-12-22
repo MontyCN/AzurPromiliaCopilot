@@ -479,7 +479,7 @@ class UI(RescueHandler):
             return True
         if self.handle_guide_card():
             return True
-        if self.handle_guide_spot():
+        if self.handle_guide():
             return True
         # The next step of a guide needs the page the last one opened, e.g. the roulette of the mount
         if self.guide_running():

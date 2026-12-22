@@ -432,6 +432,7 @@
       "ShopDusk": {"file": "shop/shop_model.py", "cls": "ShopDusk", "task": "Shop"},
       "ShopStarTrack": {"file": "shop/shop_model.py", "cls": "ShopStarTrack", "task": "Shop"},
       "ShopShiny": {"file": "shop/shop_model.py", "cls": "ShopShiny", "task": "Shop"},
+      "ShopEvent": {"file": "shop/shop_model.py", "cls": "ShopEvent", "task": "Shop"},
       "ShopTickets": {"file": "shop/shop_model.py", "cls": "ShopTickets", "task": "Shop"},
       "ShopShinySpent": {"file": "shop/shop_model.py", "cls": "ShopShinySpent", "task": "Shop"}
     },
