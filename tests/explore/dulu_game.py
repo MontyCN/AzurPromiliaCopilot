@@ -10,6 +10,8 @@ import random
 from dataclasses import dataclass
 from types import SimpleNamespace
 
+import numpy as np
+
 from tasks.explore.minigames import dulu, dulu_herd, escort
 from tasks.explore.minigames.dulu_field import Ground
 from tasks.explore.minigames.dulu_herd import HerdRound, Marker, prepare
@@ -22,28 +24,31 @@ TICK = .05
 
 @dataclass
 class Errors:
-    # Share of the markers not read, on screen and at the rim, and how likely the next look misses it too
-    unseen: float = .08
-    unseen_rim: float = .03
-    again: float = .3
-    # A digit misread, a marker where none is
-    digit: float = .01
+    """Measured on 1275 frames of seven rounds, 12-21 and 12-22."""
+    # Share of the markers that drop out, on screen and at the rim, and how likely the next look misses it too (42
+    # dropouts: 25 of one look, 10 of two, 7 of three)
+    unseen: float = .06
+    unseen_rim: float = .06
+    again: float = .4
+    # A digit misread (2 of 1800, taken higher), a marker where none is
+    digit: float = .005
     ghost: float = .02
     # The cone: spread in degrees, share of the reads that are far off
-    cone: float = 2.5
-    flip: float = .04
+    cone: float = 1.5
+    flip: float = .09
     # Metres of a place, share of the looks without one
     place: float = .15
     lost: float = .01
     # Seconds between two looks, share of the looks that take longer, and how long those take
-    period: float = .55
+    period: float = .6
     slow: float = .08
     pause: float = 1.4
     # Seconds from a look to the character's answer
     hand: float = .35
-    # A drag turns the camera by more than was asked, some of them by much less, and takes this long to arrive
-    turn: float = 1.47
-    turn_spread: float = .1
+    # A drag turns the camera by more than was asked, two of 16 by much less, and takes this long to arrive
+    turn: float = 1.46
+    turn_spread: float = .09
+    turn_weak: float = .12
     turn_seconds: float = 1.1
 
 
@@ -55,19 +60,24 @@ def parts(spec):
 class Bird:
     def __init__(self, place):
         self.place = self.home = place
+        self.way = None
         self.goal = self.stroll = None
         self.pick = self.quiet = self.wait = 0.
         self.notice = -9.
         self.unread = False
 
-    def step(self, player, move, free, cone, now, rng):
+    def step(self, player, move, ground, cone, now, rng):
         if math.dist(player, self.place) >= 8.:
             self.goal = None
             if now - self.quiet > 5.:
                 if self.stroll is None or math.dist(self.place, self.stroll) < .3 or rng.random() < .003:
                     a, r = rng.uniform(0, 2 * math.pi), 2 * rng.random()
                     self.stroll = self.home[0] + r * math.cos(a), self.home[1] + r * math.sin(a)
-                self.go(self.stroll, 2., move)
+                if self.way is not None and math.dist(self.place, self.home) > 3.:
+                    # Its agent finds the way round fences
+                    self.go(ground.down(self.way, self.place, 2.)[0], 2., move)
+                else:
+                    self.go(self.stroll, 2., move)
             return
         self.quiet, self.stroll = now, None
         if now - self.notice > 5. and self.goal is None:
@@ -80,7 +90,7 @@ class Bird:
             for _ in range(8):
                 h, r = away + math.radians(rng.uniform(-cone / 2, cone / 2)), rng.uniform(3., 5.)
                 self.goal = self.place[0] + r * math.sin(h), self.place[1] + r * math.cos(h)
-                if free(self.goal):
+                if ground.is_free([self.goal])[0]:
                     break
         self.go(self.goal, 5., move)
 
@@ -101,6 +111,9 @@ class Game:
         self.mesh = mesh
         self.ground = Ground(self.pen, rails, mesh)
         self.birds = [Bird(tuple(a[:2])) for a in animals]
+        for bird in self.birds:
+            x, z = self.ground.x + self.pen[0] - bird.home[0], self.ground.z + self.pen[1] - bird.home[1]
+            bird.way = self.ground.spread(np.where(np.hypot(x, z) < 2., 0., np.inf))
         self.total = len(self.birds)
         self.here = self.ground.nearest(tuple(spec.object_world_pos(spec.objects_by_tag('npc')[0])[:2]))
         self.now, self.duration = 0., float(spec.parsed_params()['gameDuration'])
@@ -170,7 +183,7 @@ class Game:
                 self.facing = heading
                 self.here = self.move(self.here, math.radians(heading), 4.25 * TICK)
             for bird in self.birds:
-                bird.step(self.here, self.move, self.free, self.cone, self.now, self.rng)
+                bird.step(self.here, self.move, self.ground, self.cone, self.now, self.rng)
             self.birds = [b for b in self.birds if math.dist(b.place, self.pen[:2]) > self.radius]
 
     # ---- hands ----
@@ -181,7 +194,9 @@ class Game:
         self.orders.append((self.now + max(.1, self.rng.gauss(self.errors.hand, .08)), stick))
 
     def camera_turn(self, degrees):
-        self.turning = self.view, degrees * self.rng.gauss(self.errors.turn, self.errors.turn_spread), self.now + .2
+        e, rng = self.errors, self.rng
+        ratio = rng.gauss(e.turn, e.turn_spread) * (.6 if rng.random() < e.turn_weak else 1.)
+        self.turning = self.view, degrees * ratio, self.now + .2
         self.run(.25)
 
     # ---- eyes ----

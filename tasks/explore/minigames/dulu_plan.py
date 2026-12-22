@@ -227,8 +227,9 @@ class Drive:
             weight += 1.5 * (np.hypot(x - o[0], z - o[1]) < FLEE)
         low = np.minimum(here, dulu) - ground.centre - 14. + HALF
         high = np.maximum(here, dulu) - ground.centre + 14. + HALF
-        i0, j0 = np.clip(low / CELL, 0, ground.n).astype(int)
-        i1, j1 = np.clip(high / CELL, 0, ground.n).astype(int)
+        # A misread may lie outside
+        i0, j0 = np.clip(low / CELL, 0, ground.n - 40).astype(int)
+        i1, j1 = np.clip(high / CELL, 40, ground.n).astype(int)
         field = ground.spread(start, weight, np.s_[j0:j1, i0:i1])
         if np.isfinite(ground.at(field, [ground.nearest(here)])[0]):
             return field
