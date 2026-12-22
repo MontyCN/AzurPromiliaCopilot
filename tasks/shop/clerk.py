@@ -4,6 +4,7 @@ Buying what the plan asks for (ALAS module/shop/clerk.py ShopClerk): the card is
 price of the data times the quantity; only then the button is tapped. After the 获得 popup the card is read again:
 what is left of its limit went down by what was bought. Planned and bought are logged for every shop.
 """
+import time
 from dataclasses import dataclass
 
 from alasio.base.timer import Timer
@@ -11,7 +12,7 @@ from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
 from assets.base.popup.asset import GET_REWARD
-from module.base.server_day import server_day
+from module.base.server_day import server_date, server_day, server_week
 from module.config.config_file import ConfigFile
 from module.ocr.ocr import Digit, Ocr
 from tasks.codex.plan import labour_order
@@ -43,6 +44,66 @@ class ShopDialog:
 
 def plan_text(plan):
     return ', '.join(f'{g.cn}({g.id}) x{n}' for g, n in plan) or 'nothing'
+
+
+class ShopReceipt:
+    """
+    The purchases that were confirmed and not read yet, one per counter, config/<config name>.shop_receipt.json. When
+    the connection breaks in between, the next trade of the same counter has to find out whether it was made. The
+    trades of other counters leave it alone: 礼物 of 闪亮奇珍 are counted by Affinity, everything else there by Shop.
+    """
+
+    def __init__(self, config, counter):
+        """
+        Args:
+            config (Config):
+            counter (str): What the purchases are counted for
+        """
+        self.file = ConfigFile(config, 'shop_receipt')
+        self.counter = counter
+
+    def _load(self):
+        data = self.file.load() if self.file.exists() else {}
+        return data if isinstance(data, dict) else {}
+
+    def open(self, card, count):
+        self.file.save({**self._load(), self.counter: {
+            'id': card.goods.id, 'count': count, 'left': card.left, 'time': int(time.time())}})
+
+    def close(self):
+        data = self._load()
+        if data.pop(self.counter, None) is not None:
+            self.file.save(data)
+
+    def pending(self):
+        """
+        Returns:
+            dict: {'id', 'count', 'left', 'time'} of the open purchase, {} if there is none. What was spent counts for
+                its game week, one of an earlier week is over
+        """
+        data = self._load().get(self.counter)
+        if not isinstance(data, dict) or not all(isinstance(data.get(k), int) for k in ('id', 'count', 'left', 'time')):
+            return {}
+        return data if server_week(data['time']) == server_week() else {}
+
+
+def is_refreshed(goods, since):
+    """
+    Args:
+        goods (ShopGoods):
+        since (float): Unix time
+
+    Returns:
+        bool: If the limit of the goods was refreshed since then
+    """
+    then, now = server_date(since), server_date()
+    if goods.period == 'daily':
+        return then != now
+    if goods.period == 'weekly':
+        return server_week(since) != server_week()
+    if goods.period == 'monthly':
+        return (then.year, then.month) != (now.year, now.month)
+    return False
 
 
 # A shop that was not reached or not read is tried again after this many minutes, and after this many failures of a
@@ -200,7 +261,7 @@ class ShopClerk(ShopUI):
                        f'not x{count} for {goods.price * count}, buy nothing')
         return 0
 
-    def shop_buy(self, grid, dialog, card, count, candidates):
+    def shop_buy(self, grid, dialog, card, count, candidates, receipt=None):
         """
         Buy `count` of the goods of a card. The buy button is tapped once: no second tap while the game is
         slow to answer, what was bought is read on the card after.
@@ -211,6 +272,7 @@ class ShopClerk(ShopUI):
             card (ShopCard):
             count (int):
             candidates (list[ShopGoods]): Goods of the shop
+            receipt (ShopReceipt | None): Keeps the purchase until it is read
 
         Returns:
             int: How many were bought, read on the card after
@@ -228,6 +290,8 @@ class ShopClerk(ShopUI):
             self.shop_dialog_close(dialog)
             return 0
         logger.info(f'Buy {goods.cn} x{quantity} for {goods.price * quantity}')
+        if receipt is not None:
+            receipt.open(card, quantity)
         self.device.click(dialog.confirm)
         # the purchase is made once the game takes the dialog away or shows what was bought: 获得, or the showcase
         # of a 灵子 (live: 耕种之时, no 获得 popup); a dialog still open after it did not buy
@@ -261,7 +325,44 @@ class ShopClerk(ShopUI):
             logger.warning(f'{goods.cn}: the purchase did not end')
             self.shop_dialog_close(dialog)
         self.shop_settle(grid)
-        return self.shop_bought(grid, card, quantity if done else 0, candidates)
+        bought = self.shop_bought(grid, card, quantity if done else 0, candidates)
+        if receipt is not None:
+            receipt.close()
+        return bought
+
+    def shop_settle_receipt(self, receipt, cards, candidates):
+        """
+        A purchase of an earlier run whose result was never read: what is left on the card tells if it was made.
+
+        Args:
+            receipt (ShopReceipt):
+            cards (dict[ShopGoods, ShopCard]): shop_scan()
+            candidates (list[ShopGoods]): Goods of the shop
+
+        Returns:
+            tuple[ShopGoods, int, bool]: What was bought then, 0 if the purchase was not made, and if more may be bought
+                now. A purchase nothing tells about counts as made and is not repeated now. None if there is none
+        """
+        data = receipt.pending()
+        receipt.close()
+        goods = ShopGoods.instances.get(data.get('id'))
+        if goods is None:
+            return None
+        count = data['count']
+        if is_refreshed(goods, data['time']):
+            logger.warning(f'{goods.cn}: a purchase of x{count} was cut off and its limit is new since, count it')
+            return goods, count, True
+        card = cards.get(goods)
+        # A twin may be the card that was read, see shop_bought()
+        twins = any(g != goods and same_goods(g, goods) for g in candidates)
+        if card is None or card.left < 0 or data['left'] < 0 or twins:
+            logger.warning(f'{goods.cn}: a purchase of x{count} was cut off, no limit tells if it was made, '
+                           f'count it and buy none now')
+            return goods, count, False
+        made = min(max(data['left'] - card.left, 0), count)
+        logger.info(f'{goods.cn}: a purchase of x{count} was cut off, left {data["left"]} -> {card.left}, '
+                    f'bought x{made}')
+        return goods, made, True
 
     def shop_bought(self, grid, card, quantity, candidates):
         """
@@ -297,7 +398,8 @@ class ShopClerk(ShopUI):
         eggs = {int(k): float(v) for k, v in (data.get('egg_priority') or {}).items() if float(v) > 0}
         return wants or None, eggs or None
 
-    def shop_trade(self, grid, dialog, candidates, balance, sections=None, buyable=None, **plan_kwargs):
+    def shop_trade(self, grid, dialog, candidates, balance, sections=None, buyable=None, book=None, counter='',
+                   **plan_kwargs):
         """
         Read the grid, plan, buy, check (ALAS GeneralShop.run).
 
@@ -309,6 +411,10 @@ class ShopClerk(ShopUI):
                 300 taken for the weekly one for 1000)
             balance (int): The currency owned
             buyable (list[ShopGoods] | None): The goods the plan may buy, None for every candidate
+            book (callable | None): (goods, count), called after each purchase to count it. Not once at the end: a run
+                that is cut off would forget what it spent
+            counter (str): Name of what `book` counts for, a purchase that was cut off is counted there by the next
+                trade of this name. Default the shop of the candidates
             sections (tuple[int, ...] | list[int] | None): Ordered shop sections for early-stop scanning
             **plan_kwargs: plan_purchase()
 
@@ -354,6 +460,20 @@ class ShopClerk(ShopUI):
             first = unseen_first(cards, affordable, balance, buyable=buyable, **plan_kwargs)
             if first is not None:
                 logger.info(f'{first.cn}({first.id}) is not on the page')
+        receipt = ShopReceipt(self.config, counter or f'shop_{candidates[0].shop}')
+        settled = self.shop_settle_receipt(receipt, cards, candidates)
+        if settled is not None:
+            goods, count, known = settled
+            if count and book is not None:
+                book(goods, count)
+            if budget is not None and goods_class(goods) != GACHA:
+                plan_kwargs['budget'] = max(budget - goods.price * count, 0)
+            caps = plan_kwargs.get('caps')
+            if caps and tuple(goods.item[:2]) in caps:
+                item = tuple(goods.item[:2])
+                plan_kwargs['caps'] = {**caps, item: max(caps[item] - count * max(int(goods.item[2] or 1), 1), 0)}
+            if not known:
+                buyable = [g for g in buyable if g != goods]
         plan = plan_purchase(shop_offers(cards, buyable), balance, **plan_kwargs)
         logger.attr('ShopPlan', plan_text(plan))
         bought = []
@@ -371,7 +491,10 @@ class ShopClerk(ShopUI):
                 cur_view = target
             if card.left > 0:
                 count = min(count, card.left)
-            bought.append((goods, self.shop_buy(grid, dialog, card, count, candidates)))
+            count = self.shop_buy(grid, dialog, card, count, candidates, receipt=receipt)
+            bought.append((goods, count))
+            if count > 0 and book is not None:
+                book(goods, count)
         planned = {g: n for g, n in plan}
         logger.attr('ShopPlanned', plan_text(plan))
         logger.attr('ShopBought', plan_text(bought))

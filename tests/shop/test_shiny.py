@@ -284,7 +284,7 @@ class TestGuide:
                 cards[goods] = ShopCard(goods=goods, button=None, left=left, price=price)
             return cards
 
-        def buy(grid, dialog, card, count, candidates):
+        def buy(grid, dialog, card, count, candidates, receipt=None):
             dialogs.append((card.goods.id, count))
             # the dialog shows the price of the card tapped, shop_dialog_quantity compares it with the data
             assert card.price == card.goods.price
@@ -305,7 +305,8 @@ class TestGuide:
         assert {g.id: n for g, n in bought} == {
             2030106: 2, 2030202: 21, 2030307: 40, 2030308: 4, 2030409: 10}
         assert len(dialogs) == 5
-        assert added == [2 * 300 + 21 * 100 + 40 * 1000 + 4 * 6000 + 10 * 10000]
+        # Counted purchase by purchase: a run that is cut off keeps what it spent
+        assert sorted(added) == sorted([2 * 300, 21 * 100, 40 * 1000, 4 * 6000, 10 * 10000])
 
 
 class TestReserve:
