@@ -120,12 +120,14 @@ class TestWait:
         scheduler._run_task('Gather')
         assert scheduler.waits == [120]
 
-    def test_a_task_that_buys_rests(self, scheduler, monkeypatch):
+    def test_a_task_that_buys_was_cut_off(self, scheduler, monkeypatch):
+        """Like by any lost connection: once more after the restart, then it rests"""
         ticks = iter([0., 60., 60., 60.])
         monkeypatch.setattr('module.main.time.perf_counter', lambda: next(ticks))
         scheduler.errors['Shop'] = [elsewhere()]
         scheduler._run_task('Shop')
-        assert scheduler.pause_record.get('Shop').is_active()
+        entry = scheduler.pause_record.get('Shop')
+        assert entry.cuts == 1 and not entry.is_active()
         assert scheduler.waits == [30]
 
     def test_found_at_the_end_of_the_queue(self, scheduler):
