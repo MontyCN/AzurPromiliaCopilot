@@ -524,6 +524,10 @@ class ShopClerk(ShopUI):
         if note['left'] >= 0 and not has_twin(goods, candidates):
             cards = self.shop_scan(grid, candidates, wanted=[goods], sections=sections)
             told = self.shop_told(note, cards, candidates, self.shop_page_shown(grid, page))
+            card = cards.get(goods)
+            if card is not None and not card.others and 0 <= card.left < note['left'] - note['count']:
+                # Seconds after the purchase nobody else bought any: a misread
+                told = UNTOLD
         if told == UNTOLD and shown:
             told = note['count']
         logger.attr('LookAgain', {UNMOVED: 'not bought, the limit is the same', UNTOLD: 'nothing tells'}.get(

@@ -385,6 +385,24 @@ def test_the_page_stays_away(shop, monkeypatch, made):
     assert counted(shop) and shop.open == []
 
 
+def test_a_misread_in_the_second_look(shop, monkeypatch):
+    """More gone than was bought, seconds after it: no proof. For a note of an earlier run it may be the player"""
+    not_told(shop, monkeypatch, UNTOLD, made=False)
+    shop.left[B] = 40
+    cards = shop.cards
+    looks = []
+
+    def scan(*args, **kwargs):
+        looks.append(1)
+        if len(looks) == 2:
+            return {**cards(), B: ShopCard(goods=B, button=None, left=4, price=0)}
+        return cards()
+
+    monkeypatch.setattr(shop.clerk, 'shop_scan', scan)
+    assert shop.trade() == []
+    assert len(looks) == 2 and shop.booked == [] and shop.open == [B.id]
+
+
 def test_a_late_popup_tells(shop, monkeypatch):
     """No limit to read, and 获得 comes when nobody waits for it any more"""
     shop.left[B] = -1
