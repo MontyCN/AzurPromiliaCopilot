@@ -32,7 +32,8 @@ ABSENT_TRIES = 3
 ABSENT_SECONDS = 20 * 3600
 # Raise it when the way to the duelists changes (KiboDuel.duel_reach, World.world_goto): everyone is looked for again.
 # 1: the height of a duelist is kept to (赫露娅 on her bridge)
-WALK_VERSION = 1
+# 2: 赫露娅 is walked to over the middle of the ramp of her bridge
+WALK_VERSION = 2
 # Starts of a duel lesson before it waits, and the days it waits then, twice as long after each further start
 LESSON_TRIES = 2
 LESSON_DAYS = 7
@@ -56,6 +57,8 @@ class DuelRecord:
         self.absences = {int(k): list(v) for k, v in data.get('absences', {}).items()}
         # Names of the duelists that held the region level up at the last look, for the player
         self.blocked = [str(name) for name in data.get('blocked', [])]
+        # Names of the side quests that open the next region level, for the player
+        self.quests = [str(name) for name in data.get('quests', [])]
         # Sum of the levels of the last duel deck read
         self.power = int(data.get('power', 0))
         # The 4 duel lessons of 入门训练 are cleared and their chest claimed: they are not looked at again
@@ -73,7 +76,7 @@ class DuelRecord:
     def save(self):
         self.file.save({'losses': {str(k): v for k, v in self.losses.items()},
                         'absences': {str(k): v for k, v in self.absences.items()},
-                        'blocked': self.blocked, 'power': self.power,
+                        'blocked': self.blocked, 'quests': self.quests, 'power': self.power,
                         'lessons': self.lessons, 'lesson_tries': self.lesson_tries,
                         'lesson_times': self.lesson_times})
 
@@ -139,9 +142,10 @@ class DuelRecord:
         if self.absences.pop(getattr(stage, 'id', stage), None) is not None:
             self.save()
 
-    def blocked_set(self, names):
-        if list(names) != self.blocked:
+    def blocked_set(self, names, quests=()):
+        if list(names) != self.blocked or list(quests) != self.quests:
             self.blocked = list(names)
+            self.quests = list(quests)
             self.save()
 
     def lesson_wait(self, name, now=None):

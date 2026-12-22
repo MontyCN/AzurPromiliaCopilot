@@ -301,6 +301,14 @@ EXPLAIN = _table({
         ('想换顺序或不买，今天在「商店 → 活动商店」里改',
          'To change the order or keep the points, use Shops > Event Shop today'),
     ),
+    'event_shop_locked': (
+        ('活动商店里你点名先买的商品还没解锁', 'Goods you want first from the event shop are locked'),
+        ('APC 为它留着活动货币，解锁后自动购买；活动只剩两天时不再留',
+         'APC keeps the currency for them and buys them once unlocked; in the last two days it keeps nothing'),
+        ('在活动里完成下面的条件；不想等的话，在「商店 → 活动商店」的「最先购买的商品」里去掉它',
+         'Do what is written below in the event; if you do not want to wait, take them out of "Goods to buy first" in '
+         'Shops > Event Shop'),
+    ),
     'mine_unstaffed': (
         ('家园有采集建筑没有奇波干活', 'A gathering building at home has no kibo'),
         ('劳作位可能满了，或者没有会这个工种的奇波；空着的时候什么都不产',

@@ -564,6 +564,7 @@ ShopGoods_502017 = ShopGoods(
     player_level=30,
     order=1,
     rarity=4,
+    unlock=('星识等级30解锁', '星識レベル30で解放'),
 )
 # 光滑的灼华之蛋
 ShopGoods_502002 = ShopGoods(
@@ -580,6 +581,7 @@ ShopGoods_502002 = ShopGoods(
     player_level=25,
     order=2,
     rarity=4,
+    unlock=('星识等级25解锁', '星識レベル25で解放'),
 )
 # 光滑的炽炎之蛋
 ShopGoods_502003 = ShopGoods(
@@ -596,6 +598,7 @@ ShopGoods_502003 = ShopGoods(
     player_level=25,
     order=3,
     rarity=4,
+    unlock=('星识等级25解锁', '星識レベル25で解放'),
 )
 # 光滑的宝蓝之蛋
 ShopGoods_502004 = ShopGoods(
@@ -612,6 +615,7 @@ ShopGoods_502004 = ShopGoods(
     player_level=25,
     order=4,
     rarity=4,
+    unlock=('星识等级25解锁', '星識レベル25で解放'),
 )
 # 光滑的绒雪之蛋
 ShopGoods_502005 = ShopGoods(
@@ -628,6 +632,7 @@ ShopGoods_502005 = ShopGoods(
     player_level=25,
     order=5,
     rarity=4,
+    unlock=('星识等级25解锁', '星識レベル25で解放'),
 )
 # 光滑的风翼之蛋
 ShopGoods_502006 = ShopGoods(
@@ -644,6 +649,7 @@ ShopGoods_502006 = ShopGoods(
     player_level=25,
     order=6,
     rarity=4,
+    unlock=('星识等级25解锁', '星識レベル25で解放'),
 )
 # 光滑的雷光之蛋
 ShopGoods_502007 = ShopGoods(
@@ -660,6 +666,7 @@ ShopGoods_502007 = ShopGoods(
     player_level=25,
     order=7,
     rarity=4,
+    unlock=('星识等级25解锁', '星識レベル25で解放'),
 )
 # 无瑕的星结卡
 ShopGoods_502008 = ShopGoods(
@@ -676,6 +683,7 @@ ShopGoods_502008 = ShopGoods(
     player_level=45,
     order=8,
     rarity=4,
+    unlock=('星识等级45解锁', '星識レベル45で解放'),
 )
 # 潜能训练补给*100
 ShopGoods_502015 = ShopGoods(
@@ -692,6 +700,7 @@ ShopGoods_502015 = ShopGoods(
     player_level=20,
     order=9,
     rarity=2,
+    unlock=('星识等级20解锁', '星識レベル20で解放'),
 )
 # 潜能训练补给*100
 ShopGoods_502016 = ShopGoods(
@@ -708,6 +717,7 @@ ShopGoods_502016 = ShopGoods(
     player_level=40,
     order=10,
     rarity=2,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 纯澈的星脉结晶
 ShopGoods_502001 = ShopGoods(
@@ -852,6 +862,7 @@ ShopGoods_504003 = ShopGoods(
     player_level=30,
     order=2,
     rarity=4,
+    unlock=('星识等级30解锁', '星識レベル30で解放'),
 )
 # 永耀之星辰·煌
 ShopGoods_504002 = ShopGoods(
@@ -916,6 +927,7 @@ ShopGoods_2030101 = ShopGoods(
     player_level=10,
     order=2,
     rarity=4,
+    unlock=('星识等级10级解锁', '星識レベル10で解放'),
 )
 # 纯粹忆痕
 ShopGoods_2030201 = ShopGoods(
@@ -932,6 +944,7 @@ ShopGoods_2030201 = ShopGoods(
     player_level=15,
     order=3,
     rarity=4,
+    unlock=('星识等级15级解锁', '星識レベル15で解放'),
 )
 # 纯粹忆痕
 ShopGoods_2030301 = ShopGoods(
@@ -948,6 +961,7 @@ ShopGoods_2030301 = ShopGoods(
     player_level=25,
     order=4,
     rarity=4,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 纯粹忆痕
 ShopGoods_2030401 = ShopGoods(
@@ -964,6 +978,7 @@ ShopGoods_2030401 = ShopGoods(
     player_level=40,
     order=5,
     rarity=4,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 原初水滴
 ShopGoods_2030102 = ShopGoods(
@@ -980,6 +995,7 @@ ShopGoods_2030102 = ShopGoods(
     player_level=10,
     order=10,
     rarity=2,
+    unlock=('星识等级10级解锁', '星識レベル10で解放'),
 )
 # 织造图谱
 ShopGoods_2030402 = ShopGoods(
@@ -996,6 +1012,7 @@ ShopGoods_2030402 = ShopGoods(
     player_level=40,
     order=21,
     rarity=4,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 古木之谕
 ShopGoods_2030403 = ShopGoods(
@@ -1012,6 +1029,7 @@ ShopGoods_2030403 = ShopGoods(
     player_level=40,
     order=22,
     rarity=4,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 战风盈身
 ShopGoods_2030404 = ShopGoods(
@@ -1028,6 +1046,7 @@ ShopGoods_2030404 = ShopGoods(
     player_level=40,
     order=23,
     rarity=4,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 战意征痕
 ShopGoods_2030405 = ShopGoods(
@@ -1044,6 +1063,7 @@ ShopGoods_2030405 = ShopGoods(
     player_level=40,
     order=24,
     rarity=4,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 追忆的丝绪
 ShopGoods_2030104 = ShopGoods(
@@ -1060,6 +1080,7 @@ ShopGoods_2030104 = ShopGoods(
     player_level=15,
     order=61,
     rarity=4,
+    unlock=('星识等级15级解锁', '星識レベル15で解放'),
 )
 # 追忆的丝绪
 ShopGoods_2030203 = ShopGoods(
@@ -1076,6 +1097,7 @@ ShopGoods_2030203 = ShopGoods(
     player_level=15,
     order=62,
     rarity=4,
+    unlock=('星识等级15级解锁', '星識レベル15で解放'),
 )
 # 追忆的丝绪
 ShopGoods_2030311 = ShopGoods(
@@ -1092,6 +1114,7 @@ ShopGoods_2030311 = ShopGoods(
     player_level=25,
     order=63,
     rarity=4,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 耕种之时
 ShopGoods_2030103 = ShopGoods(
@@ -1108,6 +1131,7 @@ ShopGoods_2030103 = ShopGoods(
     player_level=10,
     order=111,
     rarity=3,
+    unlock=('星识等级10级解锁', '星識レベル10で解放'),
 )
 # 洪流之怒
 ShopGoods_2030112 = ShopGoods(
@@ -1124,6 +1148,7 @@ ShopGoods_2030112 = ShopGoods(
     player_level=1,
     order=121,
     rarity=3,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 未竟的征途
 ShopGoods_2030302 = ShopGoods(
@@ -1140,6 +1165,7 @@ ShopGoods_2030302 = ShopGoods(
     player_level=25,
     order=122,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 未尽的荒路
 ShopGoods_2030303 = ShopGoods(
@@ -1156,6 +1182,7 @@ ShopGoods_2030303 = ShopGoods(
     player_level=25,
     order=123,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 激流
 ShopGoods_2030304 = ShopGoods(
@@ -1172,6 +1199,7 @@ ShopGoods_2030304 = ShopGoods(
     player_level=25,
     order=124,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 汹潮
 ShopGoods_2030305 = ShopGoods(
@@ -1188,6 +1216,7 @@ ShopGoods_2030305 = ShopGoods(
     player_level=25,
     order=125,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 深庭箴言
 ShopGoods_2030306 = ShopGoods(
@@ -1204,6 +1233,7 @@ ShopGoods_2030306 = ShopGoods(
     player_level=25,
     order=126,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 萦光的灵粹
 ShopGoods_2030310 = ShopGoods(
@@ -1220,6 +1250,7 @@ ShopGoods_2030310 = ShopGoods(
     player_level=25,
     order=131,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 萦光的灵粹
 ShopGoods_2030407 = ShopGoods(
@@ -1236,6 +1267,7 @@ ShopGoods_2030407 = ShopGoods(
     player_level=40,
     order=132,
     rarity=3,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 历战勇士之剑
 ShopGoods_2030107 = ShopGoods(
@@ -1252,6 +1284,7 @@ ShopGoods_2030107 = ShopGoods(
     player_level=1,
     order=211,
     rarity=2,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 历战勇士之铠
 ShopGoods_2030108 = ShopGoods(
@@ -1268,6 +1301,7 @@ ShopGoods_2030108 = ShopGoods(
     player_level=1,
     order=212,
     rarity=2,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 历战勇士之裳
 ShopGoods_2030109 = ShopGoods(
@@ -1284,6 +1318,7 @@ ShopGoods_2030109 = ShopGoods(
     player_level=1,
     order=213,
     rarity=2,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 历战勇士耳饰
 ShopGoods_2030110 = ShopGoods(
@@ -1300,6 +1335,7 @@ ShopGoods_2030110 = ShopGoods(
     player_level=1,
     order=214,
     rarity=2,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 历战勇士之戒
 ShopGoods_2030111 = ShopGoods(
@@ -1316,6 +1352,7 @@ ShopGoods_2030111 = ShopGoods(
     player_level=1,
     order=215,
     rarity=2,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 涌动的灵粹
 ShopGoods_2030309 = ShopGoods(
@@ -1332,6 +1369,7 @@ ShopGoods_2030309 = ShopGoods(
     player_level=25,
     order=241,
     rarity=2,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 涌动的灵粹
 ShopGoods_2030406 = ShopGoods(
@@ -1348,6 +1386,7 @@ ShopGoods_2030406 = ShopGoods(
     player_level=40,
     order=242,
     rarity=2,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 纯澈的星脉结晶*10
 ShopGoods_2030308 = ShopGoods(
@@ -1364,6 +1403,7 @@ ShopGoods_2030308 = ShopGoods(
     player_level=25,
     order=251,
     rarity=2,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 纯澈的星脉结晶*10
 ShopGoods_2030409 = ShopGoods(
@@ -1380,6 +1420,7 @@ ShopGoods_2030409 = ShopGoods(
     player_level=40,
     order=252,
     rarity=2,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 清莹的星脉结晶*10
 ShopGoods_2030106 = ShopGoods(
@@ -1396,6 +1437,7 @@ ShopGoods_2030106 = ShopGoods(
     player_level=1,
     order=351,
     rarity=1,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 清莹的星脉结晶*10
 ShopGoods_2030202 = ShopGoods(
@@ -1412,6 +1454,7 @@ ShopGoods_2030202 = ShopGoods(
     player_level=15,
     order=352,
     rarity=1,
+    unlock=('星识等级15级解锁', '星識レベル15で解放'),
 )
 # 清莹的星脉结晶*10
 ShopGoods_2030307 = ShopGoods(
@@ -1428,6 +1471,7 @@ ShopGoods_2030307 = ShopGoods(
     player_level=25,
     order=353,
     rarity=1,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 清莹的星脉结晶*10
 ShopGoods_2030408 = ShopGoods(
@@ -1444,6 +1488,7 @@ ShopGoods_2030408 = ShopGoods(
     player_level=40,
     order=354,
     rarity=1,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 普通的星脉结晶*10
 ShopGoods_2030105 = ShopGoods(
@@ -1460,6 +1505,7 @@ ShopGoods_2030105 = ShopGoods(
     player_level=1,
     order=451,
     rarity=0,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 奇特的星结卡
 ShopGoods_2050101 = ShopGoods(
@@ -1476,6 +1522,7 @@ ShopGoods_2050101 = ShopGoods(
     player_level=1,
     order=1,
     rarity=1,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 幻彩的星结卡
 ShopGoods_2050409 = ShopGoods(
@@ -1492,6 +1539,7 @@ ShopGoods_2050409 = ShopGoods(
     player_level=40,
     order=11,
     rarity=4,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 幻彩的星结卡
 ShopGoods_2050410 = ShopGoods(
@@ -1508,6 +1556,7 @@ ShopGoods_2050410 = ShopGoods(
     player_level=40,
     order=12,
     rarity=4,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 无瑕的星结卡
 ShopGoods_2050411 = ShopGoods(
@@ -1524,6 +1573,7 @@ ShopGoods_2050411 = ShopGoods(
     player_level=55,
     order=21,
     rarity=4,
+    unlock=('星识等级55级解锁', '星識レベル55で解放'),
 )
 # 鎏光的星结卡
 ShopGoods_2050405 = ShopGoods(
@@ -1540,6 +1590,7 @@ ShopGoods_2050405 = ShopGoods(
     player_level=50,
     order=31,
     rarity=4,
+    unlock=('星识等级50级解锁', '星識レベル50で解放'),
 )
 # 鎏光的星结卡
 ShopGoods_2050406 = ShopGoods(
@@ -1556,6 +1607,7 @@ ShopGoods_2050406 = ShopGoods(
     player_level=50,
     order=32,
     rarity=4,
+    unlock=('星识等级50级解锁', '星識レベル50で解放'),
 )
 # 鎏光的星结卡
 ShopGoods_2050407 = ShopGoods(
@@ -1572,6 +1624,7 @@ ShopGoods_2050407 = ShopGoods(
     player_level=50,
     order=33,
     rarity=4,
+    unlock=('星识等级50级解锁', '星識レベル50で解放'),
 )
 # 卓然的星结卡
 ShopGoods_2050401 = ShopGoods(
@@ -1588,6 +1641,7 @@ ShopGoods_2050401 = ShopGoods(
     player_level=40,
     order=41,
     rarity=3,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 卓然的星结卡
 ShopGoods_2050402 = ShopGoods(
@@ -1604,6 +1658,7 @@ ShopGoods_2050402 = ShopGoods(
     player_level=40,
     order=42,
     rarity=3,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 卓然的星结卡
 ShopGoods_2050403 = ShopGoods(
@@ -1620,6 +1675,7 @@ ShopGoods_2050403 = ShopGoods(
     player_level=40,
     order=43,
     rarity=3,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 闪耀的星结卡
 ShopGoods_2050303 = ShopGoods(
@@ -1636,6 +1692,7 @@ ShopGoods_2050303 = ShopGoods(
     player_level=30,
     order=151,
     rarity=3,
+    unlock=('星识等级30级解锁', '星識レベル30で解放'),
 )
 # 闪耀的星结卡
 ShopGoods_2050304 = ShopGoods(
@@ -1652,6 +1709,7 @@ ShopGoods_2050304 = ShopGoods(
     player_level=30,
     order=152,
     rarity=3,
+    unlock=('星识等级30级解锁', '星識レベル30で解放'),
 )
 # 闪耀的星结卡
 ShopGoods_2050305 = ShopGoods(
@@ -1668,6 +1726,7 @@ ShopGoods_2050305 = ShopGoods(
     player_level=30,
     order=153,
     rarity=3,
+    unlock=('星识等级30级解锁', '星識レベル30で解放'),
 )
 # 闪耀的星结卡
 ShopGoods_2050306 = ShopGoods(
@@ -1684,6 +1743,7 @@ ShopGoods_2050306 = ShopGoods(
     player_level=30,
     order=154,
     rarity=3,
+    unlock=('星识等级30级解锁', '星識レベル30で解放'),
 )
 # 出众的星结卡
 ShopGoods_2050301 = ShopGoods(
@@ -1700,6 +1760,7 @@ ShopGoods_2050301 = ShopGoods(
     player_level=25,
     order=161,
     rarity=2,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 出众的星结卡
 ShopGoods_2050302 = ShopGoods(
@@ -1716,6 +1777,7 @@ ShopGoods_2050302 = ShopGoods(
     player_level=25,
     order=162,
     rarity=2,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 珍贵的星结卡
 ShopGoods_2050202 = ShopGoods(
@@ -1732,6 +1794,7 @@ ShopGoods_2050202 = ShopGoods(
     player_level=15,
     order=271,
     rarity=2,
+    unlock=('星识等级15级解锁', '星識レベル15で解放'),
 )
 # 精美的星结卡
 ShopGoods_2050201 = ShopGoods(
@@ -1748,6 +1811,7 @@ ShopGoods_2050201 = ShopGoods(
     player_level=15,
     order=281,
     rarity=1,
+    unlock=('星识等级15级解锁', '星識レベル15で解放'),
 )
 # 奇特的星结卡
 ShopGoods_2050102 = ShopGoods(
@@ -1764,6 +1828,7 @@ ShopGoods_2050102 = ShopGoods(
     player_level=1,
     order=391,
     rarity=1,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 卓然的星结卡
 ShopGoods_2050404 = ShopGoods(
@@ -1780,6 +1845,7 @@ ShopGoods_2050404 = ShopGoods(
     player_level=40,
     order=997,
     rarity=3,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 鎏光的星结卡
 ShopGoods_2050408 = ShopGoods(
@@ -1796,6 +1862,7 @@ ShopGoods_2050408 = ShopGoods(
     player_level=50,
     order=998,
     rarity=4,
+    unlock=('星识等级50级解锁', '星識レベル50で解放'),
 )
 # 无瑕的星结卡
 ShopGoods_2050412 = ShopGoods(
@@ -1812,6 +1879,7 @@ ShopGoods_2050412 = ShopGoods(
     player_level=55,
     order=999,
     rarity=4,
+    unlock=('星识等级55级解锁', '星識レベル55で解放'),
 )
 # 星彩的恩赞奇波蛋
 ShopGoods_2040103 = ShopGoods(
@@ -1828,6 +1896,7 @@ ShopGoods_2040103 = ShopGoods(
     player_level=15,
     order=41,
     rarity=4,
+    unlock=('星识等级15级解锁', '星識レベル15で解放'),
 )
 # 星彩的恩赞奇波蛋
 ShopGoods_2040202 = ShopGoods(
@@ -1844,6 +1913,7 @@ ShopGoods_2040202 = ShopGoods(
     player_level=15,
     order=42,
     rarity=4,
+    unlock=('星识等级15级解锁', '星識レベル15で解放'),
 )
 # 星彩的恩赞奇波蛋
 ShopGoods_2040401 = ShopGoods(
@@ -1860,6 +1930,7 @@ ShopGoods_2040401 = ShopGoods(
     player_level=40,
     order=43,
     rarity=4,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 斗士之果
 ShopGoods_2040307 = ShopGoods(
@@ -1876,6 +1947,7 @@ ShopGoods_2040307 = ShopGoods(
     player_level=25,
     order=51,
     rarity=4,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 稀有的恩赞奇波蛋
 ShopGoods_2040303 = ShopGoods(
@@ -1892,6 +1964,7 @@ ShopGoods_2040303 = ShopGoods(
     player_level=25,
     order=151,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 稀有的恩赞奇波蛋
 ShopGoods_2040304 = ShopGoods(
@@ -1908,6 +1981,7 @@ ShopGoods_2040304 = ShopGoods(
     player_level=25,
     order=152,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 稀有的恩赞奇波蛋
 ShopGoods_2040305 = ShopGoods(
@@ -1924,6 +1998,7 @@ ShopGoods_2040305 = ShopGoods(
     player_level=25,
     order=153,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 稀有的恩赞奇波蛋
 ShopGoods_2040306 = ShopGoods(
@@ -1940,6 +2015,7 @@ ShopGoods_2040306 = ShopGoods(
     player_level=25,
     order=154,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 健康的恩赞奇波蛋
 ShopGoods_2040402 = ShopGoods(
@@ -1956,6 +2032,7 @@ ShopGoods_2040402 = ShopGoods(
     player_level=40,
     order=155,
     rarity=3,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 健康的恩赞奇波蛋
 ShopGoods_2040403 = ShopGoods(
@@ -1972,6 +2049,7 @@ ShopGoods_2040403 = ShopGoods(
     player_level=40,
     order=156,
     rarity=3,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 健康的恩赞奇波蛋
 ShopGoods_2040404 = ShopGoods(
@@ -1988,6 +2066,7 @@ ShopGoods_2040404 = ShopGoods(
     player_level=40,
     order=157,
     rarity=3,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 健康的恩赞奇波蛋
 ShopGoods_2040405 = ShopGoods(
@@ -2004,6 +2083,7 @@ ShopGoods_2040405 = ShopGoods(
     player_level=40,
     order=158,
     rarity=3,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 惊雷锐冠
 ShopGoods_2040308 = ShopGoods(
@@ -2020,6 +2100,7 @@ ShopGoods_2040308 = ShopGoods(
     player_level=25,
     order=191,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 蝶变映镜
 ShopGoods_2040309 = ShopGoods(
@@ -2036,6 +2117,7 @@ ShopGoods_2040309 = ShopGoods(
     player_level=25,
     order=192,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 无畏荣章
 ShopGoods_2040310 = ShopGoods(
@@ -2052,6 +2134,7 @@ ShopGoods_2040310 = ShopGoods(
     player_level=25,
     order=193,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 怨念的气息
 ShopGoods_2040311 = ShopGoods(
@@ -2068,6 +2151,7 @@ ShopGoods_2040311 = ShopGoods(
     player_level=25,
     order=194,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 火热的熔岩
 ShopGoods_2040312 = ShopGoods(
@@ -2084,6 +2168,7 @@ ShopGoods_2040312 = ShopGoods(
     player_level=25,
     order=195,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 格外坚硬的矿石
 ShopGoods_2040313 = ShopGoods(
@@ -2100,6 +2185,7 @@ ShopGoods_2040313 = ShopGoods(
     player_level=25,
     order=196,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 地底的宝物
 ShopGoods_2040314 = ShopGoods(
@@ -2116,6 +2202,7 @@ ShopGoods_2040314 = ShopGoods(
     player_level=25,
     order=197,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 雷鸣活木
 ShopGoods_2040316 = ShopGoods(
@@ -2132,6 +2219,7 @@ ShopGoods_2040316 = ShopGoods(
     player_level=25,
     order=197,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 血月雾华
 ShopGoods_2040317 = ShopGoods(
@@ -2148,6 +2236,7 @@ ShopGoods_2040317 = ShopGoods(
     player_level=25,
     order=197,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 明暗石
 ShopGoods_2040318 = ShopGoods(
@@ -2164,6 +2253,7 @@ ShopGoods_2040318 = ShopGoods(
     player_level=25,
     order=197,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 潜能训练补给*100
 ShopGoods_2040203 = ShopGoods(
@@ -2180,6 +2270,7 @@ ShopGoods_2040203 = ShopGoods(
     player_level=20,
     order=231,
     rarity=2,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 潜能训练补给*100
 ShopGoods_2040319 = ShopGoods(
@@ -2196,6 +2287,7 @@ ShopGoods_2040319 = ShopGoods(
     player_level=25,
     order=232,
     rarity=2,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 潜能训练补给*100
 ShopGoods_2040408 = ShopGoods(
@@ -2212,6 +2304,7 @@ ShopGoods_2040408 = ShopGoods(
     player_level=40,
     order=233,
     rarity=2,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 清甜星语果*10
 ShopGoods_2040302 = ShopGoods(
@@ -2228,6 +2321,7 @@ ShopGoods_2040302 = ShopGoods(
     player_level=25,
     order=261,
     rarity=2,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 清甜星语果*10
 ShopGoods_2040407 = ShopGoods(
@@ -2244,6 +2338,7 @@ ShopGoods_2040407 = ShopGoods(
     player_level=40,
     order=262,
     rarity=2,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 微甜星语果*10
 ShopGoods_2040102 = ShopGoods(
@@ -2260,6 +2355,7 @@ ShopGoods_2040102 = ShopGoods(
     player_level=1,
     order=361,
     rarity=1,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 微甜星语果*10
 ShopGoods_2040201 = ShopGoods(
@@ -2276,6 +2372,7 @@ ShopGoods_2040201 = ShopGoods(
     player_level=15,
     order=362,
     rarity=1,
+    unlock=('星识等级15级解锁', '星識レベル15で解放'),
 )
 # 微甜星语果*10
 ShopGoods_2040301 = ShopGoods(
@@ -2292,6 +2389,7 @@ ShopGoods_2040301 = ShopGoods(
     player_level=25,
     order=363,
     rarity=1,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 微甜星语果*10
 ShopGoods_2040406 = ShopGoods(
@@ -2308,6 +2406,7 @@ ShopGoods_2040406 = ShopGoods(
     player_level=40,
     order=364,
     rarity=1,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 淡味星语果*10
 ShopGoods_2040101 = ShopGoods(
@@ -2324,6 +2423,7 @@ ShopGoods_2040101 = ShopGoods(
     player_level=1,
     order=461,
     rarity=0,
+    unlock=('星识等级1级解锁', '星識レベル1で解放'),
 )
 # 水晶饰品套装
 ShopGoods_2060401 = ShopGoods(
@@ -2340,6 +2440,7 @@ ShopGoods_2060401 = ShopGoods(
     player_level=40,
     order=1,
     rarity=4,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 桌上游戏组合
 ShopGoods_2060402 = ShopGoods(
@@ -2356,6 +2457,7 @@ ShopGoods_2060402 = ShopGoods(
     player_level=40,
     order=2,
     rarity=4,
+    unlock=('星识等级40级解锁', '星識レベル40で解放'),
 )
 # 皮革手帐本
 ShopGoods_2060301 = ShopGoods(
@@ -2372,6 +2474,7 @@ ShopGoods_2060301 = ShopGoods(
     player_level=25,
     order=11,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 烤肉饭兑换券
 ShopGoods_2060302 = ShopGoods(
@@ -2388,6 +2491,7 @@ ShopGoods_2060302 = ShopGoods(
     player_level=25,
     order=12,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 特制花草茶
 ShopGoods_2060303 = ShopGoods(
@@ -2404,6 +2508,7 @@ ShopGoods_2060303 = ShopGoods(
     player_level=25,
     order=13,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 冷香蜡烛
 ShopGoods_2060304 = ShopGoods(
@@ -2420,6 +2525,7 @@ ShopGoods_2060304 = ShopGoods(
     player_level=25,
     order=14,
     rarity=3,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 苗鸡玩偶
 ShopGoods_2060201 = ShopGoods(
@@ -2436,6 +2542,7 @@ ShopGoods_2060201 = ShopGoods(
     player_level=20,
     order=21,
     rarity=2,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 满盛果篮
 ShopGoods_2060202 = ShopGoods(
@@ -2452,6 +2559,7 @@ ShopGoods_2060202 = ShopGoods(
     player_level=20,
     order=22,
     rarity=2,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 手捧花束
 ShopGoods_2060203 = ShopGoods(
@@ -2468,6 +2576,7 @@ ShopGoods_2060203 = ShopGoods(
     player_level=20,
     order=23,
     rarity=2,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 红宝虫手帕
 ShopGoods_2060204 = ShopGoods(
@@ -2484,6 +2593,7 @@ ShopGoods_2060204 = ShopGoods(
     player_level=20,
     order=24,
     rarity=2,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 炽烈图腾
 ShopGoods_2080302 = ShopGoods(
@@ -2500,6 +2610,7 @@ ShopGoods_2080302 = ShopGoods(
     player_level=20,
     order=10,
     rarity=4,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 风语图腾
 ShopGoods_2080303 = ShopGoods(
@@ -2516,6 +2627,7 @@ ShopGoods_2080303 = ShopGoods(
     player_level=20,
     order=10,
     rarity=4,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 磐岩图腾
 ShopGoods_2080304 = ShopGoods(
@@ -2532,6 +2644,7 @@ ShopGoods_2080304 = ShopGoods(
     player_level=20,
     order=10,
     rarity=4,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 翠生图腾
 ShopGoods_2080305 = ShopGoods(
@@ -2548,6 +2661,7 @@ ShopGoods_2080305 = ShopGoods(
     player_level=20,
     order=10,
     rarity=4,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 霜冻图腾
 ShopGoods_2080306 = ShopGoods(
@@ -2564,6 +2678,7 @@ ShopGoods_2080306 = ShopGoods(
     player_level=20,
     order=10,
     rarity=4,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 浮波图腾
 ShopGoods_2080307 = ShopGoods(
@@ -2580,6 +2695,7 @@ ShopGoods_2080307 = ShopGoods(
     player_level=20,
     order=10,
     rarity=4,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 惊霆图腾
 ShopGoods_2080308 = ShopGoods(
@@ -2596,6 +2712,7 @@ ShopGoods_2080308 = ShopGoods(
     player_level=20,
     order=10,
     rarity=4,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 流光图腾
 ShopGoods_2080309 = ShopGoods(
@@ -2612,6 +2729,7 @@ ShopGoods_2080309 = ShopGoods(
     player_level=20,
     order=10,
     rarity=4,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 幽邃图腾
 ShopGoods_2080310 = ShopGoods(
@@ -2628,6 +2746,7 @@ ShopGoods_2080310 = ShopGoods(
     player_level=20,
     order=10,
     rarity=4,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 活力图腾
 ShopGoods_2080311 = ShopGoods(
@@ -2644,6 +2763,7 @@ ShopGoods_2080311 = ShopGoods(
     player_level=20,
     order=10,
     rarity=4,
+    unlock=('星识等级20级解锁', '星識レベル20で解放'),
 )
 # 家园扩建许可
 ShopGoods_2080301 = ShopGoods(
@@ -2660,6 +2780,7 @@ ShopGoods_2080301 = ShopGoods(
     player_level=25,
     order=91,
     rarity=4,
+    unlock=('星识等级25级解锁', '星識レベル25で解放'),
 )
 # 轻盈的初次邂逅
 ShopGoods_2080101 = ShopGoods(
@@ -2676,6 +2797,7 @@ ShopGoods_2080101 = ShopGoods(
     player_level=15,
     order=105,
     rarity=4,
+    unlock=('星识等级15级解锁', '星識レベル15で解放'),
 )
 # 璀璨忆痕
 ShopGoods_40101 = ShopGoods(
@@ -3172,6 +3294,7 @@ ShopGoods_1001502 = ShopGoods(
     player_level=40,
     order=2,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 翠华响
 ShopGoods_1001503 = ShopGoods(
@@ -3188,6 +3311,7 @@ ShopGoods_1001503 = ShopGoods(
     player_level=40,
     order=3,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 云啸风吟
 ShopGoods_1001504 = ShopGoods(
@@ -3204,6 +3328,7 @@ ShopGoods_1001504 = ShopGoods(
     player_level=40,
     order=4,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 星云同声
 ShopGoods_1001505 = ShopGoods(
@@ -3220,6 +3345,7 @@ ShopGoods_1001505 = ShopGoods(
     player_level=40,
     order=5,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 心之回响
 ShopGoods_1001506 = ShopGoods(
@@ -3236,6 +3362,7 @@ ShopGoods_1001506 = ShopGoods(
     player_level=40,
     order=6,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 织造图谱
 ShopGoods_1001507 = ShopGoods(
@@ -3252,6 +3379,7 @@ ShopGoods_1001507 = ShopGoods(
     player_level=40,
     order=7,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 幻彩的星结卡
 ShopGoods_1001508 = ShopGoods(
@@ -3316,6 +3444,7 @@ ShopGoods_1001511 = ShopGoods(
     player_level=0,
     order=11,
     rarity=4,
+    unlock=('花会缘结之约完成1次', 'エンディングを1つ達成する'),
 )
 # 青华幼狐的回响
 ShopGoods_1001512 = ShopGoods(
@@ -3332,6 +3461,7 @@ ShopGoods_1001512 = ShopGoods(
     player_level=0,
     order=12,
     rarity=3,
+    unlock=('花会缘结之约2种结局', 'エンディングを2つ達成する'),
 )
 # 青华幼狐的回响
 ShopGoods_1001513 = ShopGoods(
@@ -3348,6 +3478,7 @@ ShopGoods_1001513 = ShopGoods(
     player_level=0,
     order=13,
     rarity=3,
+    unlock=('花会缘结之约4种结局', 'エンディングを4つ達成する'),
 )
 # 永耀之星辰·煌
 ShopGoods_1001514 = ShopGoods(
@@ -3556,6 +3687,7 @@ ShopGoods_1001607 = ShopGoods(
     player_level=45,
     order=7,
     rarity=4,
+    unlock=('星识等级45解锁', '星識レベル45で解放'),
 )
 # 鎏光的星结卡
 ShopGoods_1001608 = ShopGoods(
@@ -3572,6 +3704,7 @@ ShopGoods_1001608 = ShopGoods(
     player_level=40,
     order=8,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 幻彩的灵粹
 ShopGoods_1001609 = ShopGoods(
@@ -3796,6 +3929,7 @@ ShopGoods_1001701 = ShopGoods(
     player_level=40,
     order=1,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 彼岸之影
 ShopGoods_1001702 = ShopGoods(
@@ -3812,6 +3946,7 @@ ShopGoods_1001702 = ShopGoods(
     player_level=40,
     order=2,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 暗华缭乱
 ShopGoods_1001703 = ShopGoods(
@@ -3828,6 +3963,7 @@ ShopGoods_1001703 = ShopGoods(
     player_level=40,
     order=3,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 勇者的锐意
 ShopGoods_1001704 = ShopGoods(
@@ -3844,6 +3980,7 @@ ShopGoods_1001704 = ShopGoods(
     player_level=40,
     order=4,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 勇者的篇章
 ShopGoods_1001705 = ShopGoods(
@@ -3860,6 +3997,7 @@ ShopGoods_1001705 = ShopGoods(
     player_level=40,
     order=5,
     rarity=4,
+    unlock=('星识等级40解锁', '星識レベル40で解放'),
 )
 # 曦光回响礼盒
 ShopGoods_1001706 = ShopGoods(
@@ -3876,6 +4014,7 @@ ShopGoods_1001706 = ShopGoods(
     player_level=25,
     order=6,
     rarity=3,
+    unlock=('星识等级25解锁', '星識レベル25で解放'),
 )
 # 传奇星赐启辉礼盒
 ShopGoods_1001707 = ShopGoods(
@@ -3892,6 +4031,7 @@ ShopGoods_1001707 = ShopGoods(
     player_level=0,
     order=7,
     rarity=4,
+    unlock=('到达时间后解锁', '時間到達で解放'),
 )
 # 特级星赐启辉礼盒
 ShopGoods_1001708 = ShopGoods(
@@ -3908,6 +4048,7 @@ ShopGoods_1001708 = ShopGoods(
     player_level=0,
     order=8,
     rarity=3,
+    unlock=('到达时间后解锁', '時間到達で解放'),
 )
 # 幻彩的灵粹
 ShopGoods_1001709 = ShopGoods(
@@ -3924,6 +4065,7 @@ ShopGoods_1001709 = ShopGoods(
     player_level=0,
     order=9,
     rarity=4,
+    unlock=('到达时间后解锁', '時間到達で解放'),
 )
 # 纯粹的星脉结晶
 ShopGoods_1001710 = ShopGoods(
@@ -3940,6 +4082,7 @@ ShopGoods_1001710 = ShopGoods(
     player_level=0,
     order=10,
     rarity=3,
+    unlock=('到达时间后解锁', '時間到達で解放'),
 )
 # 纯澈的星脉结晶
 ShopGoods_1001711 = ShopGoods(
@@ -3956,6 +4099,7 @@ ShopGoods_1001711 = ShopGoods(
     player_level=0,
     order=11,
     rarity=2,
+    unlock=('到达时间后解锁', '時間到達で解放'),
 )
 # 尤尼*2500
 ShopGoods_1001712 = ShopGoods(
@@ -3972,6 +4116,7 @@ ShopGoods_1001712 = ShopGoods(
     player_level=0,
     order=12,
     rarity=2,
+    unlock=('到达时间后解锁', '時間到達で解放'),
 )
 # 普通的星脉结晶
 ShopGoods_1001713 = ShopGoods(
@@ -3988,6 +4133,7 @@ ShopGoods_1001713 = ShopGoods(
     player_level=0,
     order=13,
     rarity=0,
+    unlock=('到达时间后解锁', '時間到達で解放'),
 )
 # 淡味星语果
 ShopGoods_1001714 = ShopGoods(
@@ -4004,6 +4150,7 @@ ShopGoods_1001714 = ShopGoods(
     player_level=0,
     order=14,
     rarity=0,
+    unlock=('到达时间后解锁', '時間到達で解放'),
 )
 # 尤尼*100
 ShopGoods_1001715 = ShopGoods(
@@ -4020,6 +4167,7 @@ ShopGoods_1001715 = ShopGoods(
     player_level=0,
     order=15,
     rarity=2,
+    unlock=('到达时间后解锁', '時間到達で解放'),
 )
 # 星结指导手册
 ShopGoods_1110001 = ShopGoods(

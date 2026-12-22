@@ -305,7 +305,7 @@
     "First": {
       "zh-CN": {
         "name": "最先购买的商品",
-        "help": "想先换到手的商品，按顺序排在最前，比抽卡券和下面的类别都早。买不起时会一直攒着，不买别的，结束前两天不再攒。括号里是单价。留空则只按下面的类别买",
+        "help": "想先换到手的商品，按顺序排在最前，比抽卡券和下面的类别都早。买不起或还没解锁时会一直攒着，不买排在后面的，结束前两天不再攒。括号里是单价。留空则只按下面的类别买",
         "option_i18n": {
           "纯粹忆痕": "纯粹忆痕 (120)",
           "琉璃卷云": "琉璃卷云 (200)",
@@ -356,7 +356,7 @@
       },
       "en-US": {
         "name": "Goods to buy first",
-        "help": "Goods you want before anything else, in order, ahead of the gacha tickets and of the classes below. It saves for them and buys nothing else meanwhile, until the last two days. The price of one is in brackets. Leave it empty to go by the classes only",
+        "help": "Goods you want before anything else, in order, ahead of the gacha tickets and of the classes below. It saves for them, locked ones too, and buys nothing that comes later meanwhile, until the last two days. The price of one is in brackets. Leave it empty to go by the classes only",
         "option_i18n": {
           "纯粹忆痕": "纯粹忆痕 (120)",
           "琉璃卷云": "琉璃卷云 (200)",

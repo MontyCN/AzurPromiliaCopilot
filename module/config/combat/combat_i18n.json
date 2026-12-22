@@ -753,7 +753,7 @@
     "Stage": {
       "zh-CN": {
         "name": "关卡",
-        "help": "自动：打能打赢的最高难度，没通关过的关卡优先；输了改打低一级，等队伍变强再试；惊喜关卡开放时用异辉晶钥石打。也可以指定关卡：普通关卡消耗晶钥石，惊喜关卡消耗异辉晶钥石，只在限时开放时可选",
+        "help": "自动：打能打赢的最高难度；这个难度没通关过的关卡优先；输了改打低一级，等队伍变强再试；惊喜关卡开放时用异辉晶钥石打。也可以指定关卡：普通关卡消耗晶钥石，惊喜关卡消耗异辉晶钥石，只在限时开放时可选",
         "option_i18n": {
           "CrisisAuto": "自动（能打赢的最高难度）",
           "CrisisTier1": "难度I",
@@ -813,7 +813,7 @@
       },
       "en-US": {
         "name": "Stage",
-        "help": "Auto: the highest tier the team wins, stages not cleared yet first; a loss goes one tier lower until the team is stronger; open surprise stages are run with 异辉晶钥石. Or choose a stage: regular ones cost 晶钥石, surprise ones 异辉晶钥石 and are only open for a limited time",
+        "help": "Auto: the highest tier the team wins; stages of that tier not cleared yet first; a loss goes one tier lower until the team is stronger; open surprise stages are run with 异辉晶钥石. Or choose a stage: regular ones cost 晶钥石, surprise ones 异辉晶钥石 and are only open for a limited time",
         "option_i18n": {
           "CrisisAuto": "Auto (the highest tier the team wins)",
           "CrisisTier1": "Tier I",
@@ -898,6 +898,16 @@
       "en-US": {
         "name": "Runs per Day",
         "help": "Used when the keys are set to fixed runs, 0 to spend all keys"
+      }
+    },
+    "LowerFirstClears": {
+      "zh-CN": {
+        "name": "补打低难度的首次通关",
+        "help": "能打赢的最高难度没有新关卡以后，先去低难度打没通关过的关卡，再重复刷。每关的星级奖励只拿一次，但每次通关花 1 把晶钥石，低难度宝箱里的装备也差一些。关闭时只刷能打赢的最高难度"
+      },
+      "en-US": {
+        "name": "First Clears of Lower Tiers",
+        "help": "Once the highest tier the team wins has no new stage left, play the stages of lower tiers not cleared yet before repeating it. The stars of a stage are paid once, but each clear costs one 晶钥石 and the chest of a lower tier holds weaker gear. Off: only the highest tier the team wins"
       }
     }
   },

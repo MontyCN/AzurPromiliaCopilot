@@ -163,12 +163,12 @@ def node_row(rows, names, kind=''):
         kind (str): Category of the node, e.g. 'tree'
 
     Returns:
-        GatherRow | None: The first row with one of the names, else the only pickaxe row of a node that takes
-            the pickaxe
+        GatherRow | None: The first row with one of the names, else the only row of the tool the node takes, unless
+            it says the name of another node (12-22 02:57: 焰光石矿 mined for a 尘石 next to it)
     """
     row = next((row for row in rows if name_match(row.name, names)), None)
     if row is None and kind in NODE_TOOLS:
-        tools = [row for row in rows if row.kind in NODE_TOOLS[kind]]
+        tools = [row for row in rows if row.kind in NODE_TOOLS[kind] and not (names and name_known(row.name))]
         if len(tools) == 1:
             row = tools[0]
     return row
@@ -276,8 +276,8 @@ class GatherInteract(UI):
         Use the 采集 row of the node at a stop.
 
         Returns:
-            str: 'done' if gathered, 'skip' if nothing is there (picked by hand, an empty nest), 'failed' if the row
-                stayed after the taps or was not understood
+            str: 'done' if the reward showed, 'skip' if nothing is there (picked by hand, an empty nest) or nothing
+                came of the tap, 'failed' if the row stayed after the taps or was not understood
 
         Pages:
             in: page_main, at the node
@@ -367,9 +367,10 @@ class GatherInteract(UI):
                 if toast.reached():
                     if strayed:
                         return 'failed'
-                    # The row went away with the tap, the toast was missed
-                    logger.warning(f'Gather {names}: no toast')
-                    return 'done'
+                    # The row went away with the tap and nothing was received: not counted, and nothing is left here
+                    # (3 of 14 nests to 12-22, the others showed their egg 5 s after the tap)
+                    logger.warning(f'Gather {stop}: {tapped} is gone, no reward seen, not counted')
+                    return 'skip'
                 continue
             if appear.reached():
                 unknown = row_unknown(rows, kind)

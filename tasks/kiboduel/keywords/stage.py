@@ -15,6 +15,9 @@ DuelArea_101 = DuelArea(
     exp=150,
     crystals=0,
     reward=(),
+    quest=0,
+    quest_cn='',
+    quest_jp='',
 )
 DuelArea_102 = DuelArea(
     id=102,
@@ -27,6 +30,9 @@ DuelArea_102 = DuelArea(
     exp=150,
     crystals=100,
     reward=((30, 5000831, 1), (10, 1, 100), (3, 1000007, 10), (3, 402001, 20)),
+    quest=0,
+    quest_cn='',
+    quest_jp='',
 )
 DuelArea_103 = DuelArea(
     id=103,
@@ -39,6 +45,9 @@ DuelArea_103 = DuelArea(
     exp=150,
     crystals=100,
     reward=((30, 5000051, 1), (10, 1, 100), (3, 1000008, 10), (3, 402002, 10)),
+    quest=400102,
+    quest_cn='新芽山谷强者对决·一',
+    quest_jp='芽吹の谷の強者対決・1',
 )
 DuelArea_104 = DuelArea(
     id=104,
@@ -51,6 +60,9 @@ DuelArea_104 = DuelArea(
     exp=200,
     crystals=100,
     reward=((30, 5000401, 1), (10, 1, 100), (3, 1000004, 10), (3, 1700002, 1)),
+    quest=0,
+    quest_cn='',
+    quest_jp='',
 )
 DuelArea_105 = DuelArea(
     id=105,
@@ -63,6 +75,9 @@ DuelArea_105 = DuelArea(
     exp=200,
     crystals=100,
     reward=((30, 5000971, 1), (10, 1, 100), (3, 1750039, 1), (3, 1700003, 1)),
+    quest=0,
+    quest_cn='',
+    quest_jp='',
 )
 DuelArea_106 = DuelArea(
     id=106,
@@ -75,6 +90,9 @@ DuelArea_106 = DuelArea(
     exp=200,
     crystals=100,
     reward=((10, 1, 100), (3, 1750055, 1), (3, 1700004, 1)),
+    quest=400103,
+    quest_cn='新芽山谷强者对决·二',
+    quest_jp='芽吹の谷の強者対決・2',
 )
 DuelArea_107 = DuelArea(
     id=107,
@@ -87,6 +105,9 @@ DuelArea_107 = DuelArea(
     exp=300,
     crystals=100,
     reward=((30, 5000791, 1), (10, 1, 100), (3, 1750038, 1), (3, 1700006, 1)),
+    quest=400104,
+    quest_cn='新芽山谷强者对决·三',
+    quest_jp='芽吹の谷の強者対決・3',
 )
 DuelArea_108 = DuelArea(
     id=108,
@@ -99,6 +120,9 @@ DuelArea_108 = DuelArea(
     exp=300,
     crystals=100,
     reward=((10, 1, 100), (3, 1799901, 1), (3, 1700001, 1)),
+    quest=400105,
+    quest_cn='新芽山谷强者对决·四',
+    quest_jp='芽吹の谷の強者対決・4',
 )
 DuelArea_109 = DuelArea(
     id=109,
@@ -111,6 +135,9 @@ DuelArea_109 = DuelArea(
     exp=400,
     crystals=100,
     reward=((10, 1, 100), (3, 1799901, 1), (3, 1700005, 1)),
+    quest=400106,
+    quest_cn='新芽山谷强者对决·五',
+    quest_jp='芽吹の谷の強者対決・5',
 )
 DuelArea_110 = DuelArea(
     id=110,
@@ -123,6 +150,9 @@ DuelArea_110 = DuelArea(
     exp=0,
     crystals=100,
     reward=((10, 1, 100), (17, 171008, 1), (17, 172014, 1), (26, 10224, 1)),
+    quest=0,
+    quest_cn='',
+    quest_jp='',
 )
 DuelArea_201 = DuelArea(
     id=201,
@@ -135,6 +165,9 @@ DuelArea_201 = DuelArea(
     exp=150,
     crystals=0,
     reward=(),
+    quest=0,
+    quest_cn='',
+    quest_jp='',
 )
 DuelArea_202 = DuelArea(
     id=202,
@@ -147,6 +180,9 @@ DuelArea_202 = DuelArea(
     exp=150,
     crystals=100,
     reward=((10, 1, 100), (3, 1000008, 10), (3, 402002, 10)),
+    quest=0,
+    quest_cn='',
+    quest_jp='',
 )
 DuelArea_203 = DuelArea(
     id=203,
@@ -159,6 +195,9 @@ DuelArea_203 = DuelArea(
     exp=150,
     crystals=100,
     reward=((10, 1, 100), (3, 1000004, 10), (3, 402003, 20)),
+    quest=400107,
+    quest_cn='弗利斯强者对决·一',
+    quest_jp='フリスの強者対決・1',
 )
 DuelArea_204 = DuelArea(
     id=204,
@@ -171,6 +210,9 @@ DuelArea_204 = DuelArea(
     exp=200,
     crystals=100,
     reward=((10, 1, 100), (3, 1000006, 10), (3, 1700005, 1)),
+    quest=0,
+    quest_cn='',
+    quest_jp='',
 )
 DuelArea_205 = DuelArea(
     id=205,
@@ -183,6 +225,9 @@ DuelArea_205 = DuelArea(
     exp=200,
     crystals=100,
     reward=((10, 1, 100), (3, 1750040, 1), (3, 1700001, 1)),
+    quest=0,
+    quest_cn='',
+    quest_jp='',
 )
 DuelArea_206 = DuelArea(
     id=206,
@@ -195,6 +240,9 @@ DuelArea_206 = DuelArea(
     exp=200,
     crystals=100,
     reward=((10, 1, 100), (3, 1750056, 1), (3, 1700006, 1)),
+    quest=400108,
+    quest_cn='弗利斯强者对决·二',
+    quest_jp='フリスの強者対決・2',
 )
 DuelArea_207 = DuelArea(
     id=207,
@@ -207,6 +255,9 @@ DuelArea_207 = DuelArea(
     exp=300,
     crystals=100,
     reward=((10, 1, 100), (3, 1750046, 1), (3, 1700004, 1)),
+    quest=400109,
+    quest_cn='弗利斯强者对决·三',
+    quest_jp='フリスの強者対決・3',
 )
 DuelArea_208 = DuelArea(
     id=208,
@@ -219,6 +270,9 @@ DuelArea_208 = DuelArea(
     exp=300,
     crystals=100,
     reward=((10, 1, 100), (3, 1799901, 1), (3, 1700003, 1)),
+    quest=400110,
+    quest_cn='弗利斯强者对决·四',
+    quest_jp='フリスの強者対決・4',
 )
 DuelArea_209 = DuelArea(
     id=209,
@@ -231,6 +285,9 @@ DuelArea_209 = DuelArea(
     exp=400,
     crystals=100,
     reward=((10, 1, 100), (3, 1799901, 1), (3, 1700002, 1)),
+    quest=400112,
+    quest_cn='奇波对决中心的挑战',
+    quest_jp='キボファイトセンターの挑戦',
 )
 DuelArea_210 = DuelArea(
     id=210,
@@ -243,6 +300,9 @@ DuelArea_210 = DuelArea(
     exp=0,
     crystals=100,
     reward=((10, 1, 100), (17, 171009, 1), (17, 172015, 1), (26, 10225, 1)),
+    quest=0,
+    quest_cn='',
+    quest_jp='',
 )
 # 燎焰 简单难度
 DuelStage_1001 = DuelStage(

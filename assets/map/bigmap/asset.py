@@ -126,6 +126,17 @@ BIGMAP_PLANE_HOME = Asset(
         ),
     )
 )
+# The notice of a 珍迹 kibo of this map on the big map, by its icon: the words are the client's language
+BIGMAP_RARE_CARD = Asset(
+    path=_path_, name='BIGMAP_RARE_CARD',
+    search=(978, 460, 1040, 524),
+    template=lambda: (
+        Template(
+            area=(988, 470, 1030, 512), color=(124, 136, 125)
+            # source='~rare_card_map.webp'
+        ),
+    )
+)
 # Big map detail of an activated teleport: the 传送 button
 BIGMAP_TELEPORT = Asset(
     path=_path_, name='BIGMAP_TELEPORT',

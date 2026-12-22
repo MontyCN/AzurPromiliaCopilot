@@ -4,8 +4,6 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from alasio.ext import env
-from alasio.ext.path import PathStr
 from alasio.testing.screenshot import image
 from alasio.testing.screenshot_device import ScreenshotDevice
 
@@ -14,10 +12,10 @@ from module.base.server_day import SERVER_TZ
 from module.config.config import Config
 from tasks.base.page import page_event_shop, page_shop
 from tasks.event.keywords import GameEvent
-from tasks.shop.clerk import ShopReceipt, limit_read
+from tasks.shop.clerk import ShopReceipt, limit_read, shop_hold
 from tasks.shop.planner import EVENT_FILTER_DEFAULT, Offer, goods_class, parse_filter, plan_purchase
 from tasks.shop.shop import Shop
-from tasks.shop.ui import SOLD_TEXT, LimitOcr, ShopCard, shop_cn
+from tasks.shop.ui import SOLD_TEXT, LimitOcr, ShopCard, lock_read, shop_cn, shop_offers
 from tests.jp_util import jp
 
 EVENT = GameEvent.find(10001)
@@ -101,6 +99,27 @@ SOLD = {1001501: 0, 1001511: 0, 1001512: 0, 1001515: 0, 1001707: 0, 1001514: 2}
 def first_plan(balance, sold=SOLD, order=ORDER, **kwargs):
     offers = [Offer(goods=g, left=sold.get(g.id, g.limit)) for g in GOODS]
     return [(g.cn, n) for g, n in plan_purchase(offers, balance, filter_text=order, **kwargs)]
+
+
+def receipt_file():
+    """ConfigFile in memory. Not PROJECT_ROOT in a tmp_path: the templates read later would be looked for there"""
+    saved = {}
+
+    class File:
+        def __init__(self, config, name):
+            pass
+
+        def exists(self):
+            return bool(saved)
+
+        def load(self):
+            return dict(saved)
+
+        def save(self, data):
+            saved.clear()
+            saved.update(data)
+
+    return File
 
 
 # The first 回响 is sold out, the limit line of the second one was not read
@@ -209,8 +228,8 @@ class TestFirst:
         (UNREAD * 2, 2, []),
         # The limit tells: 2 were bought, 2 are left to buy
         (({},), 1, [(1001513, 2)])])
-    def test_cut_purchase(self, monkeypatch, tmp_path, unread, scans, bought):
-        monkeypatch.setattr(env, 'PROJECT_ROOT', PathStr.new(str(tmp_path)))
+    def test_cut_purchase(self, monkeypatch, unread, scans, bought):
+        monkeypatch.setattr('tasks.shop.clerk.ConfigFile', receipt_file())
         main, made = self.trade(monkeypatch, [None] * scans, unread)
         monkeypatch.setattr(Game, 'shop_page_shown', lambda *args, **kwargs: True)
         goods = next(g for g in GOODS if g.id == 1001513)
@@ -223,9 +242,9 @@ class TestFirst:
         assert made == {'scans': scans, 'bought': bought}
         assert booked[0] == (1001513, 2) and not receipt.pending()
 
-    def test_settled_further_down(self, monkeypatch, tmp_path):
+    def test_settled_further_down(self, monkeypatch):
         # 永耀之星辰·煌 is not told: the 回响 in front of it are bought, and nothing after it
-        monkeypatch.setattr(env, 'PROJECT_ROOT', PathStr.new(str(tmp_path)))
+        monkeypatch.setattr('tasks.shop.clerk.ConfigFile', receipt_file())
         main, made = self.trade(monkeypatch, [None] * 2, [{1001514: (-1, ())}] * 2)
         monkeypatch.setattr(Game, 'shop_page_shown', lambda *args, **kwargs: True)
         goods = next(g for g in GOODS if g.id == 1001514)
@@ -323,6 +342,111 @@ class TestTwoLimits:
         assert (card.goods.id, card.left) == (1001513, left)
 
 
+class TestLocked:
+    """The second 青华幼狐的回响 (1001513) is locked until four endings are reached"""
+    GOODS = {g.id: g for g in GOODS}
+
+    @pytest.mark.usefixtures(jp.__name__)
+    @image('event/jp_shop_locked.webp')
+    def test_locked_jp(self, main: Shop, monkeypatch):
+        # The price bar of its row is cut off by the view
+        monkeypatch.setattr(mod.EVENT_SHOP_GRID, 'inside', lambda card: True)
+        read = {c.goods.id: c for c in main.shop_cards(mod.EVENT_SHOP_GRID, GOODS)}
+        assert [ident for ident, card in read.items() if card.locked] == [1001513]
+        assert read[1001513].left == 4 and read[1001512].left == 3 and read[1001501].left == 0
+        assert self.GOODS[1001513].unlock_text == 'エンディングを4つ達成する'
+
+    @image('event/shop_top.webp')
+    def test_open(self, main: Shop):
+        assert not any(c.locked for c in main.shop_cards(mod.EVENT_SHOP_GRID, GOODS))
+
+    @pytest.mark.parametrize('text, locked', [
+        ('花会缘结之约4种结局', True), ('花会缘结之约4种结', True), ('星识等级40解锁', True), ('到达时间后解锁', True),
+        ('已售罄', False), ('', False), ('4', False), ('限购：4/4', False), ('青华幼狐的回响', False)])
+    def test_text(self, text, locked):
+        assert lock_read(text, [self.GOODS[1001513]]) is locked
+
+    def test_every_lock_is_read(self):
+        # Each goods of the event shop that can be locked, by the words of its card
+        assert {1001511, 1001512, 1001513, 1001502, 1001707} <= {g.id for g in GOODS if g.unlock}
+        assert all(lock_read(g.unlock_text, [g]) for g in GOODS if g.unlock)
+
+    @pytest.mark.usefixtures(jp.__name__)
+    def test_every_lock_is_read_jp(self):
+        assert all(lock_read(shop_cn(g.unlock_text), [g]) for g in GOODS if g.unlock)
+
+    @pytest.mark.parametrize('first, balance, save, bought', [
+        # Named: the points stay for it, what is over goes on to 永耀之星辰·煌 (120)
+        (True, 250, True, []), (True, 1600, True, []), (True, 1850, True, [(1001514, 2)]),
+        # Not named: it is not for sale, nothing waits for it
+        (False, 250, True, [(1001514, 2)]),
+    ])
+    def test_trade(self, monkeypatch, first, balance, save, bought):
+        main, made = self.locked(monkeypatch)
+        order = ORDER if first else EVENT_FILTER_DEFAULT
+        hold = [self.GOODS[1001513]] if first else []
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, balance, filter_text=order, save=save, hold=hold)
+        assert made['bought'][:1] == bought and all(goods != 1001513 for goods, _ in made['bought'])
+
+    @pytest.mark.parametrize('seen', [[None], [1001512, 1001513], [1001513, None]])
+    def test_held_over_both_scans(self, monkeypatch, seen):
+        # A second scan that misses the locked card takes nothing back: its points are kept and the player is told
+        main, made = self.locked(monkeypatch, seen, {1001512: 3})
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 1850, filter_text=ORDER, save=True,
+                        hold=[self.GOODS[1001513]])
+        assert made == {'scans': len(seen), 'bought': [(1001512, 3)]}
+        assert [g.id for g in main.shop_held] == [1001513]
+
+    def test_limit_not_read(self):
+        # Its limit line is dim too: the whole limit is kept for
+        card = ShopCard(goods=self.GOODS[1001513], button=None, left=-1, price=-1, locked=True)
+        cards = {card.goods: card}
+        assert shop_offers(cards) == []
+        assert shop_hold(cards, [card.goods]) == [card.goods]
+        assert shop_offers(cards) == [Offer(goods=card.goods, left=4)]
+
+    @pytest.mark.parametrize('days, first, hold, told', [
+        (13, (ECHO,), {1001512, 1001513}, [1001513]), (13, (), set(), []), (1, (ECHO,), set(), [])])
+    def test_event(self, monkeypatch, days, first, hold, told):
+        main, records = shop(monkeypatch, days, True)
+        records['10001'] = {'shop_seen': '2026-12-01'}
+        held = []
+
+        def trade(self, grid, dialog, candidates, balance, hold=(), **kwargs):
+            held.extend(hold)
+            self.shop_held = [g for g in hold if g.id == 1001513]
+            return []
+        monkeypatch.setattr(Game, 'shop_trade', trade)
+        main.event_shop_trade(SimpleNamespace(First=first, Filter=Config('template').ShopEvent.Filter))
+        assert {g.id for g in held} == hold and records['10001']['shop_locked'] == told
+
+    def test_first_visit(self, monkeypatch):
+        # The list of the first day does not promise it
+        main, records = shop(monkeypatch, 13, True)
+        monkeypatch.setattr(Game, 'shop_scan', lambda self, *args, **kwargs: {
+            g: ShopCard(goods=g, button=None, left=SOLD.get(g.id, g.limit), price=g.price, locked=g.id == 1001513)
+            for g in GOODS})
+        main.event_shop_trade(SimpleNamespace(First=(ECHO,), Filter=Config('template').ShopEvent.Filter))
+        record = records['10001']
+        assert record['shop_locked'] == [1001513]
+        assert record['shop_plan'] and all(ident != 1001513 for ident, _ in record['shop_plan'])
+
+    @staticmethod
+    def locked(monkeypatch, seen=(None,), left=None):
+        for ident, count in (left or {}).items():
+            monkeypatch.setitem(SOLD, ident, count)
+        main, made = TestFirst.trade(monkeypatch, seen)
+        scan = Game.shop_scan
+
+        def locked_scan(self, *args, **kwargs):
+            cards = scan(self, *args, **kwargs)
+            for goods, card in cards.items():
+                card.locked = goods.id == 1001513
+            return cards
+        monkeypatch.setattr(Game, 'shop_scan', locked_scan)
+        return main, made
+
+
 class Game(Shop):
     def __init__(self):
         super().__init__(Config('template'), device=ScreenshotDevice(np.zeros((720, 1280, 3), dtype=np.uint8)))
@@ -398,10 +522,11 @@ def shop(monkeypatch, days, tab):
 def test_scan_that_ended_early(monkeypatch):
     from tasks.shop.clerk import ShopClerk
     first, last = GOODS[0], next(g for g in GOODS if g.shop == max(g.shop for g in GOODS))
-    scans = [{first: 1}, {first: 1, last: 2}]
+    one, two = (ShopCard(goods=g, button=None, left=1, price=g.price) for g in (first, last))
+    scans = [{first: one}, {first: one, last: two}]
     monkeypatch.setattr(ShopClerk, 'shop_scan', lambda self, *args, **kwargs: scans.pop(0))
     main = mod.EventShop.__new__(mod.EventShop)
-    assert main.shop_scan(mod.EVENT_SHOP_GRID, GOODS) == {first: 1, last: 2} and not scans
+    assert main.shop_scan(mod.EVENT_SHOP_GRID, GOODS) == {first: one, last: two} and not scans
     # The last section was seen: one scan
-    scans[:] = [{last: 2}]
-    assert main.shop_scan(mod.EVENT_SHOP_GRID, GOODS) == {last: 2}
+    scans[:] = [{last: two}]
+    assert main.shop_scan(mod.EVENT_SHOP_GRID, GOODS) == {last: two}

@@ -245,6 +245,18 @@
       }
     }
   },
+  "KiboCollected": {
+    "_info": {
+      "zh-CN": {
+        "name": "已星结奇波",
+        "help": "至少星结过一次的奇波种类 / 奇波收集要抓的全部种类"
+      },
+      "en-US": {
+        "name": "Species Star-linked",
+        "help": "Species star-linked at least once, of all Kibo Collection goes for"
+      }
+    }
+  },
   "KiboDuelToday": {
     "_info": {
       "zh-CN": {"name": "今日奇波对决", "help": ""},

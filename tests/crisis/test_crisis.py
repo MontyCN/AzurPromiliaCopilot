@@ -8,6 +8,7 @@ from alasio.testing.screenshot_device import ScreenshotDevice
 from module.config.config import Config
 from module.ocr.ocr import BoxedResult
 from tasks.combat import tiers
+from tasks.combat.tiers import TierMemory
 from tasks.base.page import page_crisis
 from tasks.crisis.crisis import ROMAN, TIER_CLICKS, Crisis
 from tasks.crisis.keywords import CrisisStage
@@ -70,6 +71,110 @@ def test_rows(clock):
         ('顺路帮个忙', False), ('猪王争霸', False), ('好机会', False), ('我踩错地方了', False), ('迷幻之舞', True)]
 
 
+@pytest.mark.parametrize('column,tiers', [
+    # 12-22 23:00, V selected: the dots between III and IV were clicked for I
+    ([('II', 132), ('Ⅲ', 229), ('1', 275), ('IV', 326), ('V', 415), ('VI', 520)],
+     {'II': 132, 'III': 229, 'IV': 326, 'V': 415, 'VI': 520}),
+    ([('I', 155), ('II', 252), ('1', 301), ('Ⅲ', 349), ('IV', 446), ('V', 546)],
+     {'I': 155, 'II': 252, 'III': 349, 'IV': 446, 'V': 546}),
+    ([('I', 155), ('II', 252), ('Ⅲ', 349), ('V', 446), ('IV', 446), ('V', 546)],
+     {'I': 155, 'II': 252, 'III': 349, 'IV': 446, 'V': 546}),
+    ([('LV.20', 180), ('中', 300)], {}),
+])
+def test_tiers_read(monkeypatch, clock, column, tiers):
+    class ColumnOcr:
+        def __init__(self, area, name=''):
+            pass
+
+        def detect_and_ocr(self, image):
+            return [BoxedResult((30, y - 20, 88, y + 20), text, 0.9) for text, y in column]
+    monkeypatch.setattr('tasks.crisis.crisis.Ocr', ColumnOcr)
+    read = Crisis(Config('template'), device=SimDevice(clock)).crisis_tiers()
+    assert {tier: result.center[1] for tier, result in read.items()} == tiers
+
+
+class StageList(SimDevice):
+    """The ten stages of tier V, eight are shown, each drawn as a dark mark of its own width"""
+    start = 0
+    # Rows a drag moves the list by
+    step = 4
+    selected = None
+
+    def render(self):
+        image = np.full((720, 1280, 3), 240, dtype=np.uint8)
+        for i in range(8):
+            image[165 + 60 * i:180 + 60 * i, 200:290] = 40
+            image[172 + 60 * i, 200] = self.start + i
+        return image
+
+    def on_drag(self, p1, p2):
+        step = self.step if p2[1] < p1[1] else -self.step
+        self.start = min(max(self.start + step, 0), 2)
+
+    def on_click(self, button):
+        self.selected = self.start + (button.area[1] - 140) // 60
+
+
+class TestStageList:
+    @pytest.fixture
+    def main(self, clock, monkeypatch):
+        stages = sorted([stage for stage in CrisisStage.all() if stage.difficulty == 5 and stage.kind == 'regular'],
+                        key=lambda stage: stage.id)
+        main = Crisis(Config('template'), device=StageList(clock))
+        device = main.device
+
+        class ListOcr:
+            def __init__(self, area, name=''):
+                pass
+
+            def ocr_multi_lines(self, images):
+                # The number of the stage is the darkness of the first pixel of its mark
+                return [(stages[int(image[13, 10, 0])].cn + '……', 0.9) for image in images]
+
+            def detect_and_ocr(self, image):
+                if device.selected is None:
+                    return []
+                return [BoxedResult((800, 90, 1000, 120), stages[device.selected].cn, 0.9)]
+        monkeypatch.setattr('tasks.crisis.crisis.Ocr', ListOcr)
+        main.stages = stages
+        return main
+
+    @pytest.mark.parametrize('step', [1, 4])
+    def test_all_read(self, main, step):
+        main.device.step = step
+        assert list(main.crisis_rows(5)) == main.stages
+        # Back at the start of the list
+        assert main.device.start == 0
+
+    def test_missing_is_named(self, main, monkeypatch):
+        """A stage that is not found is never silent, and the last row ends the search"""
+        warnings = []
+        monkeypatch.setattr('tasks.crisis.crisis.logger.warning', lambda text: warnings.append(text))
+        lost = main.stages[4]
+        main.stages[4] = main.stages[3]
+        assert lost not in main.crisis_rows(5)
+        assert warnings == [f"Crisis stages of V: read 9 of 10, missing ['{lost.cn.strip()}']"]
+        assert len(main.device.drags) == 4
+
+    def test_not_in_the_list(self, main):
+        stage = CrisisStage.find('CrisisStage_10401')
+        assert not main.crisis_stage_set(stage)
+        assert main.device.clicks == []
+        assert len(main.device.drags) <= 5
+
+    @pytest.mark.parametrize('index', [0, 2, 7, 9])
+    @pytest.mark.parametrize('start', [0, 2])
+    def test_select(self, main, index, start):
+        main.device.start = start
+        assert main.crisis_stage_set(main.stages[index])
+        assert main.device.selected == index
+
+
+def test_exclamation_marks():
+    from tasks.crisis.crisis import normalize_name
+    assert normalize_name('锤子啊！！！') == normalize_name('锤子啊!!!…')
+
+
 class TierColumn(SimDevice):
     """The column at its top shows I to V, at its end II to VI, 97 px apart. The first screens are a page that opens."""
     opening = 0
@@ -96,7 +201,7 @@ class ColumnCrisis(Crisis):
             return {}
         return {tier: BoxedResult((30, y - 20, 88, y + 20), tier, 0.9) for tier, y in self.places().items()}
 
-    def crisis_tier_selected(self):
+    def crisis_tier_selected(self, tiers=None):
         # The badge is behind the dark corner at the end of the page
         y = self.places().get(self.device.selected)
         return self.device.selected if y is not None and y < 530 and not self.device.opening else None
@@ -228,6 +333,51 @@ class TestAuto:
         assert main.runs == [(10601, 1), (10602, 1), (10601, 2)]
         assert main.config.CrisisRunsToday.Value == 4
         assert main.delays == [{'server_update': True}]
+
+    def test_first_clears_below_off(self, day):
+        main = StubCrisis({6: {10601: True}, 5: {10501: False}}, keys=9)
+        main.run()
+        assert main.runs == [(10601, 4)]
+
+    def test_cleared_tier_not_opened_again(self, day, tmp_path, monkeypatch):
+        memory = TierMemory(Config('template'), folder=str(tmp_path))
+        monkeypatch.setattr('tasks.crisis.crisis.TierMemory', lambda config: memory)
+        looked = []
+
+        class Counted(StubCrisis):
+            def crisis_rows(self, tier):
+                looked.append(tier)
+                return super().crisis_rows(tier)
+
+        rows = {6: {10601: True}, 2: {10201: True, 10202: True}, 1: {10101: True}}
+        for _ in range(2):
+            main = Counted(rows, keys=6)
+            main.config.Crisis.LowerFirstClears = True
+            main.run()
+        # Tier II is cleared as a whole. I shows one of its two stages: looked at again
+        assert looked == [6, 5, 4, 3, 2, 1, 6, 5, 4, 3, 1]
+        assert not memory.cleared('crisis', 2, 3)
+
+    def test_first_clears_below_before_repeats(self, day):
+        main = StubCrisis({6: {10601: True}, 5: {10501: True}, 4: {10401: True, 10402: False},
+                           3: {10301: False}}, keys=9)
+        main.config.Crisis.LowerFirstClears = True
+        main.run()
+        assert main.runs == [(10402, 1), (10301, 1), (10601, 2)]
+
+    def test_first_clear_below_lost(self, day):
+        # It is left out, the tier above is not given up
+        main = StubCrisis({6: {10601: True}, 4: {10402: False}}, keys=6)
+        main.config.Crisis.LowerFirstClears = True
+        fight = main.combat
+
+        def combat(cost, limit=0, **kwargs):
+            main.lose = 4 if main.crisis_stage.id == 10402 else 9
+            return fight(cost, limit=limit, **kwargs)
+
+        main.combat = combat
+        main.run()
+        assert main.runs == [(10402, 0), (10601, 1)]
 
     def test_a_tier_lower_after_a_loss(self, day):
         main = StubCrisis({6: {10601: False}, 5: {10501: False}, 4: {10401: True}}, keys=8, lose=5)

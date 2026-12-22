@@ -254,6 +254,123 @@
       }
     }
   },
+  "card-KiboCollect-KiboCollect": {
+    "_info": {"group": "KiboCollect", "arg": "_info", "card": "card-KiboCollect-KiboCollect"},
+    "KiboCollect": {
+      "Scope": {
+        "task": "KiboCollect",
+        "group": "KiboCollect",
+        "arg": "Scope",
+        "dt": "select",
+        "value": "all",
+        "option": ["all", "explore"]
+      },
+      "Goal": {
+        "task": "KiboCollect",
+        "group": "KiboCollect",
+        "arg": "Goal",
+        "dt": "input-int",
+        "value": 5,
+        "ge": 1,
+        "le": 5
+      },
+      "MapOrder": {
+        "task": "KiboCollect",
+        "group": "KiboCollect",
+        "arg": "MapOrder",
+        "dt": "select",
+        "value": "lowest",
+        "option": ["lowest", "valley", "city"]
+      },
+      "Card": {
+        "task": "KiboCollect",
+        "group": "KiboCollect",
+        "arg": "Card",
+        "dt": "select",
+        "value": "cheapest",
+        "option": ["cheapest", "white", "green", "blue", "purple", "gold"]
+      },
+      "CardReserve": {
+        "task": "KiboCollect",
+        "group": "KiboCollect",
+        "arg": "CardReserve",
+        "dt": "input-int",
+        "value": 20,
+        "ge": 0,
+        "le": 9999
+      },
+      "TimeLimit": {
+        "task": "KiboCollect",
+        "group": "KiboCollect",
+        "arg": "TimeLimit",
+        "dt": "input-int",
+        "value": 30,
+        "ge": 5,
+        "le": 120
+      }
+    },
+    "Scheduler": {
+      "Enable": {
+        "task": "KiboCollect",
+        "group": "Scheduler",
+        "arg": "Enable",
+        "cls": "SchedulerU04",
+        "dt": "enable",
+        "value": false,
+        "option": ["true", "false"]
+      },
+      "NextRun": {
+        "task": "KiboCollect",
+        "group": "Scheduler",
+        "arg": "NextRun",
+        "cls": "SchedulerU04",
+        "dt": "datetime",
+        "value": "2020-01-01T00:00:00Z"
+      }
+    }
+  },
+  "card-KiboRare-KiboRare": {
+    "_info": {"group": "KiboRare", "arg": "_info", "card": "card-KiboRare-KiboRare"},
+    "KiboRare": {
+      "Search": {
+        "task": "KiboRare",
+        "group": "KiboRare",
+        "arg": "Search",
+        "dt": "select",
+        "value": "notify",
+        "option": ["notify", "search"]
+      },
+      "TimeLimit": {
+        "task": "KiboRare",
+        "group": "KiboRare",
+        "arg": "TimeLimit",
+        "dt": "input-int",
+        "value": 25,
+        "ge": 5,
+        "le": 120
+      }
+    },
+    "Scheduler": {
+      "Enable": {
+        "task": "KiboRare",
+        "group": "Scheduler",
+        "arg": "Enable",
+        "cls": "SchedulerEnableU04",
+        "i18ngroup": "SchedulerEnable",
+        "dt": "enable",
+        "value": true,
+        "option": ["true", "false"]
+      },
+      "NextRun": {
+        "task": "KiboRare",
+        "group": "Scheduler",
+        "arg": "NextRun",
+        "cls": "SchedulerEnableU04",
+        "dt": "datetime",
+        "value": "2020-01-01T00:00:00Z"
+      }
+    }
+  },
   "card-KiboDuel-KiboDuel": {
     "_info": {"group": "KiboDuel", "arg": "_info", "card": "card-KiboDuel-KiboDuel"},
     "KiboDuel": {
@@ -263,6 +380,14 @@
         "arg": "Challenge",
         "dt": "checkbox",
         "value": true
+      },
+      "Area": {
+        "task": "KiboDuel",
+        "group": "KiboDuel",
+        "arg": "Area",
+        "dt": "select",
+        "value": "map",
+        "option": ["map", "floris", "sprout"]
       },
       "DailyTarget": {
         "task": "KiboDuel",

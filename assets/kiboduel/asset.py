@@ -6,6 +6,78 @@ from alasio.assets.template import Asset, Template
 
 _path_ = 'assets/kiboduel'
 
+# The duel map shows 弗利斯城邦, its emblem at the bottom right opens the list of areas
+DUEL_AREA_FLORIS = Asset(
+    path=_path_, name='DUEL_AREA_FLORIS',
+    search=(1175, 602, 1245, 665),
+    similarity=0.75,
+    template=lambda: (
+        Template(
+            area=(1185, 612, 1235, 655), color=(164, 164, 138)
+            # source='~f1_map2_closed.webp'
+        ),
+    )
+)
+# 弗利斯城邦 in the list of areas of the duel map
+DUEL_AREA_FLORIS_GOTO = Asset(
+    path=_path_, name='DUEL_AREA_FLORIS_GOTO',
+    search=(1135, 40, 1220, 700),
+    similarity=0.75,
+    template=lambda: (
+        Template(
+            area=(1150, 222, 1200, 266), color=(166, 165, 139)
+            # source='~f1_area2.webp'
+        ),
+    )
+)
+# The duel map shows 新芽山谷, its emblem at the bottom right opens the list of areas
+DUEL_AREA_SPROUT = Asset(
+    path=_path_, name='DUEL_AREA_SPROUT',
+    search=(1175, 602, 1245, 665),
+    similarity=0.75,
+    template=lambda: (
+        Template(
+            area=(1185, 612, 1235, 655), color=(143, 170, 165)
+            # source='~f1_area_sprout.webp'
+        ),
+    )
+)
+# 新芽山谷 in the list of areas of the duel map
+DUEL_AREA_SPROUT_GOTO = Asset(
+    path=_path_, name='DUEL_AREA_SPROUT_GOTO',
+    search=(1135, 40, 1220, 700),
+    similarity=0.75,
+    template=lambda: (
+        Template(
+            area=(1150, 68, 1200, 112), color=(146, 171, 166)
+            # source='~f1_area2.webp'
+        ),
+    )
+)
+# The duel map shows 夏露露村, its emblem at the bottom right opens the list of areas
+DUEL_AREA_VILLAGE = Asset(
+    path=_path_, name='DUEL_AREA_VILLAGE',
+    search=(1175, 602, 1245, 665),
+    similarity=0.75,
+    template=lambda: (
+        Template(
+            area=(1185, 612, 1235, 655), color=(153, 157, 111)
+            # source='~f1_area_shalulu.webp'
+        ),
+    )
+)
+# 夏露露村 in the list of areas of the duel map
+DUEL_AREA_VILLAGE_GOTO = Asset(
+    path=_path_, name='DUEL_AREA_VILLAGE_GOTO',
+    search=(1135, 40, 1220, 700),
+    similarity=0.75,
+    template=lambda: (
+        Template(
+            area=(1150, 384, 1200, 428), color=(158, 159, 116)
+            # source='~f1_area2.webp'
+        ),
+    )
+)
 # The padlock of the duel auto battle, locked below the region level III
 DUEL_AUTO_LOCKED = Asset(
     path=_path_, name='DUEL_AUTO_LOCKED',

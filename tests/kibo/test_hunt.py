@@ -117,6 +117,11 @@ def test_missing_species():
     every = missing_species(Record(True, ()))
     assert [k.id for k in every] == wild and all(isinstance(k, KiboSpecies) for k in every)
     assert missing_species(Record(True, wild[:5])) == every[5:]
+    # owned but never star-linked is missing too; one never read is not
+    counts = {wild[0]: 0, wild[1]: 1, wild[5]: 0}
+    catches = SimpleNamespace(count=counts.get)
+    assert missing_species(Record(True, wild[:5]), catches) == [every[0]] + every[5:]
+    assert missing_species(Record(False, ()), catches) == []
     # a species without a wild placement is never asked for
     assert all(KiboSource.instances[k.id].wild for k in every)
 

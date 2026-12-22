@@ -9,6 +9,7 @@ Goods of one name are told apart by the price read and the period of the limit (
 4000 闪亮的硬币); goods equal in all of it (纯粹忆痕 2030101 and 2030201: 3000, 永久限购 2) are the same to the
 plan, the cards of a view take them in the order of the data.
 """
+import difflib
 import re
 from dataclasses import dataclass, replace
 
@@ -35,6 +36,8 @@ LIMIT_PERIODS = {'本日': 'daily', '每日': 'daily', '本周': 'weekly', '每�
 LIMIT_TEXT = '限购'
 LOCK_TEXT = '解锁'
 SOLD_TEXT = '售罄'
+# A lock that names what to do without 解锁 (花会缘结之约4种结局) is told by the text of its goods, read this alike
+LOCK_SIMILAR = 0.7
 # Views of a grid read at most: 闪亮奇珍 is the longest, 111 goods in 20 rows and 5 sections, about 17 views
 SCAN_VIEWS = 24
 # Unlocked, unsold card pictures sit over a light halo (mean >= 157, p95 >= 246); locked/sold dim below 108/203
@@ -195,6 +198,24 @@ def _det_state(det_results, image, state_area):
     return shop_cn(Ocr(state_area, name='OCR_SHOP_STATE').ocr_single_line(image))
 
 
+def lock_read(state, goods):
+    """
+    Args:
+        state (str): Text over the picture of a card, shop_cn()
+        goods (list[ShopGoods]): What the card may be
+
+    Returns:
+        bool: If it says what unlocks the goods
+    """
+    if LOCK_TEXT in state:
+        return True
+    if SOLD_TEXT in state:
+        return False
+    text = state.replace(' ', '')
+    return any(difflib.SequenceMatcher(None, text, shop_cn(g.unlock_text), autojunk=False).ratio() >= LOCK_SIMILAR
+               for g in goods if g.unlock)
+
+
 @dataclass
 class ShopCard:
     goods: ShopGoods
@@ -204,8 +225,10 @@ class ShopCard:
     left: int
     # The price read, -1 if not read
     price: int
-    # Above the 星识等级 of the account
+    # Not for sale yet: above the 星识等级 of the account, or something is to be done first (ShopGoods.unlock)
     locked: bool = False
+    # Locked, but the player wants it first: the plan keeps the currency for it
+    held: bool = False
     # Scan view index where the card was seen, -1 if unknown
     view: int = -1
     # Goods of the same name a sold out card may be as well: it shows no price to tell them apart
@@ -455,7 +478,7 @@ class ShopUI(UI):
             state = _det_state(det_results, image, grid.state(box, card))
             if SOLD_TEXT in state:
                 left = 0
-            locked = LOCK_TEXT in state
+            locked = lock_read(state, same or [keyword])
             if not read_unique_price and (len(same) == 1 or locked):
                 price = -1 if locked else same[0].price
             else:
@@ -642,7 +665,8 @@ def shop_offers(cards, buyable=None):
         buyable (list[ShopGoods] | None): The goods the plan may buy, None for every card
 
     Returns:
-        list[Offer]: The goods on sale to the account, locked ones left out
+        list[Offer]: The goods on sale to the account, locked ones left out unless the currency is kept for them
     """
-    return [Offer(goods=card.goods, left=card.left) for card in cards.values()
-            if not card.locked and (buyable is None or card.goods in buyable)]
+    return [Offer(goods=card.goods, left=card.goods.limit if card.held and card.left < 0 else card.left)
+            for card in cards.values()
+            if (not card.locked or card.held) and (buyable is None or card.goods in buyable)]

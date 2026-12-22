@@ -13,7 +13,7 @@
     "Mode": {
       "zh-CN": {
         "name": "运行模式",
-        "help": "图鉴补漏 = 默认按每日/周常目标抓野外与图鉴缺少奇波；定点刷种 = 连续刷指定奇波（含森彩灵蝶等首领 60 秒刷新循环）；跟随规划 = 读取奇波养成规划的 catch_queue（无则回退图鉴补漏）",
+        "help": "图鉴补漏 = 默认按每日/周常目标抓野外与图鉴缺少奇波；定点刷种 = 连续刷指定奇波（含森彩灵蝶等首领 60 秒刷新循环）；跟随规划 = 读取奇波养成规划的 catch_queue（无则回退图鉴补漏）。图鉴补漏时，已经拥有但从没星结过的奇波也会去抓：探索度的「星结奇波」只算星结过的，孵化或进化得来的不算（要先读过它的星结次数，任务「奇波收集」会读）",
         "option_i18n": {
           "codex": "图鉴补漏（按日/周目标抓缺失奇波）",
           "farm": "定点刷种（连续刷指定奇波 / 首领）",
@@ -22,7 +22,7 @@
       },
       "en-US": {
         "name": "Catch Mode",
-        "help": "Codex = default wild/codex gap hunting; Farm = continuous targeted species/boss farm; Planner = read KiboPlanner catch_queue (falls back to Codex when absent)",
+        "help": "Codex = default wild/codex gap hunting; Farm = continuous targeted species/boss farm; Planner = read KiboPlanner catch_queue (falls back to Codex when absent). Codex also hunts kibo you own but never star-linked: 星结奇波 of 探索度 counts star-linked species only, not hatched or evolved ones (known once the Kibo Collection task has read the star-link counts)",
         "option_i18n": {
           "codex": "Codex Gap Hunting",
           "farm": "Targeted Species / Boss Farm",
@@ -63,11 +63,11 @@
     "CodexHunt": {
       "zh-CN": {
         "name": "为图鉴提高地图等级",
-        "help": "图鉴模式下，如果还缺新芽山谷 II 级才出现的奇波（汐灵偶、岚灵偶等 12 种），抓奇波时把新芽山谷临时调到 II 级，抓完（包括出错时）调回原来的等级。II 级野外敌人 Lv.35-70。需要先完成群星的试炼·一"
+        "help": "图鉴模式下，如果还缺（或从没星结过）新芽山谷 II 级才出现的奇波（汐灵偶、岚灵偶等 12 种），抓奇波时把新芽山谷临时调到 II 级，抓完（包括出错时）调回原来的等级。II 级野外敌人 Lv.35-70。需要先完成群星的试炼·一"
       },
       "en-US": {
         "name": "Raise the map level for the codex",
-        "help": "Codex mode: while the codex lacks a species 新芽山谷 only has from map level II on (12 species such as 汐灵偶), the hunt puts 新芽山谷 at II and back to its level afterwards, also after an error. Wild enemies there are Lv.35-70. Needs 群星的试炼·一 done"
+        "help": "Codex mode: while the codex lacks, or you never star-linked, a species 新芽山谷 only has from map level II on (12 species such as 汐灵偶), the hunt puts 新芽山谷 at II and back to its level afterwards, also after an error. Wild enemies there are Lv.35-70. Needs 群星的试炼·一 done"
       }
     },
     "Species": {
@@ -769,6 +769,152 @@
       }
     }
   },
+  "KiboCollect": {
+    "_info": {
+      "zh-CN": {
+        "name": "奇波收集",
+        "help": "把每种奇波都星结一遍（探索度的「星结奇波」），再补到每种最多五只（前五只有星识经验）。已经拥有的奇波也算没星结过，只看星结次数。先去没星结过的种类最多、路最近的点；同一个点位顺手把没满的也抓了。满了的奇波不扔卡，异色 / 星彩等特殊奇波只用星结卡收服、绝不攻击。珍迹奇波不在内，按「特殊奇波」的设置处理。这是一次性任务：抓完就不再出门，只定期看看有没有新奇波或新开放的地区，剩下哪些、为什么抓不到写在日志里。反复刷同一种请用「星结奇波」。不购买星结卡，不放生奇波"
+      },
+      "en-US": {
+        "name": "Kibo Collection",
+        "help": "Star-links every species once (星结奇波 of the exploration panel), then up to five of each (the first five pay 星识经验). Owning a kibo does not count, only star-link catches do. Goes to the stops with the most species never caught for the least travel, and catches the unfinished ones standing there too. No card is thrown at a species that is done; special kibo (shiny, starcolor) are caught with cards only and never attacked. 珍迹 kibo are left to the settings of Special Kibo. A job with an end: once done it stays home and only looks now and then for new species and newly opened regions; what is left and why is in the log. To farm one species over and over use Kibo Catching. Never buys cards or releases kibo"
+      }
+    },
+    "Scope": {
+      "zh-CN": {
+        "name": "收集范围",
+        "help": "全部 = 所有能在野外星结的奇波；探索度 = 只抓探索度「星结奇波」里列出的种类",
+        "option_i18n": {
+          "all": "全部可星结的奇波",
+          "explore": "只抓探索度统计的奇波"
+        }
+      },
+      "en-US": {
+        "name": "Species",
+        "help": "All = every species that can be star-linked; Exploration = only those listed under 星结奇波 of the exploration panel",
+        "option_i18n": {
+          "all": "All catchable species",
+          "explore": "Only those the exploration panel counts"
+        }
+      }
+    },
+    "Goal": {
+      "zh-CN": {
+        "name": "每种星结几只",
+        "help": "每种奇波星结到几只为止。第一只 100 星识经验，第二到第五只各 50，之后没有。所有种类都有第一只之前，不会专门为第二只跑路。只想补探索度就填 1，最省星结卡"
+      },
+      "en-US": {
+        "name": "Catches per Species",
+        "help": "Star-link catches wanted of each species. The first pays 100 星识经验, the second to fifth 50 each, later ones nothing. No trip is made for a second one while a species is left that was never caught. 1 is enough for the exploration panel and costs the fewest cards"
+      }
+    },
+    "MapOrder": {
+      "zh-CN": {
+        "name": "地图顺序",
+        "help": "先抓哪张大地图。完成度最低 = 新芽山谷和弗利斯城邦里，「星结奇波」完成比例低的那张先抓",
+        "option_i18n": {
+          "lowest": "完成度最低的先抓",
+          "valley": "先新芽山谷",
+          "city": "先弗利斯城邦"
+        }
+      },
+      "en-US": {
+        "name": "Map Order",
+        "help": "Which map comes first. Lowest = the one of 新芽山谷 and 弗利斯城邦 with the smaller share of 星结奇波 done",
+        "option_i18n": {
+          "lowest": "Lowest progress first",
+          "valley": "新芽山谷 first",
+          "city": "弗利斯城邦 first"
+        }
+      }
+    },
+    "Card": {
+      "zh-CN": {
+        "name": "使用的星结卡",
+        "help": "最便宜优先 = 从便宜的卡开始，成功率太低时自动换更好的一档",
+        "option_i18n": {
+          "cheapest": "最便宜的",
+          "white": "白色（普通）",
+          "green": "绿色（奇特、精美）",
+          "blue": "蓝色（珍贵、出众）",
+          "purple": "紫色（闪耀、卓然）",
+          "gold": "金色（鎏光、无瑕）"
+        }
+      },
+      "en-US": {
+        "name": "Card",
+        "help": "Cheapest = starts with the cheapest card and steps up when the rate is too low",
+        "option_i18n": {
+          "cheapest": "Cheapest",
+          "white": "White (普通)",
+          "green": "Green (奇特, 精美)",
+          "blue": "Blue (珍贵, 出众)",
+          "purple": "Purple (闪耀, 卓然)",
+          "gold": "Gold (鎏光, 无瑕)"
+        }
+      }
+    },
+    "CardReserve": {
+      "zh-CN": {
+        "name": "星结卡保留数量",
+        "help": "每种星结卡至少留这么多张不用，给刷奇波、周常和你自己。与「星结奇波」里的保留数量互不影响"
+      },
+      "en-US": {
+        "name": "Card Reserve",
+        "help": "Cards of each kind left alone, for farming, the weekly quest and yourself. Separate from the reserve of Kibo Catching"
+      }
+    },
+    "TimeLimit": {
+      "zh-CN": {
+        "name": "每次运行时长（分钟）",
+        "help": "每次出门抓多久，到时就让其他任务用设备，轮到时接着抓。所有点位都看过一遍后，3 小时后再来（等奇波刷新）"
+      },
+      "en-US": {
+        "name": "Minutes per Run",
+        "help": "How long one run lasts; then the other tasks have the device until it is its turn again. Once every stop was looked at it waits 3 hours for the kibo to come back"
+      }
+    }
+  },
+  "KiboRare": {
+    "_info": {
+      "zh-CN": {
+        "name": "珍迹奇波",
+        "help": "每天看一眼大地图上有没有「珍迹奇波」的提示：新芽山谷的星云伊欧、弗利斯城邦的绒心布里尼，每周一和周四凌晨 4 点刷新，每种每周最多星结两只。它只在几个固定地点之一出没，走近才会显示位置，所以要逐个地点去找。找到之后怎么做，看「特殊奇波」里的「珍迹奇波」设置"
+      },
+      "en-US": {
+        "name": "Rare Kibo (珍迹)",
+        "help": "Looks every day whether the big map tells of a 珍迹 kibo: 星云伊欧 in 新芽山谷, 绒心布里尼 in 弗利斯城邦, new on Mondays and Thursdays at 4:00, two star-links of each a week. It stands at one of a few fixed places and shows on the map only from close by, so the places are visited one by one. What happens once it is found is set in Special Kibo"
+      }
+    },
+    "Search": {
+      "zh-CN": {
+        "name": "出现时",
+        "help": "只提醒 = 发一条消息，你自己去找；去找它 = 按出没地点逐个找，离传送点近的先去，一次没找完下次接着找，本周两只抓满就不找了",
+        "option_i18n": {
+          "notify": "只提醒",
+          "search": "去找它"
+        }
+      },
+      "en-US": {
+        "name": "When One Appears",
+        "help": "Tell me = one message, you look for it yourself; Look for it = goes from place to place, the ones near a teleport first, and goes on next time with those that are left. Not once the two of the week are caught",
+        "option_i18n": {
+          "notify": "Tell me",
+          "search": "Look for it"
+        }
+      }
+    },
+    "TimeLimit": {
+      "zh-CN": {
+        "name": "单次时长（分钟）",
+        "help": "一次最多找多久，没看完的地点下次接着看"
+      },
+      "en-US": {
+        "name": "Minutes per Run",
+        "help": "The longest one run looks for it, the places left are looked at in the next one"
+      }
+    }
+  },
   "KiboBox": {
     "_info": {
       "zh-CN": {
@@ -907,11 +1053,11 @@
     "_info": {
       "zh-CN": {
         "name": "奇波对决",
-        "help": "挑战各地区的奇波对决者并打赢：按推荐等级从易到难，首胜奖励奇波经验、道具和地区对决经验，地区等级提升后可领取等级奖励（含秘虹晶）。出场先派等级最高的奇波，场上空位随时补上。同一对决者用同样阵容输两次就先跳过，阵容变强或一周后再试。没有可挑战的对决者时，为活跃度和游记的奇波对决任务去「燎焰」处开始对决后立即放弃（放弃也算参与）。对决阵容不足 8 只时用奇波小屋里等级最高的奇波补满，只改对决阵容。不消耗体力或道具"
+        "help": "挑战各地区的奇波对决者并打赢：按推荐等级从易到难，首胜奖励奇波经验、道具和地区对决经验，地区等级提升后可领取等级奖励（含秘虹晶）。部分地区等级还要先完成支线任务「强者对决」才会开放，运行后会在日志和日报里写出是哪一个。出场先派等级最高的奇波，场上空位随时补上。同一对决者用同样阵容输两次就先跳过，阵容变强或一周后再试。没有可挑战的对决者时，为活跃度和游记的奇波对决任务去「燎焰」处开始对决后立即放弃（放弃也算参与）。对决阵容不足 8 只时用奇波小屋里等级最高的奇波补满，只改对决阵容。不消耗体力或道具"
       },
       "en-US": {
         "name": "Kibo Duel",
-        "help": "Challenges the kibo duelists of the regions to win: the easiest first by recommended level; a first win gives kibo exp, items and region duel exp, and a higher region level unlocks its level reward (with 秘虹晶). The highest level kibo goes first, a free place on the field is filled at once. A duelist lost to twice with the same deck is skipped until the deck is stronger or a week has passed. When no duelist is left to beat, takes part in duels for the activity and battle-pass duel quests at 燎焰 and gives them up at once (a given up duel counts). A duel team short of 8 kibo is filled with the highest level kibo of the box, only the duel team changes. Costs no stamina and no items"
+        "help": "Challenges the kibo duelists of the regions to win: the easiest first by recommended level; a first win gives kibo exp, items and region duel exp, and a higher region level unlocks its level reward (with 秘虹晶). Some region levels only open after a side quest (强者对决); the log and the daily report name it. The highest level kibo goes first, a free place on the field is filled at once. A duelist lost to twice with the same deck is skipped until the deck is stronger or a week has passed. When no duelist is left to beat, takes part in duels for the activity and battle-pass duel quests at 燎焰 and gives them up at once (a given up duel counts). A duel team short of 8 kibo is filled with the highest level kibo of the box, only the duel team changes. Costs no stamina and no items"
       }
     },
     "Challenge": {
@@ -922,6 +1068,26 @@
       "en-US": {
         "name": "Challenge duelists",
         "help": "On: first duels the region duelists not beaten yet to win, then gives duels up for the daily / weekly counts. Off: only gives duels up for the counts"
+      }
+    },
+    "Area": {
+      "zh-CN": {
+        "name": "先挑战的地区",
+        "help": "「按游戏」从对决地图打开时显示的地区开始。选了地区就先打那里的对决者，那里没有能打的再看其他地区。同一地区里仍按推荐等级从易到难",
+        "option_i18n": {
+          "map": "按游戏",
+          "floris": "弗利斯城邦",
+          "sprout": "新芽山谷（含夏露露村）"
+        }
+      },
+      "en-US": {
+        "name": "Region first",
+        "help": "\"As the game\" starts with the region the duel map opens on. With a region picked its duelists come first, the other regions when nobody is left to beat there. Within a region still the easiest first by recommended level",
+        "option_i18n": {
+          "map": "As the game",
+          "floris": "弗利斯城邦 (Floris)",
+          "sprout": "新芽山谷 with 夏露露村 (Sprout Valley)"
+        }
       }
     },
     "DailyTarget": {

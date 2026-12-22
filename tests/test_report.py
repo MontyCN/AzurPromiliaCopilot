@@ -149,7 +149,7 @@ class TestReport:
             account.config.cross_set(task, 'Scheduler', 'Enable', enable)
             account.config.cross_set(task, 'Scheduler', 'NextRun', YEAR_2020)
         with open(f'{account.folder}/{account.config.config_name}.duel.json', 'w', encoding='utf-8') as f:
-            json.dump({'version': 1, 'blocked': ['米砂']}, f)
+            json.dump({'version': 1, 'blocked': ['米砂'], 'quests': ['弗利斯强者对决·一']}, f)
         content = self._report(account)[1]
         assert '日常活跃 80/100，还差：收服1只奇波 0/1' in content
         assert '日渡尘影：卡在一个画面不动了' in content
@@ -159,6 +159,7 @@ class TestReport:
         assert '今天还没轮到：日常委托' in content and '野外宝箱' not in content
         assert '奇波小屋满了' in content
         assert '米砂' in content
+        assert '「弗利斯强者对决·一」' in content
 
     def test_stations_of_the_homestead(self, account):
         account.config.get_all_tasks = lambda: []

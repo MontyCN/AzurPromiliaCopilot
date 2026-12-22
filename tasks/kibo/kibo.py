@@ -21,7 +21,7 @@ from alasio.base.scheduler.task_entry import alasio_task
 from alasio.logger import logger
 
 from module.base.server_day import server_date
-from module.turns import TurnLimit, turn_stopped
+from module.turns import TurnLimit, time_up
 from tasks.codex.record import CodexRecord
 from tasks.combat.boss_catch import BossCatchMixin
 from tasks.combat.enemy import enemy_bars
@@ -29,7 +29,9 @@ from tasks.combat.field import FIGHT_LOCKON, FieldCombat, FieldWorldGuard
 from tasks.daily.calls import quests_call
 from tasks.home.cards import needs_card_crafting
 from tasks.kibo.catch import CROSSHAIR, KiboCatchUI, wild_fly_sweep
-from tasks.kibo.farm import KiboFarmMixin, PLATELESS_SPECIES, farm_rotation, load_planner_catch_queue
+from tasks.kibo.collect import KiboCollectMixin
+from tasks.kibo.farm import (
+    KiboFarmMixin, PLATELESS_SPECIES, farm_rotation, load_planner_catch_queue, planner_queue_caught)
 from tasks.kibo.plate import has_label, kibo_plates, kibo_plates_fast
 from tasks.kibo.hunt import missing_species
 from tasks.kibo.keywords import KiboSpecies
@@ -95,7 +97,9 @@ class KiboHuntOver(Exception):
     pass
 
 
-class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, World, MapLevel, KiboCatchUI):
+class KiboCatch(
+    BossCatchMixin, KiboCollectMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, World, MapLevel, KiboCatchUI
+):
     # Stand in the middle of a spot, star-link reaches 26 m around; blocked on the way this close is close enough
     STOP_THRESHOLD = 5.
     STOP_BLOCKED = 12.
@@ -152,6 +156,13 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
             return None
         return [KiboSpecies.find(species)]
 
+    def kibo_codex_missing(self):
+        """
+        Returns:
+            set[int]: KiboSpecies ids the codex lacks, or known to be never star-linked
+        """
+        return {s.id for s in missing_species(CodexRecord.for_config(self.config), self.kibo_catch_record())}
+
     def kibo_plans(self, record, need):
         """
         Args:
@@ -163,10 +174,11 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
         """
         species = self.kibo_species()
         log = self.kibo_log
-        # Any species counts for the quests; one the codex lacks also moves the codex and 奇波侦查队, its spots first
+        # Any species counts for the quests; one the codex lacks or that was never star-linked also
+        # moves the codex, 探索度 and 奇波侦查队, its spots first
         missing = set()
         if species is None:
-            missing = {s.id for s in missing_species(CodexRecord.for_config(self.config))}
+            missing = self.kibo_codex_missing()
 
         def value(leg):
             kibo = sum((log.value(t) if log is not None else SPOT_PRIOR) * (MISSING_WEIGHT if t.ref in missing else 1)
@@ -206,7 +218,7 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
             yield
             return
         plane, level = CODEX_HUNT_LEVEL
-        missing = {s.id for s in missing_species(CodexRecord.for_config(self.config))}
+        missing = self.kibo_codex_missing()
         wanted = missing & map_level_species(plane, level)
         if not wanted:
             logger.info('CodexHunt: the codex has every species of the higher map level')
@@ -330,9 +342,12 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
         logger.info(f'[KiboWay] try: {result}')
         return True
 
-    def kibo_look(self):
+    def kibo_look(self, wanted=None):
         """
         Turn the camera round in steps until the name plate of a kibo shows on the world HUD.
+
+        Args:
+            wanted (callable): plate -> bool, plates it refuses are passed over; None to take any
 
         Returns:
             float | None: World bearing of the kibo nearest to the middle of the screen, None if none in sight
@@ -350,6 +365,8 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
             self.device.screenshot()
             # Without the 「Lv.N」 box a match is a leaf edge or a glow (live 12-20: 0.74 on a dark leaf at a camp)
             plates = [p for p in kibo_plates(self.device.image) if has_label(self.device.image, p)]
+            if wanted is not None:
+                plates = [p for p in plates if wanted(p)]
             if not plates:
                 continue
             camera = self.minimap.update(self.device.image).camera
@@ -740,15 +757,17 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
                 self.kibo_boss_no_card = False
                 self.kibo_box_full = False
                 self.kibo_follower_was_out = None
+                self.farm_cards_only = True
+                # One limit for the whole queue
+                self.kibo_farm_deadline = TurnLimit(self.config, self.config.KiboCatch.TimeLimit * 60).start()
                 self.ui_goto_main()
-                total_need = 0
+                total_need = sum(entry['count'] for entry in queue)
                 total_caught = 0
                 for entry in queue:
                     if self.kibo_no_card or self.kibo_card_unreadable or self.kibo_box_full \
-                            or turn_stopped(self.config):
+                            or time_up(self.kibo_farm_deadline):
                         break
-                    total_need += entry['count']
-                    total_caught += self.kibo_farm(
+                    caught = self.kibo_farm(
                         entry['species'],
                         count=entry['count'],
                         method=entry['method'],
@@ -760,6 +779,9 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
                         shiny_action=self.config.KiboCatch.ShinyBossAction,
                         boss_id=entry['boss_id'],
                     )
+                    total_caught += caught
+                    planner_queue_caught(self.config, entry.get('goal_id'), caught)
+                self.kibo_farm_deadline = None
                 self._kibo_post_run(total_caught, total_need)
                 return
             logger.info('No catch_queue in kibo_planner state, falling back to codex mode')

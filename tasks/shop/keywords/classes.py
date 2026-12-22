@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from module.base.lang import game_lang
 from module.ocr.keyword import Keyword
 
 # shop_goods.refreshType: 4 daily, 5 weekly (param 1: Monday), 3 monthly (param 1: the first), 1 none
@@ -44,6 +45,17 @@ class ShopGoods(Keyword):
     order: int
     # Quality frame of the good in the shop, 0 (white) to 5
     rarity: int = 0
+    # What a locked card says in CN and JP, () if it is never locked:
+    # ('花会缘结之约4种结局', 'エンディングを4つ達成する')
+    unlock: tuple = ()
+
+    @property
+    def unlock_text(self):
+        """
+        Returns:
+            str: What unlocks it in the words of the connected game, '' without a lock
+        """
+        return self.unlock[game_lang() == 'jp'] if self.unlock else ''
 
     @property
     def price(self):

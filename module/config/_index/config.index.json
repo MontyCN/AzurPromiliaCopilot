@@ -79,7 +79,7 @@
       "kibo/kibo_i18n.json"
     ],
     "config": {
-      "task": ["SpecialKibo", "KiboCatch", "KiboDuel", "KiboBox", "KiboCodex", "KiboSkill"],
+      "task": ["SpecialKibo", "KiboCatch", "KiboCollect", "KiboRare", "KiboDuel", "KiboBox", "KiboCodex", "KiboSkill"],
       "group": [["WorldExplore", "MountFeed"]]
     }
   },

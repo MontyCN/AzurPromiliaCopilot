@@ -76,13 +76,32 @@ class Login(UI):
     def app_start(self):
         logger.hr('App start')
         self.device.app_start()
-        self.handle_app_login()
+        self.app_login()
 
     def app_restart(self):
         logger.hr('App restart')
         self.device.app_stop()
         self.device.app_start()
-        self.handle_app_login()
+        self.app_login()
+
+    def app_login(self):
+        """
+        handle_app_login(). A system window nobody answers can be of another app, an installation it offers: the start
+        of the game brings the game in front of it. So the game is started once more, only a question that is there
+        again after that is one of the game and waits for the player.
+
+        Raises:
+            NeedPlayerError: If nobody answers the question after the second start either
+        """
+        try:
+            self.handle_app_login()
+        except NeedPlayerError as e:
+            if e.key != 'system_question':
+                raise
+            logger.warning(f'{e}. Start the game once more, a window of another app is gone then')
+            self.device.app_stop()
+            self.device.app_start()
+            self.handle_app_login()
 
     def update_progress(self):
         """
@@ -425,6 +444,9 @@ class Login(UI):
                     and hasattr(self.device, 'app_process_alive')
                     and self.device.app_process_alive()
                 ):
+                    # The player may need longer to log in than both timers have
+                    behind.clear()
+                    question.clear()
                     logger.info(f'Channel SDK overlay active ({self.device.app_current()}), waiting for SDK login')
                 elif self.handle_system_question(question):
                     # Nothing is clicked while it is there

@@ -7,6 +7,7 @@ from alasio.testing.screenshot import image
 from alasio.testing.screenshot_device import ScreenshotDevice
 
 from module.config.config import Config
+from module.ocr.ocr import BoxedResult
 from tasks.combat.difficulty import DIFFICULTY_NAMES
 from tasks.planner.model import EXP, Need, Plan
 from tasks.weekly.boss import boss_material, boss_pick
@@ -104,6 +105,52 @@ class TestBoss:
         plan = Plan(player_level=60, stock={boss_material(first): 27, boss_material(second): 3,
                                             boss_material(third): 5})
         assert boss_pick(plan, bosses) == second
+
+
+class CardRow(SimDevice):
+    """Three boss cards, two fit on the page"""
+    start = 0
+    selected = 0
+
+    def on_drag(self, p1, p2):
+        self.start = min(max(self.start + (1 if p2[0] < p1[0] else -1), 0), 1)
+
+    def on_click(self, button):
+        self.selected = self.start + (button.area[0] > 300)
+
+
+class TestCards:
+    @pytest.fixture
+    def main(self, clock, monkeypatch):
+        bosses = sorted(WeeklyBoss.all(), key=lambda boss: boss.sort)
+        main = Weekly(Config('template'), device=CardRow(clock))
+        device = main.device
+
+        class RowOcr:
+            def __init__(self, area, name=''):
+                self.area = area
+
+            def ocr_single_line(self, image):
+                return bosses[device.selected].cn
+
+            def detect_and_ocr(self, image):
+                assert self.area[2] > 600
+                return [BoxedResult((150 + 260 * i, 630, 220 + 260 * i, 650), boss.cn, 0.9)
+                        for i, boss in enumerate(bosses[device.start:device.start + 2])]
+        monkeypatch.setattr('tasks.weekly.weekly.Ocr', RowOcr)
+        main.bosses = bosses
+        return main
+
+    def test_all_read(self, main):
+        assert main.weekly_bosses() == main.bosses
+
+    @pytest.mark.parametrize('index', [0, 1, 2])
+    @pytest.mark.parametrize('start', [0, 1])
+    def test_select(self, main, index, start):
+        main.device.start = start
+        main.device.selected = 1 if index != 1 else 0
+        assert main.weekly_boss_set(main.bosses[index])
+        assert main.device.selected == index
 
 
 class StubWeekly(Weekly):

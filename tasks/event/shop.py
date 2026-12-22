@@ -3,6 +3,7 @@
 a row. It closes with the event, and a player gets about half of what all of it costs: the purchase plan
 (tasks/shop/planner.py) buys the goods of ShopEvent.First, then goes down the classes of ShopEvent.Filter, gacha tickets
 first, and saves for the next goods it cannot pay yet. In the last days it spends what is left on what it can pay.
+Goods that are locked (青华幼狐的回响: 花会缘结之约4种结局) are not saved for, unless ShopEvent.First names them.
 """
 import re
 from datetime import timedelta
@@ -18,9 +19,9 @@ from module.ui.draggable_list import DragList
 from tasks.base.page import page_event_shop
 from tasks.event.page import EventPage
 from tasks.event.record import event_record_set, event_records, event_window
-from tasks.shop.clerk import ShopClerk, ShopDialog, plan_text
+from tasks.shop.clerk import ShopClerk, ShopDialog, plan_text, plan_unlocked, shop_hold
 from tasks.shop.keywords import Shop
-from tasks.shop.planner import plan_purchase
+from tasks.shop.planner import ShopFilter, plan_purchase
 from tasks.shop.ui import CardGrid, PriceBarOcr, PriceOcr, shop_offers
 
 # Nothing is saved for later goods this long before the end
@@ -143,6 +144,9 @@ class EventShop(ShopClerk, EventPage):
         if grid is EVENT_SHOP_GRID and not any(g.shop == last for g in seen):
             logger.warning('The scan ended before the last section of the event shop, scan again')
             seen = {**seen, **super().shop_scan(grid, candidates, wanted=wanted, sections=sections)}
+        locked = [g for g, card in seen.items() if card.locked and (wanted is None or g in wanted)]
+        if locked:
+            logger.info(f'Locked, not for sale yet: {", ".join(f"{g.cn}({g.id}) {g.unlock_text}" for g in locked)}')
         return seen
 
     def event_points(self):
@@ -160,6 +164,28 @@ class EventShop(ShopClerk, EventPage):
         """
         return (*conf.First, *conf.Filter)
 
+    @staticmethod
+    def event_shop_named(goods, conf):
+        """
+        Returns:
+            list[ShopGoods]: The goods the player named in ShopEvent.First, points are kept for them while locked
+        """
+        named = ShopFilter(conf.First)
+        return [g for g in goods if conf.First and named.matches(g)]
+
+    def event_shop_locked(self, event, held):
+        """
+        Say what unlocks the goods the points are kept for, and leave it in the record for the message (module/main.py)
+
+        Args:
+            event (GameEvent):
+            held (list[ShopGoods]): shop_hold()
+        """
+        for goods in held:
+            logger.warning(f'Points are kept for {goods.cn}({goods.id}) as it is in ShopEvent.First, but it is locked: '
+                           f'{goods.unlock_text}')
+        event_record_set(self.config, event.id, shop_locked=[g.id for g in held])
+
     def event_shop_preview(self, event, goods, balance, conf):
         """
         The points of an event come once. Its first visit only says what will be bought, the next daily run buys: the
@@ -170,19 +196,23 @@ class EventShop(ShopClerk, EventPage):
             out: page_event_shop
         """
         wants, eggs = self._kibo_planner_shop_hints()
-        offers = shop_offers(self.shop_scan(EVENT_SHOP_GRID, goods))
+        cards = self.shop_scan(EVENT_SHOP_GRID, goods)
+        held = shop_hold(cards, self.event_shop_named(goods, conf))
+        offers = shop_offers(cards)
         if not offers:
             logger.warning('No goods of the event shop read, look again the next day')
             return
         plan_kwargs = dict(filter_text=self.event_shop_order(conf), record=self.shop_codex, labour=self.shop_labour,
                            kibo_wants=wants, egg_priority=eggs)
-        plan = plan_purchase(offers, balance, save=True, **plan_kwargs)
+        self.event_shop_locked(event, held)
+        plan = plan_unlocked(plan_purchase(offers, balance, save=True, **plan_kwargs), cards)
         everything = plan_purchase(offers, sum(o.goods.price * max(o.left, 0) for o in offers), **plan_kwargs)
         logger.info(f'First visit to this shop, nothing is bought today. The next run will buy for {balance} points: '
                     f'{plan_text(plan)}')
         logger.info(f'The whole order, change it in the settings: {plan_text(everything)}')
         event_record_set(self.config, event.id, shop_seen=server_day(),
-                         shop_plan=[[g.id, n] for g, n in (plan or everything[:3])])
+                         shop_plan=[[g.id, n] for g, n in (
+                             plan or [(g, n) for g, n in everything if not cards[g].locked][:3])])
 
     def event_shop_trade(self, conf):
         """
@@ -219,9 +249,12 @@ class EventShop(ShopClerk, EventPage):
             if seen is None:
                 self.event_shop_preview(event, goods, balance, conf)
             return []
+        # In the last days nothing is kept, not for locked goods either
+        named = self.event_shop_named(goods, conf) if save else []
         bought = self.shop_trade(EVENT_SHOP_GRID, EVENT_SHOP_DIALOG, goods, balance,
                                  filter_text=self.event_shop_order(conf),
-                                 record=self.shop_codex, labour=self.shop_labour, save=save)
+                                 record=self.shop_codex, labour=self.shop_labour, save=save, hold=named)
+        self.event_shop_locked(event, self.shop_held)
         if bought:
             after = self.shop_balance(self.event_points)
             logger.attr('Balance', f'{balance} -> {after}, spent {self.shop_spent}')

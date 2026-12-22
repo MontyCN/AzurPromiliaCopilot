@@ -167,6 +167,29 @@ class TestStill:
         rows.wait_still(main)
         assert clock.now - start < 1
 
+    @pytest.mark.parametrize('cost, glide', [(0.2, 2.), (0.6, 3.), (0.75, 3.2), (1.2, 3.2)])
+    def test_wait_for_a_long_glide(self, monkeypatch, clock, cost, glide):
+        """闪亮奇珍 on a busy host, 12-23: the wait gave up before it had seen the list at rest twice"""
+        image = image_load(os.path.join(COLLECTION, 'shop/shiny_cards.webp'))
+        x1, y1, x2, y2 = 195, 120, 1215, 490
+        start = clock.now
+
+        class Device(SimDevice):
+            screenshot_cost = cost
+
+            def render(self):
+                left = max(1 - (self.clock.now - start) / glide, 0) * 40
+                out = image.copy()
+                out[y1:y2, x1:x2] = image[y1 + 200 - round(left):y2 + 200 - round(left), x1:x2]
+                return out
+
+        warnings = []
+        monkeypatch.setattr('module.ui.draggable_list.logger.warning', warnings.append)
+        DragList('LIST', area=(x1, y1, x2, y2)).wait_still(module(Device(clock)))
+        assert not warnings
+        # At rest, then two more looks and the 0.3 s
+        assert glide < clock.now - start <= glide + 3 * cost + 0.3 + 1e-6
+
     @pytest.mark.parametrize('file', ['jp_hatch_nokibo', 'jp_hatch_idle', 'jp_hatch_slotted'])
     @pytest.mark.parametrize('pixels', [99, 198, 297, 395])
     def test_drag_by_whole_rows_is_a_move(self, file, pixels, clock):

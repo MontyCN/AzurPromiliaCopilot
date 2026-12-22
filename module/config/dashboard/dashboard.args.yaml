@@ -181,6 +181,11 @@ KiboShinyCaught:
   parent: DashboardAmount
   dashboard_color: "#f2c14e"
 
+# Species star-linked at least once, of those KiboCollect goes for
+KiboCollected:
+  parent: DashboardDynamicTotal
+  dashboard_color: "#58b7a5"
+
 KiboDuelToday:
   parent: DashboardAmount
   dashboard_color: "#e8a33d"

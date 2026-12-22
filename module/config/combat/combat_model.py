@@ -152,6 +152,7 @@ class Crisis(a.GroupBase):
     Stage: LITERAL_Crisis_Stage = 'auto'
     KeyUse: LITERAL_Crisis_KeyUse = 'auto'
     DailyRuns: e.Annotated[int, m.Meta(ge=0, le=10)] = 1
+    LowerFirstClears: bool = False
 
 
 class CrisisRunsToday(a.DashboardAmount):

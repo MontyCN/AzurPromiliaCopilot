@@ -129,6 +129,11 @@ def undone(config, row, lang, current=True, folder=None, now=None):
         names = text(lang, '、', ', ').join(blocked)
         out.append(text(lang, f'奇波对决打不过：{names}，手动打赢后才能继续提升',
                         f'Kibo duel lost against {names}, beat them by hand to go on'))
+    quests = [str(name) for name in _side_file(config, 'duel', folder).get('quests') or []]
+    if quests:
+        names = text(lang, '、', ', ').join(quests)
+        out.append(text(lang, f'奇波对决：完成支线任务「{names}」后开放下一地区等级',
+                        f'Kibo duel: the next region level opens with the side quest {names}'))
     out += _stations(_side_file(config, 'home_loop', folder), row['day'], lang)
     return out
 

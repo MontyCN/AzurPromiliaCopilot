@@ -27,7 +27,7 @@ CHEST_MULTI_MAX = 3
 
 def parse_chest_multiplier(text):
     """
-    Parse multiplier N (1..3) from OCR text such as '消耗1倍领取', '消耗 2 倍领取', or '3倍领取'.
+    Parse multiplier N (1..3) from OCR text such as '消耗1倍领取', '消耗 2 倍领取', '3倍领取' or '1倍消費して受取'.
 
     Returns:
         int | None: Multiplier in 1..CHEST_MULTI_MAX, or None if not a multiplier label
@@ -36,10 +36,10 @@ def parse_chest_multiplier(text):
         return None
     cleaned = text.replace(' ', '')
     cleaned = re.sub(r'(?<=消耗)[lI](?=倍)', '1', cleaned)
-    res = re.search(r'消耗(\d+)倍|(?<!\d)(\d+)倍领取?', cleaned)
+    res = re.search(r'(?<!\d)(\d+)倍', cleaned)
     if not res:
         return None
-    val = int(res.group(1) or res.group(2))
+    val = int(res.group(1))
     return val if 1 <= val <= CHEST_MULTI_MAX else None
 
 
@@ -118,27 +118,77 @@ class CombatStamina(UI):
         """
         return OCR_CHEST_COST
 
-    def chest_get_cost(self, default):
+    def chest_read_price(self, known=0):
         """
-        Read the cost of the chest from 可能获得的奖励如下(获取宝箱需要消耗 30)
+        Read the price on the chest popup, 可能获得的奖励如下(获取宝箱需要消耗 30), that of the selected multiplier.
 
         Args:
-            default (int): The cost known from the catalog, used if OCR fails
+            known (int): The price it should be, the icon before it may be read as a leading 6, e.g. "630"
+
+        Returns:
+            int | None: None if not read
+        """
+        text = Ocr(self.chest_cost_area(), name='ChestCost').ocr_single_line(self.device.image)
+        res = re.search(r'(?:消耗|獲得には)\D*(\d+)', text.replace(' ', ''))
+        if not res:
+            return None
+        price = int(res.group(1))
+        if known and str(price).endswith(str(known)):
+            return known
+        return price if 0 < price <= 300 else None
+
+    def chest_get_cost(self, default):
+        """
+        Args:
+            default (int): Used if the price is not read
 
         Returns:
             int:
         """
-        text = Ocr(self.chest_cost_area(), name='ChestCost').ocr_single_line(self.device.image)
-        res = re.search(r'(?:消耗|獲得には)\D*(\d+)', text.replace(' ', ''))
-        if res:
-            cost = int(res.group(1))
-            # The inline icon may be read as a leading 6, e.g. "630"
-            if default and cost != default and str(cost).endswith(str(default)):
-                cost = default
-            if 0 < cost <= 300:
-                return cost
-        logger.warning(f'Chest cost not readable from {text!r}, assume {default}')
-        return default
+        price = self.chest_read_price(default)
+        if price is None:
+            logger.warning(f'Chest cost not readable, assume {default}')
+            return default
+        return price
+
+    def chest_look(self, cost, select=False):
+        """
+        Read the selector and the price of the chest popup until they fit `cost`, the popup may still be opening.
+
+        Args:
+            cost (int): Of one claim, 0 if not known
+            select (bool): If the selector is needed, else the price alone is enough
+
+        Returns:
+            tuple[int | None, int | None]: Multiplier shown, None without a selector (a weekly boss) or if not read,
+                and the price shown, None if not read
+
+        Pages:
+            in: chest popup
+        """
+        multiplier = price = None
+        for _ in self.loop(timeout=2):
+            multiplier = self.chest_get_multiplier()
+            price = self.chest_read_price(cost * (multiplier or 1))
+            if price is None or multiplier is None and select:
+                continue
+            if price == cost * (multiplier or 1) or not cost and multiplier and price % multiplier == 0:
+                break
+        return multiplier, price
+
+    def chest_single_cost(self):
+        """
+        Returns:
+            int: Price of one claim of a chest nothing is known about, 0 if not read
+
+        Pages:
+            in: chest popup
+        """
+        multiplier, price = self.chest_look(0)
+        if not price:
+            logger.warning('Chest cost not readable')
+            return 0
+        return price // multiplier if multiplier and price % multiplier == 0 else price
 
     def chest_get_multiplier(self):
         """

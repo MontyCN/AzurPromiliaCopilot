@@ -9,6 +9,8 @@ Difficulties that were lost, so that a fight the team cannot win is not tried ag
 - stalled (left without damage for a while, nobody won), or won by hand without reaching the chest: they count for the
   rest of the game day only, the cause may be the fight and not the team.
 A win at the difficulty forgets its losses.
+- cleared: tiers whose every stage has its first clear, with the number of stages: it never changes back, only more
+  stages of a new game version open it again.
 - reached: where the limit of fights ended a run, before the losses told which tier the team wins. The next days go on
   from there, also with a difficulty the player chose, until the team is stronger or RETRY_DAYS.
 """
@@ -150,6 +152,23 @@ class TierMemory:
         entry = self.entry(key)
         if tier > entry['won']:
             entry['won'] = tier
+            self.save()
+
+    def cleared(self, key, tier, stages):
+        """
+        Args:
+            key (str):
+            tier (int):
+            stages (int): Stages of the tier in the data
+
+        Returns:
+            bool: If each of them was seen cleared, on this day or before
+        """
+        return self.tiers.get(key, {}).get('cleared', {}).get(str(tier)) == stages
+
+    def mark_cleared(self, key, tier, stages):
+        if not self.cleared(key, tier, stages):
+            self.entry(key).setdefault('cleared', {})[str(tier)] = stages
             self.save()
 
     def won(self, key, tier):

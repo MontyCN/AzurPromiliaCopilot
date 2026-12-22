@@ -114,7 +114,8 @@ def plate_name(image, plate):
 class ShinyRecord:
     """
     config/<config>.kibo_shiny.json: every special kibo the farm met or an egg held, newest last.
-    Rows: {'time', 'status' ('seen' | 'caught' | 'left' | 'hatched'), 'name', 'plane', 'position', 'screenshot'}
+    Rows: {'time', 'status' ('seen' | 'caught' | 'left' | 'hatched'), 'name', 'plane', 'position', 'screenshot'},
+    and 'species' (KiboSpecies id) of a caught one if known
     """
 
     def __init__(self, file, readonly=False):
@@ -127,7 +128,7 @@ class ShinyRecord:
     def for_config(cls, config):
         return cls(ConfigFile(config, 'kibo_shiny'), readonly=bool(getattr(config, 'is_template_config', False)))
 
-    def add(self, status, name, plane=0, position=None, screenshot='', now=None):
+    def add(self, status, name, plane=0, position=None, screenshot='', now=None, species=0):
         row = {
             'time': int(time.time() if now is None else now),
             'status': status,
@@ -136,6 +137,8 @@ class ShinyRecord:
             'position': [round(position[0], 1), round(position[1], 1)] if position else None,
             'screenshot': screenshot,
         }
+        if species:
+            row['species'] = int(species)
         self.rows.append(row)
         self.rows = self.rows[-SHINY_RECORD_LIMIT:]
         logger.warning(f'[KiboShiny] {status}: {name} at {plane} {row["position"]}')

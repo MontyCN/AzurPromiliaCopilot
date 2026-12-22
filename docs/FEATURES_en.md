@@ -34,7 +34,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 - A task that keeps failing is paused alone (30 minutes, 2 hours, then until 04:00) while the others go on. Shops, Special Exchange, World Shops and Character Affinity spend currency, so they are not retried and rest until 04:00 at once.
 - Only when a lost connection, a black picture or maintenance cuts one of them off, it runs once more: it looks at the limits left first, buys nothing twice and counts what was spent.
 - Running the task by hand or updating APC ends the pause.
-- If a system window (such as the question about notifications) is in front of the game at its start, APC waits up to 2 minutes for your answer, then stops and tells you. It never answers for you.
+- If a system window (such as the question about notifications) is in front of the game at its start, APC waits up to 2 minutes for your answer, then restarts the game once. If the window is there again, it waits another 2 minutes, then stops and tells you. It never answers for you.
 - During game maintenance APC waits and goes on by itself afterwards. When the game asks for an update it is restarted. If a new version has to be installed, you are told, and APC goes on once it is there.
 - In the queue of the web cloud game APC waits as long as the queue moves, at most 3 hours.
 - If the game reports abnormal behaviour of the client or a ban, APC stops at once and tells you. It does not restart or try again, nor start by itself after a restart of the computer or container. Look at your account before you start it again.
@@ -94,6 +94,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 
 **Weekly Remnant, Crisis**
 - Weekly Remnant claims its 3 rewards a week, with the boss chosen by the growth plan.
+- Crisis plays the highest tier the team wins, stages not cleared yet first. Turn on "First Clears of Lower Tiers" to do those of the lower tiers too.
 - Crisis uses up its keys within the week by default. To save keys, set "Use of the Keys" to fixed runs.
 
 **Main Quest Clears, Training**
@@ -227,15 +228,27 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - One exception: while APC leaves, the game's own auto battle may hit what stands next to you.
 
 **Kibo Catching**
-- By default it fills codex gaps: species you lack come first, 20 a week, spread over the days.
+- By default it fills codex gaps: species you lack come first, and those you own but are known never to have star-linked (the exploration panel counts only star-linked ones). 20 a week, spread over the days.
 - "Targeted Species / Boss Farm" keeps catching one species and its evolution line (e.g. 森彩灵蝶). Wild ones are only caught with cards, never attacked. Bosses have to be weakened first.
 - With "Farm Action" set to "Shiny hunt", the four butterfly species are cleared when they are surely plain, so they respawn. Everything else is caught with cards.
 - "Card Reserve" of each card is kept. Catching stops when cards run short or the kibo box is full.
 - From a special boss APC retreats at once and tells you. It can also be set to throw cards only.
 
+**Kibo Collection** (off by default)
+- Star-links every species once, then up to five of each (the first five pay 星识经验). For the exploration panel alone, set Catches per Species to 1.
+- Hatched or evolved kibo do not count as star-linked. The first run reads the count of each species from the codex, about 10 seconds each.
+- Goes first where the most species never star-linked are for the least travel. On the way it only hits back at enemies it can confirm as ordinary.
+- Keeps 20 cards of each kind by default. Once done it stays home; what is left and why is in the log.
+- Leaves out species that are only a world boss, and 珍迹 kibo.
+
+**Rare Kibo (珍迹)**
+- Looks every day whether the big map tells of a 珍迹 kibo (星云伊欧 in 新芽山谷, 绒心布里尼 in 弗利斯城邦, new on Mondays and Thursdays) and sends you one message when there is one.
+- With "When One Appears" set to "Look for it" it goes from place to place, the ones near a teleport first. What it does with a kibo it finds is set in [Special Kibo](#special-kibo). It stops looking once the two of the week are caught.
+
 **Kibo Duel**
 - Challenges duelists you have not beaten, claims region level rewards and does the daily and weekly duels.
 - A duelist who beat you twice waits until your deck is stronger or a week has passed. With nobody left to beat, APC starts a duel and gives up, which counts too.
+- You can pick the region to challenge first; the others follow when nobody is left to beat there.
 
 **Kibo Box Organizer** (off by default)
 - Looks through every box once a week and lists the 20 kibo most worth keeping in the log: why, and in which box, row and column.
@@ -285,7 +298,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - Visits 危机讨伐, 日渡尘影, 星轨兑换 and 闪亮奇珍 every day, each with its own switch and classes to buy.
 - Gacha tickets first, then goods with a purchase limit in the order you set.
 - 闪亮奇珍 spends at most 50,000 闪亮的硬币 a week by default (tickets not counted) and keeps 20,000. The weekly 原初水滴 is bought here with coins.
-- The event shop (星光商店) spends the event's 流光棱片 in the order you set, and you can name goods it should buy before all others. On the first day it only lists what it will buy, so you can still change the order. It saves for the next goods it cannot pay yet, except in the last two days. If it cannot read how many of some goods are left, it buys nothing that comes after them that day.
+- The event shop (星光商店) spends the event's 流光棱片 in the order you set, and you can name goods it should buy before all others. On the first day it only lists what it will buy, so you can still change the order. It saves for the next goods it cannot pay yet, except in the last two days. If it cannot read how many of some goods are left, it buys nothing that comes after them that day. It does not wait for locked goods, unless you put them first: then it keeps the 流光棱片 and tells you once what unlocks them.
 - Never buys goods without a limit, vehicles or the 幻彩 star-link card.
 - If a purchase cannot be confirmed, it looks at the page once more. If that does not tell either, nothing is counted and the next visit checks it before buying.
 

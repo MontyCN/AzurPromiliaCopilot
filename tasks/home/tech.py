@@ -41,6 +41,7 @@ TECH_TAB_DOTS = {1: (178, 84, 212, 112), 2: (178, 155, 212, 183), 3: (178, 229, 
 # Points above which every learnable node is learnt at once, without ranking them first (live 12-17: at most 11
 # nodes were learnable at once over the three trees)
 PLENTY = 12
+TECH_PANEL_CLOSE = ClickButton((1240, 640, 1270, 680), name='TECH_PANEL_CLOSE')
 ALL = 'all'
 TECH_TAB_NAMES = {1: '工业', 2: '农牧', 3: '冒险'}
 # The name of the tree over its picture, at its start
@@ -188,15 +189,23 @@ class HomeTech(HomeUI):
             in: page_home_tech_tree, a panel open
             out: page_home_tech_tree, no panel
         """
-        blank = ClickButton((1240, 640, 1270, 680), name='TECH_PANEL_CLOSE')
         for _ in self.loop(timeout=6):
             if not self.appear(TECH_LEARN) and not self.tech_panel_open():
                 break
-            self.click_interval(blank, interval=2)
+            self.click_interval(TECH_PANEL_CLOSE, interval=2)
 
     def tech_panel_open(self):
         # 能力 over the name of the panel, on either side of the node
         return self.appear(TECH_PANEL)
+
+    def tech_node_done(self, button):
+        """
+        Nodes opened and closed one after the other are no clicks repeated on a stuck screen: two nodes seen, then
+        learnt, and the next click of the task raised GameTooManyClickError (12-23 04:39, Home broke off before the
+        farm).
+        """
+        self.device.click_record_remove(button)
+        self.device.click_record_remove(TECH_PANEL_CLOSE)
 
     def tech_walk(self, learn=()):
         """
@@ -224,8 +233,9 @@ class HomeTech(HomeUI):
                         seen.append(tech)
                     if (learn is ALL or tech.cn in learn) and self.tech_learn_node(tech):
                         learnt += 1
-                        continue
-                    self.tech_panel_close()
+                    else:
+                        self.tech_panel_close()
+                    self.tech_node_done(button)
                 if not TECH_DRAG.drag(self):
                     break
         return seen, learnt

@@ -5,7 +5,7 @@ kibo_duel rows 1001-1100 are the region challenges of 新芽山谷 (areaType 1) 
 (world_spawner, its name is the duelist's) stands in a map and offers his stage once the region level reaches
 areaLevel. Rows 2001-2090 are the 挑战委托 chapters (kibo_duel_group, same ids). The position of a duelist is its
 worldmap row (spawnerId); scenes without a map plane of their own are layers of the plane below (SCENE_PLANE).
-kibo_duel_area_level: region exp to the next level and the level reward.
+kibo_duel_area_level: region exp to the next level, the level reward and the side quest that opens the next level.
 
     python -m dev_tools.kiboduel_extract --data /path/to/AzurPromiliaData
     python -m dev_tools.kiboduel_extract --data ... --check      # exit 1 if stage.py is outdated
@@ -98,6 +98,10 @@ def generate(folder):
     levels, level_text = load(folder, 'CN', 'kibo_duel_area_level')
     _, level_text_jp = load(folder, 'JP', 'kibo_duel_area_level')
 
+    quests, quest_text = load(folder, 'CN', 'task')
+    _, quest_text_jp = load(folder, 'JP', 'task')
+    quest_names = {r['id']: r['name'] for r in quests}
+
     duel = [r for r in stages if r['areaType'] in (1, 2) and 1001 <= r['id'] <= 2999]
     where = positions(folder, {r['worldSpawnerId'] for r in duel})
     module = Module(OUTPUT, ['DuelArea', 'DuelStage'], version(folder))
@@ -111,6 +115,8 @@ def generate(folder):
             # 10#1 = 秘虹晶 (currency 1), 100 a level
             crystals=reward.get((10, 1), 0),
             reward=tuple((k[0], k[1], v) for k, v in reward.items()),
+            quest=r['taskId'], quest_cn=quest_text.get(quest_names.get(r['taskId']), ''),
+            quest_jp=quest_text_jp.get(quest_names.get(r['taskId']), ''),
         ))
     for r in sorted(duel, key=lambda r: r['id']):
         name_key = spawner_names.get(r['worldSpawnerId'], '')

@@ -325,13 +325,16 @@ def shop_eggs():
     return out
 
 
-def missing_species(record):
+def missing_species(record, catches=None):
     """
     The species a user's codex lacks that can be caught in the wild: catchable, with a wild placement on some map
     (KiboSource.wild), not in the codex. For KiboCatch, kibo_spots(plane, teleports, species=missing_species(record)).
+    With `catches` also those the user has, hatched or evolved, that are known to be never star-linked: 星结奇波 of
+    探索度 counts a species from its first star-link on, owning it is not enough.
 
     Args:
         record (CodexRecord): the user's codex (CodexRecord.for_config(name))
+        catches (KiboCatchRecord | None): the user's star-links, a species never read counts as before
 
     Returns:
         list[KiboSpecies]: by id, [] when the codex was never read
@@ -340,7 +343,8 @@ def missing_species(record):
     if not record.known:
         return []
     return [KiboSpecies.instances[s.id] for s in sorted(KiboSource.instances.values(), key=lambda s: s.id)
-            if s.catchable and s.wild and s.id not in record.collected and s.id in KiboSpecies.instances]
+            if s.catchable and s.wild and s.id in KiboSpecies.instances
+            and (s.id not in record.collected or (catches is not None and catches.count(s.id) == 0))]
 
 
 def missing_bosses(record):

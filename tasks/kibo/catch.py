@@ -39,6 +39,7 @@ from tasks.base.ui import UI
 from tasks.kibo.card import FAMILIES
 from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.plate import kibo_plates
+from tasks.kibo.progress import LIMIT, lock_progress
 
 # Where the throw button is held, the centre of its glyph; riding a mount it is at (1023, 526)
 THROW_POINT = (1057, 527)
@@ -402,6 +403,10 @@ class KiboCatchUI(UI):
     aim_rate = 0.
     # True when starlink_aim() cancelled a throw because catch rate was below `min_rate` (triggering card step-up)
     aim_low_rate = False
+    # Star-link catches of the locked species so far as the lock panel showed them last, None if not shown
+    aim_progress = None
+    # True when starlink_aim() kept the card because the species already has `goal` catches
+    aim_full = False
     # Finger offset of the last throw released by starlink_aim()
     aim_offset = (0, 0)
     # What the hunt knew of the kibo before star-link (plate y on the world HUD, approach steps), for the throw log
@@ -409,6 +414,7 @@ class KiboCatchUI(UI):
     # The throws of the last catch(): dict(plate, offset, rate, result 'hit' / 'miss')
     throws_log = []
     _card_stock = None
+    _catch_record = None
     _last_slot_cards = None
     # Minimum slot index reached by automatic cheapest-mode card step-up on the last catch()
     last_card_min_index = 0
@@ -418,6 +424,26 @@ class KiboCatchUI(UI):
             from tasks.kibo.stock import CardStockRecord
             self._card_stock = CardStockRecord.for_config(self.config)
         return self._card_stock
+
+    def kibo_catch_record(self):
+        """
+        Returns:
+            KiboCatchRecord: Star-link catches of every species of this account
+        """
+        if self._catch_record is None:
+            from tasks.kibo.catch_record import KiboCatchRecord
+            self._catch_record = KiboCatchRecord.for_config(self.config)
+        return self._catch_record
+
+    def kibo_codex_add(self, species):
+        """
+        A species caught is in the codex from now on: it does not stay 'missing' until the next read of the codex.
+        """
+        from tasks.codex.record import CodexRecord
+        record = CodexRecord.for_config(self.config)
+        if record.known and record.add(species):
+            logger.info(f'New in the codex: {species}')
+            record.save()
 
     """
     Star-link mode
@@ -456,6 +482,13 @@ class KiboCatchUI(UI):
         if not self.is_target_locked():
             return 0.
         return OCR_RATE.ocr_single_line(self.device.image)
+
+    def starlink_progress(self):
+        """
+        Returns:
+            int | None: Star-link catches of the locked species so far, None if the panel does not show it
+        """
+        return lock_progress(self.device.image)
 
     def handle_starlink_enter(self, interval=1.5):
         """
@@ -1003,6 +1036,7 @@ class KiboCatchUI(UI):
         move_wait=0,
         min_rate=0.,
         adsorb=False,
+        goal=None,
     ):
         """
         Hold the throw button and release on a held lock (the rate of a kibo showing on a still camera), in this
@@ -1020,6 +1054,8 @@ class KiboCatchUI(UI):
             adsorb (bool): Give the aim assist ~1 s of small finger moves on the lock and release moving
             min_rate (float): If > 0 and locked rate is `0 < rate < min_rate`, cancel without throwing and set
                 `self.aim_low_rate = True` so the caller can step up to a stronger non-boss card
+            goal (int): If the lock panel shows this many star-link catches of the species or more, cancel without
+                throwing and set `self.aim_full = True`; None to throw at any species
 
         Returns:
             bool: If thrown at a kibo
@@ -1035,6 +1071,8 @@ class KiboCatchUI(UI):
         self.aim_rate = 0.
         self.aim_how = ''
         self.aim_low_rate = False
+        self.aim_progress = None
+        self.aim_full = False
         self.aim_offset = (0, 0)
         try:
             retry_offset = (offset[0] // 2, offset[1] // 2) if offset != (0, 0) else None
@@ -1069,7 +1107,11 @@ class KiboCatchUI(UI):
                 has_bonus = bool(hasattr(self, 'device') and self.appear(LOCK_BONUS))
                 # Reject bright-sky / glare false positives where neither OCR rate nor LOCK_BONUS confirms a target
                 if self.aim_rate > 0 or has_bonus:
-                    if min_rate > 0 and (0 < self.aim_rate < min_rate or (self.aim_rate <= 0 and has_bonus)):
+                    self.aim_progress = self.starlink_progress()
+                    if goal is not None and self.aim_progress is not None and self.aim_progress >= goal:
+                        logger.info(f'Star-link catches {self.aim_progress}/{LIMIT}, goal {goal} reached, card kept')
+                        self.aim_full = True
+                    elif min_rate > 0 and (0 < self.aim_rate < min_rate or (self.aim_rate <= 0 and has_bonus)):
                         logger.info(
                             f'Star-link rate {self.aim_rate:.1f}% < {min_rate:.0f}% on current card, '
                             f'cancelling to step up card tier'
@@ -1194,6 +1236,7 @@ class KiboCatchUI(UI):
         use_plates=None,
         card_min_index=0,
         step_up=True,
+        goal=None,
         min_rate=0.,
     ):
         """
@@ -1209,6 +1252,8 @@ class KiboCatchUI(UI):
             min_rate (float): >0 to throw only at this rate or more, percent, else end with 'low_rate'
             stop_on_escape (bool): True to exit star-link back to `page_main` with `'escaped'` immediately when a
                 card hits and breaks free (`hit_failed`), so the caller can re-check boss HP and shiny guard
+            goal (int): Star-link catches of the species wanted: no card goes on a kibo whose lock panel shows that
+                many already. None for a farm target or a special kibo, any number is wanted
 
         Returns:
             str: 'caught';
@@ -1216,6 +1261,7 @@ class KiboCatchUI(UI):
                 'none' if no kibo came under the crosshair;
                 'low_rate' if the rate is below `min_rate`, nothing was thrown;
                 'missed' if every throw missed;
+                'full' if the species already has `goal` catches, no card thrown at it;
                 'no_card' if no card is left above the reserve;
                 'card_unreadable' if the selected card could not be verified;
                 'box_full' if 奇波小屋已满 prevented entering Star-link;
@@ -1235,6 +1281,8 @@ class KiboCatchUI(UI):
         card_checked = False
         card_count = None
         thrown_card = None
+        # Catches of the species before this one, from the lock panel
+        progress = None
         card_min_index = max(0, int(card_min_index or 0))
         card_slot_index = card_min_index
         card_can_upgrade = (not boss and card == 'cheapest' and step_up)
@@ -1461,6 +1509,7 @@ class KiboCatchUI(UI):
                 'offset': offset,
                 'use_plates': aim_use_plates,
                 'adsorb': not boss,
+                'goal': goal,
             }
             if sweep is not None and not boss:
                 aim_kwargs['move_wait'] = 40
@@ -1469,7 +1518,13 @@ class KiboCatchUI(UI):
             if min_rate > 0:
                 aim_kwargs['min_rate'] = min_rate
             aimed = self.starlink_aim(**aim_kwargs)
+            # Of this throw only: the next lock may be another species
+            progress = self.aim_progress
             if not aimed:
+                if self.aim_full:
+                    self.kibo_seen = True
+                    result = 'full'
+                    continue
                 if getattr(self, 'aim_low_rate', False) and card_can_upgrade and card_upgrades < MAX_WILD_CARD_UPGRADES:
                     card_upgrades += 1
                     card_min_index = card_slot_index + 1
@@ -1503,6 +1558,15 @@ class KiboCatchUI(UI):
             if result == 'caught' and not stock_synced:
                 stock.consume(thrown_card, 1)
             stock.save()
+        if result == 'caught' and self.caught_kibo is not None:
+            record = self.kibo_catch_record()
+            if progress is None:
+                record.caught(self.caught_kibo)
+            else:
+                record.set(self.caught_kibo, progress + 1)
+            record.save()
+            self.kibo_codex_add(self.caught_kibo)
+            logger.attr('KiboProgress', f'{self.caught_kibo} {record.count(self.caught_kibo)}/{LIMIT}')
         logger.attr('KiboThrows', self.throws_log)
         logger.attr('KiboCatch', f'{result}, {self.caught_kibo}')
         return result

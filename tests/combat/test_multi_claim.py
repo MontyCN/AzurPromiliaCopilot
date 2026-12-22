@@ -50,6 +50,8 @@ class TestChestMultiplierOcr:
         ('消耗I倍领取', 1),
         ('2倍领取', 2),
         ('3倍领', 3),
+        ('1倍消費」て受', 1),
+        ('3倍消費して受取', 3),
         ('消耗0倍领取', None),
         ('消耗4倍领取', None),
         ('消耗12倍领取', None),
@@ -198,7 +200,7 @@ class TestChestAccountingAndSafety:
         selected = []
 
         monkeypatch.setattr(Combat, 'combat_resource_get_chest', lambda self: stamina[0])
-        monkeypatch.setattr(Combat, 'chest_get_cost', lambda self, default=0: 30)
+        monkeypatch.setattr(Combat, 'chest_read_price', lambda self, known=0: known)
         monkeypatch.setattr(Combat, 'chest_get_multiplier', lambda self: 1)
 
         def fake_set(self, target, skip_first_screenshot=True):
@@ -223,7 +225,7 @@ class TestChestAccountingAndSafety:
     def test_fallback_multiplier_keeps_accounting_accurate(self, monkeypatch):
         c = self._make_combat(cost=30, limit=5, max_mult=3)
         monkeypatch.setattr(Combat, 'combat_resource_get_chest', lambda self: 200)
-        monkeypatch.setattr(Combat, 'chest_get_cost', lambda self, default=0: 30)
+        monkeypatch.setattr(Combat, 'chest_read_price', lambda self, known=0: known)
         monkeypatch.setattr(Combat, 'chest_get_multiplier', lambda self: 1)
         # Dropdown failed to change from 1x
         monkeypatch.setattr(Combat, 'chest_set_multiplier', lambda self, target, skip_first_screenshot=True: 1)
@@ -234,7 +236,7 @@ class TestChestAccountingAndSafety:
     def test_stuck_high_multiplier_unaffordable_declines_safely(self, monkeypatch):
         c = self._make_combat(cost=30, limit=5, max_mult=3)
         monkeypatch.setattr(Combat, 'combat_resource_get_chest', lambda self: 50)
-        monkeypatch.setattr(Combat, 'chest_get_cost', lambda self, default=0: 90)
+        monkeypatch.setattr(Combat, 'chest_read_price', lambda self, known=0: 90)
         monkeypatch.setattr(Combat, 'chest_get_multiplier', lambda self: 3)
         # Unable to switch back to 1x, remains at 3x (costs 90 > 50)
         monkeypatch.setattr(Combat, 'chest_set_multiplier', lambda self, target, skip_first_screenshot=True: 3)
@@ -244,20 +246,96 @@ class TestChestAccountingAndSafety:
         assert c.combat_done == 1
         assert c.combat_resource == 50
 
-    def test_default_multiplier_never_touches_dropdown(self, monkeypatch):
+    def test_default_multiplier_leaves_1x_alone(self, monkeypatch):
         c = self._make_combat(cost=30, limit=2, max_mult=1)
         monkeypatch.setattr(Combat, 'combat_resource_get_chest', lambda self: 120)
-        monkeypatch.setattr(Combat, 'chest_get_cost', lambda self, default=0: 30)
-        monkeypatch.setattr(Combat, 'chest_get_multiplier', lambda self: pytest.fail('must not read dropdown at 1x'))
+        monkeypatch.setattr(Combat, 'chest_read_price', lambda self, known=0: known)
+        monkeypatch.setattr(Combat, 'chest_get_multiplier', lambda self: 1)
         monkeypatch.setattr(Combat, 'chest_set_multiplier', lambda self, t: pytest.fail('must not set dropdown at 1x'))
 
         assert c._combat_chest_decide() is True
         assert (c.combat_done, c.combat_claimed, c.combat_resource) == (1, 1, 90)
 
-    def test_weekly_chest_without_selector_claims_1x(self, monkeypatch):
+    def _popup(self, monkeypatch, cost, shown, resource, settable=True):
+        """The chest popup: its price is that of the selected multiplier"""
+        state = {'shown': shown, 'selected': [], 'frames': []}
+
+        def select(self, target):
+            state['selected'].append(target)
+            if settable:
+                state['shown'] = target
+            return state['shown']
+        monkeypatch.setattr(Combat, 'combat_resource_get_chest', lambda self: resource)
+        monkeypatch.setattr(Combat, 'chest_read_price', lambda self, known=0: cost * (state['shown'] or 1))
+        monkeypatch.setattr(Combat, 'chest_get_multiplier', lambda self: state['shown'])
+        monkeypatch.setattr(Combat, 'chest_set_multiplier', select)
+        monkeypatch.setattr('tasks.combat.combat.save_frame', lambda *args: state['frames'].append(args[1:]))
+        return state
+
+    @pytest.mark.parametrize('cost,shown,wanted,resource,claimed', [
+        # 12-23 05:49, 危机讨伐 after a dungeon claimed three-fold: "2 < 3", a won chest was left
+        (1, 3, 1, 2, 1),
+        # 12-21 05:38: two keys were spent for one run
+        (1, 2, 1, 10, 1),
+        # 12-21 16:04: "36 < 60", four won chests in a row were left
+        (30, 2, 1, 36, 1),
+        (30, 2, 3, 36, 1),
+        # Up as well
+        (30, 1, 3, 251, 3),
+        (30, 3, 3, 65, 2),
+    ])
+    def test_multiplier_of_the_last_claim(self, monkeypatch, cost, shown, wanted, resource, claimed):
+        c = self._make_combat(cost=cost, limit=3, max_mult=wanted)
+        state = self._popup(monkeypatch, cost, shown, resource)
+        assert c._combat_chest_decide() is True
+        assert state['selected'] == [claimed]
+        assert (c.combat_done, c.combat_claimed, c.combat_resource) == (claimed, claimed, resource - cost * claimed)
+        assert state['frames'] == []
+
+    def test_multiplier_not_settable(self, monkeypatch):
+        """Never for more than planned, and not the same fight again for the same answer"""
+        c = self._make_combat(cost=1, limit=0, max_mult=1)
+        state = self._popup(monkeypatch, 1, 3, 10, settable=False)
+        assert c._combat_chest_decide() is False
+        assert (c.combat_claimed, c.combat_resource) == (0, 10)
+        assert state['frames'] == [('combat', 'chest_left')]
+        assert not c._combat_can_again()
+
+    @pytest.mark.parametrize('price', [None, 3])
+    def test_multiplier_not_read(self, monkeypatch, clock, price):
+        c = self._make_combat(cost=1, limit=1, max_mult=1)
+        c.device.screenshot = lambda: clock.tick(0.3)
+        state = self._popup(monkeypatch, 1, None, 10)
+        monkeypatch.setattr(Combat, 'chest_read_price', lambda self, known=0: price)
+        assert c._combat_chest_decide() is False
+        assert c.combat_claimed == 0
+        assert state['frames'] == [('combat', 'chest_left')]
+
+    def test_popup_still_opening(self, monkeypatch, clock):
+        c = self._make_combat(cost=1, limit=1, max_mult=1)
+        c.device.screenshot = lambda: clock.tick(0.3)
+        state = self._popup(monkeypatch, 1, 3, 2)
+        looks = [None, None]
+        monkeypatch.setattr(Combat, 'chest_get_multiplier', lambda self: looks.pop() if looks else state['shown'])
+        assert c._combat_chest_decide() is True
+        assert (c.combat_claimed, c.combat_resource) == (1, 1)
+
+    def test_leftover_chest(self, monkeypatch, clock):
+        """Nothing is known about the chest: the price of one claim is told by the selector"""
+        c = self._make_combat()
+        self._popup(monkeypatch, 30, 3, 100)
+        assert c.chest_single_cost() == 30
+
+    @image('combat/chest.webp')
+    def test_look(self, main: Combat):
+        assert main.chest_look(30, select=True) == (1, 30)
+        assert main.chest_single_cost() == 30
+
+    def test_weekly_chest_without_selector_claims_1x(self, monkeypatch, clock):
         c = self._make_combat(cost=40, limit=3, max_mult=3)
+        c.device.screenshot = lambda: clock.tick(0.3)
         monkeypatch.setattr(Combat, 'combat_resource_get_chest', lambda self: 120)
-        monkeypatch.setattr(Combat, 'chest_get_cost', lambda self, default=0: 40)
+        monkeypatch.setattr(Combat, 'chest_read_price', lambda self, known=0: 40)
         monkeypatch.setattr(Combat, 'chest_get_multiplier', lambda self: None)
         monkeypatch.setattr(Combat, 'chest_set_multiplier', lambda self, t: pytest.fail('must not click when None'))
 

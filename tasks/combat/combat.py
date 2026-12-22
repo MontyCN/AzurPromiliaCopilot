@@ -22,6 +22,7 @@ from assets.combat.prepare.asset import COMBAT_SOLO, CRISIS_SOLO, SETUP_START
 from assets.combat.state.asset import (
     COMBAT_APPROACH, COMBAT_AUTO_OFF, COMBAT_AUTO_ON, COMBAT_EXIT)
 from module.base.button import ClickButton
+from module.base.frames import save_frame
 from tasks.base.page import Page
 from tasks.combat.chest_goal import CombatChestGoal
 from tasks.combat.enemy import enemy_bars
@@ -489,51 +490,69 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
             logger.info('Leave the chest, as asked')
             return False
         if self.combat_cost <= 0:
+            if (self.chest_get_multiplier() or 1) > 1 and self.chest_set_multiplier(1) != 1:
+                return self._combat_chest_leave('the multiplier is not set back to 1')
             self.combat_done += 1
             self.combat_claimed += 1
             return True
 
+        # The client keeps the multiplier selected last, one for the chests of every kind, also over a restart
+        # (pageDungeonReward_LastSaveRate in the PlayerPrefs, saved on selecting it). Only a weekly boss is always 1x
         resource = self.combat_resource_get_chest()
         if resource is None:
             resource = self.combat_resource
-        raw_cost = self.chest_get_cost(default=self.combat_cost)
-        base_cost = raw_cost
+        self.combat_resource = resource
+        shown, price = self.chest_look(self.combat_cost, select=self.combat_chest_multiplier > 1)
+        if shown is None:
+            if price is None:
+                return self._combat_chest_leave('neither its price nor its multiplier is read')
+            if price > self.combat_cost:
+                return self._combat_chest_leave(f'it costs {price} in place of {self.combat_cost}, no multiplier read')
+        cost = self.combat_cost
+        if resource is not None and resource < cost:
+            return self._combat_chest_leave(f'not enough to claim it: {resource} < {cost}')
+
         mult = 1
+        if shown is not None:
+            # No more than wanted, planned and there: a won chest is claimed fewer times before it is left
+            target = self.combat_chest_target_multiplier(resource, cost)
+            mult = shown
+            if shown != target:
+                mult = self.chest_set_multiplier(target) or shown
+                if mult <= target:
+                    # The price follows the selector
+                    for _ in self.loop(timeout=2):
+                        price = self.chest_read_price(cost * mult)
+                        if price == cost * mult:
+                            break
+            if mult > target:
+                return self._combat_chest_leave(f'its multiplier stays at {mult}, wanted {target}')
+            if price is not None and price > cost * mult:
+                return self._combat_chest_leave(f'it costs {price} at {mult}x, not {cost * mult}')
 
-        if self.combat_chest_multiplier > 1:
-            current_mult = self.chest_get_multiplier()
-            if current_mult and current_mult > 1:
-                if self.combat_cost > 0 and raw_cost == self.combat_cost * current_mult:
-                    base_cost = self.combat_cost
-                elif self.combat_cost <= 0 and raw_cost % current_mult == 0:
-                    base_cost = raw_cost // current_mult
-            if resource is not None and resource < base_cost:
-                logger.warning(f'Not enough to claim the chest: {resource} < {base_cost}, leave it')
-                self.combat_done += 1
-                self.combat_resource = resource
-                return False
-            target = self.combat_chest_target_multiplier(resource, base_cost)
-            if current_mult is not None:
-                if current_mult == target:
-                    mult = current_mult
-                else:
-                    actual = self.chest_set_multiplier(target)
-                    mult = actual if actual is not None else 1
-
-        total_cost = base_cost * mult
-        logger.attr('ChestCost', total_cost)
+        logger.attr('ChestCost', cost * mult)
         if mult > 1:
             logger.attr('ChestMultiplier', mult)
-        if resource is not None and resource < total_cost:
-            logger.warning(f'Not enough to claim the chest: {resource} < {total_cost}, leave it')
-            self.combat_done += 1
-            self.combat_resource = resource
-            return False
         self.combat_done += mult
         self.combat_claimed += mult
         if resource is not None:
-            self.combat_resource = resource - total_cost
+            self.combat_resource = resource - cost * mult
         return True
+
+    def _combat_chest_leave(self, reason):
+        """
+        A won chest that is not claimed as planned: never for more than that. The popup is kept in log/combat, and no
+        further run of the stage is started for the same answer.
+
+        Returns:
+            bool: False, for _combat_chest_decide()
+        """
+        from module.main import privacy_mask
+        logger.warning(f'Leave the chest: {reason}')
+        save_frame(privacy_mask(self.device.image), 'combat', 'chest_left')
+        self.combat_done += 1
+        self.combat_limit = self.combat_done
+        return False
 
     def _combat_can_again(self):
         """
@@ -579,6 +598,9 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
                 if self.appear_then_click(button, interval=3):
                     answered = True
                     continue
+                continue
+            # The second tap on the chest came late and opened the card of a reward over the popup
+            if self.handle_item_detail():
                 continue
             # BATTLE RESULTS
             if self.appear(RESULT_AGAIN):
@@ -790,7 +812,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
         self.combat_defeated = False
         if self.appear(CHEST_CHECK):
             # The chest tells its own cost
-            self.combat_cost = self.chest_get_cost(default=0)
+            self.combat_cost = self.chest_single_cost()
         if in_fight or self.appear(DEFEAT_CHECK):
             result = self.combat_execute()
             if result == 'cleared':
@@ -800,6 +822,6 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
                 self.combat_defeated = True
                 self.combat_defeat_exit()
                 return True
-            self.combat_cost = self.chest_get_cost(default=0)
+            self.combat_cost = self.chest_single_cost()
         self.combat_finish()
         return True

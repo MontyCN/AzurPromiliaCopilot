@@ -138,6 +138,12 @@ class TestGatherLoop:
     def test_done(self, clock):
         assert self.gather(Node(clock, state='gather/row_stone')) == ('done', [])
 
+    def test_no_reward_seen(self, clock):
+        # The row goes away with the tap and nothing is received: not counted (12-22, 3 stones and 3 eggs)
+        device = Node(clock, state='gather/row_stone', tap='gather/no_rows')
+        assert self.gather(device) == ('skip', [])
+        assert len(device.clicks) == 1
+
     def test_row_from_another_stance(self, clock):
         assert self.gather(Node(clock), shown_at=1) == ('done', [1])
 
@@ -163,9 +169,13 @@ def test_tool_row():
         return GatherRow(button=ClickButton((786, y, 882, y + 26)), kind=kind, name=name)
 
     rows = [row('pick', '狼椒', 303), row('chop', '悠荡树', 352), row('hit', '星辉矿', 401)]
-    # A tree's row is the only axe row, an ore's the only pickaxe row; a flower has no such fallback
-    assert node_row(rows, ['软木', '纤维'], kind='tree') is rows[1]
-    assert node_row(rows, ['星结之辉'], kind='ore') is rows[2]
+    # A node without any name takes the only row of its tool; a flower has no such fallback
+    assert node_row(rows, [], kind='tree') is rows[1]
+    assert node_row(rows, [], kind='ore') is rows[2]
+    assert node_row([row('hit', '坐石', 364)], ['尘石', '片塵石'], kind='stone') is not None
+    # The row of another node is not taken: 12-22 02:57, 焰光石矿 next to a 尘石
+    assert node_row([row('hit', '焰光石矿', 364)], ['尘石', '片塵石'], kind='stone') is None
+    assert node_row(rows, ['软木', '纤维'], kind='tree') is None
     assert node_row(rows, ['岚灵花'], kind='flower') is None
     assert node_row(rows + [row('chop', '悠荡树', 450)], ['软木', '纤维'], kind='tree') is None
 
@@ -217,13 +227,13 @@ class TestRows:
         # The axe row of a tree is named after the tree, next to a 灌木
         rows = main.gather_rows()
         assert [(row.kind, row.name) for row in rows] == [('pick', '灌木'), ('chop', '悠荡树')]
-        assert node_row(rows, node_names(stop_of(400527, categories=['tree'])), kind='tree') is rows[1]
+        assert node_row(rows, row_names(stop_of(400527, categories=['tree'])), kind='tree') is rows[1]
 
     @image('gather/row_ore.webp')
     def test_ore(self, main: GatherInteract):
         rows = main.gather_rows()
         assert [(row.kind, row.name) for row in rows] == [('hit', '星辉矿')]
-        assert node_row(rows, node_names(stop_of(1300911, categories=['ore'])), kind='ore') is rows[0]
+        assert node_row(rows, row_names(stop_of(1300911, categories=['ore'])), kind='ore') is rows[0]
 
     @image('gather/rows_crop.webp')
     def test_crops(self, main: GatherInteract):

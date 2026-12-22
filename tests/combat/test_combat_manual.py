@@ -504,6 +504,31 @@ class TestClosedPopup:
         assert moves[walked + 1] == ('release',)
         assert ('tap', 'RESULT_BACK') in moves[walked + 2:]
 
+    @pytest.mark.parametrize('claim', [True, False])
+    def test_card_of_a_reward_over_it(self, monkeypatch, claim):
+        """
+        12-23 05:49:12 the second tap on the chest came as its popup opened and showed the card of a reward, the
+        answer went to the card: stuck until the restart at 05:50:14, the chest was neither claimed nor left
+        """
+        chest, card, cleared = frame('combat/chest'), frame('kibo_grow/tip_uni'), frame('combat/manual_cleared')
+        main = fighter(chest)
+        clicks = []
+        answer = 'CHEST_CLAIM' if claim else 'CHEST_DECLINE'
+
+        def tap(button, interval=0):
+            if not main.appear(button):
+                return False
+            clicks.append(button.name)
+            # The card is there with the first answer, below it the popup still waits
+            main.device.set_image({1: card, 2: chest}.get(len(clicks), cleared))
+            return True
+        monkeypatch.setattr(main.device, 'screenshot', lambda: main.device.image)
+        monkeypatch.setattr(main, '_combat_chest_decide', lambda: claim)
+        monkeypatch.setattr(main, 'appear_then_click', tap)
+        monkeypatch.setattr(main, 'is_combat_ready', lambda: len(clicks) >= 3)
+        assert main.combat_finish()
+        assert clicks == [answer, 'ITEM_DETAIL_CLOSE', answer]
+
     def test_toggle_is_left_alone(self):
         main = fighter(frame('combat/hud_auto_off'))
         main._auto_off_timer = Timer(0).start()

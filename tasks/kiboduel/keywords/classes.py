@@ -17,6 +17,10 @@ class DuelArea(Keyword):
     crystals: int
     # ((type, id, amount), ...) of the level reward
     reward: Tuple[tuple, ...]
+    # Side quest (强者对决) that opens the next level once the duelists of this one are beaten, 0 if none
+    quest: int
+    quest_cn: str
+    quest_jp: str
 
 
 @dataclass(repr=False, eq=False)

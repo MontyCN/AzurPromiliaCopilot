@@ -478,6 +478,13 @@
         "value": 1,
         "ge": 0,
         "le": 10
+      },
+      "LowerFirstClears": {
+        "task": "Crisis",
+        "group": "Crisis",
+        "arg": "LowerFirstClears",
+        "dt": "checkbox",
+        "value": false
       }
     },
     "Scheduler": {

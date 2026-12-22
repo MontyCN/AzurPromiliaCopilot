@@ -1,6 +1,8 @@
 import re
 import unicodedata
 
+import numpy as np
+from alasio.base.image.imfile import crop
 from alasio.base.scheduler.task_entry import alasio_task
 from alasio.base.timer import Timer
 from alasio.logger import logger
@@ -8,7 +10,7 @@ from alasio.logger import logger
 from assets.crisis.page.asset import CRISIS_TIER_SELECTED
 from module.base.button import ClickButton, get_button
 from module.base.server_day import server_date
-from module.ocr.ocr import DigitCounter, Ocr
+from module.ocr.ocr import BoxedResult, DigitCounter, Ocr
 from tasks.base.page import page_crisis
 from tasks.combat.combat import Combat
 from tasks.combat.tiers import TierMemory
@@ -17,7 +19,11 @@ from tasks.crisis.keywords import CrisisStage
 # The tier column at the left, it scrolls
 OCR_CRISIS_TIER = (20, 85, 100, 560)
 # Stage rows of the selected tier
-OCR_CRISIS_ROWS = (190, 140, 570, 520)
+OCR_CRISIS_ROWS = (190, 140, 570, 616)
+# Rows the page shows at once; a drag moves the list by about four, so that some rows are seen twice
+ROWS_SHOWN = 8
+# Drags in one direction at most, the end of the list is told by its last row
+ROW_DRAGS = 5
 # Title of the stage card on the right, the card is a bit tilted
 OCR_CRISIS_TITLE = (800, 70, 1110, 160)
 # 消耗： [ticket] 1 on the card
@@ -33,6 +39,10 @@ TICKET_TOTAL = {412: 5, 411: 10}
 GRADE_SATURATION = 40
 # Minutes to the next look for a surprise stage while its keys are left
 SURPRISE_LOOK = 6 * 60
+# Pixels from one tier of the column to the next
+TIER_PITCH = 97
+# From the numeral of the selected tier down to its badge
+TIER_BADGE = 26
 # A tier selected below this has its badge behind the dark corner of the page, it cannot be seen that it is selected
 TIER_BOTTOM = 530
 # Clicks on a tier that is not seen selected before it is given up
@@ -50,8 +60,8 @@ def normalize_tier(text):
 
 
 def normalize_name(text):
-    # Rows end with a dotted leader, OCR mixes full and half width commas
-    return re.sub(r'[\s.。·…,，、]', '', text)
+    # Rows end with a dotted leader, OCR mixes full and half width marks
+    return re.sub(r'[\s.。·…,，、!！]', '', text)
 
 
 class Crisis(Combat):
@@ -71,25 +81,40 @@ class Crisis(Combat):
         Returns:
             dict[str, BoxedResult]: Visible tiers and where they are
         """
-        tiers = {}
+        found = []
         for result in Ocr(OCR_CRISIS_TIER, name='CrisisTier').detect_and_ocr(self.device.image):
             tier = normalize_tier(result.ocr_text)
             if tier:
-                tiers[tier] = result
-        return tiers
+                # Where the column would begin with this tier here
+                found.append((tier, result, result.center[1] - TIER_PITCH * ROMAN.index(tier)))
+        if not found:
+            return {}
+        # The dots between two tiers are read as I, and IV as V: the tiers are evenly spaced, what does not fit the
+        # others is none
+        start = max((row[2] for row in found), key=lambda y: sum(abs(row[2] - y) < TIER_PITCH / 4 for row in found))
+        return {tier: result for tier, result, y in found if abs(y - start) < TIER_PITCH / 4}
 
-    def crisis_tier_selected(self):
+    def crisis_tier_selected(self, tiers=None):
         """
-        The selected tier is a white disc with a thumbs-up level badge right under it,
-        detection OCR does not see its numeral, read it as a single line above the badge
+        The selected tier is a white disc with a thumbs-up level badge right under it. Detection OCR may not see its
+        numeral and a single line reads IV as V, so it is told by its place among the others.
+
+        Args:
+            tiers (dict[str, BoxedResult]): crisis_tiers() of this screenshot, None to read them
 
         Returns:
             str | None:
         """
         if not self.appear(CRISIS_TIER_SELECTED):
             return None
-        y = get_button(CRISIS_TIER_SELECTED).area[1]
-        text = Ocr((28, y - 46, 92, y - 6), name='CrisisTierSelected').ocr_single_line(self.device.image)
+        y = get_button(CRISIS_TIER_SELECTED).area[1] - TIER_BADGE
+        if tiers is None:
+            tiers = self.crisis_tiers()
+        if tiers:
+            start = sum(row.center[1] - TIER_PITCH * ROMAN.index(tier) for tier, row in tiers.items()) / len(tiers)
+            index = round((y - start) / TIER_PITCH)
+            return ROMAN[index] if 0 < index < len(ROMAN) else None
+        text = Ocr((28, y - 20, 92, y + 20), name='CrisisTierSelected').ocr_single_line(self.device.image)
         return normalize_tier(text) or None
 
     def crisis_tier_set(self, tier, skip_first_screenshot=True):
@@ -105,7 +130,7 @@ class Crisis(Combat):
         lifts = 0
         for _ in self.loop(skip_first=skip_first_screenshot, timeout=30):
             tiers = self.crisis_tiers()
-            selected = self.crisis_tier_selected()
+            selected = self.crisis_tier_selected(tiers)
             logger.attr('CrisisTier', selected)
             if selected == tier:
                 return True
@@ -152,21 +177,33 @@ class Crisis(Combat):
         logger.hr('Crisis stage set', level=2)
         names = [normalize_name(n.strip()) for n in (stage.cn, stage.jp) if n]
         click_timer = Timer(2, count=3)
-        for _ in self.loop(skip_first=skip_first_screenshot, timeout=30):
+        # To the end of the list and back to its start
+        down, drags, edge = True, 0, None
+        for _ in self.loop(skip_first=skip_first_screenshot, timeout=60):
             title = Ocr(OCR_CRISIS_TITLE, name='CrisisTitle').detect_and_ocr(self.device.image)
             if any(name in normalize_name(r.ocr_text) for r in title for name in names):
                 logger.info(f'Stage selected: {stage.name}')
                 return True
             if click_timer.reached():
-                for row in Ocr(OCR_CRISIS_ROWS, name='CrisisRows').detect_and_ocr(self.device.image):
+                read = self.crisis_rows_read()
+                for row in read:
                     text = normalize_name(row.ocr_text)
                     if any(name in text or (len(text) >= 4 and text in name) for name in names):
-                        self.device.click(row.button)
-                        click_timer.reset()
+                        self.device.click(ClickButton(row.box, name=f'CRISIS_STAGE_{stage.id}'))
                         break
                 else:
-                    logger.warning(f'Stage {stage.cn} not in the list')
-                    click_timer.reset()
+                    last = normalize_name(read[-1 if down else 0].ocr_text) if read else None
+                    if last is not None and last == edge or drags >= ROW_DRAGS:
+                        if not down:
+                            logger.warning(f'Stage {stage.cn} not in the list')
+                            break
+                        down, drags = False, 0
+                        last = normalize_name(read[0].ocr_text) if read else None
+                    edge = last
+                    if read:
+                        self.crisis_rows_drag(down=down)
+                        drags += 1
+                click_timer.reset()
                 continue
         logger.warning(f'Crisis stage {stage.name} not selected')
         return False
@@ -218,6 +255,44 @@ class Crisis(Combat):
     def combat_resource_get_chest(self):
         return self.ticket_get('chest')
 
+    def crisis_rows_read(self):
+        """
+        Detection OCR leaves out every other row, so the rows are found by their dark text and read one by one.
+
+        Returns:
+            list[BoxedResult]: Rows of the list on this screenshot from the top
+        """
+        x1, y1, x2, y2 = OCR_CRISIS_ROWS
+        # The first characters, the names have at least five
+        dark = (self.device.image[y1:y2, x1 + 8:x1 + 110].max(axis=2) < 150).sum(axis=1) >= 2
+        bands = []
+        for y in np.flatnonzero(dark):
+            if bands and y - bands[-1][1] <= 8:
+                bands[-1][1] = y
+            else:
+                bands.append([y, y])
+        boxes = []
+        for top, bottom in bands:
+            if bottom - top < 9:
+                continue
+            top, bottom = y1 + int(top), y1 + int(bottom)
+            # The name ends where only the dots of the leader are left, they cost it its last character
+            letters = (self.device.image[top:bottom + 1, x1:x2].max(axis=2) < 150).sum(axis=0) >= 4
+            boxes.append((x1, top - 6, min(x1 + int(np.flatnonzero(letters)[-1]) + 8, x2), bottom + 7))
+        if not boxes:
+            return []
+        texts = Ocr(OCR_CRISIS_ROWS, name='CrisisRows').ocr_multi_lines(
+            [crop(self.device.image, box) for box in boxes])
+        return [BoxedResult(box, text, score) for box, (text, score) in zip(boxes, texts)]
+
+    def crisis_rows_drag(self, down=True):
+        """
+        Args:
+            down (bool): Show the rows further down
+        """
+        p1, p2 = (400, 500), (400, 260)
+        self.device.drag(*((p1, p2) if down else (p2, p1)), name='CRISIS_ROWS_SWIPE')
+
     def crisis_rows(self, tier):
         """
         Args:
@@ -231,16 +306,40 @@ class Crisis(Combat):
             in: page_crisis, tier selected
         """
         stages = [stage for stage in CrisisStage.all() if stage.difficulty == tier]
-        self.wait_until_stable(ClickButton(OCR_CRISIS_ROWS, name='CRISIS_ROWS'), timeout=Timer(3, count=6))
+        regular = [stage for stage in stages if stage.kind == 'regular']
         rows = {}
-        for row in Ocr(OCR_CRISIS_ROWS, name='CrisisRows').detect_and_ocr(self.device.image):
-            text = normalize_name(row.ocr_text)
-            for stage in stages:
-                if stage not in rows and any(normalize_name(name) in text for name in (stage.cn, stage.jp) if name):
-                    y = int((row.box[1] + row.box[3]) / 2)
-                    disc = self.device.image[y - 8:y + 8, 164:180].astype(int)
-                    rows[stage] = float((disc.max(axis=2) - disc.min(axis=2)).mean()) > GRADE_SATURATION
-                    break
+        drags = 0
+        edge = None
+        while 1:
+            self.wait_until_stable(ClickButton(OCR_CRISIS_ROWS, name='CRISIS_ROWS'), timeout=Timer(3, count=6))
+            read = self.crisis_rows_read()
+            for row in read:
+                text = normalize_name(row.ocr_text)
+                for stage in stages:
+                    if stage not in rows and any(
+                            normalize_name(name) in text for name in (stage.cn, stage.jp) if name):
+                        y = row.center[1]
+                        disc = self.device.image[y - 8:y + 8, 164:180].astype(int)
+                        rows[stage] = float((disc.max(axis=2) - disc.min(axis=2)).mean()) > GRADE_SATURATION
+                        break
+            # A list that is not full is not dragged; at the end of one its last row stays the same
+            last = normalize_name(read[-1].ocr_text) if read else None
+            if len(read) < ROWS_SHOWN - 1 or last == edge or drags >= ROW_DRAGS or all(s in rows for s in regular):
+                break
+            edge = last
+            self.crisis_rows_drag()
+            self.device.screenshot()
+            drags += 1
+        for _ in range(drags):
+            self.crisis_rows_drag(down=False)
+        if drags:
+            self.device.screenshot()
+        missing = [stage.cn.strip() for stage in regular if stage not in rows]
+        text = f'{ROMAN[tier]}: read {len(regular) - len(missing)} of {len(regular)}'
+        if missing:
+            logger.warning(f'Crisis stages of {text}, missing {missing}')
+        else:
+            logger.info(f'Crisis stages of {text}')
         logger.attr('CrisisRows', [f'{stage.cn.strip()} {"cleared" if done else "new"}'
                                    for stage, done in rows.items()])
         return rows
@@ -302,8 +401,9 @@ class Crisis(Combat):
         still = 0
         settle = Timer(1, count=2)
         for _ in self.loop(timeout=20):
-            tiers = [ROMAN.index(tier) for tier in self.crisis_tiers()]
-            selected = self.crisis_tier_selected()
+            column = self.crisis_tiers()
+            tiers = [ROMAN.index(tier) for tier in column]
+            selected = self.crisis_tier_selected(column)
             if selected:
                 tiers.append(ROMAN.index(selected))
             if not settle.started():
@@ -321,10 +421,56 @@ class Crisis(Combat):
         logger.attr('CrisisTop', ROMAN[top] or None)
         return top
 
+    @staticmethod
+    def crisis_first_clears(rows, tiers):
+        """
+        Args:
+            rows (dict[CrisisStage, bool]): crisis_rows()
+            tiers (TierMemory):
+
+        Returns:
+            list[CrisisStage]: Regular stages not cleared yet that were not lost
+        """
+        return [stage for stage, won in rows.items()
+                if stage.kind == 'regular' and not won and tiers.cap(f'crisis:{stage.name}') is None]
+
+    def crisis_first_below(self, tier, tiers, done):
+        """
+        Crisis.LowerFirstClears: the stars of a stage are paid once, on the lower tiers too.
+
+        Args:
+            tier (int): Every first clear of this tier is done or was lost
+            tiers (TierMemory): Remembers the tiers that are cleared as a whole, they are not opened again
+            done (set[int]): Tiers looked at in this run without a stage to fight, updated
+
+        Returns:
+            list[CrisisStage]: Open first clears of the highest tier below that has some, selected on the page
+
+        Pages:
+            in: page_crisis
+            out: page_crisis
+        """
+        for lower in range(tier - 1, 0, -1):
+            regular = [stage for stage in CrisisStage.all() if stage.kind == 'regular' and stage.difficulty == lower]
+            if lower in done or tiers.cleared('crisis', lower, len(regular)):
+                continue
+            if not self.crisis_tier_set(ROMAN[lower]):
+                continue
+            rows = self.crisis_rows(lower)
+            new = self.crisis_first_clears(rows, tiers)
+            if new:
+                logger.info(f'First clears before repeats: {ROMAN[lower]} {[stage.cn.strip() for stage in new]}')
+                return new
+            done.add(lower)
+            if all(rows.get(stage) for stage in regular):
+                tiers.mark_cleared('crisis', lower, len(regular))
+        return []
+
     def crisis_auto(self):
         """
         Crisis.Stage = auto: the highest tier that is open and was not lost by this team, a stage not cleared yet
-        before the others (its stars are paid once), and the surprise stages while their keys last.
+        before the others (its stars are paid once), those of the lower tiers too with Crisis.LowerFirstClears, and
+        the surprise stages while their keys last.
 
         Pages:
             in: page_crisis
@@ -365,6 +511,8 @@ class Crisis(Combat):
         else:
             left = self.crisis_runs_auto(keys)
         tier = top
+        # Tiers below without an open first clear
+        done = set()
         while left > 0 and tiers.fights_left('crisis'):
             cap = tiers.cap('crisis')
             if cap is not None:
@@ -375,15 +523,19 @@ class Crisis(Combat):
             if not self.crisis_tier_set(ROMAN[tier]):
                 tier -= 1
                 continue
-            rows = {stage: done for stage, done in self.crisis_rows(tier).items() if stage.kind == 'regular'}
+            rows = {stage: won for stage, won in self.crisis_rows(tier).items() if stage.kind == 'regular'}
             if not rows:
                 logger.warning(f'No stage read on tier {ROMAN[tier]}')
                 tier -= 1
                 continue
-            cleared = [stage for stage, done in rows.items() if done]
+            cleared = [stage for stage, won in rows.items() if won]
             if cleared:
                 tiers.mark('crisis', tier)
-            new = [stage for stage, done in rows.items() if not done and tiers.cap(f'crisis:{stage.name}') is None]
+            new = self.crisis_first_clears(rows, tiers)
+            if not new and cleared and self.config.Crisis.LowerFirstClears:
+                new = self.crisis_first_below(tier, tiers, done)
+                if not new and not self.crisis_tier_set(ROMAN[tier]):
+                    break
             stage = (new or cleared or list(rows))[0]
             before = self.config.CrisisRunsToday.Value
             # A first clear lost beside a stage the team won already rules out that stage, not the tier

@@ -202,6 +202,10 @@ Crisis:
     DailyRuns:
       value: 1
       range: 0~10
+    # Stages of the tiers below the one the team wins that were never cleared, before that one is repeated. Off: each
+    # costs a key like any other run and most pay less than a repeat of tier V or VI (docs/PLAN.md)
+    LowerFirstClears:
+      value: false
 
 CrisisRunsToday:
   parent: DashboardAmount

@@ -255,3 +255,15 @@ class TestTestMessage:
         config.init_task()
         assert tool.Notify(config).run() is True
         assert 'APC' in sent[0]['title']
+
+
+def test_shiny_in_english(monkeypatch):
+    reset_shiny_notify_cache()
+    sent = []
+    monkeypatch.setattr(notify_mod, 'handle_notify', lambda cfg, **kwargs: sent.append(kwargs) or True)
+    cfg = SimpleNamespace(config_name='apc', Error=SimpleNamespace(OnePushConfig='provider: bark\nkey: secret'),
+                          Notify=SimpleNamespace(Language='en-US'))
+    assert notify_shiny(cfg, label='珍迹奇波 星云伊欧', plane='新芽山谷', action='looking for it')
+    assert notify_shiny(cfg, label='珍迹奇波 星云伊欧（已抓到）', plane='新芽山谷', result='caught')
+    assert [row['title'] for row in sent] == ['Rare 星云伊欧 found (新芽山谷)', 'Rare 星云伊欧: caught (新芽山谷)']
+    assert 'APC: looking for it' in sent[0]['content']

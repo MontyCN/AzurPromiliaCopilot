@@ -27,8 +27,10 @@ OCR_WEEKLY_REMAIN_CHEST = (870, 30, 1080, 62)
 # 领取奖励需消耗 [icon] 40
 OCR_WEEKLY_COST = (960, 466, 1000, 494)
 WEEKLY_TOTAL = 3
-# Boss cards at the bottom left, one per unlocked boss
-OCR_WEEKLY_CARDS = (30, 560, 330, 665)
+# Boss cards at the bottom left, two and the edge of the third are shown, the row is dragged for the others
+OCR_WEEKLY_CARDS = (30, 560, 610, 665)
+# Drags to the end of the row of three cards
+CARD_DRAGS = 2
 # Boss name in the detail panel
 # the JP names are wider: シャドウブレイズ
 OCR_WEEKLY_TITLE = (890, 150, 1170, 200)
@@ -99,34 +101,63 @@ class Weekly(Combat, CombatDifficulty):
             in: page_weekly_remnant
         """
         click_timer = Timer(2, count=3)
-        for _ in self.loop(skip_first=skip_first_screenshot, timeout=15):
+        drags = 0
+        for _ in self.loop(skip_first=skip_first_screenshot, timeout=20):
             title = Ocr(OCR_WEEKLY_TITLE, name='WeeklyTitle').ocr_single_line(self.device.image)
             if boss_named(title, boss):
                 logger.info(f'Boss selected: {boss.cn}')
                 return True
             if click_timer.reached():
-                for card in Ocr(OCR_WEEKLY_CARDS, name='WeeklyCards').detect_and_ocr(self.device.image):
-                    if WeeklyBoss.find_ocr(card.ocr_text) == boss:
-                        self.device.click(card.button)
+                cards = self.weekly_cards()
+                if boss in cards:
+                    self.device.click(cards[boss].button)
+                elif cards:
+                    if drags >= CARD_DRAGS:
                         break
+                    self.weekly_cards_drag(right=boss.sort > max(card.sort for card in cards))
+                    drags += 1
                 click_timer.reset()
         logger.warning(f'Boss {boss.cn} not found')
         return False
 
+    def weekly_cards(self):
+        """
+        Returns:
+            dict[WeeklyBoss, BoxedResult]: Boss cards with a name on this screenshot
+        """
+        cards = {}
+        for card in Ocr(OCR_WEEKLY_CARDS, name='WeeklyCards').detect_and_ocr(self.device.image):
+            boss = WeeklyBoss.find_ocr(card.ocr_text)
+            if boss is not None and boss not in cards:
+                cards[boss] = card
+        return cards
+
+    def weekly_cards_drag(self, right=True):
+        """
+        Args:
+            right (bool): Show the cards further right
+        """
+        p1, p2 = (500, 610), (200, 610)
+        self.device.drag(*((p1, p2) if right else (p2, p1)), name='WEEKLY_CARDS_SWIPE')
+
     def weekly_bosses(self):
         """
         Returns:
-            list[WeeklyBoss]: Bosses with a card, one per unlocked boss
+            list[WeeklyBoss]: Bosses with a card
 
         Pages:
             in: page_weekly_remnant
         """
-        self.wait_until_stable(ClickButton(OCR_WEEKLY_CARDS, name='WEEKLY_CARDS'), timeout=Timer(3, count=6))
         bosses = []
-        for card in Ocr(OCR_WEEKLY_CARDS, name='WeeklyCards').detect_and_ocr(self.device.image):
-            boss = WeeklyBoss.find_ocr(card.ocr_text)
-            if boss is not None and boss not in bosses:
-                bosses.append(boss)
+        for drag in range(CARD_DRAGS + 1):
+            if drag:
+                self.weekly_cards_drag()
+                self.device.screenshot()
+            self.wait_until_stable(ClickButton(OCR_WEEKLY_CARDS, name='WEEKLY_CARDS'), timeout=Timer(3, count=6))
+            cards = [boss for boss in self.weekly_cards() if boss not in bosses]
+            bosses += cards
+            if not bosses or len(bosses) == len(WeeklyBoss.all()):
+                break
         logger.attr('WeeklyBosses', [boss.cn for boss in bosses])
         return bosses
 

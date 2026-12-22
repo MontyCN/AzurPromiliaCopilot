@@ -152,11 +152,12 @@ class DragList:
 
     def wait_still(self, main):
         """
-        Wait until the list stands still, at most 3 s: 闪亮奇珍 glides on for 2 s after a drag (live 12-22)
+        Wait until the list stands still, at most 6 s: 闪亮奇珍 glides on for 2 s after a drag (live 12-22), for 3 s
+        with a screenshot every 0.7 s to 1.4 s on a busy host (recorded 12-23)
         """
         before = main.image_crop(self.area)
         still = Timer(0.3, count=1).start()
-        for _ in main.loop(timeout=Timer(3, count=5), skip_first=False):
+        for _ in main.loop(timeout=Timer(6, count=5), skip_first=False):
             image = main.image_crop(self.area)
             if not is_still(image, before):
                 before = image

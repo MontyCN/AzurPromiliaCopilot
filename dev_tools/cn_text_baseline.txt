@@ -1,7 +1,6 @@
 # Screen text still compared with CN words only, see dev_tools/check_cn_text.py. This list may only get
 # shorter: whoever fixes a place deletes its line. file::function::word
 tasks/abyss/abyss.py::AbyssUI.abyss_rewards_claim::领取
-tasks/combat/stamina.py::parse_chest_multiplier::倍领取
 tasks/combat/stamina.py::parse_chest_multiplier::消耗
 tasks/explore/minigames/altar.py::_press::开启
 tasks/explore/minigames/altar.py::_without_tracked_marker::开启

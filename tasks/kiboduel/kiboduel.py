@@ -7,12 +7,15 @@ from alasio.logger import logger
 from assets.kiboduel.asset import (
     DUEL_DEFEAT, DUEL_EDIT, DUEL_FORFEIT_CHECK, DUEL_GUIDE_DRAG, DUEL_GUIDE_NEXT, DUEL_GUIDE_REPLACE, DUEL_PAUSE,
     DUEL_VICTORY)
+from module.base.lang import game_lang
 from tasks.base.page import page_duel_editor, page_duel_prep
 from tasks.daily.calls import quests_call
-from tasks.kiboduel.duel import KiboDuelUI
+from tasks.kiboduel.duel import MAP_AREAS, KiboDuelUI
 from tasks.kiboduel.keywords import DuelStage_1001
-from tasks.kiboduel.plan import blocked_duelists, choose_stage, stage_of
+from tasks.kiboduel.plan import blocked_duelists, choose_stage, gate_quests, stage_of
 from tasks.kiboduel.record import DuelRecord
+from tasks.map.control.waypoint import Waypoint
+from tasks.map.keywords import MapPlane
 from tasks.map.world.world import World
 
 # 燎焰, a duelist of 新芽山谷 a short walk from the landing 狼嚎平原·星脉节点: his first challenge (kibo_duel 1001)
@@ -34,6 +37,16 @@ WANDER_SPOTS = ring(4.5)
 # Where the duel map shows a duelist is trusted when it is this close to one of his places in the data
 # (阿拿 stands 12 m from his nearest one; a misread glow lands far off)
 LOCATE_RANGE = 30.
+# Stage id -> (x, y, z) on the way up to a duelist who stands above other ground, walked one by one. 赫露娅 stands on
+# the plaza of a wooden bridge at y 161.8, the ground below it is at 157.5: the plan cuts the corner of the ramp, which
+# is 3 m wide at its foot, and the walk goes on underneath (12-17 and 12-22). These are the middle of the ramp
+APPROACH = {
+    1019: ((302.0, 151.3, -462.0), (303.6, 154.0, -470.5), (305.4, 156.8, -479.0), (307.8, 159.0, -486.0),
+           (309.8, 161.2, -492.0), (311.0, 162.0, -496.5)),
+}
+APPROACH_THRESHOLD = 0.9
+# A spot belongs to the level of a duelist if there is ground this close to his height, metres
+LEVEL_RANGE = 2.
 # Seconds a duel lesson may take (its guide holds the duel for minutes)
 LESSON_TIMEOUT = 600
 # Why a duelist is not challenged now (plan.blocked_duelists)
@@ -43,6 +56,8 @@ BLOCKED_TEXT = {
     'unknown': 'no place known for him, beat him by hand',
     '': 'not challenged in this run',
 }
+# KiboDuel.Area -> the areas of the duel map challenged first. 夏露露村 has duelists of 新芽山谷 on a map of its own
+AREA_FIRST = {'floris': ('floris',), 'sprout': ('sprout', 'village')}
 # Challenges at most in one run, each is a walk and a duel of up to 5 minutes
 CHALLENGES_PER_RUN = 8
 
@@ -59,6 +74,20 @@ def duels_needed(daily, weekly, days_left):
             more only when the week is short of days
     """
     return max(daily, weekly - days_left, 0)
+
+
+def area_order(first, shown):
+    """
+    Args:
+        first (str): KiboDuel.Area
+        shown (str): Area the duel map opened on, '' if not known
+
+    Returns:
+        list[str]: Areas to look for a duelist in, one after the other: only the one shown if it is not known
+    """
+    if not shown:
+        return ['']
+    return list(dict.fromkeys((*AREA_FIRST.get(first, ()), shown, *MAP_AREAS)))
 
 
 class KiboDuel(KiboDuelUI, World):
@@ -125,12 +154,17 @@ class KiboDuel(KiboDuelUI, World):
         if self.ui_page_appear(page_duel_prep) or self.ui_page_appear(page_duel_editor):
             return True
         places = [(p, stage.wanders) for p in stage.positions]
-        if located is not None and min(math.dist(located, p) for p in stage.positions) < LOCATE_RANGE:
+        if stage.id in APPROACH:
+            # The map shows him metres off, over other ground
+            if not self.duel_approach(stage):
+                logger.warning(f'Duelist {stage.cn}: the way up was not walked')
+                return False
+        elif located is not None and min(math.dist(located, p) for p in stage.positions) < LOCATE_RANGE:
             # Read off the map a few metres off at times (the player's glow next to his): the wide ring too
             places.insert(0, (located, True))
         for (x, z), wide in places:
             missed = 0
-            for dx, dz in TALK_SPOTS + (WANDER_SPOTS if wide else ()):
+            for dx, dz in self.duel_spots(stage, (x, z), TALK_SPOTS + (WANDER_SPOTS if wide else ())):
                 # A spot in a wall or on a ledge is not reached, the next one may be
                 if not self.world_goto(stage.plane, (x + dx, z + dz), threshold=0.6, height=stage.height):
                     missed += 1
@@ -142,6 +176,46 @@ class KiboDuel(KiboDuelUI, World):
                     return True
         logger.warning(f'Duelist {stage.cn} not found')
         return False
+
+    def duel_approach(self, stage):
+        """
+        Walk the last way to a duelist above other ground on foot, along points in its middle. From a landing: which
+        level she stands on is not known close by, from below the plans run her against the posts of the bridge.
+
+        Returns:
+            bool: If every point was reached
+        """
+        (x, y, z), *way = APPROACH[stage.id]
+        landing = self.teleport_nearest(MapPlane.find(stage.plane), (x, z))
+        if landing is None or not self.teleport(landing):
+            return False
+        # The way to the foot is a few minutes long: a walk that was held up goes on from where it stopped, once
+        for _ in range(2):
+            if self.world_goto(stage.plane, (x, z), threshold=APPROACH_THRESHOLD, height=y):
+                break
+        else:
+            return False
+        results = self.goto(*[Waypoint((x, z), threshold=APPROACH_THRESHOLD, height=y).walk() for x, y, z in way])
+        return results == ['arrive'] * len(way)
+
+    def duel_spots(self, stage, place, offsets):
+        """
+        The offsets around a place without the spots that only have ground at another height than the duelist's: beside
+        a bridge a spot lies on the ground below it, nobody is to be talked to there. All of them if none is left.
+
+        Returns:
+            list[tuple[float, float]]:
+        """
+        mesh = getattr(self.nav_walk(stage.plane), 'mesh', None)
+        if mesh is None or stage.id not in APPROACH:
+            return list(offsets)
+        spots = []
+        for dx, dz in offsets:
+            spot = (place[0] + dx, place[1] + dz)
+            levels = [float(mesh.height(tri, spot)) for tri in mesh.candidates(spot) if mesh.contains(tri, spot)]
+            if not levels or min(abs(y - stage.height) for y in levels) <= LEVEL_RANGE:
+                spots.append((dx, dz))
+        return spots or list(offsets)
 
     def duel_once(self):
         """
@@ -208,7 +282,9 @@ class KiboDuel(KiboDuelUI, World):
 
     def duel_challenges(self):
         """
-        Beat the duelists of the region levels one after the other, the easiest first (tasks/kiboduel/plan.py).
+        Beat the duelists of the region levels one after the other, the easiest of an area first
+        (tasks/kiboduel/plan.py). The area is the player's choice (KiboDuel.Area) or the one the duel map opens on,
+        the other ones are looked at when it has nobody left to beat.
 
         Returns:
             int: Duels taken part in
@@ -224,20 +300,13 @@ class KiboDuel(KiboDuelUI, World):
         for _ in range(CHALLENGES_PER_RUN):
             if not self.duel_map_open():
                 break
-            tier, rows = self.duel_map_read()
-            if self.duel_map_panel_close():
-                self.duel_region_claim()
-            elif not self.duel_map_open():
+            if not self.duel_map_panel_close() and not self.duel_map_open():
                 break
-            stage = choose_stage(rows, tier, record, skip=skip)
-            located = None
-            if stage is not None:
-                index = [stage_of(name, tier) for name, _ in rows].index(stage)
-                located = self.duel_map_locate(index)
+            stage, located, looked = self.duel_pick(record, skip)
             self.duel_map_leave()
             if stage is None:
                 logger.info('No duel challenge left to win now')
-                self.duel_blocked_report(rows, tier, record)
+                self.duel_blocked_report(looked, record)
                 break
             result, count = self.duel_challenge(stage, record, located)
             joined += count
@@ -245,22 +314,65 @@ class KiboDuel(KiboDuelUI, World):
                 skip.add(stage.id)
         return joined
 
-    def duel_blocked_report(self, rows, tier, record):
+    def duel_pick(self, record, skip=()):
         """
-        Name the duelists who hold the region level up: the next level opens with the wins over all of them, the
-        player can beat one by hand.
+        The next duelist to challenge, looked for area by area; the region rewards of an area looked at are claimed.
 
         Args:
-            rows (list[tuple[str, bool]]): (name, beaten) of the duel map list
-            tier (int): Region level of the list
+            record (DuelRecord):
+            skip (Iterable[int]): Stage ids left out
+
+        Returns:
+            tuple[DuelStage | None, tuple[float, float] | None, list]: The stage, where the map shows the duelist,
+                and (tier, rows) of the areas looked at
+
+        Pages:
+            in: page_duel_map
+            out: page_duel_map
+        """
+        looked = []
+        shown = ''
+        # The emblem comes in after the panel of a duelist is closed
+        for _ in self.loop(timeout=3):
+            shown = self.duel_map_area()
+            if shown:
+                break
+        for area in area_order(self.config.KiboDuel.Area, shown):
+            if area and area != self.duel_map_area() and not self.duel_map_area_goto(area):
+                continue
+            tier, rows = self.duel_map_read(area)
+            looked.append((tier, rows))
+            self.duel_region_claim()
+            stage = choose_stage(rows, tier, record, skip=skip)
+            if stage is not None:
+                index = [stage_of(name, tier) for name, _ in rows].index(stage)
+                return stage, self.duel_map_locate(index), looked
+        return None, None, looked
+
+    def duel_blocked_report(self, looked, record):
+        """
+        Name what holds the region levels up: the next level opens with the wins over all duelists of the one before,
+        the player can beat one by hand; after some levels it also takes a side quest.
+
+        Args:
+            looked (list[tuple[int, list[tuple[str, bool]]]]): (tier, rows) of each duel map list
             record (DuelRecord):
         """
-        blocked = blocked_duelists(rows, tier, record)
-        record.blocked_set([name for name, _ in blocked])
-        for name, reason in blocked:
-            stage = stage_of(name, tier)
-            place = f'{stage.position[0]:.0f}, {stage.position[1]:.0f}' if stage is not None and stage.plane else '?'
-            logger.warning(f'Duelist {name} ({place}) holds the region level up: {BLOCKED_TEXT[reason]}')
+        names = []
+        quests = []
+        for tier, rows in looked:
+            for name, reason in blocked_duelists(rows, tier, record):
+                names.append(name)
+                stage = stage_of(name, tier)
+                place = '?'
+                if stage is not None and stage.plane:
+                    place = f'{stage.position[0]:.0f}, {stage.position[1]:.0f}'
+                logger.warning(f'Duelist {name} ({place}) holds the region level up: {BLOCKED_TEXT[reason]}')
+        for gate in gate_quests(looked):
+            quest = gate.quest_jp if game_lang() == 'jp' else gate.quest_cn
+            quests.append(quest)
+            logger.warning(f'{gate.cn}: every duelist is beaten, the next level opens with the side quest {quest}')
+        record.blocked_set(names, quests)
 
     def duel_lessons(self, record):
         """
