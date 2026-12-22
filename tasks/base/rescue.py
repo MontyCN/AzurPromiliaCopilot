@@ -22,6 +22,8 @@ RESCUE_BACK_LIMIT = 3
 RESCUE_BACK_INTERVAL = 4
 # Steps in one go: a page that comes back each time is no way out
 RESCUE_STEP_LIMIT = 8
+# The text of the dialog 提示, one to three lines between its title and its buttons
+OCR_DIALOG = Ocr((250, 290, 1030, 440), name='OCR_DIALOG')
 # The line that says how to close an overlay, wherever the overlay puts it
 OCR_RESCUE_BLANK = Ocr((440, 600, 840, 715), name='OCR_RESCUE_BLANK')
 # (tap, where or what happens) of 点击空白处关闭 / 点击任意处继续, JP タップして閉じる / 続ける / 空白部分をタップ
@@ -92,6 +94,13 @@ class RescueHandler(PopupHandler):
                 touched here, tasks/kibo/catch.py knows them
         """
         return self.appear(STARLINK_CHECK) or self.appear(CARD_BIG) or self.appear(GET_PET_CHECK)
+
+    def dialog_text(self):
+        """
+        Returns:
+            str: What the dialog 提示 on the screen says, its lines joined
+        """
+        return ''.join(r.ocr_text for r in OCR_DIALOG.detect_and_ocr(self.device.image)).replace(' ', '')
 
     def _rescue_notice(self):
         """
