@@ -26,7 +26,7 @@ def activity_unread(monkeypatch):
 
 
 class PlannerClock:
-    """time.time() of tasks/map/route/planner.py: stands still, or moves on by `step` with every look at it"""
+    """The clock of tasks/map/route/planner.py: stands still, or moves on by `step` with every look at it"""
 
     def __init__(self):
         self.now = 0.
@@ -45,5 +45,5 @@ def planner_clock(monkeypatch):
     """
     from tasks.map.route import planner
     fake = PlannerClock()
-    monkeypatch.setattr(planner, 'time', SimpleNamespace(time=fake.time))
+    monkeypatch.setattr(planner, 'time', SimpleNamespace(time=fake.time, thread_time=fake.time))
     return fake

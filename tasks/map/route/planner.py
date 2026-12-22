@@ -619,7 +619,7 @@ def _refine_2opt(d, tour, passes=30, deadline=None):
             if delta[k] < -1e-9:
                 tour[i:j[k] + 1] = tour[i:j[k] + 1][::-1]
                 improved = True
-        if not improved or (deadline is not None and time.time() > deadline):
+        if not improved or (deadline is not None and time.thread_time() > deadline):
             break
     return tour
 
@@ -635,7 +635,7 @@ def _refine_2opt_oropt(d, tour, passes=30, deadline=None, seg_lens=(1, 2, 3)):
         return tour
     tour = _refine_2opt(d, tour, passes=passes, deadline=deadline)
     for _ in range(max(passes // 3, 4)):
-        if deadline is not None and time.time() > deadline:
+        if deadline is not None and time.thread_time() > deadline:
             break
         improved = False
         for seg_len in seg_lens:
@@ -711,7 +711,7 @@ def order_tour(d, start=0, passes=30, deadline=None):
         d (np.ndarray): (n, n) costs, d[i, j] from i to j (not symmetric: a drop is walked one way)
         start (int):
         passes (int): Max refinement passes (`0` for nearest neighbour only)
-        deadline (float): time.time() after which refinement / ILS stops
+        deadline (float): time.thread_time() after which refinement / ILS stops
 
     Returns:
         list[int]: Node order, starting at `start`
@@ -726,9 +726,9 @@ def order_tour(d, start=0, passes=30, deadline=None):
         return _held_karp_open(d, start=start)
 
     seeds = [_nn_tour(d, start=start)]
-    if n <= 80 and (deadline is None or time.time() < deadline):
+    if n <= 80 and (deadline is None or time.thread_time() < deadline):
         seeds.append(_insertion_tour(d, start=start, farthest=True))
-    if n <= 35 and (deadline is None or time.time() < deadline):
+    if n <= 35 and (deadline is None or time.thread_time() < deadline):
         seeds.append(_insertion_tour(d, start=start, farthest=False))
 
     seg_lens = (1, 2, 3) if n <= 45 else ((1, 2) if n <= 90 else (1,))
@@ -739,14 +739,14 @@ def order_tour(d, start=0, passes=30, deadline=None):
         cost = _tour_cost(d, cand)
         if cost < best_cost:
             best_tour, best_cost = cand, cost
-        if deadline is not None and time.time() > deadline:
+        if deadline is not None and time.thread_time() > deadline:
             break
 
     restarts = ILS_RESTARTS if n <= 45 else (2 if n <= 80 else 0)
     if restarts > 0 and best_tour is not None:
         rng = np.random.default_rng(0)
         for _ in range(restarts):
-            if deadline is not None and time.time() > deadline:
+            if deadline is not None and time.thread_time() > deadline:
                 break
             kicked = _double_bridge_kick(best_tour, rng)
             cand = _refine_2opt_oropt(
@@ -771,7 +771,7 @@ def _refine_tour_detours(d, points, walk, roads, deadline=None, rounds=2, route_
     offroad = OFFROAD if roads is not None else 1.
     evaluated = set()
     for _ in range(rounds):
-        if deadline is not None and time.time() > deadline:
+        if deadline is not None and time.thread_time() > deadline:
             break
         changed = False
         for u, v in zip(tour[:-1], tour[1:]):
@@ -821,7 +821,8 @@ def plan_route(targets, teleports, walk=None, plane=None, max_leg_length=MAX_LEG
         max_leg_stops (int): Targets a leg visits before a teleport is taken again
             (both are exceeded where every landing is much farther from the next target than the player)
         detours (bool): Replace straight lines through lakes, cliffs and blocked cells by A* paths
-        time_limit (float): Seconds for the 2-opt of all groups
+        time_limit (float): Processor seconds for the tours of all groups. Loading the map, the costs and the paths of
+            the legs do not count, nor do other programs on a busy machine: a tour cut short costs minutes of walking
 
     Returns:
         RoutePlan:
@@ -871,7 +872,7 @@ def plan_route(targets, teleports, walk=None, plane=None, max_leg_length=MAX_LEG
     target_order = {id(t): k for k, t in enumerate(here)}
     tp_point_idx = {id(t): len(here) + k for k, t in enumerate(teleports)}
     groups = [sorted(group, key=lambda t: target_order[id(t)]) for group in groups]
-    deadline = started + time_limit
+    budget = time_limit
     legs = []
     plan = RoutePlan(plane=plane, legs=legs, unreachable=unreachable)
     logged = False
@@ -884,10 +885,13 @@ def plan_route(targets, teleports, walk=None, plane=None, max_leg_length=MAX_LEG
         grp_indices = [tp_point_idx[id(teleport)]] + [target_order[id(t)] for t in group]
         d = distance_matrix(points, walk, roads, reach=reach, indices=grp_indices, plane=plane)
         route_cache = {}
+        tour_started = time.thread_time()
+        deadline = tour_started + budget
         if detours and walk is not None and len(here) <= 200 and len(group) <= EXACT_TOUR_TARGETS:
             order = _refine_tour_detours(d, points, walk, roads, deadline=deadline, route_cache=route_cache)[1:]
         else:
             order = order_tour(d, start=0, deadline=deadline)[1:]
+        budget -= time.thread_time() - tour_started
         ordered = [group[k - 1] for k in order]
         for leg_targets, leg_teleport in _split(ordered, teleport, nearest, walk, max_leg_length, max_leg_stops,
                                                 landings=teleports, unresolved=plan.unreachable, reach=reach,

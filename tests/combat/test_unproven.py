@@ -51,7 +51,10 @@ class TestProof:
     def test_bosses_and_camps(self):
         safe = {b.enemy_group for b in WorldBoss.all() if enemy_proof(groups=(b.enemy_group,)) == PROOF_ORDINARY}
         assert safe == {105, 113, 114}
-        assert all(enemy_proof(groups=(c.id,)) == PROOF_UNPROVEN for c in ParticleCamp.instances.values())
+        # The list of 锄大地 holds the groups of bosses and elites as well: no other one than those three is proven
+        proven = {c.id for c in ParticleCamp.instances.values() if enemy_proof(groups=(c.id,)) != PROOF_UNPROVEN}
+        assert proven == safe
+        assert not proven & {e.enemy_group for e in elite_options()}
 
 
 class TestExtract:

@@ -1,17 +1,17 @@
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from typing import List, NamedTuple, Optional, Tuple
 
+from module.base.server_day import SERVER_TZ
 from module.ocr.keyword import Keyword
 
-# Times of the game's tables are server time
-SERVER_TZ = timezone(timedelta(hours=8))
 # 13111 AbbysLevelPass: '13111#<stage>' = that stage passed
 REGEX_PASSED = re.compile(r'(?<!\d)13111#(\d+)')
 
 
 def _server_time(text) -> datetime:
+    """Times of the game's tables are server time"""
     return datetime.strptime(text, '%Y-%m-%d %H:%M:%S').replace(tzinfo=SERVER_TZ)
 
 

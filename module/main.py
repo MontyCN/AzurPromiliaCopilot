@@ -1,6 +1,6 @@
 import os
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from alasio.backend.worker.bridge import BackendBridge
 from alasio.base.scheduler import scheduler as upstream
@@ -9,6 +9,7 @@ from alasio.base.scheduler.scheduler import SchedulerError, SchedulerStop
 from alasio.base.scheduler.task_record import TaskRecord, TaskRecordError
 from alasio.base.state import TaskState
 from alasio.base.timer import getnow
+from alasio.ext import env
 from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
@@ -18,6 +19,7 @@ from module.base.frames import save_frame
 from module.config._index.task_entry import TaskEntryGenerated
 from module.config.config_file import ConfigFile
 from module.config.texts import task_name
+from module.error_zip import ErrorZip, error_header
 from module.exception import (
     BrowserInUseError, EmulatorNotRunningError, FieldCombatBlockedError, GameBugError, GameNotRunningError,
     GamePageUnknownError, GameStuckError, GameTooManyClickError, NeedPlayerError, OtherDeviceError,
@@ -27,7 +29,7 @@ from module.history import DayHistory
 from module.pause import (
     OUTAGE_GAP_MINUTES, RESET, RESTART_TASKS, SPENDING_TASKS, STOP_FAILURES, WAIT_MINUTES, WEEKLY_RESET, FailureStreak,
     PauseRecord, apc_version)
-from module.turns import OPEN_ENDED, SHORT_SLICE_DELAY, SHORT_SLICE_SECONDS, Turn, TurnRecord
+from module.turns import OPEN_ENDED, SHORT_SLICE_DELAY, SHORT_SLICE_SECONDS, Turn, TurnRecord, turn_keep_due
 
 # Areas blacked out on the screenshots of error logs, (x1, y1, x2, y2) at 1280x720.
 # Users attach log/error/<time>_<config>.zip to bug reports, the screenshots must not tell who the player is.
@@ -240,11 +242,13 @@ class Scheduler(TaskEntryGenerated):
             self._pause_ended_by_player(task)
         self._task_error = None
         start = time.perf_counter()
-        self.config.turn = Turn(task) if task in OPEN_ENDED else None
+        turn = self.config.turn = Turn(task) if task in OPEN_ENDED else None
         try:
             success = self._run_task_once(task)
         finally:
             self.config.turn = None
+        if turn is not None and turn.stopped and success:
+            turn_keep_due(self.config, task)
         if counted and task in OPEN_ENDED:
             self._turn_result(task, success, seconds=time.perf_counter() - start)
         if waiting and isinstance(self._task_error, OtherDeviceError):
@@ -269,7 +273,7 @@ class Scheduler(TaskEntryGenerated):
         The time an open-ended task had, for the turns between them
         """
         TurnRecord(self.config).add(task, seconds)
-        if success and seconds < SHORT_SLICE_SECONDS:
+        if success and seconds < SHORT_SLICE_SECONDS and not BackendBridge().scheduler_stopping.is_set():
             next_run = self.config.cross_get(task, 'Scheduler', 'NextRun')
             if next_run is not None and next_run <= getnow():
                 logger.info(f'{task} wants to go on after {seconds:.0f} s, give others a chance first')
@@ -841,13 +845,18 @@ class Scheduler(TaskEntryGenerated):
 
     def _save_error_log(self):
         """
-        Upstream writes the last screenshots into the error zip, mask them before
+        As upstream, with masked screenshots, and a log that says which APC wrote it and opens with every unzip
         """
-        if 'device' not in self.__dict__:
+        if 'device' not in self.__dict__ or not self.config.Error.SaveError:
             return
+        path = f'log/error/{datetime.now():%Y-%m-%d_%H-%M-%S-%f}_{self.config_name}.zip'
+        logger.warning(f'Saving error: {path}')
         for data in self.device.screenshot_deque:
             data['image'] = privacy_mask(data['image'])
-        super()._save_error_log()
+        with ErrorZip(env.PROJECT_ROOT.joinpath(path), error_header(self.config)) as archive:
+            archive.add_log(logger._writer.file)
+            for file, image in self.device.screenshot_deque_iter():
+                archive.add_image(image, file)
 
     def _task_loop(self):
         self._started_by_player()

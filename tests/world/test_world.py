@@ -6,6 +6,8 @@ import math
 import time
 from dataclasses import dataclass
 
+import pytest
+
 from alasio.testing.screenshot import image
 
 from module.config.config_file import ConfigFile
@@ -516,9 +518,11 @@ class TestIndoors:
             ('init', (18., 18.))]
 
     @image('base/world_day.webp')
-    def test_start_after_stuck(self, main: World):
-        # Stuck on the way to the first stop: the start of the second one is a landing if one has a way there
-        script = Script(main, goto=[['stuck']], starts=[StartChoice('walk'), StartChoice('walk')])
+    @pytest.mark.parametrize('result', ['stuck', 'timeout'])
+    def test_start_after_stuck(self, main: World, result):
+        # Stuck on the way to the first stop, or out of time there (12-22 13:01, circling a via point): the start of
+        # the second one is a landing if one has a way there
+        script = Script(main, goto=[[result]], starts=[StartChoice('walk'), StartChoice('walk')])
         plan = RoutePlan(plane=100000, legs=[
             RouteLeg(teleport=FakeTeleport(1, 'one', (0., 0.)), stops=stops(target(1, 10, 10), target(2, 20, 20)))],
             unreachable=[])
@@ -648,6 +652,14 @@ class TestRouteHeightWiring:
             run = main.route_run(RoutePlan(plane=100000, legs=[leg1, leg2], unreachable=[]), lambda stop: DONE)
         finally:
             main.LEG_FAILURES_SKIP, main.FAILURES_IN_ROW = prev_skip, prev_row
+        # A stop reached with nothing there (an empty daily spot) in between: no failures in a row
+        Script(main, goto=[['timeout'], ['timeout'], ['arrive'], ['timeout'], ['timeout']])
+        main.LEG_FAILURES_SKIP = 3
+        try:
+            mixed = main.route_run(RoutePlan(plane=100000, legs=[leg1], unreachable=[]), lambda stop: SKIP)
+        finally:
+            main.LEG_FAILURES_SKIP = prev_skip
+        assert (mixed.failed, mixed.skipped) == (4, 1)
         # Leg 1 skipped after 3 failures; Leg 2 still ran and completed both stops without aborting the plan
         assert (run.legs, run.failed, run.done, run.aborted) == (2, 3, 2, '')
 

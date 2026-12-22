@@ -11,10 +11,19 @@ Here they come after every ordinary task and share the time that is left:
 - WorldExplore gets twice the time of another one by default (setting TaskTurns.ExploreShare).
 
 The time each task had today is measured by the scheduler, config/<config name>.turns.json.
-"""
-import time
 
-from alasio.base.timer import getnow
+A stop of the scheduler waits for the running task. An open-ended one does not make the player wait for the rest of
+its slice: its time limit is a `TurnLimit`, which is up as soon as a stop is requested. So the task ends where it
+looks at its time anyway, between two stops of a route and never in a fight, a claim or a catch, and the scheduler
+keeps it due for its next turn. The other tasks run to their end.
+"""
+import math
+import time
+from datetime import timedelta
+
+from alasio.backend.worker.bridge import BackendBridge
+from alasio.base.timer import Timer, getnow
+from alasio.logger import logger
 
 from module.config.config_file import ConfigFile
 
@@ -65,9 +74,75 @@ class Turn:
     def __init__(self, task):
         self.task = task
         self.start = time.perf_counter()
+        # If the task was told to end because of a stop, see stop_requested()
+        self.stopped = False
 
     def is_kept(self):
         return time.perf_counter() - self.start < SLICE_MINUTES * 60
+
+    def stop_requested(self):
+        """
+        For the task, at a point where it may end. The first yes holds until the end of the turn, also if the player
+        takes the stop back: the task may be on its way out already.
+
+        Returns:
+            bool: If the player asked the scheduler to stop
+        """
+        if not self.stopped and BackendBridge().scheduler_stopping.is_set():
+            self.stopped = True
+            logger.info(f'{self.task} ends here: a stop was requested. It goes on in its next turn')
+        return self.stopped
+
+
+def turn_stopped(config):
+    """
+    Args:
+        config (Config):
+
+    Returns:
+        bool: If an open-ended task runs and has to end now because of a stop, False in any other task
+    """
+    turn = getattr(config, 'turn', None)
+    return turn is not None and turn.stop_requested()
+
+
+class TurnLimit(Timer):
+    """
+    Time limit of an open-ended task, up as well when a stop is requested. Pass the object on, a number worked out
+    from it does not know of the stop.
+    """
+
+    def __init__(self, config, seconds=math.inf):
+        """
+        Args:
+            config (Config):
+            seconds (float): Default no limit, only a stop ends the task
+        """
+        super().__init__(seconds)
+        self.config = config
+
+    def reached(self):
+        return turn_stopped(self.config) or super().reached()
+
+    def part(self, seconds):
+        """
+        Returns:
+            TurnLimit: Started, for a part of the task: `seconds` from now, at most what is left of this one
+        """
+        return TurnLimit(self.config, min(seconds, self.limit - self.current_time())).start()
+
+
+def time_up(limit):
+    """
+    Args:
+        limit (Timer | float | None): A float is a time.time()
+
+    Returns:
+        bool:
+    """
+    if limit is None:
+        return False
+    return limit.reached() if isinstance(limit, Timer) else time.time() >= limit
 
 
 def open_ended_tasks(config, used):
@@ -126,6 +201,20 @@ def turn_delay(config, more):
         config.task_delay(target=getnow())
     else:
         config.task_delay(server_update=True)
+
+
+def turn_keep_due(config, task):
+    """
+    After a turn that a stop ended: whatever delay the task has set, there is more to do. A delay of a few minutes
+    stays, it has its reason (a challenge that is still on the screen).
+
+    Args:
+        config (Config):
+        task (str):
+    """
+    next_run = config.cross_get(task, 'Scheduler', 'NextRun')
+    if next_run is None or next_run > getnow() + timedelta(minutes=SHORT_SLICE_DELAY):
+        config.task_delay(target=getnow(), task=task)
 
 
 def other_task_due(config):

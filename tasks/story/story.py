@@ -38,6 +38,7 @@ from assets.story.quest.asset import HANDIN_CLOSE, HANDIN_SUBMIT, QUEST_GOTO_TAR
 from module.base.button import ClickButton
 from module.ocr.keyword import normalize
 from module.ocr.ocr import Ocr
+from module.turns import TurnLimit, time_up
 from tasks.base.page import page_main
 from tasks.combat.field import FieldCombat, FieldWorldGuard
 from tasks.map.control.waypoint import Waypoint
@@ -1334,7 +1335,7 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
                 self.story_capture('unread')
                 run.end = 'unread'
                 break
-            if time.time() >= deadline:
+            if time_up(deadline):
                 run.end = 'time'
                 break
             # a count that went up (0/4 -> 1/4) is a new try of the same target
@@ -1369,7 +1370,7 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
 
     @alasio_task('StoryQuest')
     def run(self):
-        deadline = time.time() + self.config.StoryQuest.TimeLimit * 60
+        deadline = TurnLimit(self.config, self.config.StoryQuest.TimeLimit * 60).start()
         run = self.story_run(deadline)
         self.ui_goto_main()
         if run.steps:

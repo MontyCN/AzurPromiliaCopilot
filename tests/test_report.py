@@ -172,6 +172,20 @@ class TestReport:
         assert '磨坊停工 3.5 小时：缺材料' in content and '烹饪锅' not in content
         assert '326,000' in content
 
+    def test_home_income_beside_the_plan(self, account):
+        account.config.get_all_tasks = lambda: []
+        account.done(NOON)
+        stations = {'2023': {'name': '工作室', 'stopped_h': 6.2, 'causes': {'material': 6.2},
+                             'lacks': {'common_item:303007': 5.0, 'common_item:301001': 1.2}},
+                    '13013': {'name': '空铁矿场', 'stopped_h': 24.0, 'causes': {'worker': 24.0},
+                              'lacks': {'common_item:303007': 24.0}}}
+        day = {'stations': stations, 'income': 980000, 'planned': 1400000, 'hours': 24.0}
+        with open(f'{account.folder}/{account.config.config_name}.home_loop.json', 'w', encoding='utf-8') as f:
+            json.dump({'version': 1, 'days': {'2026-12-22': day}}, f)
+        content = self._report(account)[1]
+        assert '家园收入：980,000 硬币，循环模式试算 1,400,000（70%，统计 24 小时）' in content
+        assert '空铁矿场停工 24.0 小时：缺人手' in content and '工作室停工 6.2 小时：缺材料（空铁矿）' in content
+
     def test_english_has_no_chinese_of_its_own(self, account):
         account.config.get_all_tasks = lambda: ['Dungeon']
         account.set(NOON, DailyActivity=80, DungeonRunsToday=1, Uni=5)

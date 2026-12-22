@@ -17,7 +17,7 @@ from module.exception import GameNotRunningError
 from tasks.shop.clerk import ShopReceipt
 from tasks.shop.keywords import ShopGoods
 from tasks.shop.shiny import SHINY_BALANCE, SHINY_DIALOG, SHINY_GRID, SHINY_SHOPS, ShinyShop, guide_shiny_goods
-from tasks.shop.ui import PriceBarOcr, ShopCard, match_goods
+from tasks.shop.ui import PriceBarOcr, ShopCard, match_card, match_goods
 from tests.sim import SimDevice
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -336,6 +336,64 @@ class TestGuide:
         assert len(dialogs) == 5
         # Counted purchase by purchase: a run that is cut off keeps what it spent
         assert sorted(added) == sorted([2 * 300, 21 * 100, 40 * 1000, 4 * 6000, 10 * 10000])
+
+
+class TestSoldNamesake:
+    """
+    Live 12-22 12:44: 清莹的星脉结晶*10 for 3000 (2030408) was sold out and showed no price. On the way back to the one
+    for 1000 with 40 left (2030307) it was taken for that one, "left 0", and none was bought.
+    """
+    ON_SALE = [(300, 'permanent', 2), (100, 'permanent', 21), (1000, 'weekly', 40)]
+    SOLD = [(-1, 'weekly', 0)]
+
+    @staticmethod
+    def view(rows):
+        keyword = ShopGoods.find(2030307)
+        taken = {}
+        found = []
+        for price, period, left in rows:
+            goods, others = match_card(keyword, CANDIDATES, price, period, left, taken)
+            found.append(ShopCard(goods=goods, button=None, left=left, price=price, others=others))
+        return found
+
+    def shop(self, clock, monkeypatch, views, start=0):
+        device = ShinyMultiGrid(clock, start_idx=start)
+        main = ShinyShop(Config('template'), device=device)
+
+        def read(grid, candidates, **kwargs):
+            found = self.view(views[device.idx]) if device.idx < len(views) else []
+            return found, [card.goods for card in found]
+
+        monkeypatch.setattr(main, '_read_cards', read)
+        return main
+
+    def test_card(self):
+        goods, others = match_card(ShopGoods.find(2030307), CANDIDATES, -1, 'weekly', 0, {})
+        assert {goods.id, *(g.id for g in others)} == {2030307, 2030408}
+        # The price tells them apart, a goods alone of its name needs none
+        assert match_card(ShopGoods.find(2030307), CANDIDATES, 3000, 'weekly', 0, {})[1] == ()
+        assert match_card(ShopGoods.find(2030102), CANDIDATES, -1, 'weekly', 0, {})[1] == ()
+        # Its equal twin 2030201 is no other goods, the 纯粹忆痕 for another price are
+        goods, others = match_card(ShopGoods.find(2030101), CANDIDATES, -1, 'permanent', 0, {})
+        assert goods.id == 2030101 and {g.id for g in others} == {2030301, 2030401}
+
+    def test_find_goes_past_the_sold_one(self, clock, monkeypatch):
+        main = self.shop(clock, monkeypatch, [self.ON_SALE, self.SOLD], start=1)
+        card = main.shop_find(SHINY_GRID, ShopGoods.find(2030307), CANDIDATES)
+        assert (card.goods.id, card.left, card.price) == (2030307, 40, 1000)
+
+    @pytest.mark.parametrize('views', [[ON_SALE, SOLD], [SOLD, ON_SALE]])
+    def test_scan(self, clock, monkeypatch, views):
+        main = self.shop(clock, monkeypatch, views)
+        wanted = [ShopGoods.find(i) for i in (2030106, 2030202, 2030307, 2030408)]
+        seen = main.shop_scan(SHINY_GRID, CANDIDATES, wanted=wanted)
+        assert {goods.id: card.left for goods, card in seen.items()} == {
+            2030106: 2, 2030202: 21, 2030307: 40, 2030408: 0}
+
+    def test_bought_is_not_read_off_the_sold_one(self, clock, monkeypatch):
+        main = self.shop(clock, monkeypatch, [self.SOLD])
+        card = ShopCard(goods=ShopGoods.find(2030307), button=None, left=40, price=1000)
+        assert main.shop_bought(SHINY_GRID, card, 5, CANDIDATES) == 5
 
 
 class TestReserve:

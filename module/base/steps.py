@@ -108,6 +108,7 @@ STEPS = {
     'Home feed': ('家园：投喂', 'Homestead: feed'),
     'Home cook': ('家园：烹饪锅', 'Homestead: cooking pot'),
     'Home mill': ('家园：磨坊', 'Homestead: mill'),
+    'Home loop plan': ('家园：循环试算', 'Homestead: loop dry run'),
     'Home hatch': ('家园：孵化桩', 'Homestead: hatchery'),
     'Hatch collect': ('孵化桩：收取奇波', 'Hatchery: collect kibo'),
     'Hatch incubate': ('孵化桩：放入奇波蛋', 'Hatchery: incubate eggs'),

@@ -76,6 +76,8 @@ TARGETS = {
 # Mod tree: tracked files that are development-only are not shipped (nor packed for the updater,
 # deploy/build_packs.py). A change here changes the version of every release on the update channel
 EXCLUDE_PREFIXES = ('.github/', 'deploy/', 'tests/', 'collection/', 'dev_tools/', 'docs/media/', 'docs/images/')
+# Shipped although deploy/ is not: how a running APC knows its version (module/pause.py apc_version)
+VERSION_FILE = 'deploy/VERSION'
 EXCLUDE_FILES = {'.gitignore', 'requirements.in', 'requirements-dev.in', 'requirements-dev.txt', 'pyproject.toml'}
 
 # electron-builder: locale packs of the GUI languages, same list as upstream electron-builder.yml
@@ -138,6 +140,8 @@ def shipped(path):
     """
     Whether a git-tracked file (a '/'-separated path) is part of the mod tree a package ships.
     """
+    if path == VERSION_FILE:
+        return True
     if path.startswith(EXCLUDE_PREFIXES) or path in EXCLUDE_FILES:
         return False
     # private full screenshots of a real account are never shipped (gitignored anyway)
@@ -146,7 +150,7 @@ def shipped(path):
 
 def check_mod_tree(stage, source):
     for required in ('gui.py', 'module/main.py', 'config/deploy.template.yaml', 'bin/MaaTouch/maatouch',
-                     'requirements.txt', 'module/config/_index/mod_entry.yaml'):
+                     'requirements.txt', 'module/config/_index/mod_entry.yaml', VERSION_FILE):
         if not os.path.isfile(os.path.join(stage, required)):
             raise SystemExit(f'{required} is not in {source}')
 

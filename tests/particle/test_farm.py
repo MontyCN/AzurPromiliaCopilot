@@ -175,8 +175,8 @@ class TestRun:
         assert swept == [stub.config.ParticleFarm.TimeLimit * 60]
         assert stub.squads == [True, False]
         assert stub.dashboard_gain == 50
-        # Not full yet: again after the camps are back
-        assert stub.delays == [{'minute': 60, 'server_update': True}]
+        # Not full yet and out of time: still due, the next turn
+        assert [set(delay) for delay in stub.delays] == [{'target'}]
 
     def test_unreadable_farms_once_a_day(self, stub):
         # no 元素石炉 in the homestead: nothing tells when it is enough

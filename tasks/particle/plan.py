@@ -14,6 +14,9 @@ The decision, from the amounts the game shows and the user's choice:
   target count nothing. `auto` weighs all nine, a custom choice only the chosen ones.
 - Camps: the value of a camp is the particles of its clear times their weights; camps worth nothing are left out,
   so are camps next to a special kibo of the census.
+- Elites (头目): a kill gives 30 particles at the lowest level step and 60 at the highest (light and dark half), about
+  six camps; the 04:00 spawn and 5 respawns, 60 s after a kill. Every elite is a leg of its own and comes up again
+  while it has kills left, the other legs fill the time in between.
 - Order: the route planner groups the camps into legs from the landings; legs go by value per second (walk at 6 m/s,
   a teleport, a fight per camp), the best first, until the time budget runs out or the targets are reached.
 
@@ -43,6 +46,7 @@ YIELD_STEP = 0
 RUN_SPEED = 6.
 TELEPORT_SECONDS = 20.
 FIGHT_SECONDS = 40.
+ELITE_FIGHT_SECONDS = 60.
 # A camp this close to a special kibo of the census is not farmed (census.PROTECTED_M plus the camp's spread)
 PROTECTED_CAMP_M = 50.
 
@@ -62,7 +66,8 @@ def particle_targets_of(caps, target=0):
     """
     Args:
         caps (dict[int, int]): currency id -> hold limit the game shows, missing ones are PARTICLE_CAP
-        target (int): The user's target, 0 for the cap
+        target (int | dict[int, int]): The user's target, 0 for the cap; or an amount per currency id, 0 for one not
+            wanted
 
     Returns:
         dict[int, int]: currency id -> amount to reach
@@ -70,7 +75,10 @@ def particle_targets_of(caps, target=0):
     out = {}
     for currency in CURRENCY_PARTICLE:
         cap = caps.get(currency) or PARTICLE_CAP
-        out[currency] = min(target, cap) if target > 0 else cap
+        if isinstance(target, dict):
+            out[currency] = min(target.get(currency, 0), cap)
+        else:
+            out[currency] = min(target, cap) if target > 0 else cap
     return out
 
 
@@ -178,9 +186,39 @@ def particle_targets(plane, weights, protected=(), step=YIELD_STEP):
     return [t for _, t in found]
 
 
+def elite_targets(plane, elites, weights, protected=(), step=YIELD_STEP):
+    """
+    Elites of a plane worth farming.
+
+    Args:
+        plane (int): MapPlane id
+        elites (list[WorldBoss]): With kills left today, on any plane
+        weights, protected, step: As particle_targets()
+
+    Returns:
+        list[RouteTarget]: The most valuable first, `ref` is the enemy group as of the camps
+    """
+    elites = [e.id for e in elites if e.plane_id == plane]
+    if not elites:
+        return []
+    found = [t for t in select_targets(plane, bosses=elites)
+             if target_camp(t) is not None and camp_value(target_camp(t), weights, step) > 0
+             and all(math.dist(t.position, p) > PROTECTED_CAMP_M for p in protected)]
+    return sorted(found, key=lambda t: -camp_value(target_camp(t), weights, step))
+
+
+def is_elite(target):
+    """
+    Returns:
+        bool: If a target is an elite, not a camp
+    """
+    return target.kind == 'boss'
+
+
 def leg_seconds(leg):
     """Seconds a leg takes: the walk, its teleport, a fight per camp"""
-    return leg.length / RUN_SPEED + TELEPORT_SECONDS + len(leg.targets) * FIGHT_SECONDS
+    fights = sum(ELITE_FIGHT_SECONDS if is_elite(t) else FIGHT_SECONDS for t in leg.targets)
+    return leg.length / RUN_SPEED + TELEPORT_SECONDS + fights
 
 
 def leg_value(leg, weights, step=YIELD_STEP):

@@ -57,7 +57,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from assemble import PRODUCT, shipped  # noqa: E402
+from assemble import PRODUCT, VERSION_FILE, shipped  # noqa: E402
 
 # Workspace of the pack server: pack/{Author}_{Repo}_{Branch}, Branch is the release line
 AUTHOR = 'X-Zero-L'
@@ -70,6 +70,9 @@ LOOKBACK_RELEASES = 10
 IDENTITY = {'GIT_AUTHOR_NAME': PRODUCT, 'GIT_AUTHOR_EMAIL': 'apc-release@localhost',
             'GIT_COMMITTER_NAME': PRODUCT, 'GIT_COMMITTER_EMAIL': 'apc-release@localhost'}
 MOD_ENTRY = 'module/config/_index/mod_entry.yaml'
+# Releases before this one were published without deploy/VERSION. Their trees stay as they were: another tree is another
+# version, and the installs of that release would find no update pack from theirs
+VERSION_SHIPPED_SINCE = (0, 4, 15)
 
 
 def log(msg):
@@ -130,7 +133,18 @@ def release_list(ref):
     return releases
 
 
-def shipped_tree(git_dir, commit, index):
+def ships_version(label):
+    """
+    Args:
+        label (str): 'v0.4.15' or 'v0.4.15+1a2b3c4'
+
+    Returns:
+        bool: If the tree of this release holds deploy/VERSION
+    """
+    return tuple(int(n) for n in re.findall(r'\d+', label.split('+')[0])[:3]) >= VERSION_SHIPPED_SINCE
+
+
+def shipped_tree(git_dir, commit, index, version_file=True):
     """
     Write the tree of the files a package ships of a commit.
 
@@ -143,7 +157,7 @@ def shipped_tree(git_dir, commit, index):
             continue
         meta, path = line.split('\t', 1)
         # submodules hold the files of another repo, the pack of the tree skips them too
-        if meta.split()[1] == 'blob' and shipped(path):
+        if meta.split()[1] == 'blob' and shipped(path) and (version_file or path != VERSION_FILE):
             entries.append(f'{meta}\t{path}')
     env = dict(os.environ, GIT_INDEX_FILE=index)
     if os.path.exists(index):
@@ -173,7 +187,7 @@ def build_line(work, releases):
     parent = None
     with tempfile.TemporaryDirectory() as tmp:
         for rel in releases:
-            tree = shipped_tree(git_dir, rel['commit'], os.path.join(tmp, 'index'))
+            tree = shipped_tree(git_dir, rel['commit'], os.path.join(tmp, 'index'), ships_version(rel['label']))
             # in UTC: the git reader of Alasio shifts a commit time by its timezone, the updater
             # page shows it in the timezone of the browser
             date = f'@{git("show", "-s", "--format=%ct", rel["commit"])} +0000'
@@ -296,9 +310,10 @@ def check_alasio_pack(workspace, wheel):
     log(f'packdep alasio == {os.path.basename(wheel)} ({count} files)')
 
 
-def collect_site(workspace, site):
+def collect_site(workspace, site, label):
     """
-    Copy the files the run publishes (manifest.json lists them) into site/.
+    Copy the files the run publishes (manifest.json lists them) into site/. manifest.json also gets the label of the
+    release: the updater knows a version as a commit only, module/gui/update_watch.py reads the number there.
     """
     shutil.rmtree(site, ignore_errors=True)
     with open(os.path.join(workspace, 'manifest.json'), encoding='utf-8') as f:
@@ -309,6 +324,8 @@ def collect_site(workspace, site):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(os.path.join(workspace, *rel.split('/')), dst)
         size += os.path.getsize(dst)
+    with open(os.path.join(site, 'manifest.json'), 'w', encoding='utf-8') as f:
+        json.dump({**manifest, 'label': label}, f, indent=2)
     # served as plain files if the branch is also published with GitHub Pages
     open(os.path.join(site, '.nojekyll'), 'w').close()
     with open(os.path.join(site, 'README.md'), 'w', encoding='utf-8', newline='\n') as f:
@@ -382,7 +399,7 @@ def main():
                    cwd=root, env=env, check=True)
     check_alasio_pack(workspace, wheel)
 
-    manifest = collect_site(workspace, os.path.join(out, 'site'))
+    manifest = collect_site(workspace, os.path.join(out, 'site'), latest['label'])
     if manifest['version'] != latest['version']:
         raise SystemExit(f'latest.pack is {manifest["version"]}, the release line ends at {latest["version"]}')
     summary = {

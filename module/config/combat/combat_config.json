@@ -721,7 +721,7 @@
         "arg": "ElementMode",
         "dt": "select",
         "value": "auto",
-        "option": ["auto", "custom"]
+        "option": ["auto", "plan", "custom"]
       },
       "Elements": {
         "task": "ParticleFarm",
@@ -749,6 +749,13 @@
         "value": 30,
         "ge": 5,
         "le": 240
+      },
+      "Elites": {
+        "task": "ParticleFarm",
+        "group": "ParticleFarm",
+        "arg": "Elites",
+        "dt": "checkbox",
+        "value": false
       },
       "CombatSquad": {
         "task": "ParticleFarm",

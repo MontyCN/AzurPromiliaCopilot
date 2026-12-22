@@ -521,6 +521,28 @@ def test_plan_stops_refining_at_the_time_limit(planner_clock, monkeypatch):
     assert sorted(t.object_id for t in cut.targets) == sorted(t.object_id for t in full.targets) == list(range(30))
 
 
+def test_only_the_tours_use_up_the_time_limit(planner_clock, monkeypatch):
+    # On a busy board loading the map and the paths of the first legs took the whole limit, the later landings got
+    # tours that were hardly refined: 47 to 49 legs instead of 38 (12-22)
+    from tasks.map.route import planner
+    grid = WalkGrid(np.full((100, 100), LAND, np.uint8), cell=2., origin=(0., 200.), plane=1)
+    rng = np.random.default_rng(1)
+    spots = [target(*point, k) for k, point in enumerate(rng.uniform(5., 195., (60, 2)).tolist())]
+    landings = [FakeTeleport(1, (40., 100.)), FakeTeleport(2, (160., 100.))]
+
+    def order():
+        plan = plan_route(spots, landings, walk=grid, plane=1)
+        return [[t.object_id for t in leg.targets] for leg in plan.legs]
+
+    expected = order()
+    for name in ('cost_matrix', 'distance_matrix', '_leg'):
+        def slow(*args, _call=getattr(planner, name), **kwargs):  # noqa: B008
+            planner_clock.now += 100.
+            return _call(*args, **kwargs)
+        monkeypatch.setattr(planner, name, slow)
+    assert order() == expected
+
+
 # Processor seconds of the four plans of the test below: 3 times the 35 s they took on 12-22 on the busy board. Only
 # against a real slowdown, the work is counted
 GATHER_SCALE_CPU = 105.

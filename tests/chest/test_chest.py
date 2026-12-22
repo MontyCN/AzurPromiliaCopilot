@@ -325,12 +325,12 @@ class TestWorldChest:
         main.config.task_delay = lambda **kw: delays.append(kw)
         main.config.task_call = lambda name: calls.append(name)
 
-        # 1. Default AllOneTime=True + TimeLimit slice reached with unopened chests left -> 1-min auto-resume
+        # 1. Default AllOneTime=True + TimeLimit slice reached with unopened chests left -> stays due for its next turn
         main.config.Chest.TimeLimit = 0
         main.has_remaining_onetime_chests = lambda rec: True
         main.chest_plane = lambda plane, rec, need, lim: needs.append((plane, need))
         main.run()
-        assert delays[-1] == {'minute': 1}
+        assert set(delays[-1]) == {'target'}, 'still due, the next turn'
 
         # 2. Default AllOneTime=True once all one-time chests are exhausted -> daily reset (never Monday 7-day sleep)
         main.config.Chest.TimeLimit = 30
@@ -466,7 +466,7 @@ class TestWorldChest:
         main.chest_plane = open_some
         main.has_remaining_onetime_chests = lambda rec: True
         main.run()
-        assert delays[-1] == {'minute': 1}
+        assert set(delays[-1]) == {'target'}, 'still due, the next turn'
 
         # 6. When only cooling-down FAILED_RETRY chests remain, retries in <=30 min instead of sleeping to 04:00
         # Use a deterministic mid-day timestamp (12h before 04:00 reset) so running CI at 03:45-03:59 UTC+8 never

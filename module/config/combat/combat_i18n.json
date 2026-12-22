@@ -1135,17 +1135,19 @@
     "ElementMode": {
       "zh-CN": {
         "name": "刷哪些元素",
-        "help": "自动：九种都刷，离目标最远的优先；自选：只刷下面选中的元素",
+        "help": "自动：九种都刷，离目标最远的优先；按养成规划：只刷规划里的星赐还缺的元素，缺多少刷多少，规划还没有结果时同自动；自选：只刷下面选中的元素",
         "option_i18n": {
           "auto": "自动（最缺的优先）",
+          "plan": "按养成规划",
           "custom": "自选"
         }
       },
       "en-US": {
         "name": "Elements to farm",
-        "help": "Auto: all nine, the one furthest from its target first; Custom: only the elements chosen below",
+        "help": "Auto: all nine, the one furthest from its target first; Growth plan: only what the planned 星赐 still lack and no more, as Auto while the plan has no result; Custom: only the elements chosen below",
         "option_i18n": {
           "auto": "Auto (scarcest first)",
+          "plan": "Growth plan",
           "custom": "Custom"
         }
       }
@@ -1195,11 +1197,21 @@
     "TimeLimit": {
       "zh-CN": {
         "name": "单次时长（分钟）",
-        "help": "一次最多刷这么久，没刷够的话一小时后再来"
+        "help": "一次最多刷这么久，没刷够的话和其他长期任务轮流继续"
       },
       "en-US": {
         "name": "Time per run (minutes)",
-        "help": "A run stops after this long; if the targets are not reached it runs again an hour later"
+        "help": "A run stops after this long; if the targets are not reached it goes on in turn with the other long tasks"
+      }
+    },
+    "Elites": {
+      "zh-CN": {
+        "name": "也打头目",
+        "help": "野外头目每只每天最多打 6 次，一次掉的微粒约等于六个普通营地。和刷奇波、每日击败头目共用每天的次数；刷奇波正在刷的头目不打。头目的名牌显示异色或星彩时立刻离开，但闪光头目的名牌和普通的一样，目前认不出来，所以默认关闭"
+      },
+      "en-US": {
+        "name": "Elites as well",
+        "help": "An elite of the open world can be beaten six times a day and drops about as many particles as six camps. The kills of the day are shared with kibo farming and the daily elite quests; elites that kibo farming is set to catch are left out. An elite whose plate says 异色 or 星彩 is left at once, but a 闪光 one has the plate of an ordinary one and cannot be told yet, so this is off by default"
       }
     },
     "CombatSquad": {

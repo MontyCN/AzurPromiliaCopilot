@@ -39,6 +39,7 @@ AMOUNT_TEXT = {'uni': ('尤尼', 'Uni'), 'coin': ('闪亮的硬币', 'Shiny coin
 STATION_TEXT = {
     'food': ('缺饲料', 'no food'), 'seed': ('缺种子', 'no seeds'), 'worker': ('缺人手', 'no worker'),
     'material': ('缺材料', 'no material'), 'row': ('没有空位', 'no free row'), 'order': ('没有订单', 'no order'),
+    'egg': ('缺奇波蛋', 'no eggs'), 'card': ('缺奇波卡', 'no kibo cards'),
     'not_visited': ('没来得及去收', 'not visited in time'),
 }
 STATIONS = 3
@@ -139,6 +140,38 @@ def _due(config, task, now):
     return next_run is not None and next_run <= now
 
 
+def _item(key, lang):
+    """
+    Args:
+        key (str): 'common_item:303007'
+    """
+    from tasks.item.keywords import Item
+    ident = key.partition(':')[2]
+    item = Item.find_or_none(int(ident)) if ident.isdecimal() else None
+    if item is None:
+        return key
+    return text(lang, item.cn, item.en or item.cn)
+
+
+def _home_income(day, lang):
+    """
+    What the homestead earned, beside what the plan of 家园循环模式 would have earned in the same hours. The plan is an
+    average day: goods sold from stock can bring more on one day and less on the next.
+
+    Args:
+        day (dict): Of config/<config>.home_loop.json
+
+    Returns:
+        list[str]:
+    """
+    income, planned, hours = day.get('income') or 0, day.get('planned') or 0, day.get('hours') or 0
+    if planned <= 0 or hours < 1:
+        return [text(lang, f'家园收入：{income:,} 硬币', f'Homestead income: {income:,} coins')] if income else []
+    part = f'{income / planned:.0%}'
+    return [text(lang, f'家园收入：{income:,} 硬币，循环模式试算 {planned:,}（{part}，统计 {hours:.0f} 小时）',
+                 f'Homestead income: {income:,} coins, the loop mode plans {planned:,} ({part} in {hours:.0f} h)')]
+
+
 def _stations(data, day, lang):
     """
     The stations of the homestead that stood still longest that day
@@ -154,7 +187,11 @@ def _stations(data, day, lang):
             name = name.get(lang) or name.get('zh-CN') or ''
         causes = station.get('causes') or {}
         cause = max(causes, key=causes.get) if causes else ''
-        rows.append((hours, name, text(lang, *STATION_TEXT.get(cause, (cause, cause)))))
+        why = text(lang, *STATION_TEXT.get(cause, (cause, cause)))
+        lacks = station.get('lacks') or {}
+        if cause == 'material' and lacks:
+            why += text(lang, '（', ' (') + _item(max(lacks, key=lacks.get), lang) + text(lang, '）', ')')
+        rows.append((hours, name, why))
     rows.sort(reverse=True)
     return [text(lang, f'{name}停工 {hours:.1f} 小时：{cause}', f'{name} stood still for {hours:.1f} h: {cause}')
             for hours, name, cause in rows[:STATIONS] if name]
@@ -204,9 +241,7 @@ def report(config, row, lang='zh-CN', current=True, folder=None, now=None):
                          f'{text(lang, "）", ")")}')
     if owned:
         lines.append(text(lang, '收支：', 'Balance: ') + text(lang, '、', ', ').join(owned))
-    income = ((_side_file(config, 'home_loop', folder).get('days') or {}).get(row['day']) or {}).get('income')
-    if income:
-        lines.append(text(lang, f'家园收入：{income:,} 硬币', f'Homestead income: {income:,} coins'))
+    lines += _home_income((_side_file(config, 'home_loop', folder).get('days') or {}).get(row['day']) or {}, lang)
 
     left = undone(config, row, lang, current=current, folder=folder, now=now)
     if left:

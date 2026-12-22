@@ -134,6 +134,7 @@ class ConfigGenerated(AlasioConfigBase):
     HomeTotem: "home.HomeTotem"
     HomeForge: "home.HomeForge"
     HomeOrder: "home.HomeOrder"
+    HomeLoop: "home.HomeLoop"
 
     # ----- HomeCook -----
     # Scheduler: "alasio.SchedulerEnableU04"

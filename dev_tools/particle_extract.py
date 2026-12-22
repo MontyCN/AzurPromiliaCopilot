@@ -2,8 +2,8 @@
 Generate tasks/particle/keywords/camp.py: the fight groups of the open world whose kibo drop 元素微粒.
 
 A kibo of the field drops particles when it is defeated. The chain of the game tables:
-objects.json enemy_fixed / enemy_random row (ref = world_enemy_group id) -> world_enemy_group.enemyList (enemy_pack
-ids, one per member) -> enemy_pack.levelStepDrop ('27#<drop>#<rolls>' per enemy level step, ENEMY_LEVEL_STEP
+objects.json enemy_fixed / enemy_random / boss row (ref = world_enemy_group id) -> world_enemy_group.enemyList
+(enemy_pack ids, one per member) -> enemy_pack.levelStepDrop ('27#<drop>#<rolls>' per enemy level step, ENEMY_LEVEL_STEP
 10|20|...|100|9999) -> drop rows of <drop> (one row picked per roll by weight, min..max of a currency 700-708).
 The drops 240<a><b> hold the particles of the two elements of the kibo (one row each, single-element kibo twice),
 which is enemy.petId -> pet.element through the element -> particle pairs below (checked on every pack).
@@ -25,7 +25,8 @@ from dev_tools.keyword_extract import Module
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTPUT = 'tasks/particle/keywords/camp.py'
 PLANES = (100000, 101000, 200000)
-CATEGORIES = ('enemy_fixed', 'enemy_random')
+# Camps, and the bosses and elites (强敌 / 头目) with their own groups
+CATEGORIES = ('enemy_fixed', 'enemy_random', 'boss')
 PARTICLES = range(700, 709)
 
 

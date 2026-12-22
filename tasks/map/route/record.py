@@ -25,20 +25,21 @@ it was taken, '6|<s>' monsters <s> seconds after the fight. Without a rule an ob
 puzzles, 星律), except wild kibo, which the game refreshes at 04:00 (pet.petDailyRefreshProb).
 """
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from alasio.logger import logger
 
+from module.base.server_day import RESET_HOUR, SERVER_TZ
 from module.config.config_file import ConfigFile
 from tasks.explore.solver_versions import FIGHT_TYPES, solver_version
 
-SERVER_TZ = timezone(timedelta(hours=8))
-DAILY_RESET_HOUR = 4
 # Server cycle of the 1501/1502 wild nests. 12/17 before 04:00 was the 12/16 game day. Seen on CN only, JP is assumed
 # to have the same phase: if not, its nests are visited up to two days after their refill.
 WILD_EGG_CYCLE = 'wild_egg_cycle'
-WILD_EGG_RESET = datetime(2026, 12, 16, DAILY_RESET_HOUR, tzinfo=SERVER_TZ).timestamp()
+WILD_EGG_RESET = datetime(2026, 12, 16, RESET_HOUR, tzinfo=SERVER_TZ).timestamp()
 WILD_EGG_CYCLE_SECONDS = 3 * 86400
+# Days of a daily chest spot that are kept
+SPOT_DAYS = 30
 # A failed target is tried again after this many seconds; after MAX_FAILS failures in a row it waits until it
 # would have respawned
 FAILED_RETRY = 1800
@@ -68,7 +69,7 @@ def next_daily_reset(after):
         float: Unix time of the first daily reset (04:00 UTC+8) after `after`
     """
     moment = datetime.fromtimestamp(after, SERVER_TZ)
-    reset = moment.replace(hour=DAILY_RESET_HOUR, minute=0, second=0, microsecond=0)
+    reset = moment.replace(hour=RESET_HOUR, minute=0, second=0, microsecond=0)
     if reset <= moment:
         reset += timedelta(days=1)
     return reset.timestamp()
@@ -79,7 +80,7 @@ def server_day(moment):
     Returns:
         int: Day number of the server, from one daily reset (04:00 UTC+8) to the next
     """
-    return int((moment + (8 - DAILY_RESET_HOUR) * 3600) // 86400)
+    return int((moment + (8 - RESET_HOUR) * 3600) // 86400)
 
 
 def plane_data(plane):
@@ -126,6 +127,7 @@ class RouteRecord:
         # 'stars': stars of a scored challenge won below 3 (done),
         # 'fails': failures in a row, 'taken': times taken, 'days': server days it failed on since it was last taken,
         # 'data': objects.json data version an unreachable one was marked with,
+        # 'seen': days a daily chest spot was looked at, 1 filled or 0 empty,
         # 'tries', 'solver', 'level': tries of a challenge its solver lost, with which version and 星识等级}
         self.entries = file.load().get('targets', {})
         # 星识等级 of the account, 0 if not known
@@ -152,10 +154,29 @@ class RouteRecord:
         now = time.time() if now is None else now
         until = respawn_time(target.reborn, now, target.kind)
         taken = self.entries.get(target.key, {}).get('taken', 0) + 1
+        seen = self._spot_days(target, now, 1)
         self.entries[target.key] = {'status': 'done', 'time': int(now), 'until': None if until == NEVER else int(until),
-                                    'fails': 0, 'taken': taken}
+                                    'fails': 0, 'taken': taken, **seen}
         if stars is not None:
             self.entries[target.key]['stars'] = int(stars)
+
+    def _spot_days(self, target, now=0., found=None):
+        """
+        Which days a daily chest spot was filled: the server fills some spots of a group a day, a rotation would only
+        show over days.
+
+        Args:
+            found (int | None): 1 opened, 0 looked at and empty, None to keep what is known
+
+        Returns:
+            dict: 'seen' of the entry, server day -> 1 or 0, the last SPOT_DAYS of them; {} for any other target
+        """
+        if target.kind != 'chest' or target.reborn != '2':
+            return {}
+        seen = dict(self.entries.get(target.key, {}).get('seen', {}))
+        if found is not None:
+            seen[str(server_day(now))] = found
+        return {'seen': dict(sorted(seen.items())[-SPOT_DAYS:])} if seen else {}
 
     def below_three_stars(self, target):
         """
@@ -205,6 +226,7 @@ class RouteRecord:
         else:
             # 30 min, then an hour: a stop that keeps failing costs minutes of every pass
             out['until'] = int(now + FAILED_RETRY * 2 ** (fails - 1))
+        out.update(self._spot_days(target))
         if daily_chest and out['status'] != 'unreachable':
             out['until'] = min(out['until'], int(next_daily_reset(now)))
         self.entries[target.key] = out
@@ -236,12 +258,15 @@ class RouteRecord:
                 and entry.get('tries', 0) >= SOLVER_TRIES and entry.get('solver') == solver_version(target.spawner)
                 and not self._stronger(target, entry))
 
-    def skipped(self, target, now=None, cooldown=None):
+    def skipped(self, target, now=None, cooldown=None, seen=True):
         """
         The target was reached and intentionally skipped (e.g. a map puzzle requiring a different Kibo element,
         or a periodic wild Kibo egg nest that is empty today).
         Rests for `cooldown` seconds (default `SKIPPED_RETRY`, or until `04:00` server reset for empty respawning
         wild egg nests) without incrementing failure days or marking permanently unreachable.
+
+        Args:
+            seen (bool): False if nobody looked at a daily chest spot, its group was finished
         """
         now = time.time() if now is None else now
         if cooldown is None:
@@ -264,6 +289,7 @@ class RouteRecord:
             out['days'] = list(entry['days'])
         if entry.get('taken'):
             out['taken'] = entry['taken']
+        out.update(self._spot_days(target, now, 0 if seen else None))
         self.entries[target.key] = out
 
     def available(self, target, now=None):

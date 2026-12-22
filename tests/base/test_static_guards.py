@@ -1,4 +1,5 @@
 """Automated static code-quality guards and AchievementReward regression tests."""
+import subprocess
 from types import SimpleNamespace
 
 import numpy as np
@@ -6,6 +7,7 @@ import numpy as np
 from dev_tools.check_apc import (
     check_box_coordinates,
     check_click_button_in_appear,
+    check_conflict_markers,
     check_no_sleep_in_tasks,
     check_ocr_discipline,
 )
@@ -24,6 +26,25 @@ def test_no_forbidden_sleep_in_tasks():
 def test_no_invalid_box_coordinates():
     errors = check_box_coordinates()
     assert not errors, '\n'.join(errors)
+
+
+def test_no_conflict_markers(tmp_path):
+    assert check_conflict_markers() == []
+    # Built here, this file is tracked as well
+    ours, theirs = '<' * 7 + ' HEAD', '>' * 7 + ' 7fa81c9b'
+    subprocess.run(['git', 'init', '-q'], cwd=tmp_path, check=True)
+    (tmp_path / 'docs').mkdir()
+    (tmp_path / 'docs' / '说明.md').write_text(f'一\n{ours}\n二\n=======\n三\n{theirs}\n', encoding='utf-8')
+    (tmp_path / 'fine.md').write_text(f'Title\n=======\nthe line `{ours}` in a text\n', encoding='utf-8')
+    (tmp_path / 'log.txt').write_text(f'{ours}\n', encoding='utf-8')
+    subprocess.run(['git', 'add', 'docs', 'fine.md'], cwd=tmp_path, check=True)
+    errors = check_conflict_markers(tmp_path)
+    assert len(errors) == 2 and errors[0].endswith(':2: conflict marker of a merge') and ':6:' in errors[1]
+    # No checkout, no tracked files. A checkout git cannot read is no pass
+    (tmp_path / 'copy').mkdir()
+    assert check_conflict_markers(tmp_path / 'copy') == []
+    (tmp_path / 'copy' / '.git').write_text('gitdir: /nowhere\n')
+    assert 'git grep failed' in check_conflict_markers(tmp_path / 'copy')[0]
 
 
 def test_no_ocr_abuse_in_tasks(tmp_path):

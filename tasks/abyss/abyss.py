@@ -1,7 +1,7 @@
 import inspect
 import re
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date
 from typing import Dict, List, Optional, Tuple
 
 import cv2
@@ -23,6 +23,7 @@ from assets.base.page.asset import MENU_BACK
 from assets.combat.finish.asset import DEFEAT_EXIT
 from module.base.button import ClickButton
 from module.base.lang import game_lang
+from module.base.server_day import server_day
 from module.ocr.ocr import Digit, DigitCounter, Ocr
 from module.ui.draggable_list import DragList
 from tasks.abyss.keywords import AbyssBuff, AbyssMode, AbyssStage, AbyssText
@@ -324,15 +325,6 @@ def abyss_pick_buff(stage: AbyssStage, room_index: int = 0, team_elements: Tuple
         return pts, -choices.index(buff.id)
 
     return max(candidates, key=score)
-
-
-def game_day(now=None):
-    """
-    Returns:
-        str: The game day, 'YYYY-MM-DD', it starts at 04:00
-    """
-    now = now or datetime.now()
-    return (now - timedelta(hours=4)).date().isoformat()
 
 
 def misses_load(text):
@@ -768,7 +760,8 @@ class AbyssUI(Combat):
             logger.attr('AbyssSaved', f'{stage.cn if stage else text!r} room {room + 1}')
             misses = misses_load(self.config.Abyss.Misses)
             lost = self.abyss_lost_today() if stage is None else stage.id in misses
-            if lost and not self.abyss_give_up and (stage is None or misses[stage.id][2] == game_day(self._abyss_now)):
+            today = server_day(self._abyss_now)
+            if lost and not self.abyss_give_up and (stage is None or misses[stage.id][2] == today):
                 logger.info('The stage in progress was lost today, its room is tried again tomorrow')
                 self.device.click(ABYSS_DIALOG_CLOSE)
                 raise AbyssOverToday
@@ -825,7 +818,7 @@ class AbyssUI(Combat):
                 self.config.Abyss.Misses = misses_dump(misses)
             return
         times = misses.get(stage.id, (0, 0, ''))[0] + 1
-        misses[stage.id] = (times, self.config.GrowTeamLevel.Value, game_day())
+        misses[stage.id] = (times, self.config.GrowTeamLevel.Value, server_day())
         self.config.Abyss.Misses = misses_dump(misses)
         if lost:
             logger.warning(f'Lost {stage.cn} (Lv.{stage.level}), {times} times in a row without a gain, '
@@ -1787,7 +1780,7 @@ class Abyss(AbyssUI):
         if miss is None:
             return False
         times, level, day = miss
-        if day == game_day():
+        if day == server_day():
             logger.info(f'{stage.cn} gained nothing today, its next try is tomorrow')
             return True
         if times < MISS_TIMES:
@@ -1798,7 +1791,7 @@ class Abyss(AbyssUI):
                         f'(weakest Lv.{level} -> Lv.{now}): fight it again')
             return False
         try:
-            days = (date.fromisoformat(game_day()) - date.fromisoformat(day)).days
+            days = (date.fromisoformat(server_day()) - date.fromisoformat(day)).days
         except ValueError:
             return False
         if days >= MISS_DAYS:

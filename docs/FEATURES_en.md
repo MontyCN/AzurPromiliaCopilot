@@ -37,12 +37,13 @@ What each task does, which setting decides, and whether it is on by default, in 
 - In the queue of the web cloud game APC waits as long as the queue moves, at most 3 hours.
 - If the game reports abnormal behaviour of the client or a ban, APC stops at once and tells you. It does not restart or try again, nor start by itself after a restart of the computer or container. Look at your account before you start it again.
 - If you open the game on your phone, APC does not throw you out at once: by default it logs in again after 30 minutes and tells you when. It can also stop until you start it. If the computer restarts or APC is updated during the wait, it logs in at once.
-- APC only stops when several tasks fail in a row or when it needs you, and then says why and what to do.
+- APC only stops when several tasks fail in a row or when it needs you, and then says why and what to do. If a newer version is out, it tells you to update first.
 - With "Enable Exception Handling" off, it stops at the first error.
 
 **Taking Turns**
 - Exploration, gathering, field chests, particles, the map stroll and kibo farming have no fixed end. They take turns once everything else is done. "Share of World Exploration" sets how much more time exploration gets.
 - The main story comes last.
+- When you press stop, these tasks and the main story finish only the step they are at (one spot, one fight) instead of the rest of their time, and go on after the next start. Other tasks run to their end first.
 
 **Notifications** (nothing is sent until you choose a Channel)
 - Bark, ServerChan, PushPlus, WeCom, DingTalk, Lark, Telegram, Discord and ntfy. Start sends a test message.
@@ -107,7 +108,8 @@ What each task does, which setting decides, and whether it is on by default, in 
 - Does not fight when the whole team is low on health, and uses no revive items.
 
 **Element Particle Sweep** (off by default)
-- Defeats camps of wild kibo for element particles, the scarcest element first. You can choose the elements and a target amount.
+- Defeats camps of wild kibo for element particles, the scarcest element first. It can also farm only what the growth plan still lacks, or the elements and target amount you choose.
+- Turn on "Elites as well" to fight elites too (off by default): up to six times a day each, one gives about as much as six camps.
 - Leaves camps near a special kibo alone, and uses no star-link cards.
 - By default the three highest-level characters fight, and your own squad is put back afterwards ("Use the combat squad").
 
@@ -132,7 +134,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - Refills the table by what the working kibo eat, only with the "Foods to use".
 - Sends the best idle kibo to work that lacks hands. Kibo in squads, on the ranch or used as mounts stay where they are.
 - When all places are taken, nobody is swapped by default. "Balance the work types" and "Swap in better kibo (trial)" are up to you.
-- A mine or other gathering building without a kibo is reported in the log once a day.
+- A mine or other gathering building without a kibo is reported in the log once a day. The other home tasks check while they pass the building list; only what they missed by midday is looked up separately.
 
 **Ranch**
 - Free places get kibo that make the materials you lack.
@@ -158,6 +160,11 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - Plants, mills and produces to earn homestead coins with gold dishes instead.
 - "Sell boosted finished goods" is a switch of its own, off by default, and only works in this mode.
 
+**Homestead loop mode** (in development, off by default)
+- Only a "Dry run" for now: after each homestead task the log says how long each building runs and what it will lack first. It also counts the hours buildings stood still each day, and what orders and sales paid.
+- It also names a mine without a kibo and what that costs a day. The daily report shows the real income beside the planned one.
+- It clicks and spends nothing. The homestead tasks and the coin guide run as before.
+
 **Sell the goods only for sale** (off by default)
 - Sells mutated crops that cannot be eaten. Does not need the coin guide.
 
@@ -165,7 +172,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 
 **Open-World Collectibles** (off by default)
 - Collects Astraxiom, Wumi, books, scenic points, facilities, world bosses, puzzles, kibo eggs and field chests to raise each region's exploration. "Categories" decides which.
-- By default it finishes the regions with the least left first. You can choose the regions and their order.
+- By default it finishes the regions with the least left first. It can also start with the least explored region, or follow the regions and order you choose.
 - World bosses missing from your codex are caught, the others defeated. "World Boss Strategy" can be set to never use cards.
 - Bosses that need main story progress are left for later. The region card on the overview names the quest they wait for.
 - Building facilities uses your wood, ore and similar materials. A facility you lack materials for is skipped.

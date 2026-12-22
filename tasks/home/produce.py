@@ -651,7 +651,7 @@ class HomeProduce(ProductionPanel, HomeBuildingList, HomeOrder):
         for _ in range(10):
             cells = self._panel_recipe_cells(grid=grid)
             for r in candidates:
-                if self._match_recipe_cell(r.cn, cells, grid=grid) is not None:
+                if self._match_recipe_cell(r.cn, cells, grid=grid, tap=False) is not None:
                     seen_ids.add(r.id)
             if flying_pool and self.panel_idle_rows() > 0:
                 _try_craft_on_page(flying_pool)

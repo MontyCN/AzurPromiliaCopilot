@@ -78,7 +78,7 @@
         "arg": "RegionMode",
         "dt": "select",
         "value": "auto",
-        "option": ["auto", "custom"]
+        "option": ["auto", "lowest", "custom"]
       },
       "Regions": {
         "task": "WorldExplore",
@@ -762,7 +762,7 @@
         "arg": "RegionMode",
         "dt": "select",
         "value": "auto",
-        "option": ["auto", "custom"]
+        "option": ["auto", "lowest", "custom"]
       },
       "Regions": {
         "task": "Chest",

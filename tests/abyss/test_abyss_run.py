@@ -76,7 +76,7 @@ def make(monkeypatch):
         main.config.GrowTeamLevel.Value = level
         return main
 
-    monkeypatch.setattr(abyss_module, 'game_day', lambda now=None: '2026-12-05')
+    monkeypatch.setattr(abyss_module, 'server_day', lambda now=None: '2026-12-05')
     return make
 
 

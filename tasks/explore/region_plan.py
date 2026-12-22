@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import time
 from contextlib import nullcontext
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from alasio.base.timer import getnow
@@ -151,6 +151,7 @@ def resolve_active_planes(
     region_mode: str = 'auto',
     configured_regions: Optional[Iterable] = None,
     allowed_planes: Sequence[int] = (100000, 101000, 200000),
+    panel_store: Optional[ExplorePanelStore] = None,
 ) -> List[int]:
     """
     Determine ordered `plane_id`s to visit:
@@ -159,6 +160,7 @@ def resolve_active_planes(
       detouring through `100000`.
     - In `'auto'` mode: follows `configured_planes`, skipping any plane whose sub-regions were all unchecked
       in `configured_regions`.
+    - In `'lowest'` mode: the same planes, the one with the least explored of these sub-regions first.
     """
     parsed_regs = parse_region_tokens(configured_regions)
     reg_planes: List[int] = []
@@ -177,7 +179,29 @@ def resolve_active_planes(
         if parsed_regs and pid not in reg_planes:
             continue
         out.append(pid)
+    if str(region_mode or 'auto').lower() == 'lowest' and panel_store is not None:
+        rids = {rid for _pid, rid, _cn in parsed_regs}
+
+        def lowest(pid):
+            return min((_percent(panel_store, rid) for rid, _cn in plane_subregions(pid) if not rids or rid in rids),
+                       default=PERCENT_UNKNOWN)
+
+        out.sort(key=lowest)
     return out
+
+
+# In the order of 'lowest': a sub-region whose 探索度 was never read comes after the ones known, 夏露露村 has none
+PERCENT_UNKNOWN = 101
+
+
+def _percent(panel_store, rid):
+    """
+    Returns:
+        int: 探索度 of a sub-region as the panel showed it last, PERCENT_UNKNOWN if it was never read
+    """
+    row = panel_store.region_dict(rid) if panel_store is not None and rid > 0 else None
+    percent = row.get('percent') if row else None
+    return int(percent) if isinstance(percent, (int, float)) else PERCENT_UNKNOWN
 
 
 def filter_targets_by_regions(
@@ -487,6 +511,7 @@ def build_region_plan(
     - `'auto'` mode: skips 100%-done sub-regions and ranks active sub-regions by
       `(open_count ASC, -(official_pct or 0), region_id ASC)` ("收口优先") so nearly-complete
       sub-regions reach 100% and unlock regional treasury chests first.
+    - `'lowest'` mode: the same, but the sub-region with the lowest 探索度 first.
     """
     pid = MapPlane.find(plane).id
     all_items = list(targets)
@@ -574,6 +599,13 @@ def build_region_plan(
             )
             for i, d in enumerate(selected)
         ]
+    elif mode == 'lowest':
+        selected.sort(key=lambda d: (
+            d.official_pct if d.official_pct is not None else PERCENT_UNKNOWN, d.open_count, d.region_id))
+        selected = [
+            replace(d, reason='探索度最低优先' + (f' ({d.official_pct}%)' if d.official_pct is not None else ''))
+            for d in selected
+        ]
     else:
         selected.sort(
             key=lambda d: (d.open_count, -(d.official_pct if d.official_pct is not None else -1), d.region_id)
@@ -610,7 +642,7 @@ def log_region_plan(
     active = [d for d in decisions if d.status == 'selected']
     done_regs = [d.region_cn for d in decisions if d.status == 'done_100']
     excl_regs = [d.region_cn for d in decisions if d.status == 'excluded']
-    mode_cn = '指定子区域' if str(region_mode or 'auto').lower() == 'custom' else '智能规划'
+    mode_cn = {'custom': '指定子区域', 'lowest': '探索度最低优先'}.get(str(region_mode or 'auto').lower(), '智能规划')
 
     if active:
         chain = ' -> '.join(

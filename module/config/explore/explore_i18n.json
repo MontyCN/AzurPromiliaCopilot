@@ -157,17 +157,19 @@
     "RegionMode": {
       "zh-CN": {
         "name": "区域调度模式",
-        "help": "推荐「智能规划」：结合游戏内官方探索度面板与收割记录，自动跳过已 100% 完成的子区域，并按剩余缺口从少到多智能优先收口解锁区域秘藏；选择「指定子区域」则严格只跑下方勾选的子区域与先后顺序。",
+        "help": "推荐「智能规划」：结合游戏内官方探索度面板与收割记录，自动跳过已 100% 完成的子区域，并按剩余缺口从少到多智能优先收口解锁区域秘藏；选择「指定子区域」则严格只跑下方勾选的子区域与先后顺序。选择「探索度最低优先」则先去游戏探索度面板上百分比最低的地图和子区域。",
         "option_i18n": {
           "auto": "智能规划（按探索度缺口自动选区与收口）",
+          "lowest": "探索度最低优先",
           "custom": "指定子区域（严格按下方子区域列表顺序执行）"
         }
       },
       "en-US": {
         "name": "Region Planning Mode",
-        "help": "Smart Auto skips 100%-completed sub-regions using official in-game Exploration Progress and prioritizes nearly-finished sub-regions first; Custom strictly follows your selected sub-regions and order below.",
+        "help": "Smart Auto skips 100%-completed sub-regions using official in-game Exploration Progress and prioritizes nearly-finished sub-regions first; Custom strictly follows your selected sub-regions and order below. Lowest First starts with the map and sub-region that have the lowest percentage on the in-game exploration panel.",
         "option_i18n": {
           "auto": "Smart Auto (prioritize incomplete regions)",
+          "lowest": "Lowest First (least explored region first)",
           "custom": "Custom Sub-Regions Only (follow region order below)"
         }
       }
@@ -701,17 +703,19 @@
     "RegionMode": {
       "zh-CN": {
         "name": "区域调度模式",
-        "help": "智能规划优先检查剩余点位较少的区域。选择「指定子区域」后按下方区域顺序执行。每日刷新点独立于一次性宝箱进度。",
+        "help": "智能规划优先检查剩余点位较少的区域。选择「指定子区域」后按下方区域顺序执行。每日刷新点独立于一次性宝箱进度。选择「探索度最低优先」则先去游戏探索度面板上百分比最低的地图和子区域。",
         "option_i18n": {
           "auto": "智能规划（自动跳过已清空子区域并优先收口）",
+          "lowest": "探索度最低优先",
           "custom": "指定子区域（严格按下方子区域列表顺序开箱）"
         }
       },
       "en-US": {
         "name": "Region Planning Mode",
-        "help": "Smart Auto prioritizes regions with fewer spots left. Custom follows the selected order. Daily spots are independent of one-time chest progress.",
+        "help": "Smart Auto prioritizes regions with fewer spots left. Custom follows the selected order. Daily spots are independent of one-time chest progress. Lowest First starts with the map and sub-region that have the lowest percentage on the in-game exploration panel.",
         "option_i18n": {
           "auto": "Smart Auto (prioritize nearly-cleared regions)",
+          "lowest": "Lowest First (least explored region first)",
           "custom": "Custom Sub-Regions Only (follow region order below)"
         }
       }

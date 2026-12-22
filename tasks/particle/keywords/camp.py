@@ -9,6 +9,143 @@ ELEMENT_PARTICLE = {1: 702, 2: 703, 3: 700, 4: 706, 5: 704, 6: 701, 7: 705, 8: 7
 # Upper enemy levels of the steps of ParticleCamp.particles (game ENEMY_LEVEL_STEP)
 ENEMY_LEVEL_STEP = (10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 9999)
 
+# 铁鬃霸主
+ParticleCamp_102 = ParticleCamp(
+    id=102,
+    name='ParticleCamp_102',
+    cn='铁鬃霸主',
+    en='',
+    jp='キングラーガ',
+    kind='boss',
+    species=(500231,),
+    members=1,
+    particles=(
+        (700, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (705, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+    ),
+    placements=1,
+)
+# 森彩灵蝶
+ParticleCamp_103 = ParticleCamp(
+    id=103,
+    name='ParticleCamp_103',
+    cn='森彩灵蝶',
+    en='',
+    jp='モルフォーレ',
+    kind='boss',
+    species=(500185,),
+    members=1,
+    particles=(
+        (703, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (707, (7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 10.0, 10.0, 12.5, 15.0, 15.0)),
+    ),
+    placements=1,
+)
+# 角斗蜥
+ParticleCamp_104 = ParticleCamp(
+    id=104,
+    name='ParticleCamp_104',
+    cn='角斗蜥',
+    en='',
+    jp='ギガンシャウラ',
+    kind='boss',
+    species=(500042,),
+    members=1,
+    particles=((700, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+ParticleCamp_105 = ParticleCamp(
+    id=105,
+    name='ParticleCamp_105',
+    cn='105',
+    en='',
+    jp='',
+    kind='boss',
+    species=(),
+    members=1,
+    particles=((704, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 怯影之翼
+ParticleCamp_106 = ParticleCamp(
+    id=106,
+    name='ParticleCamp_106',
+    cn='怯影之翼',
+    en='',
+    jp='ナイトフォール',
+    kind='boss',
+    species=(500360,),
+    members=1,
+    particles=(
+        (703, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (708, (7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 10.0, 10.0, 12.5, 15.0, 15.0)),
+    ),
+    placements=1,
+)
+# 雷冠牦
+ParticleCamp_111 = ParticleCamp(
+    id=111,
+    name='ParticleCamp_111',
+    cn='雷冠牦',
+    en='',
+    jp='ライカウモ',
+    kind='boss',
+    species=(500082,),
+    members=1,
+    particles=(
+        (700, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (705, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+    ),
+    placements=1,
+)
+# 柯瑞夏
+ParticleCamp_113 = ParticleCamp(
+    id=113,
+    name='ParticleCamp_113',
+    cn='柯瑞夏',
+    en='',
+    jp='セレーシャ',
+    kind='boss',
+    species=(500537,),
+    members=1,
+    particles=(
+        (706, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (707, (7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 10.0, 10.0, 12.5, 15.0, 15.0)),
+    ),
+    placements=1,
+)
+# 阿玛尔蒂亚
+ParticleCamp_114 = ParticleCamp(
+    id=114,
+    name='ParticleCamp_114',
+    cn='阿玛尔蒂亚',
+    en='',
+    jp='アマルテイア',
+    kind='boss',
+    species=(500364,),
+    members=1,
+    particles=(
+        (701, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (707, (7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 10.0, 10.0, 12.5, 15.0, 15.0)),
+    ),
+    placements=1,
+)
+# 炎鬃霸主
+ParticleCamp_115 = ParticleCamp(
+    id=115,
+    name='ParticleCamp_115',
+    cn='炎鬃霸主',
+    en='',
+    jp='フレイムラーガ',
+    kind='boss',
+    species=(500814,),
+    members=1,
+    particles=(
+        (700, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (702, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+    ),
+    placements=1,
+)
 # 星云伊欧
 ParticleCamp_3230 = ParticleCamp(
     id=3230,
@@ -4205,5 +4342,254 @@ ParticleCamp_6418 = ParticleCamp(
     species=(500181, 500180),
     members=3,
     particles=((708, (9.0, 9.0, 9.0, 9.0, 9.0, 10.0, 10.5, 11.5, 12.0, 13.0, 13.0)),),
+    placements=1,
+)
+# 钻山蜥
+ParticleCamp_9002 = ParticleCamp(
+    id=9002,
+    name='ParticleCamp_9002',
+    cn='钻山蜥',
+    en='',
+    jp='グランザロス',
+    kind='boss',
+    species=(500053,),
+    members=1,
+    particles=((700, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 星鳐
+ParticleCamp_9003 = ParticleCamp(
+    id=9003,
+    name='ParticleCamp_9003',
+    cn='星鳐',
+    en='',
+    jp='メテオール',
+    kind='boss',
+    species=(500068,),
+    members=1,
+    particles=((701, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 炎晶甲
+ParticleCamp_9004 = ParticleCamp(
+    id=9004,
+    name='ParticleCamp_9004',
+    cn='炎晶甲',
+    en='',
+    jp='クリムゾル',
+    kind='boss',
+    species=(500140,),
+    members=1,
+    particles=(
+        (700, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (702, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+    ),
+    placements=1,
+)
+# 菜鸡
+ParticleCamp_9005 = ParticleCamp(
+    id=9005,
+    name='ParticleCamp_9005',
+    cn='菜鸡',
+    en='',
+    jp='キャバード',
+    kind='boss',
+    species=(500024,),
+    members=1,
+    particles=((706, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 菇噜噜
+ParticleCamp_9006 = ParticleCamp(
+    id=9006,
+    name='ParticleCamp_9006',
+    cn='菇噜噜',
+    en='',
+    jp='グルル',
+    kind='boss',
+    species=(500213,),
+    members=1,
+    particles=((708, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),),
+    placements=1,
+)
+# 蓝羽西格尼
+ParticleCamp_9007 = ParticleCamp(
+    id=9007,
+    name='ParticleCamp_9007',
+    cn='蓝羽西格尼',
+    en='',
+    jp='ブルーシィグナ',
+    kind='boss',
+    species=(500187,),
+    members=1,
+    particles=((701, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 音霸蛙
+ParticleCamp_9009 = ParticleCamp(
+    id=9009,
+    name='ParticleCamp_9009',
+    cn='音霸蛙',
+    en='',
+    jp='フログレーミ',
+    kind='boss',
+    species=(500370,),
+    members=1,
+    particles=(
+        (703, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (705, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+    ),
+    placements=1,
+)
+# 火岩卫
+ParticleCamp_9010 = ParticleCamp(
+    id=9010,
+    name='ParticleCamp_9010',
+    cn='火岩卫',
+    en='',
+    jp='フィーロック',
+    kind='boss',
+    species=(500212,),
+    members=1,
+    particles=((702, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 利牙虎
+ParticleCamp_9011 = ParticleCamp(
+    id=9011,
+    name='ParticleCamp_9011',
+    cn='利牙虎',
+    en='',
+    jp='ガルティガー',
+    kind='boss',
+    species=(500256,),
+    members=1,
+    particles=((704, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 猎燃狂鲨
+ParticleCamp_9012 = ParticleCamp(
+    id=9012,
+    name='ParticleCamp_9012',
+    cn='猎燃狂鲨',
+    en='',
+    jp='メイルジャーク',
+    kind='boss',
+    species=(500295,),
+    members=1,
+    particles=(
+        (701, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (702, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+    ),
+    placements=1,
+)
+# 羊面悍狼
+ParticleCamp_9013 = ParticleCamp(
+    id=9013,
+    name='ParticleCamp_9013',
+    cn='羊面悍狼',
+    en='',
+    jp='メーウルフ',
+    kind='boss',
+    species=(500601,),
+    members=1,
+    particles=((700, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 晶晶萤
+ParticleCamp_9014 = ParticleCamp(
+    id=9014,
+    name='ParticleCamp_9014',
+    cn='晶晶萤',
+    en='',
+    jp='スピークル',
+    kind='boss',
+    species=(500367,),
+    members=1,
+    particles=((707, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),),
+    placements=1,
+)
+# 雷雷云
+ParticleCamp_9015 = ParticleCamp(
+    id=9015,
+    name='ParticleCamp_9015',
+    cn='雷雷云',
+    en='',
+    jp='ララッポ',
+    kind='boss',
+    species=(500820,),
+    members=1,
+    particles=((705, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 森境鹿
+ParticleCamp_9016 = ParticleCamp(
+    id=9016,
+    name='ParticleCamp_9016',
+    cn='森境鹿',
+    en='',
+    jp='ファウンディ',
+    kind='boss',
+    species=(500209,),
+    members=1,
+    particles=((706, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 环影猴
+ParticleCamp_9018 = ParticleCamp(
+    id=9018,
+    name='ParticleCamp_9018',
+    cn='环影猴',
+    en='',
+    jp='グルマンク',
+    kind='boss',
+    species=(500131,),
+    members=1,
+    particles=((705, (30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 40.0, 40.0, 50.0, 60.0, 60.0)),),
+    placements=1,
+)
+# 蓝晶刺
+ParticleCamp_9025 = ParticleCamp(
+    id=9025,
+    name='ParticleCamp_9025',
+    cn='蓝晶刺',
+    en='',
+    jp='コボルターグ',
+    kind='boss',
+    species=(500715,),
+    members=1,
+    particles=(
+        (700, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (704, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+    ),
+    placements=1,
+)
+# 暗夜守望者
+ParticleCamp_9028 = ParticleCamp(
+    id=9028,
+    name='ParticleCamp_9028',
+    cn='暗夜守望者',
+    en='',
+    jp='ニートミット',
+    kind='boss',
+    species=(500816,),
+    members=1,
+    particles=(
+        (700, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),
+        (708, (7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 10.0, 10.0, 12.5, 15.0, 15.0)),
+    ),
+    placements=1,
+)
+# 黄羽阿尔比
+ParticleCamp_9029 = ParticleCamp(
+    id=9029,
+    name='ParticleCamp_9029',
+    cn='黄羽阿尔比',
+    en='',
+    jp='イエローアルビ',
+    kind='boss',
+    species=(500933,),
+    members=1,
+    particles=((707, (15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 20.0, 20.0, 25.0, 30.0, 30.0)),),
     placements=1,
 )

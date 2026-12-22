@@ -131,7 +131,7 @@ def test_unconfirmed_race_prevents_egg_sweep_and_world_handoff(tmp_path, monkeyp
         games.teleport_locked.add(north)
 
     games.sweep_easy_to_hard.side_effect = visit
-    main.config, main.device = Mock(config_name='test'), object()
+    main.config, main.device = Mock(config_name='test', turn=None), object()
     main._run_options = lambda: ([100000], ('chest', 'minigame', 'kibo_egg'), 2)
     main._minigame_mode = lambda: 'always'
     main._auto_calibrate_enabled = lambda: False

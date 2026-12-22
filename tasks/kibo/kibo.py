@@ -15,11 +15,13 @@ comes back 4 hours later when the day's share is not caught yet.
 import math
 import time
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from alasio.base.scheduler.task_entry import alasio_task
 from alasio.logger import logger
 
+from module.base.server_day import server_date
+from module.turns import TurnLimit, turn_stopped
 from tasks.codex.record import CodexRecord
 from tasks.combat.boss_catch import BossCatchMixin
 from tasks.combat.enemy import enemy_bars
@@ -34,7 +36,7 @@ from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.stock import CardStockRecord
 from tasks.kibo.target import KIBO_PLANES, SPOT_PRIOR, KiboSpotLog, kibo_spots, target_species
 from tasks.map.route.planner import plan_route
-from tasks.map.route.record import DAILY_RESET_HOUR, SERVER_TZ, RouteRecord
+from tasks.map.route.record import RouteRecord
 from tasks.map.route.target import RouteTarget
 from tasks.map.world.world import DONE, FAILED, World
 from tasks.trial.level import MapLevel, map_level_species
@@ -85,8 +87,7 @@ def week_days_left(now=None):
     Returns:
         int: Server days left in the week, today included: 7 on Monday after 04:00, 1 on Sunday (until Monday 04:00)
     """
-    moment = datetime.fromtimestamp(time.time() if now is None else now, SERVER_TZ) - timedelta(hours=DAILY_RESET_HOUR)
-    return 7 - moment.weekday()
+    return 7 - server_date(now).weekday()
 
 
 class KiboHuntOver(Exception):
@@ -118,7 +119,7 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
     # Kibo met on the way: 'catch' stops the walk and catches, 'observe' only writes them in the log, '' off.
     # kibo_hunt() turns it to 'catch' while it runs, the farm modes walk to their own targets
     kibo_on_way = ''
-    # time.time() after which no new spot is started, None for no limit
+    # TurnLimit, no new spot is started once it is reached, None for no limit
     kibo_hunt_deadline = None
     # Spots farther than this from every landing point are left out, metres. 200 (not target.KIBO_RADIUS 80): the
     # navigator flies the legs, the visit log ranks the spots, and the 80 m ring held few spots with kibo
@@ -678,7 +679,7 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
             return
         self.kibo_caught = 0
         self.kibo_follower_was_out = None
-        self.kibo_farm_deadline = time.time() + self.config.KiboCatch.TimeLimit * 60
+        self.kibo_farm_deadline = TurnLimit(self.config, self.config.KiboCatch.TimeLimit * 60).start()
         self.farm_cards_only = True
         self.ui_goto_main()
         species = self.config.KiboCatch.FarmSpecies
@@ -741,7 +742,8 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
                 total_need = 0
                 total_caught = 0
                 for entry in queue:
-                    if self.kibo_no_card or self.kibo_card_unreadable or self.kibo_box_full:
+                    if self.kibo_no_card or self.kibo_card_unreadable or self.kibo_box_full \
+                            or turn_stopped(self.config):
                         break
                     total_need += entry['count']
                     total_caught += self.kibo_farm(
@@ -771,7 +773,7 @@ class KiboCatch(BossCatchMixin, KiboFarmMixin, FieldWorldGuard, FieldCombat, Wor
             return
 
         self.ui_goto_main()
-        self.kibo_hunt_deadline = time.time() + self.config.KiboCatch.TimeLimit * 60
+        self.kibo_hunt_deadline = TurnLimit(self.config, self.config.KiboCatch.TimeLimit * 60).start()
         with self.kibo_codex_level():
             caught = self.kibo_hunt(need)
         self._kibo_post_run(caught, need)

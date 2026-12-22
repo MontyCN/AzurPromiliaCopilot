@@ -299,30 +299,85 @@ class TestUnstaffed:
         from tasks.home.labour import OCR_STATION, STATION_EMPTY
         assert has_word(OCR_STATION.ocr_single_line(main.device.image), STATION_EMPTY)
 
-    def test_watched_once_a_day_whatever_the_pool_says(self, tmp_path, monkeypatch):
-        import json
+    @staticmethod
+    def watcher(tmp_path, monkeypatch, hour=5):
+        """A homestead with 风铜矿场 at NO.6, 工作室 at NO.8 and 空铁矿场 at NO.27, nothing seen today."""
+        from datetime import datetime
         from types import SimpleNamespace
 
-        from tasks.home import labour
-        mine = HomeBuilding.find(13013)
+        from tasks.home import building, labour
         monkeypatch.setattr(labour, 'ConfigFile', lambda config, name: ConfigFile(config, name, folder=str(tmp_path)))
+        monkeypatch.setattr(labour, 'server_now', lambda: datetime(2026, 12, 22, hour))
         main = labour.HomeLabour.__new__(labour.HomeLabour)
         main.config = SimpleNamespace(config_name='watch', is_template_config=False)
-        seen = []
-
-        def inventory():
-            seen.append('list')
-            main.building_idle = [mine]
-            return [mine]
-
-        main.building_inventory = inventory
+        main._building_layout = building.BuildingLayoutRecord.for_config('watch', folder=str(tmp_path))
+        main._building_layout.update_slots({6: 13002, 8: 2009, 27: 13013})
+        main.device = SimpleNamespace(image=None)
+        main.views, main.entered = [], []
+        main.building_list_enter = lambda: main.entered.append('list')
+        main.building_collect = lambda: None
         main.labour_unstaffed = lambda idle: list(idle)
+
+        def insight(this, find):
+            while main.views:
+                view = main.views.pop(0)
+                monkeypatch.setattr(building, 'idle_gatherers', lambda results, seen=view: seen)
+                if find() is not None:
+                    return True
+            return None
+
+        monkeypatch.setattr(building, 'BUILDING_LIST_DRAG', SimpleNamespace(insight=insight))
+        monkeypatch.setattr(building, 'OCR_BUILDING_LIST', SimpleNamespace(detect_and_ocr=lambda image: []))
+        return main
+
+    def test_watch_uses_what_the_chores_saw(self, tmp_path, monkeypatch):
+        from tasks.home import building
+        main = self.watcher(tmp_path, monkeypatch)
+        layout = main.building_layout()
+        assert layout.gatherers() == [13002, 13013]
+        # nothing seen, or only one of the two: wait for the other chores
+        assert not main.labour_watch_due()
+        layout.note_gatherers({13002: False})
+        assert not main.labour_watch_due()
+        layout.note_gatherers({13013: True})
+        layout.save()
+        # the next task reads it from the file
+        main._building_layout = building.BuildingLayoutRecord.for_config('watch', folder=str(tmp_path))
+        assert main.labour_watch_due()
+        assert main.labour_watch() == [HomeBuilding.find(13013)] and not main.entered
+        assert not main.labour_watch_due()
+        # what was seen yesterday says nothing about today
+        monkeypatch.setattr(building, 'server_day', lambda: '2099-01-01')
+        assert main.building_layout().gatherers_today() == {}
+
+    def test_watch_looks_itself_from_midday(self, tmp_path, monkeypatch):
+        main = self.watcher(tmp_path, monkeypatch, hour=12)
+        main.building_layout().note_gatherers({13002: False})
+        assert main.labour_watch_due()
+        # no further than the last mine, and once
+        main.views = [{}, {13002: False}, {13013: True}, {}]
+        assert main.labour_watch() == [HomeBuilding.find(13013)]
+        assert main.entered == ['list'] and main.views == [{}]
+        assert not main.labour_watch_due()
+
+    def test_watch_ends_when_a_mine_cannot_be_read(self, tmp_path, monkeypatch):
+        main = self.watcher(tmp_path, monkeypatch, hour=12)
+        main.views = [{13002: True}, {}]
+        assert main.labour_watch() == [HomeBuilding.find(13002)] and main.entered == ['list']
+        assert not main.labour_watch_due()
+
+    def test_watched_once_a_day_whatever_the_pool_says(self, tmp_path, monkeypatch):
+        import json
+
+        from tasks.home import labour
+        main = self.watcher(tmp_path, monkeypatch, hour=12)
+        main.views = [{13002: False, 13013: True}]
         assert main.labour_watch_due()
         labour.save_labour(main.config, {7: 5}, {7: 4})
         assert not main.labour_watch_due()
         monkeypatch.setattr(labour, 'server_day', lambda: '2099-01-01')
         assert main.labour_watch_due()
-        assert main.labour_watch() == [mine] and seen == ['list']
+        assert main.labour_watch() == [HomeBuilding.find(13013)]
         assert not main.labour_watch_due()
-        data = json.loads(next(tmp_path.iterdir()).read_text(encoding='utf-8'))
+        data = json.loads((tmp_path / 'watch.labour.json').read_text(encoding='utf-8'))
         assert data['unstaffed'] == ['空铁矿场'] and data['types']['7'] == {'name': '采矿', 'places': 5, 'pool': 4}

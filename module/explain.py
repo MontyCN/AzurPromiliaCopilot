@@ -8,11 +8,12 @@ the log, the push messages and the daily report.
 Every reason has an entry: NeedPlayerError.key, module.pause.REASONS and the ends of the scheduler below. A reason
 without one gets the general text (tests/test_explain.py names it).
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Tuple
 
 from module.exception import NeedPlayerError, RequestHumanTakeover
 from module.pause import reason_of
+from module.update import newer_version
 
 LANGS = ('zh-CN', 'en-US')
 # A stop the player gets no closer reason for
@@ -284,6 +285,25 @@ EXPLAIN = _table({
 })
 
 
+# Failures a newer APC may have fixed, and if what the player can do himself is still worth reading then
+UPDATE_FIRST = {'stuck': False, 'too_many_click': False, GENERAL: False, 'page_unknown': True, 'nothing_works': True}
+
+
+def update_first(entry, version):
+    """
+    Args:
+        entry (Explanation):
+        version (str): Newer than the running one
+
+    Returns:
+        Explanation: Its first step is the update
+    """
+    first = (f'先更新到 {version} 再试，新版本可能已经修好了。',
+             f'Update to {version} and try again, it may be fixed there. ')
+    rest = entry.steps if UPDATE_FIRST[entry.key] else FEEDBACK
+    return replace(entry, steps=(first[0] + rest[0], first[1] + rest[1]))
+
+
 def explain(reason):
     """
     Args:
@@ -298,4 +318,6 @@ def explain(reason):
         reason = 'no_task' if 'No task waiting' in str(reason) else 'need_player'
     elif isinstance(reason, BaseException):
         reason = reason_of(reason)
-    return EXPLAIN.get(reason) or EXPLAIN[GENERAL]
+    entry = EXPLAIN.get(reason) or EXPLAIN[GENERAL]
+    version = newer_version() if entry.key in UPDATE_FIRST else ''
+    return update_first(entry, version) if version else entry

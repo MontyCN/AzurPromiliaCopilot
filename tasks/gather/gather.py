@@ -14,13 +14,13 @@ Two more kinds of targets:
 """
 import itertools
 import math
-import time
 from dataclasses import dataclass, field, replace
 
 from alasio.base.scheduler.task_entry import alasio_task
 from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
+from module.turns import TurnLimit, time_up
 from tasks.gather.interact import SPAWNER_ITEMS, GatherInteract, name_match, toast_amount, toast_name
 from tasks.gather.keywords import GatherCategory, GatherItem
 from tasks.gather.needs import load_needs
@@ -248,6 +248,8 @@ class Gather(World, GatherInteract):
         Returns:
             RouteRun | None: None if there was nothing to do
         """
+        if time_up(deadline):
+            return None
         plan = self.gather_plan(plane, targets, record, label=label)
         if plan is None:
             return None
@@ -264,6 +266,8 @@ class Gather(World, GatherInteract):
         Returns:
             int: Eggs taken
         """
+        if time_up(deadline):
+            return 0
         if guide:
             eggs = 0
             for plane in planes:
@@ -309,7 +313,7 @@ class Gather(World, GatherInteract):
 
             logger.info(f'Gather for the orders: {item.cn} x{amount}')
             for plane in planes:
-                if enough() or time.time() >= deadline:
+                if enough() or time_up(deadline):
                     break
                 self.gather_targets(plane, select_targets(plane, items=[item]), record, deadline, enough=enough,
                                     label=item.cn)
@@ -326,8 +330,7 @@ class Gather(World, GatherInteract):
         self.gather_unreachable = set()
         record = RouteRecord.for_config(self.config.config_name)
         teleports = self.world_teleports_load()
-        now = time.time()
-        deadline = now + self.config.Gather.TimeLimit * 60
+        deadline = TurnLimit(self.config, self.config.Gather.TimeLimit * 60).start()
         planes = [MapPlane.find(name).id for name in self.config.Gather.Planes]
         planes = [plane for plane in planes if plane in GATHER_PLANES]
         guide = home_coin_guide(self.config)
@@ -336,11 +339,10 @@ class Gather(World, GatherInteract):
             self.gather_targets(FRIS_PLANE, select_targets(FRIS_PLANE, items=[pai_pai]), record, deadline,
                                 label=pai_pai.cn)
             chosen.items.remove(pai_pai)
-        # Give egg collection its own budget after the guide's priority gathering, within the task limit.
+        # The eggs have their own budget, after the guide's priority gathering and within the task limit
         eggs = 0
         if chosen.eggs:
-            egg_start = time.time() if guide else now
-            egg_deadline = min(deadline, egg_start + self.config.Gather.EggTimeLimit * 60)
+            egg_deadline = deadline.part(self.config.Gather.EggTimeLimit * 60)
             eggs = self.gather_eggs(planes, record, egg_deadline, guide=guide)
         if needs:
             logger.attr('GatherNeeds', {item.cn: amount for item, amount in needs.items()})

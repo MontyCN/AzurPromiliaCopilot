@@ -1,6 +1,8 @@
 import zipfile
 from collections import deque
 from datetime import datetime
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -9,6 +11,7 @@ from alasio.device.base import DeviceBase
 from alasio.ext import env
 from alasio.ext.path import PathStr
 
+from module.error_zip import error_header
 from module.exception import GameStuckError
 from module.main import PRIVACY_AREAS, Scheduler, privacy_mask
 
@@ -82,3 +85,32 @@ def test_error_zip_is_masked(tmp_path, monkeypatch, task):
             image = image_decode(np.frombuffer(archive.read(name), dtype=np.uint8))
             assert image.shape == (720, 1280, 3)
             assert_masked(image)
+
+
+def test_error_zip_says_who_wrote_it(tmp_path, monkeypatch):
+    file = run_error(tmp_path, monkeypatch, 'Stuck')
+    with zipfile.ZipFile(file) as archive:
+        # LZMA (14) opens neither with unzip nor in the Windows Explorer
+        assert {item.compress_type for item in archive.infolist()} <= {zipfile.ZIP_DEFLATED, zipfile.ZIP_STORED}
+        lines = archive.read('log.txt').decode().splitlines()
+    version = Path(__file__).resolve().parents[2].joinpath('deploy/VERSION').read_text().strip()
+    # PROJECT_ROOT is the empty folder of the test: a version nobody knows does not stop the zip
+    assert lines[0].startswith('APC unknown | client cn (auto) | ADB | ')
+    assert len(lines) > 1
+    monkeypatch.undo()
+    assert error_header(CrashScheduler('template').config).startswith(f'APC {version} | ')
+
+
+def test_no_error_zip_without_the_setting(tmp_path, monkeypatch):
+    monkeypatch.setattr(env, 'PROJECT_ROOT', PathStr.new(str(tmp_path)))
+    scheduler = CrashScheduler('template')
+    scheduler.__dict__['device'] = ErrorDevice([white_screenshot()])
+    scheduler.config.Error.SaveError = False
+    scheduler._save_error_log()
+    assert not tmp_path.joinpath('log', 'error').exists()
+
+
+def test_header_of_the_cloud():
+    config = SimpleNamespace(Game=SimpleNamespace(Platform='cloud_web', PackageName='auto'),
+                             CloudGame=SimpleNamespace(Provider='official'))
+    assert ' | cloud (official) | ' in error_header(config)

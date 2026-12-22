@@ -14,7 +14,7 @@ LITERAL_WorldExplore_Categories = t.Literal[
 LITERAL_WorldExplore_BossAction = t.Literal['catch_missing', 'catch_all', 'kill_only']
 LITERAL_WorldExplore_PuzzleGrid = t.Literal['auto_setup', 'use_existing', 'squad_only']
 LITERAL_WorldExplore_MinigameMode = t.Literal['after_pure', 'always', 'off']
-LITERAL_WorldExplore_RegionMode = t.Literal['auto', 'custom']
+LITERAL_WorldExplore_RegionMode = t.Literal['auto', 'lowest', 'custom']
 LITERAL_WorldExplore_Regions = t.Literal[
     'MapRegion_100001', 'MapRegion_100002', 'MapRegion_100003', 'MapRegion_100004', 'MapRegion_100005',
     'MapRegion_101001', 'MapRegion_101002', 'MapRegion_101003', 'MapRegion_101004', 'MapPlane_200000',

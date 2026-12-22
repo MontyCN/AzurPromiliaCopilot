@@ -10,6 +10,7 @@ Sources (``tables-3325092/tables/`` + optional ``apc-3325092/collection_building
 - ``home_totem.json`` (150)
 - ``home_exchange_item.json`` (404), ``home_exchange_event.json`` (7), ``home_exchange_tag.json`` (15),
   ``home_exchange_sell_extrareward.json`` (4)
+- ``home_building_collectionplan.json`` + ``home_drop.json`` (what the gathering buildings bring a day)
 
 Usage::
 
@@ -338,6 +339,26 @@ def extract_exchange(
     return items, events, tags, extra_rewards
 
 
+def extract_gathering(tables_dir: Path) -> dict[str, dict[str, float]]:
+    """
+    What the gathering buildings of the homestead (林果园, the mines, 元素祭坛, 投食点) bring a day with a kibo of no
+    speed: building group -> {'<table>:<id>': amount}. Its field stations, technologies and the kibo come on top.
+    """
+    drops = {row['id']: row for row in _load_table(tables_dir, 'home_drop')['rows']}
+    out: dict[str, dict[str, float]] = {}
+    for row in _load_table(tables_dir, 'home_building_collectionplan')['rows']:
+        goods = out.setdefault(str(row['groupId']), {})
+        for ident in _int_list(row['products']):
+            drop = drops.get(ident)
+            table = _REF_TABLES.get(drop['itemType']) if drop else None
+            if table is None or not drop['dropTime']:
+                continue
+            key = f'{table}:{drop["itemId"]}'
+            amount = 86400 / drop['dropTime'] * (drop['minValue'] + drop['maxValue']) / 2 * drop['rate'] / 10000
+            goods[key] = round(goods.get(key, 0) + amount, 1)
+    return out
+
+
 def build_dataset(tables_dir: Path, projection_dir: Path | None) -> dict[str, Any]:
     technologies, tech_categories = extract_technologies(tables_dir)
     dna_trees = extract_dna_trees(tables_dir)
@@ -367,6 +388,7 @@ def build_dataset(tables_dir: Path, projection_dir: Path | None) -> dict[str, An
         'exchange_events': exchange_events,
         'exchange_tags': exchange_tags,
         'exchange_extra_rewards': exchange_extra_rewards,
+        'gathering': extract_gathering(tables_dir),
     }
 
 

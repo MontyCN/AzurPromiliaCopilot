@@ -817,6 +817,7 @@ class World(MapControl, BigmapScan):
             # Keep exact threshold for normal arrival, but allow a 2.2m blocked fallback so solid nests,
             # pedestals, or tree trunks holding an egg/book/scenic target do not abort at ~1.5-2.0m as stuck.
             blocked_th = max(threshold + 2.4, 4.4) if low_pocket else max(threshold + 1.2, 2.2)
+            blocked_th = self.route_blocked(stop, blocked_th)
             waypoints.append(Waypoint(tuple(stop.position), threshold=threshold, speed='walk',
                                       blocked_threshold=blocked_th, expected_end=checks, height=height))
         else:
@@ -1163,7 +1164,9 @@ class World(MapControl, BigmapScan):
                         result = self.route_walk(again[1] or [], stop)
                 if result == 'stuck' and self.route_stuck_arrived(stop):
                     result = 'arrive'
-                trapped = result == 'stuck'
+                # Out of time is stuck too: she circled or ran at a wall somewhere on the way. The next stop from there
+                # fails the same way (12-22 13:01: two stops lost in 60 s from one spot, then the rest of the leg)
+                trapped = result in ('stuck', 'timeout')
                 self.route_walk_log(stop, result, start, started)
                 if result == 'arrive':
                     outcome = handler(stop)
@@ -1200,7 +1203,10 @@ class World(MapControl, BigmapScan):
                         logger.warning(f'Leg {leg.teleport.cn}: {failures} failures in a row, skipping rest of leg')
                         return
                 else:
+                    # Reached, nothing there: the walks work, no failure in a row
                     run.skipped += 1
+                    failures = 0
+                    run.consecutive_failures = 0
                     if record is not None and stop.target is not None and hasattr(record, 'skipped'):
                         record.skipped(stop.target)
                         dirty += 1
@@ -1274,6 +1280,16 @@ class World(MapControl, BigmapScan):
             float: Metres from a stop that count as arrived, overridden for stops that need to be closer
         """
         return self.STOP_THRESHOLD
+
+    def route_blocked(self, stop, blocked):
+        """
+        Args:
+            blocked (float): Metres from the stop within which a blocked walk counts as arrived
+
+        Returns:
+            float: The same, overridden for stops where nothing can be done from that far
+        """
+        return blocked
 
     def route_radius(self, threshold):
         """

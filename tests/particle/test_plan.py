@@ -24,7 +24,8 @@ class TestData:
         for camp in ParticleCamp.instances.values():
             drops = {c for c, _ in camp.particles}
             elements = {ELEMENT_PARTICLE[e] for e in camp_elements(camp)}
-            assert drops and drops <= elements, camp
+            # 巨刺凶鸟 (105) is no kibo of the tables, its element is only in WorldBoss
+            assert drops and (drops <= elements or camp.id == 105), camp
 
     def test_yields(self):
         # 星云伊欧, 暗+雷, one member: 8 rolls at the first level step (10 from Lv.81), each roll one of the two,

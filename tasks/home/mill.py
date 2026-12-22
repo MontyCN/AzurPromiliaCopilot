@@ -335,8 +335,9 @@ class HomeMill(ProductionPanel, HomeBuildingList, HomeFeed):
         """
         if not self.panel_select(recipe.cn, grid=False):
             return None
-        if guide and not self.panel_quality_preference(high=True):
-            return None
+        if guide:
+            # if it stays on 优先低品质食材 the card is taken as it is: its name says the quality, that decides below
+            self.panel_quality_preference(high=True)
         card = self.panel_card([recipe.need])
         if card is None or self.panel_is_locked():
             return None

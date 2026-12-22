@@ -281,6 +281,12 @@
         "en-US": "Order board"
       }
     },
+    "card-Home-HomeLoop": {
+      "i18n": {
+        "zh-CN": "家园循环模式（开发中）",
+        "en-US": "Homestead loop mode (in development)"
+      }
+    },
     "card-HomeCook-HomeCook": {
       "scheduler": true,
       "i18n": {

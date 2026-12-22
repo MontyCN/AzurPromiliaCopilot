@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 
@@ -51,3 +52,29 @@ def test_release_line(tmp_path, monkeypatch):
     os.makedirs(tmp_path / 'b')
     build_packs.build_line(str(tmp_path / 'b'), again)
     assert [r['version'] for r in again] == [r['version'] for r in releases[:2]]
+
+
+def test_version_file_is_shipped(tmp_path, monkeypatch):
+    # apc_version() of an install reads it; the releases before 0.4.15 keep the trees they were published with
+    repo = str(tmp_path / 'repo')
+    git('init', '-q', repo)
+    for version, day in (('0.4.14', 1), ('0.4.15', 2), ('0.5.0', 3)):
+        commit(repo, {'deploy/VERSION': f'{version}\n', 'deploy/x.py': '', 'gui.py': version,
+                      'module/config/_index/mod_entry.yaml': 'Mod: {name: apc}\n'}, f'2026-05-0{day}T00:00:00+08:00')
+        git('-C', repo, 'tag', f'v{version}')
+    monkeypatch.setattr(build_packs, 'REPO_ROOT', repo)
+    releases = build_packs.release_list('HEAD')
+    line = build_packs.build_line(str(tmp_path), releases)
+    files = [git('--git-dir', line, 'ls-tree', '-r', '--name-only', r['version']).split() for r in releases]
+    assert [f.count('deploy/VERSION') for f in files] == [0, 1, 1]
+    assert not any('deploy/x.py' in f for f in files)
+
+
+def test_manifest_names_the_release(tmp_path):
+    workspace, site = tmp_path / 'workspace', tmp_path / 'site'
+    workspace.mkdir()
+    workspace.joinpath('manifest.json').write_text('{"version": "abc", "files": ["latest.pack"]}')
+    workspace.joinpath('latest.pack').write_text('x')
+    build_packs.collect_site(str(workspace), str(site), 'v0.4.15')
+    manifest = json.loads(site.joinpath('manifest.json').read_text())
+    assert (manifest['version'], manifest['label']) == ('abc', 'v0.4.15')

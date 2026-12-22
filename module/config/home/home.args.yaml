@@ -188,3 +188,10 @@ HomeOrder:
       value: 15
       range: 0~15
     Refresh: true
+
+HomeLoop:
+  args:
+    # 家园循环模式 (tasks/home/loop). dry_run: the plan is logged beside the other modes, nothing is clicked for it
+    Mode:
+      value: "off"
+      option: [ "off", dry_run ]

@@ -154,3 +154,17 @@ class TestCard:
         assert OCR_PANEL_STOCK.ocr_single_line(main.device.image) == 0
         assert main.panel_materials([3]) == [(9055, 3)]
         assert card_quality(OCR_PANEL_NAME.ocr_single_line(main.device.image)) == 1
+
+    def test_guide_goes_by_the_name_of_the_card(self, monkeypatch):
+        # the switch does not turn over: 优先低品质食材 stays, the name says the crop is plain
+        main = HomeMill(Config('template'), device=ScreenshotDevice(frame('mill_card_corn')))
+        asked = []
+        monkeypatch.setattr(main, 'panel_select', lambda name, grid=True: True)
+        monkeypatch.setattr(main, 'panel_quality_preference', lambda high: asked.append(high) or False)
+        monkeypatch.setattr(main, 'panel_card', lambda needs: (0, [(9055, 3)]))
+        monkeypatch.setattr(main, 'panel_is_locked', lambda: False)
+        card = main.mill_card(TOMATO, guide=True)
+        assert card.quality == 1 and card.owned == 9055 and asked == [True]
+        # plain crops are for 红茄酱 and 派派粉 only
+        assert main.mill_card(PEPE, guide=True) is not None
+        assert main.mill_card(CORN, guide=True) is None

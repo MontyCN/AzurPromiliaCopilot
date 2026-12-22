@@ -553,6 +553,11 @@ def test_whole_route_tail_and_direct_flight_in_goto():
     assert flew == [((90., 0.), True)]
     assert ('mount_set', True) not in nav.events
 
+    # Interrupted in the air or at the landing (12-22 13:22, a chest seen): the via points are behind her
+    nav._goto_fly = lambda wp, climb_s=None, end=True: ['is_world_chest']
+    res = nav.goto(Waypoint((20., 40.)), Waypoint((60., 40.)), Waypoint((90., 0.), threshold=2.0))
+    assert res == ['arrive', 'arrive', 'is_world_chest']
+
     # Ground link on >=28m path triggers flight shortcut on confirmed stamina-free true flyer
     link_path = [LinkPoint(15., 0., 'pad'), (32., 0.)]
     assert nav._should_fly_shortcut((0., 0.), (32., 0.), link_path) is True
@@ -1023,6 +1028,15 @@ def test_hybrid_fly_to_cave_entrance_propagates_3d_layer_heights_on_400298():
     assert flown_wps[0].height == pytest.approx(105.1, abs=1.5)
     assert height_sets and height_sets[0][0] == pytest.approx(105.1, abs=1.5)
     assert len(walked_wps) == 1 and walked_wps[0].height == pytest.approx(108.7)
+
+    # Interrupted on the way to that waypoint: it is the next one, she does not walk back to the first
+    nav.minimap.position = (437.5, -115.9)
+    walked_wps.clear()
+    nav._goto_fly = lambda wp, end=True, climb_s=None: ['is_world_chest']
+    assert nav.goto(*wps) == ['arrive'] * 4 + ['is_world_chest'] and not walked_wps
+    # No flight at all: the whole way on foot
+    nav._goto_fly = lambda wp, end=True, climb_s=None: ['no_fly']
+    assert nav.goto(*wps) == ['arrive'] * len(wps) and len(walked_wps) == len(wps)
 
 
 def test_wumi_300078_under_floating_sky_island_propagates_ground_layer_and_blocks_fly():

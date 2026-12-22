@@ -26,7 +26,7 @@ WorldExplore:
     CombatSquad: true
     RegionMode:
       value: auto
-      option: [ auto, custom ]
+      option: [ auto, lowest, custom ]
     Regions:
       dt: filter-order
       value: MapRegion_100001 > MapRegion_100002 > MapRegion_100003 > MapRegion_100004 > MapRegion_100005 > MapRegion_101001 > MapRegion_101002 > MapRegion_101003 > MapRegion_101004 > MapPlane_200000
@@ -203,7 +203,7 @@ Chest:
       range: 0~999
     RegionMode:
       value: auto
-      option: [ auto, custom ]
+      option: [ auto, lowest, custom ]
     Regions:
       dt: filter-order
       value: MapRegion_100001 > MapRegion_100002 > MapRegion_100003 > MapRegion_100004 > MapRegion_100005 > MapRegion_101001 > MapRegion_101002 > MapRegion_101003 > MapRegion_101004 > MapPlane_200000

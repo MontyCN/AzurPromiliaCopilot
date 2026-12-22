@@ -297,10 +297,11 @@ WorldFightToday:
 # 全图锄大地刷元素微粒 (tasks/particle/farm.py)
 ParticleFarm:
   args:
-    # auto: all nine, the lowest against its target first; custom: only those of Elements
+    # auto: all nine, the lowest against its target first; plan: what the growth plan still needs; custom: only those
+    # of Elements
     ElementMode:
       value: auto
-      option: [ auto, custom ]
+      option: [ auto, plan, custom ]
     Elements:
       dt: filter-order
       value: [ fire, water, wind ]
@@ -313,6 +314,8 @@ ParticleFarm:
     TimeLimit:
       value: 30
       range: 5~240
+    # Elites (头目) as well: six kills a day each, about six camps a kill. Off until a 闪光 one can be told on screen
+    Elites: false
     CombatSquad: true
 
 # Particles gained today by ParticleFarm (read before and after each run)

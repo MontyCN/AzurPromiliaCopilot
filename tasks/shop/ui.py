@@ -10,7 +10,7 @@ Goods of one name are told apart by the price read and the period of the limit (
 plan, the cards of a view take them in the order of the data.
 """
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import cv2
 import numpy as np
@@ -205,6 +205,8 @@ class ShopCard:
     locked: bool = False
     # Scan view index where the card was seen, -1 if unknown
     view: int = -1
+    # Goods of the same name a sold out card may be as well: it shows no price to tell them apart
+    others: tuple = ()
 
     def __str__(self):
         state = 'locked' if self.locked else f'left {self.left}'
@@ -337,7 +339,14 @@ def reading_order(results, tolerance=20):
 
 def match_goods(keyword, candidates, price, period, left, taken):
     """
-    The goods of a card among those of its name.
+    The goods of a card among those of its name, see match_card().
+    """
+    return match_card(keyword, candidates, price, period, left, taken)[0]
+
+
+def match_card(keyword, candidates, price, period, left, taken):
+    """
+    The goods of a card among those of its name, and those it may be as well if it is sold out: 已售罄 hides the price.
 
     Args:
         keyword (ShopGoods): What its name matched
@@ -348,7 +357,7 @@ def match_goods(keyword, candidates, price, period, left, taken):
         taken (dict[tuple, int]): Cards of the view so far by group of equal goods, the next one takes the next
 
     Returns:
-        ShopGoods:
+        tuple[ShopGoods, tuple[ShopGoods, ...]]:
     """
     same = [g for g in candidates if g.cn == keyword.cn] or [keyword]
     # one after the other, each on what the one before left
@@ -366,7 +375,10 @@ def match_goods(keyword, candidates, price, period, left, taken):
     same = tuple(sorted(same, key=lambda g: (g.order, g.id)))
     index = taken.get(same, 0)
     taken[same] = index + 1
-    return same[min(index, len(same) - 1)]
+    goods = same[min(index, len(same) - 1)]
+    if left == 0 and price < 0:
+        return goods, tuple(g for g in same if g != goods and not same_goods(g, goods))
+    return goods, ()
 
 
 class ShopUI(UI):
@@ -445,9 +457,9 @@ class ShopUI(UI):
                 price = -1 if locked else same[0].price
             else:
                 price = PriceBarOcr(grid.price(box, card), name='OCR_SHOP_PRICE').ocr_single_line(image)
-            goods = match_goods(keyword, candidates, price, period, left, taken)
+            goods, others = match_card(keyword, candidates, price, period, left, taken)
             cards.append(ShopCard(goods=goods, button=ClickButton(card, name=f'SHOP_CARD_{goods.id}'),
-                                  left=left, price=price, locked=locked))
+                                  left=left, price=price, locked=locked, others=others))
         logger.attr(grid.name, ', '.join(str(c) for c in cards) or 'no card')
         return cards, matched_keywords
 
@@ -542,13 +554,22 @@ class ShopUI(UI):
                 cards, matched_keywords = self._read_cards(
                     grid, candidates, wanted_names=wanted_names, skip_goods=seen, read_unique_price=False)
                 for card in cards:
+                    if card.others:
+                        # sold out, it is one of these: the ones not seen on sale
+                        for goods in (card.goods, *card.others):
+                            if goods not in seen:
+                                seen[goods] = replace(card, goods=goods, view=view_idx)
+                        continue
+                    if card.goods in seen and seen[card.goods].others:
+                        # on sale after all, another one of its name was sold out
+                        del seen[card.goods]
                     # a limit line misread in one view is read in the next (live: 潜能训练补给 left -1, then 5)
                     if card.goods not in seen or (seen[card.goods].left < 0 <= card.left):
                         card.view = view_idx
                         seen[card.goods] = card
                 if last_section is not None:
                     past_wanted = any(section_idx.get(kw.shop, -1) > last_section for kw in matched_keywords)
-            if all(goods in seen for goods in wanted):
+            if all(goods in seen and not seen[goods].others for goods in wanted):
                 logger.info('Every goods that may be bought is seen')
                 break
             if past_wanted:
@@ -585,7 +606,9 @@ class ShopUI(UI):
 
         def find():
             for card in self.shop_cards(grid, candidates, wanted_names=wanted_names, read_unique_price=False):
-                if card.goods == goods or same_goods(card.goods, goods):
+                # a sold out namesake is not the goods looked for (live 12-22: 清莹的星脉结晶*10 for 3000 was sold out,
+                # the one for 1000 with 40 left was given up for it)
+                if not card.others and (card.goods == goods or same_goods(card.goods, goods)):
                     return card
             return None
 

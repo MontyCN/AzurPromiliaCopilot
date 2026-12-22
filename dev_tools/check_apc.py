@@ -21,11 +21,13 @@ Catches bug classes that Ruff's generic rules cannot see on their own:
 5. Calls to nonexistent methods on statically known Alasio Timer values, checked
    against the installed framework API rather than a global method-name ban.
 6. Screen text compared with a CN word only, which the JP client never shows: see `dev_tools/check_cn_text.py`.
+7. Conflict markers of a merge left in any tracked text file.
    The places known today are in `dev_tools/cn_text_baseline.txt`; that list may only get shorter.
 """
 import ast
 import importlib
 import pathlib
+import subprocess
 import sys
 from typing import List
 
@@ -668,6 +670,23 @@ def check_timer_api(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
     return errors
 
 
+def check_conflict_markers(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
+    """
+    Lines that a merge left behind in a tracked text file, docs and data included (12-22: docs/FEATURES.md was
+    committed with both sides in it). `=======` alone is a heading in Markdown and no proof.
+    A folder that is no checkout has no tracked files. In a checkout, git that fails is an error, not a pass.
+    """
+    if not (root / '.git').exists():
+        return []
+    result = subprocess.run(
+        ['git', '-c', 'core.quotePath=false', 'grep', '-nIE', '^(<<<<<<< |>>>>>>> )'], cwd=root, capture_output=True,
+        text=True, encoding='utf-8', errors='replace')
+    # 0: found, 1: nothing found
+    if result.returncode > 1:
+        return [f'Conflict markers not checked, git grep failed: {result.stderr.strip()}']
+    return [f'{":".join(line.split(":", 2)[:2])}: conflict marker of a merge' for line in result.stdout.splitlines()]
+
+
 def run_all_checks(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
     return (
         check_click_button_in_appear(root)
@@ -677,6 +696,7 @@ def run_all_checks(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
         + check_ocr_discipline(root)
         + check_timer_api(root)
         + check_cn_text(root)
+        + check_conflict_markers(root)
     )
 
 
@@ -689,7 +709,8 @@ def main() -> int:
         return 1
     print(
         'APC static guards passed: 0 ClickButton->appear bugs, 0 forbidden sleeps in tasks/, '
-        '0 invalid boxes, 0 OCR discipline violations, 0 invalid Timer API calls, 0 new CN-only text comparisons.'
+        '0 invalid boxes, 0 OCR discipline violations, 0 invalid Timer API calls, 0 new CN-only text comparisons, '
+        '0 conflict markers.'
     )
     return 0
 

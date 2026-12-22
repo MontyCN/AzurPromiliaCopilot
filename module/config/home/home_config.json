@@ -348,6 +348,19 @@
       }
     }
   },
+  "card-Home-HomeLoop": {
+    "_info": {"group": "HomeLoop", "arg": "_info", "card": "card-Home-HomeLoop"},
+    "HomeLoop": {
+      "Mode": {
+        "task": "Home",
+        "group": "HomeLoop",
+        "arg": "Mode",
+        "dt": "select",
+        "value": "off",
+        "option": ["off", "dry_run"]
+      }
+    }
+  },
   "card-HomeCook-HomeCook": {
     "_info": {"group": "HomeCook", "arg": "_info", "card": "card-HomeCook-HomeCook"},
     "HomeCook": {

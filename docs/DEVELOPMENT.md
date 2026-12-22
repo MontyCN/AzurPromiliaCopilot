@@ -204,7 +204,7 @@ if icons[0] in found:
 | 动态数字、比例、倒计时（`47/300`、`65%`、`01:20`、价格、等级） | `Digit` / `DigitCounter` / `Duration` / `PriceOcr` 紧贴数字区域单行读取 | 框进整块面板用 `detect_and_ocr` |
 | 滚动列表动态条目、大世界动态交互名、动态道具/角色/奇波名称 | `Ocr(紧缩区域, name='OCR_XXX').ocr_single_line(image)` 或 `matched_ocr(image, 关键字类)`；误读写进子类 `after_process` 并注明原始误读 | 在 `for _ in self.loop():` 内临时 `Ocr((x1, y1, x2, y2))` 或整屏 `Ocr((0, 0, 1280, 720))` |
 
-CI 静态门禁（`ruff check .` + `python dev_tools/check_apc.py` + `tests/base/test_static_guards.py`）自动强制检查以下 6 条规则：
+CI 静态门禁（`ruff check .` + `python dev_tools/check_apc.py` + `tests/base/test_static_guards.py`）自动强制检查以下 7 条规则：
 
 1. **页面图与路由零 OCR**：`tasks/base/page.py` 与 `tasks/base/ui.py` 禁止实例化任何 `Ocr` / `Digit` / `DigitCounter`；`tasks/` 禁止直接 import 底层 OCR 引擎（Ruff `TID251`）。
 2. **全局弹窗热路径冻结**：`tasks/base/popup.py`（`ui_additional` 每帧执行）冻结 `POPUP_OCR_ALLOWLIST`，禁止新增任何 `Ocr`，新弹窗/角标一律裁 `Asset` 模板。
@@ -212,6 +212,7 @@ CI 静态门禁（`ruff check .` + `python dev_tools/check_apc.py` + `tests/base
 4. **强制命名可观测性**：`tasks/` 中所有 `Ocr` / `Digit` / `DigitCounter` / `Duration` 必须显式传入 `name='OCR_...'`，确保日志输出 `[OCR_NAME 0.058s]` 耗时以便性能审计。
 5. **禁止函数/循环内硬编码框**：固定坐标 `Ocr((x1, y1, x2, y2), ...)` 必须提升为模块顶层常量，禁止在方法体或 `self.loop()` 循环内重复构造。
 6. **屏幕文字不得只和国服词比较**：`'铲除' in text` 在日服永远不成立。用 `module/base/words.py` 的 `has_word` / `has_any_word` / `word_pattern`（日文词在 `words_jp.json`）或关键字类。现存的位置列在 `dev_tools/cn_text_baseline.txt`，只能减少：改好一处就删掉那一行；确实只有国服才有的文字在行尾写 `# cn-only: 原因`。单独运行：`python -m dev_tools.check_cn_text`。
+7. **不留合并冲突标记**：任何已跟踪的文本文件（包括文档）里有以 `<<<<<<< ` 或 `>>>>>>> ` 开头的行就报错。
 
 ## 不存在的字段
 
@@ -271,7 +272,7 @@ class TestMail:
   `packrepo/<版本>/full.pack`、`packrepo/<新>/update_<旧>.pack`，依赖读同级的 `packdep/<名字>/`。
   `packs` 分支每次发布被换成一个孤立提交，只有当前这一套包。
 - 版本号是“发布线”上的提交：`deploy/build_packs.py` 把每个发布标签做成一个提交，树是安装包里的 mod 文件
-  （不含 `tests/`、`collection/`、`deploy/` 等，规则在 `deploy/assemble.py`），作者和时间取自标签，同一个标签每次
+  （不含 `tests/`、`collection/`、`deploy/` 等，规则在 `deploy/assemble.py`；`deploy/VERSION` 从 0.4.15 起包含在内，运行中的 APC 靠它知道自己的版本），作者和时间取自标签，同一个标签每次
   得到同一个版本号。最近 10 个发布有到最新版的增量包，更老的从完整包重建。
 - 通道只更新 mod 文件和 `pack_deps`（alasio、msgspecerror）。alasio 是 APC 自己构建的 wheel：构建时放进 pack
   server 的缓存，代替 PyPI 上的同版本号发行，产物逐文件与 wheel 比对；补丁变了而版本号没变，客户端按新的索引

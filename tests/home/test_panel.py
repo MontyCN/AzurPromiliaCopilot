@@ -97,8 +97,8 @@ class SimQuality(SimDevice):
 
     def on_click(self, button):
         x, y = button.area.center()
-        # the round icon, the empty place beside it does nothing (12-21 and 12-22: 59 taps there)
-        if self.switch and (x - 975) ** 2 + (y - 373) ** 2 <= 81:
+        # live 12-22: the words turn it over, the round icon (966 to 984) and the empty place beside it do nothing
+        if self.switch and 860 <= x <= 955 and 365 <= y <= 383:
             self.high = not self.high
 
 
@@ -277,10 +277,10 @@ class TestQualityPreference:
             main = panel(device)
             read = main.panel_quality_high
             assert read() is False
-            # the frames are of the low preference: the text of the other one after a tap on the icon
+            # the frames are of the low preference: the text of the other one after a tap on the words
             monkeypatch.setattr(main, 'panel_quality_high', lambda: True if device.high else read())
             assert main.panel_quality_preference(True) is True
-            assert names(device) == ['PANEL_QUALITY_SWITCH']
+            assert names(device) == ['PANEL_QUALITY_LABEL']
         finally:
             set_game_lang('cn')
 
@@ -292,6 +292,8 @@ class TestQualityPreference:
     def test_switch_without_effect(self, clock):
         device = SimQuality(clock, switch=False)
         assert panel(device).panel_quality_preference(True) is False
+        # card after card without effect must not add up to GameTooManyClickError
+        assert names(device) == ['PANEL_QUALITY_LABEL'] * 2
 
     def test_card_without_preference(self, clock):
         # a product of one quality has no switch

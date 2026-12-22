@@ -374,41 +374,69 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
             out[row] = name, gear
         return out
 
+    def grow_gear_plan(self, rows, player_level):
+        """
+        GearOrder guide, the decision: the pieces that carry the damage first (gear_goals()), the damage dealer before
+        the others. Reads only, the goals are in the log before anything is raised.
+
+        Args:
+            rows (list[int]): Roster rows of the team
+            player_level (int): 星识等级
+
+        Returns:
+            list[tuple[int, GearState, int]]: (roster row, piece, level to raise it to) in their order, a piece once per
+                step it has a part in
+
+        Pages:
+            in: Any
+            out: page_character
+        """
+        members = self.grow_gear_read(rows)
+        squad = [name for name, _ in members.values()]
+        carries = [row for row, (name, _) in members.items() if is_carry(name, squad)]
+        order = []
+        for row, (name, gear) in members.items():
+            plan = gear_plan(name, squad, player_level)
+            goals = gear_goals(gear, plan, row in carries)
+            missing = [piece.cn for piece in plan.missing(gear)] if plan is not None else []
+            logger.attr('GearPlan', f'{name}{" (damage)" if row in carries else ""}: '
+                                    f'{plan.text() if plan is not None else "none"}, not worn: {missing}')
+            for piece in gear:
+                keyword = Gear.find_or_none(piece.gear) if piece.gear else None
+                if keyword is None:
+                    # Not read, gear_goals() has no goal for it
+                    logger.attr('GearGoal', f'{name} slot {piece.slot} not known, stays')
+                    continue
+                steps = [own[piece.slot] for own in goals if own.get(piece.slot, 0) > piece.level]
+                logger.attr('GearGoal', f'{name} {keyword.cn} +{piece.level} -> {steps or "stays"}')
+                order += [((step, row not in carries, piece.slot not in KEY_CARRY, rows.index(row), piece.slot),
+                           (row, piece, own[piece.slot]))
+                          for step, own in enumerate(goals) if own.get(piece.slot, 0) > piece.level]
+        return [entry for _, entry in sorted(order, key=lambda o: o[0])]
+
     def grow_gear_guide(self, rows, player_level):
         """
-        GearOrder guide: the pieces that carry the damage first (gear_goals()), the damage dealer before the others.
-        What a piece is short of is not spent on the pieces behind it.
+        GearOrder guide: raise the pieces in the order of grow_gear_plan(). What a piece is short of is not spent on
+        the pieces behind it.
 
         Args:
             rows (list[int]): Roster rows of the team
             player_level (int): 星识等级
         """
-        members = self.grow_gear_read(rows)
-        squad = [name for name, _ in members.values()]
-        carries = [row for row, (name, _) in members.items() if is_carry(name, squad)]
-        goals = {}
-        for row, (name, gear) in members.items():
-            plan = gear_plan(name, squad, player_level)
-            goals[row] = gear_goals(gear, plan, row in carries)
-            missing = [piece.cn for piece in plan.missing(gear)] if plan is not None else []
-            logger.attr('GearPlan', f'{name}: {plan.text() if plan is not None else "none"}, not worn: {missing}')
-        levels = {(row, piece.slot): piece.level for row, (_, gear) in members.items() for piece in gear}
-        pieces = {(row, piece.slot): Gear.find_or_none(piece.gear) for row, (_, gear) in members.items()
-                  for piece in gear}
+        levels = {}
         # Pieces that stopped below a goal: what they lack does not come back within the run
         stopped = set()
-        for step in range(3):
-            order = sorted(((row, slot, goal) for row, own in goals.items() for slot, goal in own[step].items()),
-                           key=lambda g: (g[0] not in carries, g[1] not in KEY_CARRY, rows.index(g[0]), g[1]))
-            for row, slot, goal in order:
-                if levels[row, slot] >= goal or (row, slot) in stopped:
-                    continue
-                levels[row, slot] += self.gear_enhance(row, GEAR_SLOT_IDS.index(slot), self.config.Grow.UniReserve,
-                                                       goal=goal, gear=pieces[row, slot])
-                if UNI in self.gear_items_short:
-                    return
-                if levels[row, slot] < goal:
-                    stopped.add((row, slot))
+        for row, piece, goal in self.grow_gear_plan(rows, player_level):
+            key = row, piece.slot
+            level = levels.get(key, piece.level)
+            if level >= goal or key in stopped:
+                continue
+            levels[key] = level + self.gear_enhance(row, GEAR_SLOT_IDS.index(piece.slot), self.config.Grow.UniReserve,
+                                                    goal=goal, gear=Gear.find(piece.gear))
+            if UNI in self.gear_items_short:
+                return
+            if levels[key] < goal:
+                stopped.add(key)
 
     def grow_team_gear(self, player_level):
         """

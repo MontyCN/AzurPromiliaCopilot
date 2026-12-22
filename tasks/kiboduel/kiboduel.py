@@ -34,8 +34,7 @@ WANDER_SPOTS = ring(4.5)
 # Where the duel map shows a duelist is trusted when it is this close to one of his places in the data
 # (阿拿 stands 12 m from his nearest one; a misread glow lands far off)
 LOCATE_RANGE = 30.
-# Starts of a duel lesson in all, seconds a lesson may take (its guide holds the duel for minutes)
-LESSON_TRIES = 2
+# Seconds a duel lesson may take (its guide holds the duel for minutes)
 LESSON_TIMEOUT = 600
 # Why a duelist is not challenged now (plan.blocked_duelists)
 BLOCKED_TEXT = {
@@ -266,10 +265,10 @@ class KiboDuel(KiboDuelUI, World):
     def duel_lessons(self, record):
         """
         Play the 4 duel lessons of 入门训练 (奇波对决训练): the guide takes the duel through its first minute, then it
-        is a duel against a weak opponent with a full trial deck. A lesson is tried twice a run at most; the chest
-        of the tab is claimed after (5 秘虹晶 a lesson). A lesson is started twice in all (counted across runs: one
-        crashed the cloud game at the same step each time); once every lesson is cleared and claimed it is noted
-        and the tab never looked at again.
+        is a duel against a weak opponent with a full trial deck. The chest of the tab is claimed after (5 秘虹晶 a
+        lesson). Which lesson is started, and when one that was not cleared is tried again, is up to
+        DuelRecord.lesson_next(): two of them crashed the cloud game at the same step each time (12-17). Once every
+        lesson is cleared and claimed it is noted and the tab never looked at again.
 
         Args:
             record (DuelRecord):
@@ -284,16 +283,19 @@ class KiboDuel(KiboDuelUI, World):
                 logger.warning('Duel lessons not found')
                 break
             left = self.lesson_read()
-            todo = [card for card in left if record.lesson_tries.get(card.name, 0) < LESSON_TRIES]
-            if not todo:
+            name = record.lesson_next([card.name for card in left])
+            if name is None:
                 self.lesson_claim()
                 if not left:
                     logger.info('Duel lessons all cleared')
                     record.lessons_done()
                 else:
-                    logger.info(f'Duel lessons left, tried {LESSON_TRIES} times: {[c.name for c in left]}')
+                    for card in left:
+                        days = math.ceil(record.lesson_wait(card.name) / 86400)
+                        logger.info(f'Duel lesson {card.name} not cleared after {record.lesson_tries[card.name]} '
+                                    f'starts, tried again {f"in {days} days" if days else "on a later day"}')
                 break
-            card = todo[0]
+            card = next(card for card in left if card.name == name)
             record.lesson_start(card.name)
             logger.info(f'Duel lesson {card.name}, try {record.lesson_tries[card.name]}')
             # Each lesson is minutes of one page
@@ -317,9 +319,6 @@ class KiboDuel(KiboDuelUI, World):
             done += 1
             self.duel_joined()
         if self.config.KiboDuel.Challenge:
-            record = DuelRecord.for_config(self.config)
-            if not record.lessons:
-                self.duel_lessons(record)
             done += self.duel_challenges()
         need = self.duel_need()
         forfeits = 0
@@ -331,6 +330,11 @@ class KiboDuel(KiboDuelUI, World):
             forfeits += 1
             self.duel_joined()
         done += forfeits
+        if self.config.KiboDuel.Challenge:
+            # After the duels of the day: a lesson may crash the game
+            record = DuelRecord.for_config(self.config)
+            if not record.lessons:
+                self.duel_lessons(record)
         logger.attr('KiboDuelDone', done)
         self.ui_goto_main()
         if done:

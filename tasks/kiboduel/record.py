@@ -8,6 +8,9 @@ kept, the duel map marks them itself.
 A duelist who was not reached is not a lost duel: he is looked for again on the next day, once a week after
 ABSENT_TRIES times, and at once with an APC that walks to duelists better (WALK_VERSION).
 
+A duel lesson that was started LESSON_TRIES times and not cleared is tried again after a week, then after two, four and
+eight, and at once with an APC that plays lessons better (LESSON_VERSION).
+
     record = DuelRecord.for_config(self.config)
     if not record.parked(stage, now):
         ...
@@ -30,6 +33,13 @@ ABSENT_SECONDS = 20 * 3600
 # Raise it when the way to the duelists changes (KiboDuel.duel_reach, World.world_goto): everyone is looked for again.
 # 1: the height of a duelist is kept to (赫露娅 on her bridge)
 WALK_VERSION = 1
+# Starts of a duel lesson before it waits, and the days it waits then, twice as long after each further start
+LESSON_TRIES = 2
+LESSON_DAYS = 7
+LESSON_DAYS_MAX = 56
+# Raise it when the lessons are played better (KiboDuel.duel_play with lesson=True): each is tried again at once.
+# Records from before have no version, some of their starts were lost to guide steps fixed since (v0.3.84)
+LESSON_VERSION = 1
 
 
 class DuelRecord:
@@ -53,6 +63,8 @@ class DuelRecord:
         # Duel lesson card name -> times started, counted before each start: a lesson that crashes the game
         # (属性克制 lost the cloud stream at the same drag three times, 12-17) is not started again and again
         self.lesson_tries = {str(k): int(v) for k, v in data.get('lesson_tries', {}).items()}
+        # Duel lesson card name -> [unix time of the last start, LESSON_VERSION of it]
+        self.lesson_times = {str(k): list(v) for k, v in data.get('lesson_times', {}).items()}
 
     @classmethod
     def for_config(cls, config):
@@ -62,7 +74,8 @@ class DuelRecord:
         self.file.save({'losses': {str(k): v for k, v in self.losses.items()},
                         'absences': {str(k): v for k, v in self.absences.items()},
                         'blocked': self.blocked, 'power': self.power,
-                        'lessons': self.lessons, 'lesson_tries': self.lesson_tries})
+                        'lessons': self.lessons, 'lesson_tries': self.lesson_tries,
+                        'lesson_times': self.lesson_times})
 
     def parked(self, stage, now=None):
         """
@@ -131,8 +144,47 @@ class DuelRecord:
             self.blocked = list(names)
             self.save()
 
-    def lesson_start(self, name):
+    def lesson_wait(self, name, now=None):
+        """
+        Args:
+            name (str): Duel lesson card name
+            now (float): Unix time
+
+        Returns:
+            float: Seconds until the lesson is due, 0 if it is
+        """
+        tries = self.lesson_tries.get(name, 0)
+        last, version = self.lesson_times.get(name, [0, 0])
+        if tries < LESSON_TRIES or version != LESSON_VERSION:
+            return 0
+        now = time.time() if now is None else now
+        days = min(LESSON_DAYS * 2 ** (tries - LESSON_TRIES), LESSON_DAYS_MAX)
+        return max(last + days * 86400 - now, 0)
+
+    def lesson_next(self, names, now=None):
+        """
+        The lesson to start: the ones never started first, then one started before, one of these a day. A start may
+        crash the game, and the run after a crash must not go on to crash it with the next lesson.
+
+        Args:
+            names (list[str]): Card names of the lessons not cleared
+            now (float): Unix time
+
+        Returns:
+            str | None:
+        """
+        now = time.time() if now is None else now
+        for name in names:
+            if not self.lesson_tries.get(name, 0):
+                return name
+        if any(self.lesson_tries.get(name, 0) > 1 and now - last < ABSENT_SECONDS
+               for name, (last, _) in self.lesson_times.items()):
+            return None
+        return next((name for name in names if not self.lesson_wait(name, now)), None)
+
+    def lesson_start(self, name, now=None):
         self.lesson_tries[name] = self.lesson_tries.get(name, 0) + 1
+        self.lesson_times[name] = [int(time.time() if now is None else now), LESSON_VERSION]
         self.save()
 
     def lessons_done(self):

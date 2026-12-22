@@ -243,12 +243,17 @@ async def cloud_sms_submit(request: Request):
 def get_routers():
     """Hook discovered by Alasio backend (`create_app`) to mount mod routers under `/api/mod/<mod>`."""
     from module.gui.config_transfer import router as transfer_router
+    from module.gui.update_watch import UPDATE_WATCH
 
+    UPDATE_WATCH.start()
     return [router, transfer_router]
 
 
 def shutdown():
     """Close any open interactive Cloud Login browser sessions when the backend exits."""
+    from module.gui.update_watch import UPDATE_WATCH
+
+    UPDATE_WATCH.stop()
     with CLOUD_LOGIN_MANAGER._lock:
         sessions = list(CLOUD_LOGIN_MANAGER._sessions.values())
         CLOUD_LOGIN_MANAGER._sessions.clear()

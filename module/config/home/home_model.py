@@ -202,3 +202,10 @@ class HomeOrder(a.GroupBase):
     Enable: bool = True
     MaxSubmit: e.Annotated[int, m.Meta(ge=0, le=15)] = 15
     Refresh: bool = True
+
+
+LITERAL_HomeLoop_Mode = t.Literal['off', 'dry_run']
+
+
+class HomeLoop(a.GroupBase):
+    Mode: LITERAL_HomeLoop_Mode = 'off'

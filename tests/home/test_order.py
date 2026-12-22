@@ -69,6 +69,15 @@ class TestNeedCounter:
         assert read('6437/3', [3, 1]) == (6437, 3)
         assert read('6771', []) == (0, 0)
 
+    def test_slash_read_as_a_letter(self):
+        def read(text, needs):
+            have, _, need = NeedCounter((0, 0, 10, 10), needs=needs, name='TEST').format_result(text)
+            return have, need
+
+        assert read('0i2', [2, 5]) == (0, 2) and read('12|5', [2, 5]) == (12, 5) and read('3l2', [2, 5]) == (3, 2)
+        # only for an amount the recipe takes, and with one letter
+        assert read('0i3', [2, 5]) == (0, 0) and read('0i2', []) == (0, 0) and read('0ii2', [2, 5]) == (0, 0)
+
 
 class TestOrderDisambiguation:
     def test_duplicate_name_disambiguation(self):

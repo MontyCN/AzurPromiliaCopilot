@@ -10,10 +10,11 @@ from alasio.testing.screenshot import image
 
 from module.config.config_file import ConfigFile
 from tasks.chest.chest import Chest
+from tasks.explore.minigames.data import minigame_spec
 from tasks.explore.reset import reset_regions_in_record
 from tasks.map.route.extra import boss_targets, chest_fill, chest_group, reborn_chest_targets
 from tasks.map.route.planner import RouteStop
-from tasks.map.route.record import RouteRecord, next_daily_reset
+from tasks.map.route.record import RouteRecord, next_daily_reset, server_day
 from tasks.map.route.target import select_targets
 from tasks.map.world.world import DONE, FAILED, SKIP
 
@@ -118,7 +119,8 @@ def test_daily_only_run_resumes_despite_weekly_and_panel_progress(main: Chest, r
     main.chest_plane = sweep
     main.run()
     assert main.WORLD_CHESTS
-    main.config.task_delay.assert_called_once_with(minute=1)
+    main.config.task_delay.assert_called_once()
+    assert set(main.config.task_delay.call_args.kwargs) == {'target'}, 'still due, the next turn'
     for t in daily[1:]:
         record.skipped(t)
     main.run()
@@ -133,7 +135,7 @@ def test_daily_only_run_resumes_despite_weekly_and_panel_progress(main: Chest, r
     main.chest_plane = Mock()
     main.run()
     assert main.chest_count == 0
-    main.config.task_delay.assert_called_with(minute=1)
+    assert set(main.config.task_delay.call_args.kwargs) == {'target'}
 
 
 @image('base/world_day.webp')
@@ -175,6 +177,82 @@ def test_daily_stop_requires_an_isolated_prompt(idx, rows, moved, expected, monk
     assert ui._daily_stop(stop) == expected
     assert ui.device.click.call_count == ui.chest_count == int(expected == DONE)
     assert ui.goto_no_chest_detour.call_count == idx
+
+
+def _tapped_stop(monkeypatch, after, frames=8, reward=False):
+    """A daily stop whose row is tapped; `after` changes the fix once it is"""
+    target = reborn_chest_targets(100000)[0]
+    ui = Chest.__new__(Chest)
+    ui.ensure_on_foot = ui.is_in_main = lambda: True
+    ui.is_field_combat = lambda: False
+    ui.is_stop_blocked_by_energy_door = lambda stop: False
+    ui.loop = lambda **kw: range(frames)
+    ui.appear = lambda *a, **kw: False
+    ui.device = SimpleNamespace(image=None, click=Mock())
+    fix = SimpleNamespace(local=True, plane=target.plane, position=target.position, similarity=.98, inlier=.8)
+    ui.device.click.side_effect = lambda button: [setattr(fix, k, v) for k, v in after.items()]
+    rewards = [reward]
+    ui.appear_then_click = lambda *a, **kw: bool(rewards and rewards.pop())
+    ui.minimap = SimpleNamespace(update=lambda *a, **kw: fix)
+    row = SimpleNamespace(center=(830, 360), button='box')
+    ui.interact_rows = lambda _: [] if ui.device.click.called else [row]
+    monkeypatch.setattr(Timer, 'reached', lambda self: True)
+    monkeypatch.setattr('tasks.chest.chest.chest_indicators', lambda _: [])
+    return ui._daily_stop(RouteStop(position=target.position, kind='chest', target=target)), ui
+
+
+@pytest.mark.parametrize('after,reward,expected', [
+    # 12-22 13:00 at 9300706: pushed 3.6 m by the opening, or no fix at all, and counted as failed
+    ({'position': (-474.3, -361.4)}, False, DONE), ({'local': False}, False, DONE),
+    ({'position': None}, False, DONE), ({'similarity': .3}, False, DONE),
+    # Slid away from the row: only the reward tells that it was opened
+    ({'position': (-480., -365.)}, False, FAILED), ({'position': (-480., -365.)}, True, DONE),
+])
+def test_row_gone_after_the_tap(after, reward, expected, monkeypatch):
+    result, ui = _tapped_stop(monkeypatch, after, reward=reward)
+    assert result == expected and ui.device.click.call_count == 1
+    assert ui.chest_count == int(expected == DONE)
+
+
+def test_blocked_next_to_a_daily_spot_is_no_arrival():
+    # 12-22 13:09 at 9300803: blocked 3.8 m off counted as arrived, _daily_stop() needs 1.9 m
+    ui = Chest.__new__(Chest)
+    daily, fixed = reborn_chest_targets(100000)[0], select_targets(100000, categories=['chest'])[0]
+    assert ui.route_blocked(RouteStop(position=daily.position, kind='chest', target=daily), 4.4) == ui.DAILY_REACH
+    assert ui.route_blocked(RouteStop(position=fixed.position, kind='chest', target=fixed), 4.4) == 4.4
+
+
+def test_days_a_spot_was_filled(record):
+    spot, now = reborn_chest_targets(100000)[0], next_daily_reset(1797092305) + 3600
+    record.done(spot, now=now)
+    record.skipped(spot, now=now + 86400)
+    record.skipped(spot, now=now + 2 * 86400, seen=False)
+    record.failed(spot, now=now + 3 * 86400)
+    day = server_day(now)
+    assert record.entries[spot.key]['seen'] == {str(day): 1, str(day + 1): 0}
+    for i in range(40):
+        record.skipped(spot, now=now + (4 + i) * 86400)
+    assert len(record.entries[spot.key]['seen']) == 30 and str(day) not in record.entries[spot.key]['seen']
+    fixed = select_targets(100000, categories=['chest'])[0]
+    record.done(fixed, now=now)
+    assert 'seen' not in record.entries[fixed.key]
+
+
+def test_a_closed_chest_on_the_hud_takes_back_a_wrong_done(record):
+    # 12-22 13:15 at 9300809: 5 m to the chest of challenge 10307, done in the record
+    ui = Chest.__new__(Chest)
+    ui._active_route_record = record
+    challenge = minigame_spec(10307).to_route_target()
+    here = (156.41, -480.18)
+    seen = [SimpleNamespace(distance=5)]
+    record.done(challenge)
+    ui.closed_chest_reopen(100000, here, [SimpleNamespace(distance=9), SimpleNamespace(distance=0)])
+    assert not record.available(challenge)
+    ui.closed_chest_reopen(100000, here, seen)
+    assert record.available(challenge)
+    record.failed(challenge)
+    ui.closed_chest_reopen(100000, here, seen)
+    assert record.entries[challenge.key]['status'] == 'failed', 'its cooldown stays'
 
 
 def test_group_of_a_daily_spot():

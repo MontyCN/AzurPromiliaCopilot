@@ -407,7 +407,7 @@ class ShopClerk(ShopUI):
         twins = [g for g in candidates if g != goods and same_goods(g, goods)]
         if not twins:
             for other in self.shop_cards(grid, candidates, wanted_names={goods.cn}, read_unique_price=False):
-                if other.goods == goods:
+                if other.goods == goods and not other.others:
                     after = other
                     break
         if after is None or card.left < 0 or after.left < 0:

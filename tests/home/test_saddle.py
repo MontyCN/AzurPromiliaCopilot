@@ -102,6 +102,36 @@ def test_panel_match_recipe_cell_handles_glued_and_single_char_ocr_typos():
     assert b1.area[0] < b2.area[0]
 
 
+def _cell(text, y1, x=428):
+    from module.base.button import ClickButton
+    return text, ClickButton((x - 30, y1 - 70, x + 30, y1 - 20), name='R'), x, y1, x - 45, x + 45
+
+
+def test_a_saddle_one_glyph_apart_is_another_saddle():
+    panel = object.__new__(ProductionPanel)
+    # the end of the list on 12-22: 火岩卫鞍具 owned, 水岩卫鞍具 at the top of the list out of view
+    cells = [_cell('火岩卫鞍具', 620), _cell('铁景霸主鞍具', 400, 730)]
+    for tap in (True, False):
+        assert panel._match_recipe_cell('水岩卫鞍具', cells, tap=tap) is None
+        assert panel._match_recipe_cell('火岩卫鞍具', cells, tap=tap) is not None
+    # a glyph that makes no other name is still a misread
+    assert panel._match_recipe_cell('铁鬃霸主鞍具', cells) is not None
+
+
+def test_no_tap_on_the_tabs_for_a_row_half_out_of_view():
+    from tasks.home.panel import PANEL_CELL_TOP, PANEL_TAB_Y
+    panel = object.__new__(ProductionPanel)
+    # its picture is under the tabs: seen, not tapped
+    cells = [_cell('烈豹鞍具', 191, 636)]
+    assert panel._match_recipe_cell('烈豹鞍具', cells) is None
+    assert panel._match_recipe_cell('烈豹鞍具', cells, tap=False) is not None
+    # the lower half of the picture shows
+    cell = panel._match_recipe_cell('烈豹鞍具', [_cell('烈豹鞍具', 228, 636)])
+    assert cell.area == (606, PANEL_CELL_TOP, 666, 208) and PANEL_CELL_TOP > PANEL_TAB_Y[1]
+    # a whole row is tapped as before
+    assert panel._match_recipe_cell('烈豹鞍具', [_cell('烈豹鞍具', 276, 636)]).area == (606, 206, 666, 256)
+
+
 def test_panel_start_does_not_return_true_before_click_when_old_finished_row_exists():
     from types import SimpleNamespace
 

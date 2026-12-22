@@ -183,6 +183,8 @@ class TestPanel:
         assert main.appear(PRODUCE_BUSY)
         assert main.ui_get_current_page() == page_home_produce
         assert main.panel_selected('利牙虎鞍具')
+        # the red 0/2 comes back as 0i2 when it is read on its own
+        assert main.panel_materials([2, 5]) == [(2344, 5), (0, 2)]
 
 
 class TestMaterialKeys:

@@ -359,6 +359,8 @@ def test_hatch_and_kibo_trigger_home_produce(tmp_path):
     # KiboCatch calls HomeProduce on kibo_no_card
     kibo = KiboCatch.__new__(KiboCatch)
     kibo.config = make_config(True)
+    kibo.config.turn = None
+    kibo.config.KiboCatch.TimeLimit = 30
     kibo.kibo_missing = lambda: 1
     kibo.ui_goto_main = lambda: None
     kibo.kibo_no_card = True

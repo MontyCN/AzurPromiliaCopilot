@@ -229,8 +229,8 @@ class HomeCook(ProductionPanel, HomeBuildingList, HomeFeed):
         if not self.cook_select(recipe.cn) or self.panel_is_locked():
             return 0
         high = target is None
-        if not self.panel_quality_preference(high):
-            return 0
+        # the name of the card decides, whether the switch took the tap or not
+        self.panel_quality_preference(high)
         card = self.panel_card([material.amount for material in recipe.materials])
         if card is None:
             return 0

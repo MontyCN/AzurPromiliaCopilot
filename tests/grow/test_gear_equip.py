@@ -145,6 +145,22 @@ class TestGearOrder:
         opened = self.run(clock, monkeypatch, {(1, 4): (1, (0,))})
         assert opened == [(1, 4, 0, 1), (0, 4, 7, 8), (0, 2, 0, 0), (0, 4, 8, 12)]
 
+    def test_plan_only_reads(self, clock, monkeypatch):
+        main, _ = grow(clock, monkeypatch, FULL, IN_USE)
+        ring = GearState(5, self.RING, 8)
+        monkeypatch.setattr(main, 'grow_gear_read', lambda rows: {3: ('兰香子', (ring,)), 0: ('源千代', (ring,))})
+        # 源千代's ring is where it is to stay, 兰香子's goes on to its end
+        assert main.grow_gear_plan([0, 3], 55) == [(3, ring, 12)]
+        assert main.device.clicks == []
+
+    def test_unread_piece_stays(self, clock, monkeypatch):
+        # A slot that is empty or was not read has the gear 0
+        main, _ = grow(clock, monkeypatch, FULL, IN_USE)
+        ring = GearState(5, self.RING, 8)
+        worn = {3: ('兰香子', (GearState(1, 0), ring)), 0: ('源千代', (ring,))}
+        monkeypatch.setattr(main, 'grow_gear_read', lambda rows: worn)
+        assert main.grow_gear_plan([0, 3], 55) == [(3, ring, 12)]
+
     @image('grow/gear_enhance_short.webp')
     def test_cells_are_the_items(self, main: Grow):
         # The cells on 装备强化 are the items of the level in their order: the second one is short, 15/16

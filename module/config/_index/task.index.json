@@ -325,7 +325,8 @@
       "HomeTech": {"file": "home/home_model.py", "cls": "HomeTech", "task": "Home"},
       "HomeTotem": {"file": "home/home_model.py", "cls": "HomeTotem", "task": "Home"},
       "HomeForge": {"file": "home/home_model.py", "cls": "HomeForge", "task": "Home"},
-      "HomeOrder": {"file": "home/home_model.py", "cls": "HomeOrder", "task": "Home"}
+      "HomeOrder": {"file": "home/home_model.py", "cls": "HomeOrder", "task": "Home"},
+      "HomeLoop": {"file": "home/home_model.py", "cls": "HomeLoop", "task": "Home"}
     },
     "config": {"task": ["Home"], "group": []}
   },

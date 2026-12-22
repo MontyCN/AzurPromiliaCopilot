@@ -288,6 +288,17 @@ def test_an_old_export_never_switches_on_a_task_without_its_limits():
     assert import_document(doc)[0]['Affinity', 'Scheduler'] == {'Enable': False}
 
 
+def test_no_file_switches_the_home_loop_on():
+    doc = export_document({('Home', 'HomeLoop'): {'Mode': 'dry_run'}, ('Home', 'Scheduler'): {'Enable': True}})
+    assert 'HomeLoop' not in doc['settings']['Home']
+    assert not any(group == 'HomeLoop' for _, group in import_document(doc)[0])
+    for mode in ('dry_run', 'run'):
+        doc['settings']['Home']['HomeLoop'] = {'Mode': mode}
+        rows, skipped = import_document(doc)
+        assert skipped == 1 and not any(group == 'HomeLoop' for _, group in rows)
+        assert rows['Home', 'Scheduler'] == {'Enable': True}
+
+
 def test_an_unknown_name_keeps_the_ranch_card_local():
     text = '森彩灵蝶\nprivate-test-marker'
     doc = export_document({('Home', 'HomeRanch'): {'Protected': text}})
