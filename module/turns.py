@@ -7,6 +7,7 @@ Here they come after every ordinary task and share the time that is left:
 
 - a run is a slice, it ends at the time limit of the task and then calls `turn_delay()`;
 - the next slice goes to the task that had the least time today for its share, on a tie in the order of OPEN_ENDED;
+- StoryQuest only runs when none of the others is due, whatever time they had;
 - WorldExplore gets twice the time of another one by default (setting TaskTurns.ExploreShare).
 
 The time each task had today is measured by the scheduler, config/<config name>.turns.json.
@@ -19,6 +20,8 @@ from module.config.config_file import ConfigFile
 
 # The short ones first: what is left of them after a slice is little
 OPEN_ENDED = ('Chest', 'Gather', 'WorldExplore', 'ParticleFarm', 'Stroll', 'KiboCatch', 'StoryQuest')
+# Of these, the one that waits for all others
+LAST = 'StoryQuest'
 RESET = '04:00'
 # A running task is not interrupted by another open-ended one before this many minutes, see Config.task_switched()
 SLICE_MINUTES = 30
@@ -103,7 +106,7 @@ def sort_turns(config, tasks, turn=None):
         name = item.TaskName
         kept = turn is not None and turn.task == name and turn.is_kept()
         share = explore if name == 'WorldExplore' else 1
-        return not kept, used.get(name, 0) / share, names.index(name)
+        return name == LAST, not kept, used.get(name, 0) / share, names.index(name)
 
     ordinary = [t for t in tasks if t.TaskName not in names]
     return ordinary + sorted((t for t in tasks if t.TaskName in names), key=key)

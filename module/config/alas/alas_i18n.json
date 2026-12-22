@@ -181,11 +181,11 @@
     "_info": {
       "zh-CN": {
         "name": "任务轮流",
-        "help": "大世界探索、大地图采集、野外宝箱、刷元素微粒、全图逛街、推进主线和刷奇波没有固定的终点。其他任务都做完后，它们轮流使用剩下的时间，每次一段（各任务自己的时长上限），今天用时最少的先来"
+        "help": "大世界探索、大地图采集、野外宝箱、刷元素微粒、全图逛街和刷奇波没有固定的终点。其他任务都做完后，它们轮流使用剩下的时间，每次一段（各任务自己的时长上限），今天用时最少的先来。推进主线排在最后，它们都没有事做时才运行"
       },
       "en-US": {
         "name": "Taking Turns",
-        "help": "World exploration, gathering, chests, particles, the full-map stroll, the main story and kibo farming have no fixed end. Once every other task is done they take turns with the time that is left, one slice at a time (the time limit of each task), the one with the least time today first"
+        "help": "World exploration, gathering, chests, particles, the full-map stroll and kibo farming have no fixed end. Once every other task is done they take turns with the time that is left, one slice at a time (the time limit of each task), the one with the least time today first. The main story comes last, it runs when none of them has anything to do"
       }
     },
     "ExploreShare": {

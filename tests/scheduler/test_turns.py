@@ -72,6 +72,14 @@ class TestSort:
         assert names(sort_turns(config, items('WorldExplore', 'Gather', 'Chest'))) == [
             'WorldExplore', 'Chest', 'Gather']
 
+    def test_story_waits_for_all_others(self, clock):
+        config = FakeConfig()
+        TurnRecord(config).add('WorldExplore', 3 * 3600)
+        due = items('StoryQuest', 'WorldExplore')
+        assert names(sort_turns(config, due)) == ['WorldExplore', 'StoryQuest']
+        # Not even its running slice is kept
+        assert names(sort_turns(config, due, turn=Turn('StoryQuest'))) == ['WorldExplore', 'StoryQuest']
+
     def test_new_day(self, monkeypatch):
         config = FakeConfig()
         TurnRecord(config).add('Chest', 600)
