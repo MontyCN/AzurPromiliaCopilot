@@ -157,6 +157,26 @@ class TestPause:
         scheduler._run_task('Shop')
         assert minutes(scheduler, 'Shop') == 540
 
+    @pytest.mark.parametrize('weekly, waits', [
+        (timedelta(days=3), [None, 540, 540]),
+        # Sunday night: the goods of the week are lost at the reset
+        (timedelta(hours=5), [None, 30, 540]),
+    ])
+    def test_spending_task_that_was_cut_off(self, weekly, waits):
+        record = PauseRecord('template')
+        now = getnow()
+        for wait in waits:
+            entry = record.fail('Shop', GameNotRunningError('Cloud session terminated'), reset=now + RESET_IN,
+                                weekly_reset=now + weekly, now=now)
+            assert (entry.until and round((entry.until - now).total_seconds() / 60)) == wait
+
+    def test_own_failure_of_a_spending_task_after_a_cut(self):
+        record = PauseRecord('template')
+        now = getnow()
+        record.fail('Shop', GameNotRunningError(''), reset=now + RESET_IN, weekly_reset=now + timedelta(hours=5))
+        entry = record.fail('Shop', GameStuckError(''), reset=now + RESET_IN, weekly_reset=now + timedelta(hours=5))
+        assert entry.until == now + RESET_IN
+
     def test_run_by_the_player(self, scheduler):
         scheduler.errors['Dungeon'] = stuck(3)
         scheduler._run_task('Dungeon')
