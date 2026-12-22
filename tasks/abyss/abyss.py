@@ -23,6 +23,7 @@ from assets.base.page.asset import MENU_BACK
 from assets.combat.finish.asset import DEFEAT_EXIT
 from module.base.button import ClickButton
 from module.base.lang import game_lang
+from module.base.words import variants
 from module.ocr.ocr import Digit, DigitCounter, Ocr
 from module.ui.draggable_list import DragList
 from tasks.abyss.keywords import AbyssBuff, AbyssMode, AbyssStage, AbyssText
@@ -51,7 +52,7 @@ OCR_ABYSS_RESULT_TIME = (740, 372, 900, 408)
 OCR_ABYSS_BOSS_LEVEL = (512, 358, 600, 390)
 # Preset numbers ("01") in the preset list over the stage panel
 OCR_ABYSS_PRESETS = (40, 120, 120, 640)
-# The state column of the milestone rows: 领取 / 进行中
+# The state column of the milestone rows: 领取 / 进行中, JP 受け取る
 OCR_ABYSS_REWARD_STATES = (900, 95, 1050, 640)
 # The stage list of a mode: cards I-VII from left to right, five on screen. Drags start on the cards.
 # Drags away from the edges of the screen: one from x 30 did not move the list (live 12-04)
@@ -1721,7 +1722,7 @@ class AbyssUI(Combat):
                 if not click_timer.reached():
                     continue
                 for result in Ocr(OCR_ABYSS_REWARD_STATES, name='AbyssRewardStates').detect_and_ocr(self.device.image):
-                    if result.ocr_text.replace(' ', '') == '领取':
+                    if result.ocr_text.replace(' ', '') in variants('领取'):
                         self.device.click(result.button)
                         claimed += 1
                         click_timer.reset()

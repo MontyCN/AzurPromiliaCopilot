@@ -69,6 +69,7 @@ class WorldTrial(a.GroupBase):
     Level100000: LITERAL_WorldTrial_Level100000 = 'before'
     Level101000: LITERAL_WorldTrial_Level101000 = 'before'
     Done: e.Annotated[int, m.Meta(ge=0, le=9)] = 0
+    Absent: str = ''
 
 
 LITERAL_StaminaPotion_Expiring = t.Literal['do_not_use', 'before_expire', 'when_short']

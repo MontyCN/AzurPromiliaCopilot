@@ -28,6 +28,7 @@ from module.base.lang import game_lang
 from module.ocr.keyword import normalize
 from module.ocr.ocr import Ocr
 from module.ui.draggable_list import DragList
+from tasks.abyss.abyss import game_day
 from tasks.base.page import page_quest
 from tasks.combat.combat import Combat
 from tasks.combat.objective import ObjectiveFight
@@ -274,6 +275,22 @@ class WorldTrial(TrialFight, World, MapLevel, WorldInteract, GrowCharacter):
             logger.info(f'Map {plane} goes to level {level_name(level)} after the trial')
             record.set(plane, level)
 
+    def trial_absent(self, index):
+        """
+        A trial the quest log does not list is done, or its row was missed once: believed when a second day agrees.
+
+        Returns:
+            bool: If it was not listed on an earlier day either
+        """
+        known, _, day = self.config.WorldTrial.Absent.partition(':')
+        today = game_day()
+        if known == str(index) and day != today:
+            self.config.WorldTrial.Absent = ''
+            return True
+        logger.info(f'Trial {index} not in the quest log, looked for again tomorrow')
+        self.config.WorldTrial.Absent = f'{index}:{today}'
+        return False
+
     @alasio_task('WorldTrial')
     def run(self):
         self.combat_leftover()
@@ -292,6 +309,8 @@ class WorldTrial(TrialFight, World, MapLevel, WorldInteract, GrowCharacter):
             result = self.trial_play(quest)
             self.ui_goto_main()
             self.map_level_restore()
+            if result == 'absent' and not self.trial_absent(index):
+                break
             if result in ('won', 'absent'):
                 done = index
                 self.config.WorldTrial.Done = done

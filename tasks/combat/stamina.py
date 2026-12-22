@@ -27,7 +27,8 @@ CHEST_MULTI_MAX = 3
 
 def parse_chest_multiplier(text):
     """
-    Parse multiplier N (1..3) from OCR text such as '消耗1倍领取', '消耗 2 倍领取', or '3倍领取'.
+    Parse multiplier N (1..3) from OCR text such as '消耗1倍领取', '消耗 2 倍领取', or '3倍领取',
+    in JP '3倍消費して受取'.
 
     Returns:
         int | None: Multiplier in 1..CHEST_MULTI_MAX, or None if not a multiplier label
@@ -36,7 +37,7 @@ def parse_chest_multiplier(text):
         return None
     cleaned = text.replace(' ', '')
     cleaned = re.sub(r'(?<=消耗)[lI](?=倍)', '1', cleaned)
-    res = re.search(r'消耗(\d+)倍|(?<!\d)(\d+)倍领取?', cleaned)
+    res = re.search(r'消耗(\d+)倍|(?<!\d)(\d+)倍(?:领取?|消費)', cleaned)
     if not res:
         return None
     val = int(res.group(1) or res.group(2))

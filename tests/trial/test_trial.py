@@ -148,3 +148,18 @@ class _File:
         import json
         with open(self.file, 'w') as f:
             json.dump(data, f)
+
+
+class TestAbsent:
+    @image('trial/bigmap_level_1.webp')
+    def test_second_day(self, main: WorldTrial, monkeypatch):
+        # A row missed once does not close the trial for ever: a second day has to agree
+        from tasks.trial import trial
+        main.config.WorldTrial.Absent = ''
+        monkeypatch.setattr(trial, 'game_day', lambda: '2026-12-22')
+        assert not main.trial_absent(3)
+        assert not main.trial_absent(3)
+        monkeypatch.setattr(trial, 'game_day', lambda: '2026-12-23')
+        assert not main.trial_absent(4)
+        monkeypatch.setattr(trial, 'game_day', lambda: '2026-12-24')
+        assert main.trial_absent(4)
