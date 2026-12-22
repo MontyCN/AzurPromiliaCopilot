@@ -47,3 +47,13 @@ def planner_clock(monkeypatch):
     fake = PlannerClock()
     monkeypatch.setattr(planner, 'time', SimpleNamespace(time=fake.time, thread_time=fake.time))
     return fake
+
+
+@pytest.fixture(scope='session', autouse=True)
+def mod_loader():
+    """
+    The mods are read once per process, from the project folder of that moment. Read them before a test sets another
+    folder, else the mod is missing for every test after it.
+    """
+    from alasio.config.entry.loader import MOD_LOADER
+    assert MOD_LOADER.dict_mod

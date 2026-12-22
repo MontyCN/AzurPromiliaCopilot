@@ -72,7 +72,8 @@ class ConfigFile:
         """
         data = {'version': self.version, **{k: v for k, v in data.items() if k != 'version'}}
         os.makedirs(os.path.dirname(self.file) or '.', exist_ok=True)
-        temp = f'{self.file}.tmp'
+        # One name per process: the web UI and the worker may save the same file at the same moment
+        temp = f'{self.file}.{os.getpid()}.tmp'
         with open(temp, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
         os.replace(temp, self.file)
