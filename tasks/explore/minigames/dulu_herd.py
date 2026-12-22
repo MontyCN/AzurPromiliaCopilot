@@ -36,14 +36,14 @@ LAG = .3
 UNSEEN = 2
 # Metres a marker may be off its Dulu's expected place before a second look has to confirm it
 DOUBT = 3.5
-# The camera turns by more than a drag asks for (9 drags of 12-22: 1.34 to 1.69), from .2 s after its start on, for 1.1 s
+# The camera turns by more than a drag asks for (9 drags of 12-22: 1.34 to 1.69), from .2 s after its start, for 1.1 s
 DRAG = 1.47
 DRAG_START, DRAG_SECONDS = .2, 1.1
 # Degrees beside the middle of the view up to which a Dulu is on the screen
 VIEW = 31.
-# Metres from the pen beyond which a Dulu is left to walk home (from its home, if that is further), that she keeps from it then, and seconds. The round is
-# lost for whoever goes 60 m away.
-FAR, OFF, REST = 32., 10., 9.
+# Metres from the pen beyond which a Dulu is left to walk home (more if its home is further), and for how many seconds.
+# The round is lost for whoever goes 60 m away.
+FAR, REST = 32., 9.
 
 
 @dataclass
@@ -55,7 +55,8 @@ class Dulu:
     spawn: tuple = None
     # A place read once far from the expected one
     doubt: tuple = None
-    # Left alone until then
+    # Where it walks to when left alone, and until when it is
+    home: tuple = None
     rests: float = 0.
 
 
@@ -211,7 +212,7 @@ class HerdRound:
 
     def __init__(self, ui, spec, pen, animals, duration, driver):
         self.ui, self.spec, self.pen, self.driver = ui, spec, pen, driver
-        self.herd = [Dulu(tuple(a[:2]), spawn=tuple(a[:2])) for a in animals]
+        self.herd = [Dulu(tuple(a[:2]), spawn=tuple(a[:2]), home=tuple(a[:2])) for a in animals]
         self.total = len(animals)
         self.far = max(FAR, max(math.dist(a[:2], pen[:2]) for a in animals) + 5.)
         self.count = 0
@@ -357,12 +358,14 @@ class HerdRound:
 
     def choose(self):
         """The Dulu that takes the least time, once chosen it stays until it is in or can't be found."""
-        if self.target in self.herd and math.dist(self.target.position, self.pen[:2]) > self.far:
-            # Nothing brings it back from there but its own way home
-            logger.info(f'T26 pl={self.spec.id}: the Dulu is {math.dist(self.target.position, self.pen[:2]):.0f} m '
-                        'from the pen, let it go home')
-            self.target.rests = self.now + REST
-            self.target = None
+        if self.target in self.herd and self.target.rests <= self.now:
+            off = math.dist(self.target.position, self.pen[:2])
+            if off > self.far or self.driver.cornered(self.now):
+                # Nothing but its own way home brings it back from there
+                logger.info(f'T26 pl={self.spec.id}: the Dulu {off:.0f} m from the pen '
+                            f'{"stands in a corner" if off <= self.far else "is too far"}, let it go home')
+                self.target.rests = self.now + REST
+                self.target = None
         if self.target not in self.herd:
             self.target = min(self.herd, key=lambda d: self.driver.cost(self.here, d.position) + 4. * min(d.missed, 5)
                               + 40. * (d.rests > self.now))
@@ -386,9 +389,8 @@ class HerdRound:
                 ahead = reached
         others = [d.position for d in self.herd if d is not target]
         if target.rests > self.now:
-            # The only one left: out of its reach, on the side of the pen
-            push, place_ = False, self.here
-            heading = bearing(target.position, self.here) if math.dist(self.here, target.position) < OFF else None
+            # The only one left: on to the side it is pushed from at its home
+            heading, push, place_ = self.driver.decide(ahead, target.home, others, self.now, push=False)
         else:
             heading, push, place_ = self.driver.decide(ahead, target.position, others, self.now)
         off = angle_diff(bearing(self.here, target.position), view)

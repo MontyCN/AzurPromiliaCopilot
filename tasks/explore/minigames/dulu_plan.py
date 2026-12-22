@@ -34,9 +34,8 @@ KEEP = 3.
 ARRIVED = 1.3
 # Seconds another side has to be better to stop a push
 GIVE_UP = 2.5
-# A push that does not move the Dulu for some seconds: the side costs more for a while
+# A push that does not move the Dulu for some seconds: it stands in a corner, only its own way home leads out of there
 HELD_SECONDS, HELD_METRES = 3., 1.
-FAILED_FOR, FAILED_COST = 25., 15.
 # Metres beside the best side she may really stand at, and what is lost at most by it
 BESIDE, SPOILT = 1., 15.
 
@@ -204,7 +203,7 @@ class Drive:
         best = int(np.argmin(cost))
         return float(headings[best] % 360), float(cost[best])
 
-    def stand(self, here, dulu, others=(), keep=None, failed=()):
+    def stand(self, here, dulu, others=(), keep=None):
         """
         Way of the player to the best side of a Dulu.
 
@@ -213,7 +212,6 @@ class Drive:
             dulu: (x, z)
             others: (x, z) of the Dulu that better stay where they are
             keep: Place she is on the way to. A Dulu left alone strolls about, for that she does not turn back
-            failed: Places a push from did not move it
 
         Returns:
             np.ndarray: (n, n) seconds times RUN_SPEED until the Dulu is in the pen, by walking from each cell to a
@@ -226,8 +224,6 @@ class Drive:
         start = np.full(ground.free.shape, np.inf)
         places = np.stack([x.ravel()[ring], z.ravel()[ring]], 1)
         start.ravel()[ring] = self.sure(places, dulu) * RUN_SPEED
-        for place in failed:
-            start += FAILED_COST * RUN_SPEED * (np.hypot(x - place[0], z - place[1]) < 3.5)
         if keep is not None:
             start += KEEP * RUN_SPEED * (np.hypot(x - keep[0], z - keep[1]) > 4.)
         weight = 1. + 4. * (apart < FLEE) + 2. * ground.edge
@@ -301,9 +297,8 @@ class Driver:
         self.pushing = False
         self.keep = self.field = self.target = None
         self.since = None
-        # (time, Dulu) a push started or last moved it, [(place, until)] of pushes that moved nothing
+        # (time, Dulu) a push started or last moved it
         self.held = None
-        self.failed = []
 
     def new(self):
         """Another Dulu, or another side of the same one."""
@@ -315,18 +310,17 @@ class Driver:
         """Rough seconds to bring one in, to choose which."""
         return (float(self.ground.at(self.drive.way, [dulu])[0]) * 2 + math.dist(here, dulu)) / RUN_SPEED
 
-    def decide(self, here, dulu, others, now):
+    def decide(self, here, dulu, others, now, push=True):
         """
+        Args:
+            push: Whether to push once she stands right, or only go there
+
         Returns:
             tuple: (degrees to run in or None to stand, whether that pushes the Dulu, place she is on the way to)
         """
-        self.failed = [f for f in self.failed if f[1] > now]
         if not self.pushing or self.held is None or math.dist(self.held[1], dulu) > HELD_METRES:
             self.held = now, dulu
-        elif now - self.held[0] > HELD_SECONDS:
-            self.failed.append((here, now + FAILED_FOR))
-            self.new()
-        heading, place = self._decide(here, dulu, others)
+        heading, place = self._decide(here, dulu, others, push)
         if heading is None:
             self.since = None
         elif self.since is None or math.dist(self.since[1], here) > self.STUCK_METRES:
@@ -335,18 +329,21 @@ class Driver:
             a = math.radians(heading)
             self.ground.block((here[0] + .8 * math.sin(a), here[1] + .8 * math.cos(a)), .6)
             self.since = self.field = None
-            heading, place = self._decide(here, dulu, others)
+            heading, place = self._decide(here, dulu, others, push)
         return heading, self.pushing, place
 
-    def _decide(self, here, dulu, others):
+    def cornered(self, now):
+        """Whether pushing does not move the Dulu any more."""
+        return self.held is not None and now - self.held[0] > HELD_SECONDS
+
+    def _decide(self, here, dulu, others, push):
         if (self.field is None or math.dist(self.target, dulu) > 1.2
                 or not np.isfinite(self.ground.at(self.field, [self.ground.nearest(here)])[0])):
-            self.field = self.drive.stand(here, dulu, others, None if self.pushing else self.keep,
-                                          [f[0] for f in self.failed])
+            self.field = self.drive.stand(here, dulu, others, None if self.pushing else self.keep)
             self.target = dulu
         to, place = self.ground.down(self.field, here)
         heading, cost = self.drive.heading(here, dulu)
-        self.pushing = self.drive.ready(self.field, here, dulu, cost, self.keep and place, self.pushing)
+        self.pushing = push and self.drive.ready(self.field, here, dulu, cost, self.keep and place, self.pushing)
         if self.pushing:
             self.keep = None
             return heading, dulu
