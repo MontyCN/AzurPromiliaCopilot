@@ -4,6 +4,7 @@ Buying what the plan asks for (ALAS module/shop/clerk.py ShopClerk): the card is
 price of the data times the quantity; only then the button is tapped. After the 获得 popup the card is read again:
 what is left of its limit went down by what was bought. Planned and bought are logged for every shop.
 """
+import time
 from dataclasses import dataclass
 
 from alasio.base.timer import Timer
@@ -11,6 +12,7 @@ from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
 from assets.base.popup.asset import GET_REWARD
+from module.config.config_file import ConfigFile
 from module.ocr.ocr import Digit, Ocr
 from tasks.codex.plan import labour_order
 from tasks.codex.record import CodexRecord
@@ -41,6 +43,34 @@ class ShopDialog:
 
 def plan_text(plan):
     return ', '.join(f'{g.cn}({g.id}) x{n}' for g, n in plan) or 'nothing'
+
+
+class ShopReceipt:
+    """
+    The purchase that was confirmed and not read yet, config/<config name>.shop_receipt.json. When the connection breaks
+    in between, the next run has to find out whether it was made.
+    """
+    # Older ones are forgotten: the limits were refreshed meanwhile
+    MAX_AGE = 86400
+
+    def __init__(self, config):
+        self.file = ConfigFile(config, 'shop_receipt')
+
+    def open(self, card, count):
+        self.file.save({'id': card.goods.id, 'count': count, 'left': card.left, 'time': int(time.time())})
+
+    def close(self):
+        self.file.save({})
+
+    def pending(self):
+        """
+        Returns:
+            dict: {'id', 'count', 'left', 'time'} of the open purchase, {} if there is none
+        """
+        data = self.file.load() if self.file.exists() else {}
+        if not all(isinstance(data.get(k), int) for k in ('id', 'count', 'left', 'time')):
+            return {}
+        return data if time.time() - data['time'] < self.MAX_AGE else {}
 
 
 class ShopClerk(ShopUI):
@@ -180,6 +210,7 @@ class ShopClerk(ShopUI):
             self.shop_dialog_close(dialog)
             return 0
         logger.info(f'Buy {goods.cn} x{quantity} for {goods.price * quantity}')
+        self.shop_receipt.open(card, quantity)
         self.device.click(dialog.confirm)
         # the purchase is made once the game takes the dialog away or shows what was bought: 获得, or the showcase
         # of a 灵子 (live: 耕种之时, no 获得 popup); a dialog still open after it did not buy
@@ -213,7 +244,42 @@ class ShopClerk(ShopUI):
             logger.warning(f'{goods.cn}: the purchase did not end')
             self.shop_dialog_close(dialog)
         self.shop_settle(grid)
-        return self.shop_bought(grid, card, quantity if done else 0, candidates)
+        bought = self.shop_bought(grid, card, quantity if done else 0, candidates)
+        self.shop_receipt.close()
+        return bought
+
+    @cached_property
+    def shop_receipt(self):
+        return ShopReceipt(self.config)
+
+    def shop_settle_receipt(self, cards, candidates):
+        """
+        A purchase of an earlier run whose result was never read: what is left on the card tells if it was made.
+
+        Args:
+            cards (dict[ShopGoods, ShopCard]): shop_scan()
+            candidates (list[ShopGoods]): Goods of the shop
+
+        Returns:
+            tuple[ShopGoods, int, bool]: What was bought then, 0 if the purchase was not made, and if that is known.
+                None if there is no such purchase in this shop. Unknown counts as made and is not bought again now
+        """
+        data = self.shop_receipt.pending()
+        goods = next((g for g in candidates if g.id == data.get('id')), None)
+        if goods is None:
+            return None
+        self.shop_receipt.close()
+        card = cards.get(goods)
+        # A twin may be the card that was read, see shop_bought()
+        twins = any(g != goods and same_goods(g, goods) for g in candidates)
+        if card is None or card.left < 0 or data['left'] < 0 or twins:
+            logger.warning(f'{goods.cn}: a purchase of x{data["count"]} was cut off, no limit tells if it was made, '
+                           f'count it and buy none now')
+            return goods, data['count'], False
+        made = min(max(data['left'] - card.left, 0), data['count'])
+        logger.info(f'{goods.cn}: a purchase of x{data["count"]} was cut off, left {data["left"]} -> {card.left}, '
+                    f'bought x{made}')
+        return goods, made, True
 
     def shop_bought(self, grid, card, quantity, candidates):
         """
@@ -249,7 +315,7 @@ class ShopClerk(ShopUI):
         eggs = {int(k): float(v) for k, v in (data.get('egg_priority') or {}).items() if float(v) > 0}
         return wants or None, eggs or None
 
-    def shop_trade(self, grid, dialog, candidates, balance, sections=None, buyable=None, **plan_kwargs):
+    def shop_trade(self, grid, dialog, candidates, balance, sections=None, buyable=None, book=None, **plan_kwargs):
         """
         Read the grid, plan, buy, check (ALAS GeneralShop.run).
 
@@ -261,6 +327,8 @@ class ShopClerk(ShopUI):
                 300 taken for the weekly one for 1000)
             balance (int): The currency owned
             buyable (list[ShopGoods] | None): The goods the plan may buy, None for every candidate
+            book (callable | None): (goods, count), called after each purchase to count it. Not once at the end: a run
+                that is cut off would forget what it spent
             sections (tuple[int, ...] | list[int] | None): Ordered shop sections for early-stop scanning
             **plan_kwargs: plan_purchase()
 
@@ -306,6 +374,15 @@ class ShopClerk(ShopUI):
             first = unseen_first(cards, affordable, balance, buyable=buyable, **plan_kwargs)
             if first is not None:
                 logger.info(f'{first.cn}({first.id}) is not on the page')
+        receipt = self.shop_settle_receipt(cards, candidates)
+        if receipt is not None:
+            goods, count, known = receipt
+            if count and book is not None:
+                book(goods, count)
+            if budget is not None and goods_class(goods) != GACHA:
+                plan_kwargs['budget'] = max(budget - goods.price * count, 0)
+            if not known:
+                buyable = [g for g in buyable if g != goods]
         plan = plan_purchase(shop_offers(cards, buyable), balance, **plan_kwargs)
         logger.attr('ShopPlan', plan_text(plan))
         bought = []
@@ -323,7 +400,10 @@ class ShopClerk(ShopUI):
                 cur_view = target
             if card.left > 0:
                 count = min(count, card.left)
-            bought.append((goods, self.shop_buy(grid, dialog, card, count, candidates)))
+            count = self.shop_buy(grid, dialog, card, count, candidates)
+            bought.append((goods, count))
+            if count > 0 and book is not None:
+                book(goods, count)
         planned = {g: n for g, n in plan}
         logger.attr('ShopPlanned', plan_text(plan))
         logger.attr('ShopBought', plan_text(bought))

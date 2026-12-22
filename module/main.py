@@ -14,7 +14,7 @@ from module.config._index.task_entry import TaskEntryGenerated
 from module.exception import (
     BrowserInUseError, EmulatorNotRunningError, GameBugError, GameNotRunningError, GamePageUnknownError, GameStuckError,
     GameTooManyClickError, RequestHumanTakeover, ScriptError, TaskStop)
-from module.pause import RESET, RESTART_TASKS, WAIT_MINUTES, FailureStreak, PauseRecord, apc_version
+from module.pause import RESET, RESTART_TASKS, WAIT_MINUTES, WEEKLY_RESET, FailureStreak, PauseRecord, apc_version
 from module.turns import OPEN_ENDED, SHORT_SLICE_DELAY, SHORT_SLICE_SECONDS, Turn, TurnRecord
 
 # Areas blacked out on the screenshots of error logs, (x1, y1, x2, y2) at 1280x720.
@@ -389,7 +389,8 @@ class Scheduler(TaskEntryGenerated):
             # The game was not running when the task started, that is no failure of the task
             return
         reset = self.config.servertime.get_next_update(RESET)
-        entry = self.pause_record.fail(task, error, reset=reset)
+        weekly_reset = self.config.servertime.get_next_update(WEEKLY_RESET)
+        entry = self.pause_record.fail(task, error, reset=reset, weekly_reset=weekly_reset)
         if entry.until is not None:
             logger.warning(f'Task `{task}` failed {entry.failures} times in a row ({entry.reason}), '
                            f'paused until {entry.until.astimezone()}, the other tasks go on')

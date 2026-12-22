@@ -203,11 +203,11 @@
     "_info": {
       "zh-CN": {
         "name": "出错处理",
-        "help": "开启「启用异常处理」时：任务出错后重启游戏再试一次；连续出错就只暂停这个任务（30 分钟、2 小时，然后到次日 04:00），其他任务照常运行；会花费货币的任务（商店、特殊兑换、大世界商店、角色好感）不重试，直接暂停到 04:00。暂停期间手动运行该任务会立即解除暂停。游戏维护、云游戏浏览器启动失败或被另一个 APC 占用时，会一直等待并自动重试，恢复后继续运行。关闭后第一次出错就停止运行"
+        "help": "开启「启用异常处理」时：任务出错后重启游戏再试一次；连续出错就只暂停这个任务（30 分钟、2 小时，然后到次日 04:00），其他任务照常运行；会花费货币的任务（商店、特殊兑换、大世界商店、角色好感）不重试，直接暂停到 04:00（因断线中断时会再试一次）。暂停期间手动运行该任务会立即解除暂停。游戏维护、云游戏浏览器启动失败或被另一个 APC 占用时，会一直等待并自动重试，恢复后继续运行。关闭后第一次出错就停止运行"
       },
       "en-US": {
         "name": "Error Handling",
-        "help": "With \"Enable Exception Handling\" on, a task that fails is retried once after a restart of the game. If it keeps failing, only that task is paused (30 minutes, 2 hours, then until 04:00) and the others go on. Tasks that spend currency (Shop, Special Exchange, World Shop, Affinity) are not retried, they are paused until 04:00 at once. Running a paused task by hand ends its pause. During game maintenance, or when the cloud game browser does not start or is in use by another APC, APC waits and tries again by itself. With it off, APC stops at the first error"
+        "help": "With \"Enable Exception Handling\" on, a task that fails is retried once after a restart of the game. If it keeps failing, only that task is paused (30 minutes, 2 hours, then until 04:00) and the others go on. Tasks that spend currency (Shop, Special Exchange, World Shop, Affinity) are not retried, they are paused until 04:00 at once (a run cut off by a lost connection is tried once more). Running a paused task by hand ends its pause. During game maintenance, or when the cloud game browser does not start or is in use by another APC, APC waits and tries again by itself. With it off, APC stops at the first error"
       }
     }
   },
