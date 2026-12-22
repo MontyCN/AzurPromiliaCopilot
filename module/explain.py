@@ -130,6 +130,13 @@ EXPLAIN = _table({
         ('不用处理，维护结束后 APC 自己继续，并去领维护补偿',
          'Nothing to do, APC goes on after the maintenance and claims the compensation'),
     ),
+    'game_update': (
+        ('游戏客户端需要更新', 'The game client needs an update'),
+        ('游戏提示有新版本，重启后仍然进不去', 'The game asks for a new version and a restart does not bring it'),
+        ('在设备上把游戏更新到最新版本（应用商店、模拟器游戏中心或官网），APC 会自动再试；云游戏由平台更新，等待即可',
+         'Update the game on the device (app store, game center of the emulator or website), APC tries again by '
+         'itself. The cloud game is updated by its platform, just wait'),
+    ),
     # Accounts
     'game_login': (
         ('游戏需要你登录', 'The game needs you to log in'),

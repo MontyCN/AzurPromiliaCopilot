@@ -32,6 +32,13 @@ class GameMaintenanceError(GameNotRunningError):
     pass
 
 
+class GameUpdateError(GameNotRunningError):
+    """
+    The client wants an update: a restart brings most of them, a new version of the app only the player can install
+    """
+    pass
+
+
 class FieldCombatBlockedError(GameStuckError):
     """
     A fight in the open world that could not be left keeps the menu shut: only a restart of the game ends it
@@ -63,6 +70,41 @@ class NeedPlayerError(RequestHumanTakeover):
 
 # In what the client says when it refuses the login (12-17: 《云·蓝色星原》目前正在维护更新中，星临者暂时将无法登录游戏)
 MAINTENANCE_WORDS = ('维护', 'メンテナンス')
+# What the game itself says in a dialog, words and errorCode tables. Whole phrases: an announcement of the next
+# maintenance has 维护 in it too
+MAINTENANCE_OVER = ('维护更新完成', 'メンテナンスが完了')
+MAINTENANCE_NOW = (
+    '服务器正在维护', '服务器维护中', '正在维护更新', '服务器尚未准备',
+    'メンテナンス中です', 'サーバーの準備が完了していません')
+UPDATE_WORDS = (
+    '重启游戏完成更新', '请手动重启游戏',
+    'アップデートを完了するには', '再起動し更新を完了', '手動でゲームを再起動')
+DISCONNECT_WORDS = ('断开连接', '重新登录', '接続が切断', '再度ログイン')
+# A dialog is one or two lines, an announcement is a page
+NOTICE_LENGTH = 100
+
+
+def server_notice(text):
+    """
+    Args:
+        text (str): Text of a dialog of the game
+
+    Returns:
+        GameNotRunningError: To raise if the dialog says that the game can not go on: GameMaintenanceError,
+            GameUpdateError, or GameNotRunningError if the connection is gone; None for any other text
+    """
+    text = ''.join(str(text or '').split())
+    if not text or len(text) > NOTICE_LENGTH:
+        return None
+    if any(word in text for word in MAINTENANCE_OVER):
+        return GameNotRunningError(text)
+    if any(word in text for word in MAINTENANCE_NOW):
+        return GameMaintenanceError(text)
+    if any(word in text for word in UPDATE_WORDS):
+        return GameUpdateError(text)
+    if any(word in text for word in DISCONNECT_WORDS):
+        return GameNotRunningError(text)
+    return None
 
 
 def session_terminated(prefix, message):
@@ -90,9 +132,11 @@ __all__ = [
     'GamePageUnknownError',
     'GameStuckError',
     'GameTooManyClickError',
+    'GameUpdateError',
     'NeedPlayerError',
     'RequestHumanTakeover',
     'ScriptError',
     'TaskStop',
+    'server_notice',
     'session_terminated',
 ]

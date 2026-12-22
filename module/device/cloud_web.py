@@ -45,7 +45,9 @@ from module.device.cloud_patch import (
 from module.device.control import TouchBuilder, ensure_int, ensure_time, insert_swipe, point2str
 from module.device.device import StuckAndClickMixin
 from module.device.screenshot import SCREEN_SIZE, limit_in
-from module.exception import BrowserInUseError, GameNotRunningError, NeedPlayerError, session_terminated
+from module.exception import (
+    NOTICE_LENGTH, BrowserInUseError, GameMaintenanceError, GameNotRunningError, NeedPlayerError, server_notice,
+    session_terminated)
 
 # HTTP response headers that must be stripped when fulfilling a modified Fetch response body
 _STRIP_RESPONSE_HEADERS = frozenset({
@@ -66,10 +68,11 @@ _NODE_CONFIRM_LABELS = ('确认', '确定', '进入游戏')
 # WebRTC attaches a 2x2 placeholder track before the first real H.264/HEVC keyframe decodes;
 # require at least 320x180 before treating the video stream as live.
 MIN_CLOUD_VIDEO_SIZE = (320, 180)
-# Seconds for node choice and connection once there is no queue, and at most in a queue: leaving the page gives the
-# place in the queue away. The queue of the Bilibili cloud has the same limit (QUEUE_WAIT_TIMEOUT in bili_cloud.py)
+# Seconds for node choice and connection once there is no queue, in a queue that stands still, and in a queue at all:
+# leaving the page gives the place in the queue away, after a maintenance the queue may be longer than any patience
 STREAM_WAIT = 180.
 QUEUE_WAIT = 900.
+QUEUE_LIMIT = 3 * 3600.
 _QUEUE_TEXT = re.compile('排队中|正在排队|当前排队|预计等待|预计排队')
 
 
@@ -126,6 +129,17 @@ def _parse_touch_commands(commands: list[str]) -> list[tuple]:
                 segments.append(('wait', ms))
     flush()
     return segments
+
+
+def queue_place(st):
+    """
+    Args:
+        st (dict): window.__apcBridge.status()
+
+    Returns:
+        tuple: What the page says of the place in the queue, another one if the queue moved
+    """
+    return st.get('queueStatus'), st.get('queueMinutes'), tuple(re.findall(r'\d+', str(st.get('bodyText') or '')))
 
 
 class CloudWebDevice(StuckAndClickMixin, DeviceBase):
@@ -491,6 +505,18 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
         vw, vh = int(st.get('videoWidth') or 0), int(st.get('videoHeight') or 0)
         return bool(st.get('hasVideo')) and vw >= MIN_CLOUD_VIDEO_SIZE[0] and vh >= MIN_CLOUD_VIDEO_SIZE[1]
 
+    def _is_lobby_loaded(self, st) -> bool:
+        """
+        Args:
+            st (dict): window.__apcBridge.status() after the wait for the lobby
+
+        Returns:
+            bool: False on the error page of the browser, or on a page without any text and video
+        """
+        if not isinstance(st, dict) or str(st.get('url') or '').startswith(('chrome-error:', 'about:')):
+            return False
+        return bool(st.get('hasToken') or st.get('hasVideo') or str(st.get('bodyText') or '').strip())
+
     def app_start(self) -> None:
         logger.hr('CloudWeb app start', level=2)
         cdp = self._ensure_browser()
@@ -540,6 +566,10 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
                 self._sync_session_meta(st)
                 raise NeedPlayerError('cloud_login', '云游戏尚未登录，请在 APC 的「云游戏登录」中完成登录后再启动')
 
+        if not self._is_lobby_loaded(st):
+            # No network or a page that is being replaced: that says nothing about the login
+            page = (st.get('url'), str(st.get('bodyText') or '')[:80]) if isinstance(st, dict) else None
+            raise GameNotRunningError(f'CloudWeb lobby did not load: {page}')
         cookie_authed, _ = self._check_provider_cookie_auth()
         if not isinstance(st, dict) or (
             not st.get('hasToken') and not cookie_authed and not st.get('hasVideo')
@@ -568,11 +598,16 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
         if not st.get('hasVideo'):
             started = self._click_dom_text(_LOBBY_START_LABELS, exact=False)
             if not started:
-                raise GameNotRunningError('CloudWeb lobby start button not found')
+                body = st.get('bodyText') or ''
+                if isinstance(server_notice(body[:NOTICE_LENGTH]), GameMaintenanceError):
+                    raise GameMaintenanceError(f'CloudWeb lobby is closed: {body[:NOTICE_LENGTH]!r}')
+                raise GameNotRunningError(f'CloudWeb lobby start button not found: {body[:NOTICE_LENGTH]!r}')
             logger.info(f'CloudWeb clicked launch button: {started}')
 
         # Wait through node selection / queue / WebRTC negotiation until <video> streams 1280x720
+        queue_limit = time.monotonic() + QUEUE_LIMIT
         queue_deadline = time.monotonic() + QUEUE_WAIT
+        place = None
         stream_deadline = time.monotonic() + STREAM_WAIT
         last_log = 0.0
         connected_since: float | None = None
@@ -610,9 +645,13 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
                 self.click_record_clear()
                 return
             now = time.monotonic()
-            if now < queue_deadline and is_queueing(st):
-                # The time to connect starts when the queue is over
-                stream_deadline = now + STREAM_WAIT
+            if is_queueing(st):
+                if queue_place(st) != place:
+                    place = queue_place(st)
+                    queue_deadline = min(now + QUEUE_WAIT, queue_limit)
+                if now < queue_deadline:
+                    # The time to connect starts when the queue is over
+                    stream_deadline = now + STREAM_WAIT
             if st.get('connectionState') == 'connected':
                 if connected_since is None:
                     connected_since = now

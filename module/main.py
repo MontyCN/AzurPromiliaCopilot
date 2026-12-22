@@ -341,6 +341,11 @@ class Scheduler(TaskEntryGenerated):
             return UI(self.config, self.device).ui_rescue_main()
         except SchedulerStop:
             raise
+        except GameNotRunningError as e:
+            # The dialog says why the task was stuck: the connection is gone, the servers are down
+            logger.warning(f'Stuck because of: {e}')
+            self._task_error = e
+            return False
         except Exception as e:
             # Whatever goes wrong here, the restart comes next
             logger.warning(f'Rescue failed: {type(e).__name__}: {e}')
@@ -483,7 +488,7 @@ class Scheduler(TaskEntryGenerated):
         if task in RESTART_TASKS:
             self._restart_notified = ''
             logger.info(f'The game is back, it was away since {entry.since.astimezone()}')
-            if entry.reason == 'maintenance':
+            if entry.maintenance:
                 # The compensation comes by mail, and new stocks with the new version
                 self.config.task_call('Freebies', force_call=False)
                 self.config.task_call('DataUpdate', force_call=False)

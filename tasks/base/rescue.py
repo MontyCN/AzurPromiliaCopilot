@@ -4,10 +4,11 @@ from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.base.page.asset import MENU_BACK, MENU_CLOSE
-from assets.base.popup.asset import POPUP_CANCEL, POPUP_CLOSE
+from assets.base.popup.asset import POPUP_CANCEL, POPUP_CLOSE, POPUP_CONFIRM
 from assets.kibo.card.asset import CARD_BIG
 from assets.kibo.catch.asset import GET_PET_CHECK, STARLINK_CHECK
 from module.base.frames import save_frame
+from module.exception import server_notice
 from module.ocr.ocr import Ocr
 from tasks.base.popup import PopupHandler
 
@@ -92,6 +93,21 @@ class RescueHandler(PopupHandler):
         """
         return self.appear(STARLINK_CHECK) or self.appear(CARD_BIG) or self.appear(GET_PET_CHECK)
 
+    def _rescue_notice(self):
+        """
+        A dialog that ends the game is not closed but told to the scheduler, which restarts the game or waits
+
+        Raises:
+            GameNotRunningError: If a dialog says that the connection is gone, the servers are down or an update is due
+        """
+        if any(self.appear(button) for button in (POPUP_CLOSE, POPUP_CANCEL, POPUP_CONFIRM)):
+            text = self.dialog_text()
+            logger.attr('Dialog', text)
+            error = server_notice(text)
+            if error is not None:
+                save_frame(self.device.image, 'rescue', 'server_notice', keep=100)
+                raise error
+
     def _rescue_blank(self):
         """
         Returns:
@@ -107,7 +123,11 @@ class RescueHandler(PopupHandler):
         """
         Returns:
             str: The step taken, '' if the screen offers none
+
+        Raises:
+            GameNotRunningError: See _rescue_notice()
         """
+        self._rescue_notice()
         # A message or a question: its X answers nothing
         if self.appear_then_click(POPUP_CLOSE, interval=0):
             return 'X of the dialog'
@@ -138,6 +158,9 @@ class RescueHandler(PopupHandler):
 
         Returns:
             bool: If a step was taken
+
+        Raises:
+            GameNotRunningError: If a dialog says that the game can not go on
         """
         if self._rescue_off or not self._rescue_wait.reached() or not self._rescue_step.reached():
             return False

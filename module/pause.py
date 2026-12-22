@@ -27,7 +27,7 @@ from alasio.logger import logger
 from module.config.config_file import ConfigFile
 from module.exception import (
     BrowserInUseError, EmulatorNotRunningError, GameBugError, GameMaintenanceError, GameNotRunningError,
-    GamePageUnknownError, GameStuckError, GameTooManyClickError)
+    GamePageUnknownError, GameStuckError, GameTooManyClickError, GameUpdateError)
 
 # Failures in a row that are retried at once
 RETRY = 1
@@ -46,8 +46,9 @@ RESTART_TASKS = frozenset({'RestartGame', 'RestartDevice'})
 # Minutes to wait after the 1st, 2nd... failure of a restart in a row, the last one repeats
 RESTART_MINUTES = (0, 1, 5, 10, 20, 30)
 # Outages that end by themselves or by the player: waited for without a limit, stopping would not help.
-# The maintenance of 12-17 took 5 h. To look if another APC still uses the cloud browser launches nothing
-WAIT_MINUTES = {'maintenance': (5, 10, 20, 30), 'browser_in_use': (1, 2, 5)}
+# The maintenance of 12-17 took 5 h. To look if another APC still uses the cloud browser launches nothing. An update of
+# the client is there after a restart, unless the player has to install a new version
+WAIT_MINUTES = {'maintenance': (5, 10, 20, 30), 'browser_in_use': (1, 2, 5), 'game_update': (0, 5, 10, 30)}
 # Hours of other failed restarts in a row that end the scheduler
 RESTART_GIVE_UP = 12
 # A failed restart this long after the last wait is a new outage
@@ -60,6 +61,7 @@ STOP_TASKS = 3
 REASONS = (
     (GameMaintenanceError, 'maintenance'),
     (BrowserInUseError, 'browser_in_use'),
+    (GameUpdateError, 'game_update'),
     (GameNotRunningError, 'game_not_running'),
     (EmulatorNotRunningError, 'device_not_running'),
     (GameTooManyClickError, 'too_many_click'),
@@ -108,12 +110,14 @@ class PauseEntry:
         pauses (int): Pauses in a row
         cuts (int): Failures in a row because the game went away, of a spending task
         version (str): Version of APC that failed
+        maintenance (bool): If the servers were down at some time of this outage, of a restart task
     """
     TIMES = ('since', 'until')
-    FIELDS = ('task', 'reason', 'error', 'detail', 'since', 'until', 'failures', 'pauses', 'cuts', 'version')
+    FIELDS = ('task', 'reason', 'error', 'detail', 'since', 'until', 'failures', 'pauses', 'cuts', 'version',
+              'maintenance')
 
     def __init__(self, task, reason='', error='', detail='', since=None, until=None, failures=0, pauses=0,
-                 cuts=0, version=''):
+                 cuts=0, version='', maintenance=False):
         self.task = task
         self.reason = reason
         self.error = error
@@ -124,6 +128,7 @@ class PauseEntry:
         self.pauses = pauses
         self.cuts = cuts
         self.version = version
+        self.maintenance = maintenance
 
     def __str__(self):
         until = self.until.astimezone().strftime('%m-%d %H:%M') if self.until else None
@@ -254,17 +259,21 @@ class PauseRecord:
         return entry
 
     @staticmethod
+    def _is_recent(entry, now):
+        if entry is None or entry.since is None or entry.until is None:
+            return False
+        return now - entry.until <= timedelta(minutes=OUTAGE_GAP_MINUTES)
+
+    @staticmethod
     def _is_same_outage(entry, reason, now):
         """
         Returns:
-            bool: False if the last failure is old (the player stopped APC meanwhile), or if only one of the two is
-                waited for without a limit: the time and the steps start anew
+            bool: False if the last failure is old (the player stopped APC meanwhile), or if one of the two is
+                waited for without a limit and the other is something else: the time and the steps start anew
         """
-        if entry is None or entry.since is None or entry.until is None:
+        if not PauseRecord._is_recent(entry, now):
             return False
-        if now - entry.until > timedelta(minutes=OUTAGE_GAP_MINUTES):
-            return False
-        return (entry.reason in WAIT_MINUTES) == (reason in WAIT_MINUTES)
+        return entry.reason == reason or entry.reason not in WAIT_MINUTES and reason not in WAIT_MINUTES
 
     def fail_restart(self, task, error, now=None):
         """
@@ -283,8 +292,11 @@ class PauseRecord:
         entry = entries.get(task)
         reason = reason_of(error)
         if not self._is_same_outage(entry, reason, now):
-            entry = entries[task] = PauseEntry(task, since=now)
+            # A game that does not start at once after the maintenance still has its compensation to claim
+            maintenance = self._is_recent(entry, now) and entry.maintenance
+            entry = entries[task] = PauseEntry(task, since=now, maintenance=maintenance)
         entry.reason = reason
+        entry.maintenance = entry.maintenance or reason == 'maintenance'
         entry.error = error.__class__.__name__
         entry.detail = (str(error).splitlines() or [''])[0][:200]
         entry.failures += 1
