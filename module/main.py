@@ -12,6 +12,7 @@ from alasio.logger import logger
 
 from module import notify
 from module.base.server_day import server_day
+from module.base.frames import save_frame
 from module.config._index.task_entry import TaskEntryGenerated
 from module.config.config_file import ConfigFile
 from module.config.texts import task_name
@@ -288,6 +289,7 @@ class Scheduler(TaskEntryGenerated):
         except GameNotRunningError as e:
             self._task_error = e
             logger.warning(e)
+            self._stop_on_client_check()
             self.config.task_call('RestartGame')
             return False
         except EmulatorNotRunningError as e:
@@ -298,6 +300,7 @@ class Scheduler(TaskEntryGenerated):
         except (GameStuckError, GameTooManyClickError, GameBugError) as e:
             self._task_error = e
             logger.error(e)
+            self._stop_on_client_check()
             self._save_error_log()
             if not isinstance(e, (GameBugError, FieldCombatBlockedError)) and self._rescue_game():
                 return False
@@ -307,11 +310,13 @@ class Scheduler(TaskEntryGenerated):
             return False
         except RequestHumanTakeover as e:
             logger.critical(e)
+            self._save_client_check(e)
             raise SchedulerError from e
         except (SchedulerStop, SchedulerError):
             raise
         except Exception as e:
             self._task_error = e
+            self._stop_on_client_check()
             if isinstance(e, GamePageUnknownError):
                 logger.error(e)
             else:
@@ -325,6 +330,43 @@ class Scheduler(TaskEntryGenerated):
             # The game may be anywhere: the next task starts from a fresh one
             self.config.task_call('RestartGame')
             return False
+
+    def _stop_on_client_check(self):
+        """
+        Before the game is restarted after an error: if the game reported the client (客户端行为检测异常) in one of the
+        last screenshots, there is no restart and no retry, the player has to look.
+
+        Raises:
+            SchedulerError: If it did
+        """
+        if 'device' not in self.__dict__:
+            return
+        from tasks.base.rescue import find_client_check
+        try:
+            found = find_client_check([data['image'] for data in self.device.screenshot_deque])
+        except Exception as e:
+            logger.warning(f'Last screenshots not checked: {type(e).__name__}: {e}')
+            return
+        if found is not None:
+            error, image = found
+            logger.critical(error)
+            self._save_client_check(error, image)
+            raise SchedulerError from error
+
+    def _save_client_check(self, error, image=None):
+        """
+        Keep the masked screenshot of what the game reported
+
+        Args:
+            error (RequestHumanTakeover):
+            image (np.ndarray): Default the last one of the device
+        """
+        if getattr(error, 'key', '') != 'client_check':
+            return
+        if image is None and 'device' in self.__dict__:
+            image = getattr(self.device, 'image', None)
+        if image is not None:
+            save_frame(privacy_mask(image), 'client_check', 'reported', keep=30)
 
     def _rescue_game(self):
         """
@@ -342,6 +384,15 @@ class Scheduler(TaskEntryGenerated):
             return UI(self.config, self.device).ui_rescue_main()
         except SchedulerStop:
             raise
+        except RequestHumanTakeover as e:
+            logger.critical(e)
+            self._save_client_check(e)
+            raise SchedulerError from e
+        except GameNotRunningError as e:
+            # The dialog says why the task was stuck: the connection is gone, the servers are down
+            logger.warning(f'Stuck because of: {e}')
+            self._task_error = e
+            return False
         except Exception as e:
             # Whatever goes wrong here, the restart comes next
             logger.warning(f'Rescue failed: {type(e).__name__}: {e}')
@@ -469,7 +520,7 @@ class Scheduler(TaskEntryGenerated):
         TaskRecord().clear_failure(task)
         error = self._task_error
         if task in RESTART_TASKS:
-            self._restart_failed(task, error)
+            self._restart_failed(task, error, seconds)
             return
         if isinstance(error, (GameNotRunningError, EmulatorNotRunningError)) and seconds < 10 and not restarted:
             # The game was not running when the task started, that is no failure of the task
@@ -490,12 +541,12 @@ class Scheduler(TaskEntryGenerated):
         if task not in RESTART_TASKS:
             self.failure_streak.clear()
         entry = self.pause_record.clear(task)
-        if entry is None or not entry.pauses and not getattr(self, '_restart_notified', ''):
+        if entry is None or not entry.pauses and not getattr(self, '_restart_notified', None):
             return
         if task in RESTART_TASKS:
-            self._restart_notified = ''
+            self._restart_notified = set()
             logger.info(f'The game is back, it was away since {entry.since.astimezone()}')
-            if entry.reason == 'maintenance':
+            if 'maintenance' in entry.tries:
                 # The compensation comes by mail, and new stocks with the new version
                 self.config.task_call('Freebies', force_call=False)
                 self.config.task_call('DataUpdate', force_call=False)
@@ -503,12 +554,12 @@ class Scheduler(TaskEntryGenerated):
             logger.info(f'Task `{task}` works again after {entry.failures} failures')
         self._notify(self.notify_resume, entry)
 
-    def _restart_failed(self, task, error):
+    def _restart_failed(self, task, error, seconds):
         """
         Maintenance, no network, a client that hangs: nothing can run without the game, so nothing runs until the
         restart is tried again (12-17: the scheduler ended a minute after the maintenance began).
         """
-        entry, give_up = self.pause_record.fail_restart(task, error)
+        entry, give_up = self.pause_record.fail_restart(task, error, seconds=seconds)
         if give_up:
             logger.critical(f'{task} failed for hours, since {entry.since.astimezone()}: {error}')
             logger.critical('Request human takeover')
@@ -522,9 +573,10 @@ class Scheduler(TaskEntryGenerated):
         # A single failed start is not worth a message, an outage that needs the player or takes long is. One message
         # for each kind: after a maintenance the game may still not start
         kind = entry.reason if entry.reason in WAIT_MINUTES else 'failure'
-        if getattr(self, '_restart_notified', '') != kind and (
+        told = getattr(self, '_restart_notified', None) or set()
+        if kind not in told and (
                 kind != 'failure' or (entry.until - getnow()).total_seconds() > 240):
-            self._restart_notified = kind
+            self._restart_notified = told | {kind}
             self._notify(self.notify_pause, entry)
         while self._restart_wait(entry.until) and self._browser_in_use(error):
             # Look again without the restart task: its log would repeat every few minutes

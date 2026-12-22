@@ -130,6 +130,22 @@ EXPLAIN = _table({
         ('不用处理，维护结束后 APC 自己继续，并去领维护补偿',
          'Nothing to do, APC goes on after the maintenance and claims the compensation'),
     ),
+    'game_update': (
+        ('游戏客户端需要更新', 'The game client needs an update'),
+        ('游戏提示有新版本，重启后仍然进不去', 'The game asks for a new version and a restart does not bring it'),
+        ('在设备上把游戏更新到最新版本（应用商店、模拟器游戏中心或官网），APC 会自动再试；云游戏由平台更新，等待即可',
+         'Update the game on the device (app store, game center of the emulator or website), APC tries again by '
+         'itself. The cloud game is updated by its platform, just wait'),
+    ),
+    'client_check': (
+        ('游戏报告客户端行为异常', 'The game reported the client'),
+        ('游戏提示检测到客户端行为异常并断开了连接，APC 已停止，没有重启游戏，也不会重试',
+         'The game says it detected abnormal behaviour of the client and closed the connection. APC stopped, it did '
+         'not restart the game and does not try again'),
+        ('先自己打开游戏，看看账号和公告有没有异常，再决定要不要启动 APC；当时的画面在 log/client_check',
+         'Open the game yourself first and look at your account and the notices, then decide whether to start APC '
+         'again. The screenshot is in log/client_check'),
+    ),
     # Accounts
     'game_login': (
         ('游戏需要你登录', 'The game needs you to log in'),

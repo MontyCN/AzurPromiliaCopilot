@@ -25,6 +25,7 @@ from assets.settings.asset import (
 from module.base.button import ClickButton, get_button
 from module.base.lang import game_lang
 from module.config.config_file import ConfigFile
+from module.exception import GameNotRunningError, RequestHumanTakeover, TaskStop
 from module.ocr.ocr import Ocr
 from module.ui.draggable_list import DragList
 from tasks.base.page import page_menu, page_settings
@@ -410,10 +411,15 @@ def ensure_game_settings_calibrated_once(ui_task: UI) -> bool:
             return_to_main=True,
         )
         return bool(res)
+    except (GameNotRunningError, RequestHumanTakeover, TaskStop):
+        # The game is gone, or the player is asked for: that is no matter of the settings
+        raise
     except Exception as e:
         logger.warning(f'Auto game settings calibration skipped: {e}')
         try:
             ui_task.ui_goto_main()
+        except (GameNotRunningError, RequestHumanTakeover, TaskStop):
+            raise
         except Exception:
             pass
         return False

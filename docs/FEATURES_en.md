@@ -32,7 +32,9 @@ What each task does, which setting decides, and whether it is on by default, in 
 - A stuck task first goes back to the main screen. If that fails, the game is restarted and the task tried again.
 - A task that keeps failing is paused alone (30 minutes, 2 hours, then until 04:00) while the others go on. Shops, Special Exchange, World Shops and Character Affinity spend currency, so they are not retried and rest until 04:00 at once.
 - Running the task by hand or updating APC ends the pause.
-- During game maintenance APC waits and goes on by itself afterwards.
+- During game maintenance APC waits and goes on by itself afterwards. When the game asks for an update it is restarted. If a new version has to be installed, you are told, and APC goes on once it is there.
+- In the queue of the web cloud game APC waits as long as the queue moves, at most 3 hours.
+- If the game reports abnormal behaviour of the client, APC stops at once and tells you. It does not restart or try again. Look at your account before you start it again.
 - APC only stops when several tasks fail in a row or when it needs you, and then says why and what to do.
 - With "Enable Exception Handling" off, it stops at the first error.
 

@@ -1,13 +1,16 @@
 from contextlib import contextmanager
 
+import numpy as np
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.base.page.asset import MENU_BACK, MENU_CLOSE
-from assets.base.popup.asset import POPUP_CANCEL, POPUP_CLOSE
+from assets.base.popup.asset import POPUP_CANCEL, POPUP_CLOSE, POPUP_CONFIRM
 from assets.kibo.card.asset import CARD_BIG
 from assets.kibo.catch.asset import GET_PET_CHECK, STARLINK_CHECK
+from module.base.button import get_button
 from module.base.frames import save_frame
+from module.exception import NeedPlayerError, server_notice
 from module.ocr.ocr import Ocr
 from tasks.base.popup import PopupHandler
 
@@ -21,6 +24,9 @@ RESCUE_BACK_LIMIT = 3
 RESCUE_BACK_INTERVAL = 4
 # Steps in one go: a page that comes back each time is no way out
 RESCUE_STEP_LIMIT = 8
+# The text of the dialog 提示, one to three lines between its title and its buttons
+DIALOG_AREA = (250, 290, 1030, 440)
+OCR_DIALOG = Ocr(DIALOG_AREA, name='OCR_DIALOG')
 # The line that says how to close an overlay, wherever the overlay puts it
 OCR_RESCUE_BLANK = Ocr((440, 600, 840, 715), name='OCR_RESCUE_BLANK')
 # (tap, where or what happens) of 点击空白处关闭 / 点击任意处继续, JP タップして閉じる / 続ける / 空白部分をタップ
@@ -37,6 +43,58 @@ def is_blank_hint(text):
         bool: If it says that a tap closes the overlay
     """
     return any(word in text for word in BLANK_TAP) and any(word in text for word in BLANK_LEAVE)  # cn-only: both listed
+
+
+def is_dialog(image):
+    """
+    Args:
+        image (np.ndarray):
+
+    Returns:
+        bool: If the screenshot shows a dialog 提示
+    """
+    return any(get_button(button).match(image) for button in (POPUP_CLOSE, POPUP_CANCEL, POPUP_CONFIRM))
+
+
+def read_dialog(image):
+    """
+    Args:
+        image (np.ndarray):
+
+    Returns:
+        str: What the dialog 提示 on the screenshot says, its lines joined
+    """
+    return ''.join(r.ocr_text for r in OCR_DIALOG.detect_and_ocr(image)).replace(' ', '')
+
+
+def find_client_check(images, limit=5):
+    """
+    A task may have confirmed the dialog before anyone read it, the last screenshots still have it.
+
+    Args:
+        images (list[np.ndarray]): The last screenshots, the newest at the end
+        limit (int): Dialogs to read at most, each takes a moment
+
+    Returns:
+        tuple[NeedPlayerError, np.ndarray]: The report of the game and its screenshot, None if there is none
+    """
+    last = None
+    x1, y1, x2, y2 = DIALOG_AREA
+    for image in reversed(images):
+        if limit <= 0:
+            break
+        if not is_dialog(image):
+            continue
+        area = image[y1:y2, x1:x2].astype(np.int16)
+        # The same dialog on many screenshots is read once
+        if last is not None and np.array_equal(area.shape, last.shape) and np.abs(area - last).max() < 40:
+            continue
+        last = area
+        limit -= 1
+        error = server_notice(read_dialog(image))
+        if isinstance(error, NeedPlayerError):
+            return error, image
+    return None
 
 
 class RescueHandler(PopupHandler):
@@ -92,6 +150,29 @@ class RescueHandler(PopupHandler):
         """
         return self.appear(STARLINK_CHECK) or self.appear(CARD_BIG) or self.appear(GET_PET_CHECK)
 
+    def dialog_text(self):
+        """
+        Returns:
+            str: What the dialog 提示 on the screen says, its lines joined
+        """
+        return read_dialog(self.device.image)
+
+    def _rescue_notice(self):
+        """
+        A dialog that ends the game is not closed but told to the scheduler, which restarts the game or waits
+
+        Raises:
+            GameNotRunningError: If a dialog says that the connection is gone, the servers are down or an update is due
+            NeedPlayerError: If the game reports the client
+        """
+        if any(self.appear(button) for button in (POPUP_CLOSE, POPUP_CANCEL, POPUP_CONFIRM)):
+            text = self.dialog_text()
+            logger.attr('Dialog', text)
+            error = server_notice(text)
+            if error is not None:
+                save_frame(self.device.image, 'rescue', 'server_notice', keep=100)
+                raise error
+
     def _rescue_blank(self):
         """
         Returns:
@@ -107,7 +188,11 @@ class RescueHandler(PopupHandler):
         """
         Returns:
             str: The step taken, '' if the screen offers none
+
+        Raises:
+            GameNotRunningError: See _rescue_notice()
         """
+        self._rescue_notice()
         # A message or a question: its X answers nothing
         if self.appear_then_click(POPUP_CLOSE, interval=0):
             return 'X of the dialog'
@@ -138,6 +223,9 @@ class RescueHandler(PopupHandler):
 
         Returns:
             bool: If a step was taken
+
+        Raises:
+            GameNotRunningError: If a dialog says that the game can not go on
         """
         if self._rescue_off or not self._rescue_wait.reached() or not self._rescue_step.reached():
             return False

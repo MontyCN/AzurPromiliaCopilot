@@ -18,7 +18,8 @@ from module.device.cloud_web import _parse_touch_commands
 from module.device.config import DeviceConfig
 from module.device.control import TouchBuilder
 from module.device.device import create_device
-from module.exception import GameNotRunningError, RequestHumanTakeover, TaskStop
+from module.exception import (
+    GameMaintenanceError, GameNotRunningError, NeedPlayerError, RequestHumanTakeover, TaskStop)
 
 
 class TestCloudPatch:
@@ -256,6 +257,46 @@ class FakeClock:
         self.now += seconds
 
 
+class TestLobby:
+    def start(self, monkeypatch, status):
+        # The page status before anything is clicked
+        from module.device import cloud_web
+        from module.device.cloud_web import CloudWebDevice
+
+        monkeypatch.setattr(cloud_web, 'time', FakeClock())
+        dev = CloudWebDevice.__new__(CloudWebDevice)
+        dev.provider, dev.target_url = 'official', 'https://example.invalid'
+        dev._ensure_browser = lambda: MagicMock()
+        dev.app_is_running = lambda: False
+        dev._ensure_bridge = lambda: None
+        dev._eval = lambda expr, **_: status if 'status()' in expr else None
+        dev._check_provider_cookie_auth = lambda: (False, '')
+        dev._sync_session_meta = lambda st: {}
+        dev._apply_user_prefs = lambda uid: None
+        dev._click_dom_text = lambda labels, exact: None
+        dev.app_start()
+
+    @pytest.mark.parametrize('status', [
+        None,
+        {'url': 'chrome-error://chromewebdata/', 'bodyText': '无法访问此网站'},
+        {'url': 'https://example.invalid', 'bodyText': ''},
+        # Nothing to click on the page of a gateway, the login is still there
+        {'url': 'https://example.invalid', 'hasToken': True, 'bodyText': '502 Bad Gateway'},
+    ])
+    def test_a_page_that_does_not_load_is_no_lost_login(self, monkeypatch, status):
+        with pytest.raises(GameNotRunningError):
+            self.start(monkeypatch, status)
+
+    def test_lost_login(self, monkeypatch):
+        with pytest.raises(NeedPlayerError):
+            self.start(monkeypatch, {'url': 'https://example.invalid', 'bodyText': '手机号登录'})
+
+    def test_lobby_closed_for_the_maintenance(self, monkeypatch):
+        with pytest.raises(GameMaintenanceError):
+            self.start(monkeypatch, {
+                'url': 'https://example.invalid', 'hasToken': True, 'bodyText': '服务器维护中\n预计 11:00 开放'})
+
+
 class TestQueue:
     IDLE = {'queueStatus': 'IDLE', 'queueMinutes': None, 'connectionState': 'idle', 'bodyText': '免排队 开始游戏'}
     LIVE = {'hasVideo': True, 'videoWidth': 1280, 'videoHeight': 720, 'connectionState': 'connected'}
@@ -315,6 +356,19 @@ class TestQueue:
         with pytest.raises(GameNotRunningError):
             self.start(monkeypatch, lambda t: {**self.IDLE, 'queueMinutes': 60})
         assert 1075 <= self.waited < 1085
+
+    def test_a_queue_that_moves_keeps_its_place(self, monkeypatch):
+        def status(t):
+            left = 90 - int(t // 60)
+            return {**self.IDLE, 'queueMinutes': left} if left > 0 else self.LIVE
+
+        self.start(monkeypatch, status)
+        assert 5400 <= self.waited < 5405
+
+    def test_a_queue_that_never_ends_is_given_up(self, monkeypatch):
+        with pytest.raises(GameNotRunningError):
+            self.start(monkeypatch, lambda t: {**self.IDLE, 'bodyText': f'正在排队，前方 {100 + t % 60:.0f} 人'})
+        assert 3 * 3600 + 175 <= self.waited < 3 * 3600 + 190
 
     def test_the_stop_of_the_player_ends_the_wait(self, monkeypatch):
         from alasio.backend.worker.bridge import BackendBridge

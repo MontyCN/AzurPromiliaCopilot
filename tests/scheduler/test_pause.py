@@ -14,7 +14,7 @@ from alasio.ext.path import PathStr
 from module import pause
 from module.exception import (
     BrowserInUseError, GameMaintenanceError, GameNotRunningError, GameStuckError, RequestHumanTakeover, ScriptError,
-    TaskStop, session_terminated)
+    GameUpdateError, TaskStop, session_terminated)
 from module.main import IDLE_RETRY, Scheduler, _RestartCalled
 from module.pause import PauseRecord
 
@@ -290,12 +290,12 @@ class TestRestart:
         scheduler.device.browser_in_use = lambda: looks.pop(0)
         real = pause.PauseRecord.fail_restart
 
-        def fail_restart(record, task, error):
+        def fail_restart(record, task, error, seconds=0.):
             entries = record.load()
             if task in entries:
                 entries[task].since -= timedelta(minutes=5)
                 record.save(entries)
-            return real(record, task, error)
+            return real(record, task, error, seconds=seconds)
 
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(pause.PauseRecord, 'fail_restart', fail_restart)
@@ -328,7 +328,7 @@ class TestRestart:
         scheduler.errors['RestartGame'] = [GameNotRunningError('')] * 2
         scheduler._run_task('RestartGame')
         entry = scheduler.pause_record.get('RestartGame')
-        entry.since -= timedelta(hours=pause.RESTART_GIVE_UP, minutes=1)
+        entry.last -= timedelta(hours=pause.RESTART_GIVE_UP, minutes=1)
         scheduler.pause_record.save({'RestartGame': entry})
         with pytest.raises(SchedulerError):
             scheduler._run_task('RestartGame')
@@ -376,7 +376,51 @@ class TestRestart:
         entry.since -= timedelta(hours=15)
         scheduler.pause_record.save({'RestartGame': entry})
         assert scheduler._run_task('RestartGame') is False
-        assert scheduler.pause_record.get('RestartGame').failures == 1
+        entry = scheduler.pause_record.get('RestartGame')
+        # Its steps are its own
+        assert entry.tries['stuck'] == 1 and entry.lost < 1
+
+    def outage(self, scheduler, errors, hours=24, minutes=3):
+        """
+        Starts that take `minutes` and end in `errors` in turn
+
+        Returns:
+            tuple[int, int]: Starts, and hours until it gave up, None if it did not
+        """
+        start = now = getnow()
+        starts = 0
+        while now - start < timedelta(hours=hours):
+            now += timedelta(minutes=minutes)
+            entry, give_up = scheduler.pause_record.fail_restart(
+                'RestartGame', errors[starts % len(errors)], seconds=minutes * 60, now=now)
+            starts += 1
+            if give_up:
+                return starts, round((now - start).total_seconds() / 3600)
+            now = max(now, entry.until)
+        return starts, None
+
+    @pytest.mark.parametrize('errors,starts,give_up', [
+        ([GameUpdateError('')], 50, None),
+        ([GameNotRunningError('')], 30, 12),
+        # A reason that comes and goes does not start the steps anew, nor the time to give up
+        ([GameUpdateError(''), GameNotRunningError('')], 55, 24),
+        ([GameMaintenanceError('维护'), GameNotRunningError('')], 55, 24),
+        ([GameMaintenanceError('维护'), GameUpdateError('')], 55, None),
+        ([GameStuckError(''), GameNotRunningError('')], 35, 12),
+    ])
+    def test_alternating_reasons(self, scheduler, errors, starts, give_up):
+        count, hours = self.outage(scheduler, errors, hours=30 if give_up else 24)
+        assert count <= starts
+        assert hours is None if give_up is None else abs(hours - give_up) <= 2
+
+    def test_a_start_that_takes_hours_is_the_same_outage(self, scheduler):
+        """The queue after the maintenance"""
+        now = getnow()
+        record = scheduler.pause_record
+        record.fail_restart('RestartGame', GameMaintenanceError('维护'), now=now)
+        entry, _ = record.fail_restart(
+            'RestartGame', GameNotRunningError(''), seconds=3 * 3600, now=now + timedelta(hours=3, minutes=5))
+        assert 'maintenance' in entry.tries
 
     def test_an_outage_is_no_failure_of_the_tasks(self, scheduler):
         scheduler.errors['RestartGame'] = [GameNotRunningError('')] * 9
