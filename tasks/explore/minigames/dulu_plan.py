@@ -60,12 +60,13 @@ class Drive:
         index[cells] = np.arange(len(cells))
         inside = np.hypot(*(dulu - ground.centre).T) <= self.radius
         angle = np.arange(SIDES) * 2 * math.pi / SIDES
-        # (sides, Dulu, cone) where a push leads: the state on both sides of the new direction, and their shares
-        to = np.zeros((2, SIDES, len(cells), len(self.cone)), np.int32)
-        share = np.zeros((SIDES, len(cells), len(self.cone)), np.float32)
+        # Where a push leads for (sides, cone, Dulu): the state on both sides of the new direction, and their shares
+        to = np.zeros((2, SIDES, len(self.cone), len(cells)), np.int32)
+        share = np.zeros((SIDES, len(self.cone), len(cells)), np.float32)
         there = np.zeros((SIDES, len(cells)), bool)
         # The way from each side to the next one
         passed = np.ones((SIDES, len(cells)), bool)
+        own = np.arange(len(cells))
         for k, a in enumerate(angle):
             u = np.array([math.sin(a), math.cos(a)])
             player = dulu + STAND * u
@@ -78,23 +79,29 @@ class Drive:
                 run = np.array([-math.sin(a + c), -math.cos(a + c)]) * PUSH / 4
                 moved = dulu
                 for _ in range(4):
-                    moved = self._slide(moved, np.full(len(cells), run[0]), np.full(len(cells), run[1]))
+                    moved = self._slide(moved, run[0], run[1])
                 rel = after - moved
                 side = np.arctan2(rel[:, 0], rel[:, 1]) / (2 * math.pi) * SIDES
                 low = np.floor(side).astype(int)
-                cell = index[np.ravel_multi_index(ground.cell(moved), ground.free.shape)]
-                cell = np.where(cell < 0, np.arange(len(cells)), cell)
-                to[0, k, :, i] = low % SIDES * len(cells) + cell
-                to[1, k, :, i] = (low + 1) % SIDES * len(cells) + cell
-                share[k, :, i] = side - low
+                j, i2 = ground.cell(moved)
+                cell = index[j * ground.n + i2]
+                cell = np.where(cell < 0, own, cell)
+                to[0, k, i] = low % SIDES * len(cells) + cell
+                to[1, k, i] = (low + 1) % SIDES * len(cells) + cell
+                share[k, i] = side - low
         value = np.full((SIDES, len(cells)), NEVER, np.float32)
         value[:, inside] = 0.
         up = np.where(passed & there & np.roll(there, -1, 0), ROUND, DETOUR * ROUND).astype(np.float32)
         down = np.roll(up, 1, 0)
+        # Only the states that a push can still improve are looked at again
+        open_ = np.flatnonzero(there.ravel() & np.tile(~inside, SIDES))
+        near = [t.transpose(0, 2, 1).reshape(-1, len(self.cone))[open_] for t in to]
+        part = share.transpose(0, 2, 1).reshape(-1, len(self.cone))[open_]
         for _ in range(200):
             flat = value.ravel()
-            pushed = (flat[to[0]] * (1 - share) + flat[to[1]] * share).mean(-1) + PUSH / RUN_SPEED
-            new = np.minimum(value, np.where(there, pushed, NEVER))
+            pushed = (np.take(flat, near[0]) * (1 - part) + np.take(flat, near[1]) * part).mean(-1) + PUSH / RUN_SPEED
+            new = value.copy()
+            new.ravel()[open_] = np.minimum(flat[open_], pushed)
             for _ in range(2):
                 new = np.minimum(new, np.minimum(np.roll(new, 1, 0) + down, np.roll(new, -1, 0) + up))
             new[:, inside] = 0.
@@ -111,15 +118,19 @@ class Drive:
 
     def _slide(self, points, dx, dz):
         """Move points, along a wall if one is in the way."""
-        done = np.zeros(len(points), bool)
-        moved = points.copy()
-        for a in (0., .6, -.6, 1.2, -1.2):
+        moved = points + np.stack(np.broadcast_arrays(dx, dz), -1)
+        held = np.flatnonzero(~self.ground.is_free(moved))
+        if not len(held):
+            return moved
+        dx, dz = (np.broadcast_to(v, len(points))[held] for v in (dx, dz))
+        moved[held] = points[held]
+        for a in (.6, -.6, 1.2, -1.2):
             c, s = math.cos(a), math.sin(a)
-            to = points + np.stack([dx * c + dz * s, dz * c - dx * s], 1) * max(c, .35)
-            ok = ~done & self.ground.is_free(to)
-            moved[ok] = to[ok]
-            done |= ok
-            if done.all():
+            to = points[held] + np.stack([dx * c + dz * s, dz * c - dx * s], 1) * max(c, .35)
+            ok = self.ground.is_free(to)
+            moved[held[ok]] = to[ok]
+            held, dx, dz = held[~ok], dx[~ok], dz[~ok]
+            if not len(held):
                 break
         return moved
 
@@ -157,6 +168,18 @@ class Drive:
             there = np.hypot(*(dulu - self.ground.centre).T) <= self.radius
             inside = np.where(there & np.isinf(inside), (i + 1) * STEP, inside)
         return players, dulu, inside
+
+    def flee(self, last, here, dulu, seconds):
+        """Where a Dulu is after the player went from one place to another."""
+        dulu = np.array([dulu], float)
+        steps = max(1, round(seconds / STEP))
+        for i in range(steps):
+            share = (i + 1) / steps
+            away = dulu - [[last[0] + (here[0] - last[0]) * share, last[1] + (here[1] - last[1]) * share]]
+            r = max(float(np.hypot(*away[0])), 1e-6)
+            if r < FLEE:
+                dulu = self._slide(dulu, *(away / r * SPEED * seconds / steps).T)
+        return tuple(map(float, dulu[0]))
 
     def heading(self, here, dulu):
         """

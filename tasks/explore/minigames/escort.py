@@ -1277,6 +1277,12 @@ def dulu_herding(ui: WorldMinigames, spec: MinigameSpec) -> str:
         elif not trigger or trigger == 'overlay':
             return FAILED
     total = len(animals)
+    driver = None
+    if HERD_PLAN:
+        from tasks.explore.minigames.dulu_herd import prepare
+
+        # Some seconds of planning, before the clock runs
+        driver = prepare(ui, spec, points['trigger'], animals)
     if not _start_herd(ui, spec, total):
         return FAILED
     if spec.id != 12054:
@@ -1292,7 +1298,7 @@ def dulu_herding(ui: WorldMinigames, spec: MinigameSpec) -> str:
             image = getattr(getattr(ui, 'device', None), 'image', None)
             if ui.appear(MG_HERD_SCORE_PANEL) and not _start_banner(image):
                 break
-    result = _herd_round(ui, spec, points, animals, params, total)
+    result = _herd_round(ui, spec, points, animals, params, total, driver)
     if result == FAILED and _round_running(ui):
         # Live 18:30 (10104, T05): a round left to run out its clock counted on the
         # 探索度 panel (201 -> 202) even below 1★. Never abandon a running round.
@@ -1341,7 +1347,7 @@ def _herd_wait_out(ui, spec, duration):
     return FAILED
 
 
-def _herd_round(ui, spec, points, animals, params, total):
+def _herd_round(ui, spec, points, animals, params, total, driver=None):
     here = ui.minimap.position
     if (here is not None and getattr(ui.minimap, 'plane', None) == spec.plane
             and math.dist(here, points['npc'][:2]) <= 6.):
@@ -1350,12 +1356,11 @@ def _herd_round(ui, spec, points, animals, params, total):
         # approach was lost after 13 s. The player stood still beside Guagua.
         ui.minimap.reckon(here, 6.)
     pen = points['trigger']
-    props = [spec.object_world_pos(o)[:2] for o in spec.objects_by_spawner(6040750, 6021850)]
     if HERD_PLAN:
-        from tasks.explore.minigames.dulu_herd import HerdRound, pen_rails
+        from tasks.explore.minigames.dulu_herd import HerdRound, prepare
 
         duration = float(params['gameDuration'])
-        play = HerdRound(ui, spec, pen, animals, props, duration, rails=pen_rails(spec, pen))
+        play = HerdRound(ui, spec, pen, animals, duration, driver or prepare(ui, spec, pen, animals))
         if not play.play():
             return FAILED
         elapsed = duration - play.left
@@ -1365,6 +1370,7 @@ def _herd_round(ui, spec, points, animals, params, total):
         if not ui.is_in_main() and not ui._mg_safe_exit():
             return FAILED
         return _herd_rewards(ui, spec, elapsed <= float(params['tier3']), won=True)
+    props = [spec.object_world_pos(o)[:2] for o in spec.objects_by_spawner(6040750, 6021850)]
     obstacles = props + [a[:2] for a in animals]
     # Railed pens (20004): the ways in through the rails and the wagon (dulu.pen_gaps)
     gaps = pen_gaps(spec, pen, ui.nav_walk(spec.plane)) if ui._has_nav_context() else []
