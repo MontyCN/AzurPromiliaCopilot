@@ -14,6 +14,7 @@ from alasio.logger import logger
 from assets.base.popup.asset import GET_REWARD
 from module.base.server_day import server_date, server_day, server_week
 from module.config.config_file import ConfigFile
+from module.exception import GameNotRunningError
 from module.ocr.ocr import Digit, Ocr
 from tasks.codex.plan import labour_order
 from tasks.codex.record import CodexRecord
@@ -277,6 +278,10 @@ class ShopClerk(ShopUI):
         Returns:
             int: How many were bought, read on the card after
 
+        Raises:
+            GameNotRunningError: If the game went away meanwhile: nobody knows if the purchase was made, the receipt
+                stays open for the next run
+
         Pages:
             in: the page of the grid, the card in view
             out: the page of the grid
@@ -324,11 +329,35 @@ class ShopClerk(ShopUI):
         else:
             logger.warning(f'{goods.cn}: the purchase did not end')
             self.shop_dialog_close(dialog)
+            if dialog.close is not None and self.appear(dialog.check):
+                raise GameNotRunningError(f'{goods.cn}: the dialog does not answer after the purchase')
         self.shop_settle(grid)
+        self.shop_page_back(grid, goods)
         bought = self.shop_bought(grid, card, quantity if done else 0, candidates)
         if receipt is not None:
             receipt.close()
         return bought
+
+    def shop_page_back(self, grid, goods, timeout=10):
+        """
+        No dialog on the screen is not yet a purchase: with the connection gone the picture of the cloud game is black
+        (live 12-22, cut right after the tap: counted as bought without a look at the card).
+
+        Args:
+            grid (ShopGrid):
+            goods (ShopGoods): What was bought
+            timeout (int): Seconds
+
+        Raises:
+            GameNotRunningError: If the page of the grid does not come back
+        """
+        everything = list(ShopGoods.instances.values())
+        for _ in self.loop(timeout=timeout, skip_first=False):
+            # The client of a phone says so, with the page behind it
+            self._rescue_notice()
+            if self._read_cards(grid, everything, wanted_names=set())[1]:
+                return
+        raise GameNotRunningError(f'{goods.cn}: the page of the shop is gone after the purchase')
 
     def shop_settle_receipt(self, receipt, cards, candidates):
         """

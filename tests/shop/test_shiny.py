@@ -2,13 +2,19 @@ import os
 from datetime import timedelta
 from types import SimpleNamespace
 
+import numpy as np
+import pytest
 from alasio.base.image.imfile import image_load
 from alasio.base.timer import getnow
+from alasio.ext import env
+from alasio.ext.path import PathStr
 from alasio.testing.screenshot import image
 
 from assets.freebies.asset import SHOP_DIALOG_CLOSE
 from assets.home.scene.asset import RARE_BUY
 from module.config.config import Config
+from module.exception import GameNotRunningError
+from tasks.shop.clerk import ShopReceipt
 from tasks.shop.keywords import ShopGoods
 from tasks.shop.shiny import SHINY_BALANCE, SHINY_DIALOG, SHINY_GRID, SHINY_SHOPS, ShinyShop, guide_shiny_goods
 from tasks.shop.ui import PriceBarOcr, ShopCard, match_goods
@@ -104,6 +110,29 @@ class TestBuy:
         assert device.state == 'sold'
         # the buy button once, whatever the game takes to answer
         assert sum('RARE_BUY' in str(b) for b in device.clicks) == 1
+
+    @pytest.mark.parametrize('after', ['black', 'frozen', 'notice'])
+    def test_cut_after_the_tap(self, clock, monkeypatch, tmp_path, after):
+        """Live 12-22: the picture went black and the purchase was counted without a look at the card"""
+        class Cut(PermitShop):
+            def on_click(self, button):
+                super().on_click(button)
+                if button.name == 'RARE_BUY':
+                    self.state = {'black': 'black', 'frozen': 'dialog', 'notice': 'grid'}[after]
+
+        monkeypatch.setattr(env, 'PROJECT_ROOT', PathStr.new(str(tmp_path)))
+        device = Cut(clock)
+        device.images['black'] = np.zeros((720, 1280, 3), dtype=np.uint8)
+        main = ShinyShop(Config('template'), device=device)
+        card = next(c for c in main.shop_cards(SHINY_GRID, CANDIDATES) if c.goods.id == 2080301)
+        if after == 'notice':
+            def notice():
+                raise GameNotRunningError('您已断开连接')
+            monkeypatch.setattr(main, '_rescue_notice', notice)
+        receipt = ShopReceipt(main.config, 'shiny')
+        with pytest.raises(GameNotRunningError):
+            main.shop_buy(SHINY_GRID, SHINY_DIALOG, card, 1, CANDIDATES, receipt=receipt)
+        assert receipt.pending()['id'] == 2080301
 
     def test_wrong_price(self, clock):
         # the dialog of the permit for goods of another price: closed, nothing bought
