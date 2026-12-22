@@ -24,6 +24,10 @@ HEADINGS = np.arange(-80, 81, 10)
 SIDES = 24
 STAND = 8.4
 PUSH = 2.
+# A Dulu held up by a wall lets him come closer: the second distance, there he drives it round a corner
+CLOSE = 4.5
+# Solving: metres of way taken together, how often all of them at most
+BAND, SWEEPS = 1.5, 25
 # Walking round by one side, and where a wall stands in between: another way round has to be found
 ROUND = 2 * math.pi * STAND / SIDES / RUN_SPEED
 DETOUR = 30.
@@ -43,8 +47,8 @@ BESIDE, SPOILT = 1., 15.
 class Drive:
     """
     The seconds it takes to bring a Dulu in, for every place of the Dulu and every side the player stands on. The
-    player is always near `STAND` metres from the one he drives, so these two are the whole game: he pushes, or walks
-    round to another side. Solved once per round by value iteration.
+    player is `STAND` metres from the one he drives, or `CLOSE` once a wall held it up, so these are the whole
+    game: he pushes, or walks round to another side. Solved once per round by value iteration.
 
     Args:
         ground: Ground round the pen
@@ -63,66 +67,85 @@ class Drive:
         ground = self.ground
         self.way = ground.to_pen(self.radius)
         cells = np.flatnonzero(ground.free & (self.way < self.far))
+        # From the pen outwards, a push leads to a place nearer to it
+        cells = cells[np.argsort(self.way.ravel()[cells], kind='stable')]
         dulu = np.stack([ground.x.ravel()[cells], ground.z.ravel()[cells]], 1) + ground.centre
         index = np.full(ground.free.size, -1)
         index[cells] = np.arange(len(cells))
         inside = np.hypot(*(dulu - ground.centre).T) <= self.radius
         angle = np.arange(SIDES) * 2 * math.pi / SIDES
-        # Where a push leads for (sides, cone, Dulu): the state on both sides of the new direction, and their shares
-        to = np.zeros((2, SIDES, len(self.cone), len(cells)), np.int32)
-        share = np.zeros((SIDES, len(self.cone), len(cells)), np.float32)
-        there = np.zeros((SIDES, len(cells)), bool)
-        # The way from each side to the next one
-        passed = np.ones((SIDES, len(cells)), bool)
-        own = np.arange(len(cells))
+        n, states = len(cells), SIDES * len(cells)
+        # Where a push leads for (distance, side, cone, Dulu): the four states round it and their shares
+        shape = 2, SIDES, len(self.cone), n
+        to, share = np.zeros((4, *shape), np.int32), np.zeros((4, *shape), np.float32)
+        there = np.zeros((2, SIDES, n), bool)
+        # The way from each side to the next one, and back from close by
+        passed, back = np.ones((SIDES, n), bool), np.zeros((SIDES, n), bool)
+        own = np.arange(n)
         for k, a in enumerate(angle):
             u = np.array([math.sin(a), math.cos(a)])
-            player = dulu + STAND * u
-            after = player - PUSH * u
-            there[k] = np.all([ground.is_free(player - d * u) for d in (0., .4, .8, 1.2, 1.6, PUSH)], axis=0)
             for part in (.25, .5, .75):
                 b = a + part * 2 * math.pi / SIDES
                 passed[k] &= ground.is_free(dulu + STAND * np.array([math.sin(b), math.cos(b)]))
-            for i, c in enumerate(self.cone):
-                run = np.array([-math.sin(a + c), -math.cos(a + c)]) * PUSH / 4
-                moved = dulu
-                for _ in range(4):
-                    moved = self._slide(moved, run[0], run[1])
-                rel = after - moved
-                side = np.arctan2(rel[:, 0], rel[:, 1]) / (2 * math.pi) * SIDES
-                low = np.floor(side).astype(int)
-                j, i2 = ground.cell(moved)
-                cell = index[j * ground.n + i2]
-                cell = np.where(cell < 0, own, cell)
-                to[0, k, i] = low % SIDES * len(cells) + cell
-                to[1, k, i] = (low + 1) % SIDES * len(cells) + cell
-                share[k, i] = side - low
-        value = np.full((SIDES, len(cells)), NEVER, np.float32)
-        value[:, inside] = 0.
-        up = np.where(passed & there & np.roll(there, -1, 0), ROUND, DETOUR * ROUND).astype(np.float32)
+            back[k] = np.all([ground.is_free(dulu + d * u) for d in (CLOSE, 5.5, 6.5, 7.5, STAND)], axis=0)
+            runs = [self._run(dulu, -math.sin(a + c), -math.cos(a + c)) for c in self.cone]
+            for near, stand in enumerate((STAND, CLOSE)):
+                after = dulu + (stand - PUSH) * u
+                there[near, k] = np.all([ground.is_free(dulu + (stand - d) * u) for d in (0., .4, .8, 1.2, 1.6, PUSH)],
+                                        axis=0)
+                for i, moved in enumerate(runs):
+                    rel = after - moved
+                    side = np.arctan2(rel[:, 0], rel[:, 1]) / (2 * math.pi) * SIDES
+                    low = np.floor(side).astype(int)
+                    j, i2 = ground.cell(moved)
+                    cell = index[j * ground.n + i2]
+                    cell = np.where(cell < 0, own, cell)
+                    far = self._far(np.hypot(rel[:, 0], rel[:, 1]))
+                    for m, (layer, step) in enumerate(((0, 0), (0, 1), (1, 0), (1, 1))):
+                        to[m, near, k, i] = layer * states + (low + step) % SIDES * n + cell
+                        share[m, near, k, i] = (1 - far if layer else far) * (side - low if step else 1 - side + low)
+        value = np.full((2, SIDES, n), NEVER, np.float32)
+        value[..., inside] = 0.
+        up = np.where(passed & there[0] & np.roll(there[0], -1, 0), ROUND, DETOUR * ROUND).astype(np.float32)
         down = np.roll(up, 1, 0)
-        # Only the states that a push can still improve are looked at again
-        open_ = np.flatnonzero(there.ravel() & np.tile(~inside, SIDES))
-        near = [t.transpose(0, 2, 1).reshape(-1, len(self.cone))[open_] for t in to]
-        part = share.transpose(0, 2, 1).reshape(-1, len(self.cone))[open_]
-        for _ in range(200):
-            flat = value.ravel()
-            pushed = (np.take(flat, near[0]) * (1 - part) + np.take(flat, near[1]) * part).mean(-1) + PUSH / RUN_SPEED
-            new = value.copy()
-            new.ravel()[open_] = np.minimum(flat[open_], pushed)
-            for _ in range(2):
-                new = np.minimum(new, np.minimum(np.roll(new, 1, 0) + down, np.roll(new, -1, 0) + up))
-            new[:, inside] = 0.
-            done = np.abs(new - value).max() < .05
-            value = new
-            if done:
+        away = np.where(back, 2 * (STAND - CLOSE) / RUN_SPEED, NEVER).astype(np.float32)
+        there &= ~inside
+        way = self.way.ravel()[cells]
+        bands = np.unique(np.searchsorted(way, np.arange(0., self.far + BAND, BAND)))
+        flat = value.ravel()
+        for _ in range(SWEEPS):
+            change = 0.
+            for low, high in zip(bands, [*bands[1:], n]):
+                part = np.s_[..., low:high]
+                before = value[part].copy()
+                for _ in range(2):
+                    pushed = (flat[to[part]] * share[part]).sum(0).mean(-2) + PUSH / RUN_SPEED
+                    new = np.where(there[part], np.minimum(value[part], pushed), value[part])
+                    for _ in range(2):
+                        new[0] = np.minimum(new[0], np.minimum(np.roll(new[0], 1, 0) + down[part],
+                                                               np.roll(new[0], -1, 0) + up[part]))
+                    value[part] = np.minimum(new, np.stack([new[0], new[0] + away[part]]))
+                change = max(change, float((before - value[part]).max(initial=0.)))
+            if change < .2:
                 break
-        self.value = np.full((SIDES, ground.free.size), NEVER, np.float32)
-        self.value[:, cells] = value
-        self.value = self.value.reshape(SIDES, *ground.free.shape)
+        self.value = np.full((2, SIDES, ground.free.size), NEVER, np.float32)
+        self.value[..., cells] = value
+        self.value = self.value.reshape(2, SIDES, *ground.free.shape)
         for _ in range(3):
-            grown = np.min([np.roll(self.value, shift, (1, 2)) for shift in SHIFTS], axis=0) + .5
+            grown = np.min([np.roll(self.value, shift, (2, 3)) for shift in SHIFTS], axis=0) + .5
             self.value = np.where(self.value >= NEVER, np.minimum(grown, NEVER), self.value)
+
+    @staticmethod
+    def _far(apart):
+        """Share of the far one of the two distances."""
+        return np.clip((apart - CLOSE) / (STAND - CLOSE), 0., 1.)
+
+    def _run(self, dulu, dx, dz):
+        """Where the Dulu run to while the player does one push."""
+        length = PUSH * SPEED / RUN_SPEED / 4
+        for _ in range(4):
+            dulu = self._slide(dulu, dx * length, dz * length)
+        return dulu
 
     def _slide(self, points, dx, dz):
         """Move points, along a wall if one is in the way."""
@@ -149,9 +172,9 @@ class Drive:
         side = np.arctan2(rel[:, 0], rel[:, 1]) / (2 * math.pi) * SIDES
         low = np.floor(side).astype(int)
         j, i = self.ground.cell(dulu)
-        share = side - low
-        return (self.value[low % SIDES, j, i] * (1 - share) + self.value[(low + 1) % SIDES, j, i] * share
-                + np.abs(apart - STAND) / RUN_SPEED * np.where(apart < STAND, .5, 1.))
+        share, far = side - low, self._far(apart)
+        close = self.value[:, low % SIDES, j, i] * (1 - share) + self.value[:, (low + 1) % SIDES, j, i] * share
+        return close[0] * far + close[1] * (1 - far) + np.maximum(apart - STAND, 0.) / RUN_SPEED
 
     def play(self, here, headings, dulu, seconds=AHEAD, first=FIRST):
         """
@@ -257,10 +280,7 @@ class Drive:
         total = 0.
         for a in self.cone:
             c, s = math.cos(a), math.sin(a)
-            run = np.stack([u[:, 0] * c + u[:, 1] * s, u[:, 1] * c - u[:, 0] * s], 1) * PUSH / 4
-            moved = dulu
-            for _ in range(4):
-                moved = self._slide(moved, *run.T)
+            moved = self._run(dulu, u[:, 0] * c + u[:, 1] * s, u[:, 1] * c - u[:, 0] * s)
             total = total + self.left(players + PUSH * u, moved)
         free = np.all([self.ground.is_free(players + d * u) for d in (.4, .8, 1.2, 1.6, PUSH)], axis=0)
         return np.where(free, total / len(self.cone) + PUSH / RUN_SPEED, NEVER)
