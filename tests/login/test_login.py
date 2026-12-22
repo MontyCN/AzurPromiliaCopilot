@@ -1,10 +1,23 @@
+import os
+
 import pytest
+from alasio.base.image.imfile import image_load
 from alasio.testing.screenshot import image
 
 from assets.login.asset import LOGIN_START, LOGIN_UPDATE_CHECK, LOGIN_UPDATE_CONFIRM
 from module.base.base import ModuleBase
+from module.config.config import Config
+from module.config.server import is_system_question_package
+from module.device.app_control import AppControl
+from module.device.device import StuckAndClickMixin
+from module.exception import GameNotRunningError, NeedPlayerError
 from tasks.base.popup import POPUP_CONFIRM
-from tasks.login.login import is_update_progress
+from tasks.login.login import Login, is_update_progress
+from tests.sim import SimDevice
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+GAME = 'com.Yostar.AzurpromiliaJP'
+PERMISSION = 'com.android.permissioncontroller'
 
 
 class TestResourceUpdate:
@@ -33,3 +46,114 @@ class TestResourceUpdate:
     ])
     def test_progress_text(self, text, expect):
         assert is_update_progress(text) is expect
+
+
+@pytest.mark.parametrize('package, expect', [
+    (PERMISSION, True),
+    ('com.google.android.permissioncontroller', True),
+    ('com.google.android.packageinstaller', True),
+    ('com.miui.packageinstaller', True),
+    ('com.lbe.security.miui', True),
+    ('com.android.launcher3', False),
+    ('com.bilibili.lib.account', False),
+    (GAME, False),
+    ('', False),
+])
+def test_system_question(package, expect):
+    assert is_system_question_package(package) is expect
+
+
+class Launch(StuckAndClickMixin, SimDevice):
+    """
+    A phone whose game starts: the title page, a tap on its start label leads to the world.
+
+    Args:
+        front (list[tuple[int, str]]): From that second on, the package in front. '' if the system does not tell
+        dies (int): Second the process ends
+    """
+    package = GAME
+    is_bilibili_cloud = False
+    app_is_running = AppControl.app_is_running
+    is_channel_sdk_focused = AppControl.is_channel_sdk_focused
+
+    def __init__(self, clock, front, dies=10 ** 6):
+        self.frames = {name: image_load(os.path.join(ROOT, 'collection', file)) for name, file in {
+            'title': 'login/title.webp', 'world': 'base/world_day.webp'}.items()}
+        self.screen = 'title'
+        self.front = front
+        self.dies = dies
+        self.start = clock.now
+        super().__init__(clock)
+
+    def seconds(self):
+        return self.clock.now - self.start
+
+    def render(self):
+        return self.frames[self.screen]
+
+    def app_current(self):
+        return [package for since, package in self.front if since <= self.seconds()][-1]
+
+    def app_process_alive(self):
+        return self.seconds() < self.dies
+
+    def on_click(self, button):
+        # A window in front of the game takes the tap
+        assert self.app_current() != PERMISSION or not self.app_process_alive()
+        # The game takes a while until it listens
+        if button.name == LOGIN_START.name and self.app_current() == GAME and self.seconds() > 16:
+            self.screen = 'world'
+
+
+class TestLaunch:
+    @pytest.fixture
+    def launch(self, clock, monkeypatch):
+        def run(front, **kwargs):
+            device = Launch(clock, front, **kwargs)
+            login = Login(Config('template'), device=device)
+            for name in ('handle_channel_sdk_login', 'ui_additional', 'handle_dorm'):
+                monkeypatch.setattr(login, name, lambda *args, **kwargs: False)
+            monkeypatch.setattr(login, 'dialog_text', lambda: '')
+            monkeypatch.setattr(login, 'update_progress', lambda: '')
+            monkeypatch.setattr('tasks.login.login.save_frame', lambda *args, **kwargs: '')
+            monkeypatch.setattr(
+                'tasks.tool.game_settings.ensure_game_settings_calibrated_once', lambda *args, **kwargs: None)
+            assert login.handle_app_login()
+            return device
+        return run
+
+    @pytest.mark.parametrize('front', [
+        # JP 12-22 21:29:56: in front once, then the question about notifications that was refused for good flashes up
+        [(0, GAME), (14, PERMISSION), (18, GAME)],
+        # The player takes a while to answer
+        [(0, GAME), (14, PERMISSION), (100, GAME)],
+        # The launcher or nothing for a moment, also after the game was in front
+        [(0, 'com.android.launcher3'), (50, GAME)],
+        [(0, GAME), (14, ''), (60, GAME)],
+        [(0, ''), (10, PERMISSION), (30, ''), (70, GAME)],
+    ])
+    def test_the_game_runs_behind_a_window(self, launch, front):
+        device = launch(front)
+        assert device.screen == 'world'
+
+    def test_nobody_answers(self, launch):
+        with pytest.raises(NeedPlayerError) as e:
+            launch([(0, GAME), (14, PERMISSION)])
+        assert e.value.key == 'system_question'
+
+    @pytest.mark.parametrize('front', [
+        # The process is gone, whatever is in front
+        [(0, GAME), (14, 'com.android.launcher3')],
+        [(0, GAME), (14, PERMISSION)],
+    ])
+    def test_the_game_died(self, launch, clock, front):
+        start = clock.now
+        with pytest.raises(GameNotRunningError):
+            launch(front, dies=14)
+        assert clock.now - start < 30
+
+    def test_never_comes_to_the_front(self, launch, clock):
+        start = clock.now
+        with pytest.raises(GameNotRunningError):
+            launch([(0, 'com.android.launcher3')])
+        assert 60 < clock.now - start < 90

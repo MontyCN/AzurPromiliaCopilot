@@ -1,8 +1,11 @@
+from dataclasses import replace
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from alasio.ext import env
+from alasio.ext.path import PathStr
 from alasio.testing.screenshot import image
 from alasio.testing.screenshot_device import ScreenshotDevice
 
@@ -11,9 +14,10 @@ from module.base.server_day import SERVER_TZ
 from module.config.config import Config
 from tasks.base.page import page_event_shop, page_shop
 from tasks.event.keywords import GameEvent
+from tasks.shop.clerk import ShopReceipt, limit_read
 from tasks.shop.planner import EVENT_FILTER_DEFAULT, Offer, goods_class, parse_filter, plan_purchase
 from tasks.shop.shop import Shop
-from tasks.shop.ui import LimitOcr, ShopCard
+from tasks.shop.ui import SOLD_TEXT, LimitOcr, ShopCard, shop_cn
 from tests.jp_util import jp
 
 EVENT = GameEvent.find(10001)
@@ -99,6 +103,10 @@ def first_plan(balance, sold=SOLD, order=ORDER, **kwargs):
     return [(g.cn, n) for g, n in plan_purchase(offers, balance, filter_text=order, **kwargs)]
 
 
+# The first 回响 is sold out, the limit line of the second one was not read
+UNREAD = [{1001513: (-1, ())}]
+
+
 class TestFirst:
     """ShopEvent.First: goods in front of the classes"""
 
@@ -154,17 +162,95 @@ class TestFirst:
         main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 835, filter_text=ORDER, save=True)
         assert made == {'scans': 1, 'bought': [(1001513, 2)]}
 
+    @pytest.mark.parametrize('scans, balance, bought', [
+        # The limit never read: 250 points stay for the 回响 of 400, the points for one of them too
+        (UNREAD * 2, 250, []), (UNREAD * 2, 835, []),
+        # Read in the second scan
+        (UNREAD + [{}], 250, []), (UNREAD + [{}], 835, [(1001513, 2)]),
+        # Its card taken for the sold out one, and the other way round
+        ([{1001512: (-1, ()), 1001513: (0, (1001512,))}] * 2, 835, []),
+        ([{1001512: (-1, ()), 1001513: (0, (1001512,))}, {}], 835, [(1001513, 2)]),
+        # Only the sold out card was seen, without its total: it may be either of the two
+        ([{1001512: (0, (1001513,)), 1001513: (0, (1001512,))}] * 2, 835, []),
+        ([{1001512: (0, (1001513,)), 1001513: (0, (1001512,))}, {}], 835, [(1001513, 2)]),
+        # The same with the other one seen, its limit not read
+        ([{1001512: (0, (1001513,)), 1001513: (-1, ())}] * 2, 835, [])])
+    def test_limit_not_read(self, monkeypatch, scans, balance, bought):
+        main, made = self.trade(monkeypatch, [None, None], scans)
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, balance, filter_text=ORDER, save=True)
+        assert made == {'scans': 2, 'bought': bought}
+
+    def test_sold_out_namesake(self, monkeypatch):
+        # The total of the sold out one was not read, but the other one is on sale: that settles it
+        main, made = self.trade(monkeypatch, [None], [{1001512: (0, (1001513,))}])
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 835, filter_text=ORDER, save=True)
+        assert made == {'scans': 1, 'bought': [(1001513, 2)]}
+
+    def test_limit_not_read_further_down(self, monkeypatch):
+        # 永耀之星辰·煌 comes after the 回响: they are bought, nothing after 永耀之星辰·煌
+        main, made = self.trade(monkeypatch, [None, None], [{1001514: (-1, ())}] * 2)
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 1850, filter_text=ORDER, save=True)
+        assert made == {'scans': 2, 'bought': [(1001513, 4)]}
+
+    def test_no_limit_is_read(self, monkeypatch):
+        # 尤尼*100 and the like have no limit line, they hold nothing up
+        main, made = self.trade(monkeypatch, [None], [{g.id: (-1, ()) for g in GOODS if g.limit < 0}])
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 1850, filter_text=ORDER, save=True)
+        assert made == {'scans': 1, 'bought': [(1001514, 2), (1001513, 4)]}
+
+    def test_limit_not_read_at_the_end(self, monkeypatch):
+        # The last days: nothing is saved for, the points go into what is readable
+        main, made = self.trade(monkeypatch, [None], UNREAD)
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 835, filter_text=ORDER, save=False)
+        assert made['bought'] and all(goods != 1001513 for goods, _ in made['bought'])
+
+    @pytest.mark.parametrize('unread, scans, bought', [
+        # Cut off after 购买, no limit to tell if the 回响 were bought: the points left are not for what comes after
+        (UNREAD * 2, 2, []),
+        # The limit tells: 2 were bought, 2 are left to buy
+        (({},), 1, [(1001513, 2)])])
+    def test_cut_purchase(self, monkeypatch, tmp_path, unread, scans, bought):
+        monkeypatch.setattr(env, 'PROJECT_ROOT', PathStr.new(str(tmp_path)))
+        main, made = self.trade(monkeypatch, [None] * scans, unread)
+        monkeypatch.setattr(Game, 'shop_page_shown', lambda *args, **kwargs: True)
+        goods = next(g for g in GOODS if g.id == 1001513)
+        receipt = ShopReceipt(main.config, 'event')
+        receipt.open(ShopCard(goods=goods, button=None, left=4, price=400), 2)
+        monkeypatch.setitem(SOLD, 1001513, 2)
+        booked = []
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 835, filter_text=ORDER, save=True, counter='event',
+                        book=lambda goods, count: booked.append((goods.id, count)))
+        assert made == {'scans': scans, 'bought': bought}
+        assert booked[0] == (1001513, 2) and not receipt.pending()
+
+    def test_settled_further_down(self, monkeypatch, tmp_path):
+        # 永耀之星辰·煌 is not told: the 回响 in front of it are bought, and nothing after it
+        monkeypatch.setattr(env, 'PROJECT_ROOT', PathStr.new(str(tmp_path)))
+        main, made = self.trade(monkeypatch, [None] * 2, [{1001514: (-1, ())}] * 2)
+        monkeypatch.setattr(Game, 'shop_page_shown', lambda *args, **kwargs: True)
+        goods = next(g for g in GOODS if g.id == 1001514)
+        ShopReceipt(main.config, 'event').open(ShopCard(goods=goods, button=None, left=2, price=120), 1)
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 3000, filter_text=ORDER, save=True, counter='event')
+        assert made == {'scans': 2, 'bought': [(1001513, 4)]}
+
     @staticmethod
-    def trade(monkeypatch, seen):
+    def trade(monkeypatch, seen, unread=({}, {})):
+        """
+        Args:
+            seen (list[int | None]): Of each scan, the goods it misses
+            unread (list[dict[int, tuple]]): Of each scan, id -> (left, ids of others) of cards read badly
+        """
         main = Game()
         made = {'scans': 0, 'bought': []}
 
         def scan(self, grid, candidates, wanted=None, sections=None):
             assert any(g.cn == ECHO for g in wanted)
-            missed = seen[made['scans']]
+            missed, bad = seen[made['scans']], unread[made['scans']]
             made['scans'] += 1
-            return {g: ShopCard(goods=g, button=None, left=SOLD.get(g.id, g.limit), price=g.price)
-                    for g in candidates if g.id != missed}
+            read = {g: bad.get(g.id, (SOLD.get(g.id, g.limit), ())) for g in candidates if g.id != missed}
+            return {g: ShopCard(goods=g, button=None, left=left, price=g.price,
+                                others=tuple(o for o in GOODS if o.id in others))
+                    for g, (left, others) in read.items()}
 
         def buy(self, grid, dialog, card, count, candidates, receipt=None):
             made['bought'].append((card.goods.id, count))
@@ -177,6 +263,19 @@ class TestFirst:
         return main, made
 
 
+@pytest.mark.parametrize('text', ['已领取', '受取済み'])
+def test_sold_word(text):
+    # The shop of an event says it this way (CN and JP 2026-12)
+    assert SOLD_TEXT in shop_cn(text)
+
+
+def without_limits(monkeypatch, main):
+    """The limit lines of the image are not read"""
+    results = [r for r in mod.EVENT_SHOP_GRID.ocr.detect_and_ocr(main.device.image) if '/' not in r.ocr_text]
+    main._shop_det_cache = (mod.EVENT_SHOP_GRID.name, main.device.image, results)
+    monkeypatch.setattr(LimitOcr, 'ocr_single_line', lambda self, image: '')
+
+
 class TestTwoLimits:
     """青华幼狐的回响 is there twice in 阶段一, with a limit of 3 and of 4"""
 
@@ -184,6 +283,29 @@ class TestTwoLimits:
     def test_sold_out(self, main: Shop):
         card = next(c for c in main.shop_cards(mod.EVENT_SHOP_GRID, GOODS) if c.goods.cn == ECHO)
         assert (card.goods.id, card.left, card.others) == (1001512, 0, ())
+
+    @image('event/shop_top.webp')
+    def test_not_read(self, main: Shop, monkeypatch):
+        # 已售罄 of the one with 3 is on another view: nothing may count the 回响 as sold out
+        without_limits(monkeypatch, main)
+        card = next(c for c in main.shop_cards(mod.EVENT_SHOP_GRID, GOODS) if c.goods.cn == ECHO)
+        assert card.left == -1 and not limit_read(card, {card.goods: card})
+
+    @image('event/shop_sold.webp')
+    def test_sold_out_not_read(self, main: Shop, monkeypatch):
+        without_limits(monkeypatch, main)
+        read = {c.goods.cn: c for c in main.shop_cards(mod.EVENT_SHOP_GRID, GOODS)}
+        assert read[ECHO].left == 0 and not limit_read(read[ECHO], {read[ECHO].goods: read[ECHO]})
+        # Goods that are there once are sold out, whatever their total
+        assert read['青华幼狐'].left == 0 and limit_read(read['青华幼狐'], {})
+
+    @image('event/shop_sold.webp')
+    def test_sold_out_in_its_section(self, main: Shop, monkeypatch):
+        # Goods that are there once in each section: the header or the goods around them tell which one is sold out
+        fox = next(g for g in GOODS if g.cn == '青华幼狐')
+        double = replace(fox, id=1001799, shop=GOODS[-1].shop, limit=2)
+        read = {c.goods.cn: c for c in main.shop_cards(mod.EVENT_SHOP_GRID, [*GOODS, double])}
+        assert read['青华幼狐'].goods.id == 1001511 and limit_read(read['青华幼狐'], {})
 
     @pytest.mark.parametrize('left', [1, 2, 3, 4])
     @image('event/shop_top.webp')

@@ -138,6 +138,17 @@ def is_channel_sdk_package(pkg: Optional[str]) -> bool:
     return any(norm == pref.rstrip('.') or norm.startswith(pref) for pref in CHANNEL_SDK_PACKAGE_PREFIXES)
 
 
+def is_system_question_package(pkg: Optional[str]) -> bool:
+    """
+    Return True if `pkg` is the part of Android that asks the player something over the game: a permission, or an
+    installation (which asks for permissions as well up to Android 9). com.lbe.security.miui asks on MIUI.
+    """
+    if not pkg or not isinstance(pkg, str):
+        return False
+    norm = pkg.strip().lower()
+    return norm.endswith(('.permissioncontroller', '.packageinstaller')) or norm == 'com.lbe.security.miui'
+
+
 def is_bilibili_cloud_host_package(pkg: Optional[str]) -> bool:
     """Return True if `pkg` is a Bilibili Android client / container hosting Bilibili Cloud Game."""
     if not pkg or not isinstance(pkg, str):

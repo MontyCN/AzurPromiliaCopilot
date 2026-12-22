@@ -185,6 +185,12 @@ EXPLAIN = _table({
         ('渠道弹出了实名认证，只能由你本人完成', 'The channel shows a verification that only you can do'),
         ('在设备上完成认证，然后重新启动 APC', 'Finish it on the device, then start APC again'),
     ),
+    'system_question': (
+        ('系统弹窗挡住了游戏', 'A system window is in front of the game'),
+        ('设备在问权限或安装之类的问题，要由你来选，APC 不替你决定',
+         'The device asks for a permission or an installation; that is your choice, APC does not make it'),
+        ('在设备上选好，然后重新启动 APC', 'Answer it on the device, then start APC again'),
+    ),
     'bilibili_login': (
         ('哔哩哔哩没有登录', 'Bilibili is not logged in'),
         ('B 站 App 里没有登录账号，打不开云试玩', 'The Bilibili app has no account, the cloud game can not be opened'),

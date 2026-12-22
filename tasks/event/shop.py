@@ -123,10 +123,14 @@ class EventShop(ShopClerk, EventPage):
                     card.goods = next((g for g in twins if g.limit >= card.left), card.goods)
             if len(names[card.goods.cn]) == 1:
                 continue
-            shop = section(card.button.area[1]) or card.goods.shop
+            known = section(card.button.area[1])
+            shop = known or card.goods.shop
             twins = [g for g in candidates if g.shop == shop and g.cn == card.goods.cn and g.price == card.goods.price]
             if twins:
                 card.goods = twins[0]
+                if known and len(twins) == 1:
+                    # Sold out, and no namesake of another section
+                    card.others = ()
         return cards, matched
 
     def shop_scan(self, grid, candidates, wanted=None, sections=None):
