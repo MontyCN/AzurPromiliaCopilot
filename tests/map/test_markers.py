@@ -106,6 +106,25 @@ class TestWanted:
         assert all(m.static for m in finder.find(main.device.image, locate_texture(main.device.image, VALLEY)))
 
 
+    @pytest.mark.parametrize('wanted', [KIBO, None])
+    @image('map/bigmap/elites.webp')
+    def test_notice_card(self, main: BigMap, wanted):
+        """
+        The card 珍迹奇波 在新芽山谷周边出没 left of the buttons has the icon of the marker. While it fades in, an
+        overlay that reaches round it took the icon for a marker (live 12-22), at (1008, 498)
+        """
+        shot = main.device.image.copy()
+        rgb, mask = MarkerIcon.get(MapMarkerType.find(97).icon_files[0]).templates[0]
+        h, w = rgb.shape[:2]
+        crop = shot[498 - h // 2:498 - h // 2 + h, 1008 - w // 2:1008 - w // 2 + w]
+        crop[mask > 0] = rgb[mask > 0]
+        shot[425:560, 900:966] = shot[425:452, 900:1060] = (255, 240, 200)
+        view = locate_texture(shot, VALLEY)
+        assert any(x1 < 980 and x2 > 1036 and y1 < 473 and y2 > 523 for _, (x1, y1, x2, y2) in overlays(shot, view))
+        icons = self.KIBO if wanted is None else [kind for kind, _ in FINDER.icons]
+        assert not [m for m in MarkerFinder(icons, wanted=wanted).find(shot, view) if m.kind in self.KIBO]
+
+
 class TestScan:
     FRIS = MapPlane.find(101000)
     # The zoom of the scan, live 12-22
