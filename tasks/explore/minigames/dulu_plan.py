@@ -24,6 +24,8 @@ HEADINGS = np.arange(-80, 81, 10)
 SIDES = 24
 STAND = 8.4
 PUSH = 2.
+# Straight at the Dulu or aslant, to get to another side of it meanwhile
+ASLANT = 0., -math.pi / 4, math.pi / 4
 # A Dulu held up by a wall lets him come closer: the second distance, there he drives it round a corner
 CLOSE = 4.5
 # Solving: metres of way taken together, how often all of them at most
@@ -59,8 +61,9 @@ class Drive:
 
     def __init__(self, ground, radius, cone, far=60.):
         self.ground, self.radius, self.far = ground, radius, far
-        third = math.radians(cone) / 3
-        self.cone = (0., -third, third)
+        # A new direction every 0.3 s: over one push they even out in part
+        spread = math.radians(cone) * .28
+        self.cone = (0., -spread, spread)
         self.solve()
 
     def solve(self):
@@ -75,10 +78,10 @@ class Drive:
         inside = np.hypot(*(dulu - ground.centre).T) <= self.radius
         angle = np.arange(SIDES) * 2 * math.pi / SIDES
         n, states = len(cells), SIDES * len(cells)
-        # Where a push leads for (distance, side, cone, Dulu): the four states round it and their shares
-        shape = 2, SIDES, len(self.cone), n
+        # Where a push leads for (distance, way to run, side, cone, Dulu): the four states round it and their shares
+        shape = 2, len(ASLANT), SIDES, len(self.cone), n
         to, share = np.zeros((4, *shape), np.int32), np.zeros((4, *shape), np.float32)
-        there = np.zeros((2, SIDES, n), bool)
+        there = np.zeros((2, len(ASLANT), SIDES, n), bool)
         # The way from each side to the next one, and back from close by
         passed, back = np.ones((SIDES, n), bool), np.zeros((SIDES, n), bool)
         own = np.arange(n)
@@ -88,25 +91,31 @@ class Drive:
                 b = a + part * 2 * math.pi / SIDES
                 passed[k] &= ground.is_free(dulu + STAND * np.array([math.sin(b), math.cos(b)]))
             back[k] = np.all([ground.is_free(dulu + d * u) for d in (CLOSE, 5.5, 6.5, 7.5, STAND)], axis=0)
-            runs = [self._run(dulu, -math.sin(a + c), -math.cos(a + c)) for c in self.cone]
-            for near, stand in enumerate((STAND, CLOSE)):
-                after = dulu + (stand - PUSH) * u
-                there[near, k] = np.all([ground.is_free(dulu + (stand - d) * u) for d in (0., .4, .8, 1.2, 1.6, PUSH)],
-                                        axis=0)
-                for i, moved in enumerate(runs):
-                    rel = after - moved
-                    side = np.arctan2(rel[:, 0], rel[:, 1]) / (2 * math.pi) * SIDES
-                    low = np.floor(side).astype(int)
-                    j, i2 = ground.cell(moved)
-                    cell = index[j * ground.n + i2]
-                    cell = np.where(cell < 0, own, cell)
-                    far = self._far(np.hypot(rel[:, 0], rel[:, 1]))
-                    for m, (layer, step) in enumerate(((0, 0), (0, 1), (1, 0), (1, 1))):
-                        to[m, near, k, i] = layer * states + (low + step) % SIDES * n + cell
-                        share[m, near, k, i] = (1 - far if layer else far) * (side - low if step else 1 - side + low)
+            for w, aslant in enumerate(ASLANT):
+                run = np.array([math.sin(a + aslant), math.cos(a + aslant)])
+                for near, stand in enumerate((STAND, CLOSE)):
+                    after = dulu + stand * u - PUSH * run
+                    there[near, w, k] = np.all([ground.is_free(dulu + stand * u - d * run)
+                                                for d in (0., .4, .8, 1.2, 1.6, PUSH)], axis=0)
+                    # Seen from half way
+                    turned = math.atan2(PUSH / 2 * math.sin(aslant), stand - PUSH / 2 * math.cos(aslant))
+                    for i, c in enumerate(self.cone):
+                        moved = self._run(dulu, -math.sin(a - turned + c), -math.cos(a - turned + c))
+                        rel = after - moved
+                        side = np.arctan2(rel[:, 0], rel[:, 1]) / (2 * math.pi) * SIDES
+                        low = np.floor(side).astype(int)
+                        j, i2 = ground.cell(moved)
+                        cell = index[j * ground.n + i2]
+                        cell = np.where(cell < 0, own, cell)
+                        far = self._far(np.hypot(rel[:, 0], rel[:, 1]))
+                        for m, (layer, step) in enumerate(((0, 0), (0, 1), (1, 0), (1, 1))):
+                            to[m, near, w, k, i] = layer * states + (low + step) % SIDES * n + cell
+                            share[m, near, w, k, i] = ((1 - far if layer else far)
+                                                       * (side - low if step else 1 - side + low))
+        stands = there[0, 0]
         value = np.full((2, SIDES, n), NEVER, np.float32)
         value[..., inside] = 0.
-        up = np.where(passed & there[0] & np.roll(there[0], -1, 0), ROUND, DETOUR * ROUND).astype(np.float32)
+        up = np.where(passed & stands & np.roll(stands, -1, 0), ROUND, DETOUR * ROUND).astype(np.float32)
         down = np.roll(up, 1, 0)
         away = np.where(back, 2 * (STAND - CLOSE) / RUN_SPEED, NEVER).astype(np.float32)
         there &= ~inside
@@ -120,7 +129,7 @@ class Drive:
                 before = value[part].copy()
                 for _ in range(2):
                     pushed = (flat[to[part]] * share[part]).sum(0).mean(-2) + PUSH / RUN_SPEED
-                    new = np.where(there[part], np.minimum(value[part], pushed), value[part])
+                    new = np.minimum(value[part], np.where(there[part], pushed, NEVER).min(1))
                     for _ in range(2):
                         new[0] = np.minimum(new[0], np.minimum(np.roll(new[0], 1, 0) + down[part],
                                                                np.roll(new[0], -1, 0) + up[part]))
