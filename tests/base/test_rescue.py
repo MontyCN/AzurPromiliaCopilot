@@ -5,6 +5,7 @@ import pytest
 from alasio.base.image.imfile import image_load
 from alasio.testing.screenshot import image
 
+from module.base.lang import set_game_lang
 from module.exception import (
     FieldCombatBlockedError, GameBugError, GameNotRunningError, GameStuckError, GameTooManyClickError)
 from module.main import Scheduler, upstream
@@ -116,7 +117,11 @@ class TestStep:
         clicks = record(main, monkeypatch)
         main.device.image = image_load(collection(file))
         monkeypatch.setattr(main, 'is_known_screen', lambda: False)
-        assert not step(main, back_wait=0)
+        set_game_lang('jp' if 'jp_' in file else 'cn')
+        try:
+            assert not step(main, back_wait=0)
+        finally:
+            set_game_lang('cn')
         assert not clicks
 
 
@@ -124,6 +129,7 @@ class TestStep:
     ('点击空白处关闭', True),
     ('点击任意处继续', True),
     ('任意の場所をタップして閉じる', True),
+    ('空白部分をタップ', True),
     ('点击直接释放奇波解谜技能', False),
     ('关闭', False),
     ('点击购买', False),

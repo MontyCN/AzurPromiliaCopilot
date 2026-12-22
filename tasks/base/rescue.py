@@ -23,9 +23,9 @@ RESCUE_BACK_INTERVAL = 4
 RESCUE_STEP_LIMIT = 8
 # The line that says how to close an overlay, wherever the overlay puts it
 OCR_RESCUE_BLANK = Ocr((440, 600, 840, 715), name='OCR_RESCUE_BLANK')
-# (tap, what happens) of 点击空白处关闭 / 点击任意处继续, JP タップして閉じる / 続ける
+# (tap, where or what happens) of 点击空白处关闭 / 点击任意处继续, JP タップして閉じる / 続ける / 空白部分をタップ
 BLANK_TAP = ('点击', 'タップ')
-BLANK_LEAVE = ('关闭', '继续', '返回', '閉', '続')
+BLANK_LEAVE = ('空白', '关闭', '继续', '返回', '閉', '続')
 
 
 def is_blank_hint(text):

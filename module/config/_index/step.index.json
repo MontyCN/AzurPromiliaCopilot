@@ -44,6 +44,10 @@
       "zh-CN": "前往 {}",
       "en-US": "Go to {}"
     },
+    "UI rescue": {
+      "zh-CN": "离开卡住的界面",
+      "en-US": "Leave the page it is stuck on"
+    },
     "UI input number": {
       "zh-CN": "输入数量",
       "en-US": "Enter a number"

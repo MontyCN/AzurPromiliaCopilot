@@ -30,6 +30,7 @@ STEPS = {
     'UI ensure': ('确认当前界面', 'Check the current page'),
     'UI ensure index': ('确认当前界面', 'Check the current page'),
     'UI goto {}': ('前往 {}', 'Go to {}'),
+    'UI rescue': ('离开卡住的界面', 'Leave the page it is stuck on'),
     'UI input number': ('输入数量', 'Enter a number'),
     # freebies and daily
     'Sign-in': ('签到', 'Sign-in'),
