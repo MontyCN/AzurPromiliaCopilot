@@ -1455,6 +1455,9 @@ class Generator:
                           limit=row['limit'] if row['limit'] not in (None, 0) else -1,
                           refresh=(row['refresh_type'] or 0, str(row['refresh_param'] or '')),
                           player_level=level, order=row['order'] or 0, rarity=row.get('rarity') or 0)
+            texts = row.get('unlock_description') or {}
+            if texts.get('zh-CN'):
+                kwargs['unlock'] = (texts['zh-CN'], texts.get('ja-JP') or '')
             goods_module.add('ShopGoods', kwargs['name'], comment=kwargs['cn'], **kwargs)
         for ident in SHOP_PLAN_SHOPS:
             row = shops.get(ident)

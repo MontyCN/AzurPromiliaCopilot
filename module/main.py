@@ -531,6 +531,8 @@ class Scheduler(TaskEntryGenerated):
             if task == 'Shop' and (goods := self._event_shop_plan()):
                 self.history.tell('event_shop_plan', lambda: self._send_explained(
                     'need_you', explain('event_shop_plan'), extra=('、'.join(goods),)))
+            if task == 'Shop':
+                self._tell_event_shop_locked()
             if task == 'Home' and (names := self._unstaffed()):
                 self.history.tell('mine_unstaffed', lambda: self._send_explained(
                     'need_you', explain('mine_unstaffed'), extra=('、'.join(names),)))
@@ -548,6 +550,19 @@ class Scheduler(TaskEntryGenerated):
             if record.get('shop_seen') == server_day():
                 return [f'{ShopGoods.find(ident).cn} x{count}' for ident, count in record.get('shop_plan') or []]
         return []
+
+    def _tell_event_shop_locked(self):
+        """
+        Say once what unlocks the goods the event shop keeps its currency for (tasks/event/shop.py)
+        """
+        from tasks.event.record import event_record_set, event_records
+        from tasks.shop.keywords import ShopGoods
+        for event, record in event_records(self.config).items():
+            told = record.get('shop_told') or []
+            goods = [ShopGoods.find(ident) for ident in record.get('shop_locked') or [] if ident not in told]
+            if goods and self._send_explained('need_you', explain('event_shop_locked'), extra=tuple(
+                    f'{g.cn}: {g.unlock_text}' for g in goods)):
+                event_record_set(self.config, event, shop_told=[*told, *(g.id for g in goods)])
 
     def _unstaffed(self):
         """

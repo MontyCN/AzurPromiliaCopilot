@@ -55,10 +55,13 @@ class TestJudge:
 
     def test_partner(self):
         main = kibo(atk='C', crit='A')
-        better, equal = kibo(atk='B'), kibo(hp='S')
-        context = ValueContext.of([main, better, equal], used=[main])
-        value = judge(better, context)
+        better, equal, best = kibo(atk='B'), kibo(hp='S'), kibo(atk='A')
+        context = ValueContext.of([main, better, equal, best], used=[main])
+        value = judge(best, context)
         assert value.verdict == 'partner' and value.lock
+        # It is one, but no grade to lock a kibo for
+        value = judge(better, context)
+        assert value.verdict == 'partner' and not value.lock
         assert judge(equal, context).verdict == 'ordinary'
         # Another form is no partner
         other = kibo('电锯螳', atk='S')

@@ -23,7 +23,6 @@ unpacked `/root/AzurPromiliaData`.
 """
 import re
 import unicodedata
-from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
@@ -133,7 +132,6 @@ class BoxReleasePolicy:
     keep_work_traits: bool = False
     keep_gene_names: Tuple[str, ...] = ()
     keep_species_ids: Tuple[int, ...] = ()
-    max_copies_per_species: int = 0
 
 
 @dataclass(frozen=True)
@@ -244,6 +242,10 @@ class _CatalogEntry:
         )
 
 
+# 莽撞 beside 鲁莽, seen on a kibo on 12-22; its score is that of 鲁莽
+CLIENT_ONLY_NEGATIVE = ('莽撞',)
+
+
 class _GeneCatalog:
     def __init__(self):
         self.by_id: Dict[int, _CatalogEntry] = {}
@@ -279,6 +281,25 @@ class _GeneCatalog:
             if dna.jp:
                 self.by_jp.setdefault(dna.jp, entry)
                 self.by_jp.setdefault(_dotless(dna.jp), entry)
+            self.entries.append(entry)
+
+        # Names the client shows and the tables do not have, all of them grey chips
+        for name in CLIENT_ONLY_NEGATIVE:
+            entry = _CatalogEntry(
+                dna_id=0,
+                name=name,
+                rarity=1,
+                grade='white',
+                is_negative=True,
+                is_gold=False,
+                category='negative',
+                grade_score=-26,
+                talent_type=0,
+                tier='',
+                dotless_key=name,
+            )
+            self.by_exact.setdefault(name, entry)
+            self.by_dotless.setdefault(name, entry)
             self.entries.append(entry)
 
         # 2. Load all HomeTalent work traits (deduplicated by canonical CN name)
@@ -495,32 +516,6 @@ def _lookup_species_count(kibo: KiboRecord, species_counts: Mapping) -> int:
     return 0
 
 
-def _kibo_quality_key(kibo: KiboRecord, parsed_genes: Sequence[GeneEntry]) -> tuple:
-    """
-    Deterministic quality ranking key (higher is better) used to choose which specimens
-    to preserve when enforcing `reserve_per_species` or `max_copies_per_species`.
-    """
-    has_negative = any(g.is_negative for g in parsed_genes)
-    dna_score = sum(g.grade_score for g in parsed_genes if g.matched)
-    stat_counts = count_stat_grades(kibo.stats)
-    sss = stat_counts.get('SSS', 0)
-    ss = stat_counts.get('SS', 0)
-    s_cnt = stat_counts.get('S', 0)
-    stat_sum = sum(STAT_GRADE_RANK[g] * c for g, c in stat_counts.items())
-    positive_genes = sum(1 for g in parsed_genes if g.matched and not g.is_negative)
-    return (
-        0 if has_negative else 1,
-        dna_score,
-        sss,
-        ss,
-        s_cnt,
-        stat_sum,
-        positive_genes,
-        int(kibo.level),
-        -int(kibo.slot_index),
-    )
-
-
 def _hard_lock_reasons(
     kibo: KiboRecord,
     policy: BoxReleasePolicy,
@@ -619,7 +614,12 @@ def evaluate_kibo(
         return KeepDecision(keep=True, lock=False, never_release=True,
                             reasons=(f'policy:purple_genes:{purple_count}>={policy.min_purple_genes}',))
 
-    # 4. Negative white trait culling (only applies to non-hard-locked specimens)
+    # 4. A stat of S or better stays, a bad factor besides it changes nothing: factors can be exchanged, grades not
+    good = sum(count for grade, count in stat_counts.items() if STAT_GRADE_RANK[grade] >= STAT_GRADE_RANK['S'])
+    if good:
+        return KeepDecision(keep=True, lock=False, never_release=True, reasons=(f'policy:good_grades:{good}',))
+
+    # 5. Negative white trait culling (only applies to non-hard-locked specimens)
     neg_genes = [g.name for g in parsed_genes if g.is_negative]
     if policy.cull_negative_traits and neg_genes:
         return KeepDecision(
@@ -628,7 +628,7 @@ def evaluate_kibo(
             reasons=(f'cull:negative_trait:{",".join(dict.fromkeys(neg_genes))}',),
         )
 
-    # 5. Soft user keep rules (keep=True, lock=False)
+    # 6. Soft user keep rules (keep=True, lock=False)
     soft_reasons: List[str] = []
     if policy.keep_species_ids and (
         kibo.species_id in policy.keep_species_ids or _species_key(kibo) in policy.keep_species_ids
@@ -658,84 +658,3 @@ def evaluate_kibo(
         return KeepDecision(keep=True, lock=False, reasons=tuple(soft_reasons))
 
     return KeepDecision(keep=False, lock=False, reasons=('release:below_threshold',))
-
-
-def plan_box_cleanup(
-    kibos: Sequence[KiboRecord],
-    policy: Optional[BoxReleasePolicy] = None,
-    reserve_per_species: int = 1,
-) -> Tuple[List[KiboRecord], List[KiboRecord]]:
-    """
-    Partition a batch of Kibo specimens into `(to_keep, to_release)`.
-
-    Safety guarantees:
-    - Every specimen matching any unbreakable hard-lock invariant is ALWAYS in `to_keep`, and so is one whose panel
-      was not read or that `never_release` covers.
-    - No species is EVER dropped below `effective_reserve = max(reserve_per_species,
-      1 if policy.protect_last_of_species else 0)` even when all duplicates fail soft thresholds;
-      the highest-quality specimen(s) of that species are automatically promoted into `to_keep`.
-    - `len(to_keep) + len(to_release) == len(kibos)` with original relative order preserved.
-
-    Args:
-        kibos: Sequence of Kibo specimens currently in the box
-        policy: Optional cleanup policy (defaults to `BoxReleasePolicy()`)
-        reserve_per_species: Minimum specimens to retain per species (default 1)
-
-    Returns:
-        tuple[list[KiboRecord], list[KiboRecord]]: `(to_keep, to_release)`
-    """
-    if policy is None:
-        policy = BoxReleasePolicy()
-    if not kibos:
-        return [], []
-
-    species_keys = [_species_key(k) for k in kibos]
-    counts = Counter(species_keys)
-    by_species: Dict[Union[int, str], List[int]] = defaultdict(list)
-    for idx, skey in enumerate(species_keys):
-        by_species[skey].append(idx)
-
-    decisions: List[KeepDecision] = []
-    parsed_all: List[List[GeneEntry]] = []
-    kept_set: set = set()
-    hard_locked_set: set = set()
-
-    for idx, kibo in enumerate(kibos):
-        parsed = parse_kibo_genes(kibo.genes)
-        parsed_all.append(parsed)
-        dec = evaluate_kibo(kibo, policy, species_counts=counts)
-        decisions.append(dec)
-        if dec.keep:
-            kept_set.add(idx)
-        if dec.lock or dec.never_release:
-            hard_locked_set.add(idx)
-
-    effective_reserve = max(int(reserve_per_species), 1 if policy.protect_last_of_species else 0)
-
-    # Enforce per-species reserve floor: never drop any species below effective_reserve
-    for _skey, indices in by_species.items():
-        kept_in_group = [i for i in indices if i in kept_set]
-        if len(kept_in_group) < effective_reserve:
-            deficit = effective_reserve - len(kept_in_group)
-            candidates = [i for i in indices if i not in kept_set]
-            candidates.sort(key=lambda i: _kibo_quality_key(kibos[i], parsed_all[i]), reverse=True)
-            for promote_idx in candidates[:deficit]:
-                kept_set.add(promote_idx)
-
-        # Optional soft cap on non-hard-locked copies per species (never demotes hard-locked or reserve)
-        if policy.max_copies_per_species > 0:
-            cap = max(int(policy.max_copies_per_species), effective_reserve)
-            kept_in_group = [i for i in indices if i in kept_set]
-            if len(kept_in_group) > cap:
-                soft_kept = [i for i in kept_in_group if i not in hard_locked_set]
-                soft_kept.sort(key=lambda i: _kibo_quality_key(kibos[i], parsed_all[i]))
-                excess = len(kept_in_group) - cap
-                for demote_idx in soft_kept[:excess]:
-                    kept_set.discard(demote_idx)
-
-    # Final invariant guard: hard-locked specimens can NEVER enter release
-    kept_set |= hard_locked_set
-
-    to_keep = [kibos[i] for i in range(len(kibos)) if i in kept_set]
-    to_release = [kibos[i] for i in range(len(kibos)) if i not in kept_set]
-    return to_keep, to_release

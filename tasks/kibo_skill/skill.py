@@ -21,14 +21,14 @@ from alasio.base.scheduler.task_entry import alasio_task
 from alasio.logger import logger
 
 from assets.combat.finish.asset import CHEST_CHECK
-from assets.kibo_skill.asset import CODEX_DETAIL_CHECK, KIBO_SLOT_EMPTY
+from assets.kibo_skill.asset import KIBO_SLOT_EMPTY
 from assets.team.asset import SQUAD_LIST_CHECK
 from module.base.button import ClickButton, get_button
 from module.base.lang import game_lang
 from module.base.server_day import server_day
 from module.ocr.ocr import Ocr
-from tasks.base.page import MENU_CLOSE, page_codex, page_dungeon_daily, page_menu
-from tasks.codex.codex import CARDS_PER_PAGE, KiboCodexUI, card_origin
+from tasks.base.page import page_dungeon_daily
+from tasks.codex.detail import KiboCodexDetailUI
 from tasks.codex.keywords import CodexEntry
 from tasks.combat.field import ring_fill
 from tasks.combat.team import SIDE_PORTRAITS
@@ -52,11 +52,8 @@ CAST_READY_WAIT = 4
 CAST_DONE_WAIT = 3
 # Squad list: the numbers 01-10 at the left of its rows, the title row of a squad is tapped
 OCR_PRESET_ROWS = Ocr((40, 95, 110, 690), name='OCR_PRESET_ROWS')
-# Cards of the codex, still once they stopped sliding in
-CODEX_CARDS = ClickButton((60, 140, 1220, 580), name='CODEX_CARDS')
-# Codex detail page: the label NO.x, 下一等级(a/b), the a/N under the skill task (the first card of 生态记录, one line
+# Codex detail page: 下一等级(a/b), the a/N under the skill task (the first card of 生态记录, one line
 # of text or two), the check over AXP of a finished task
-OCR_DETAIL_LABEL = Ocr((30, 100, 135, 140), name='OCR_CODEX_DETAIL_LABEL')
 OCR_SURVEY_EXP = Ocr((975, 122, 1100, 146), name='OCR_CODEX_SURVEY_EXP')
 OCR_SKILL_COUNTER_ONE = Ocr((965, 305, 1060, 325), name='OCR_CODEX_SKILL_COUNTER')
 OCR_SKILL_COUNTER_TWO = Ocr((965, 316, 1060, 340), name='OCR_CODEX_SKILL_COUNTER_2')
@@ -117,73 +114,10 @@ def resolve_species(text, table):
     return table[near[0]] if len(near) == 1 else None
 
 
-class KiboSkill(Dungeon, TeamSet, CodexReward, KiboCodexUI):
+class KiboSkill(Dungeon, TeamSet, CodexReward, KiboCodexDetailUI):
     """
     Codex
     """
-
-    def skill_codex_close_detail(self):
-        """
-        Pages:
-            in: page_codex, a detail page or the cards
-            out: page_codex, the cards
-        """
-        for _ in self.loop(skip_first=False, timeout=15):
-            if not self.appear(CODEX_DETAIL_CHECK) and self.ui_page_appear(page_codex):
-                return True
-            if self.appear(CODEX_DETAIL_CHECK):
-                self.click_interval(MENU_CLOSE, interval=2)
-                continue
-        return False
-
-    def skill_codex_open(self, entry):
-        """
-        Open the detail page of a codex card: the cards page by page to its page, then the card.
-
-        Returns:
-            bool: If its detail page shows
-
-        Pages:
-            in: any
-            out: the detail page of `entry`
-        """
-        if self.ui_page_appear(page_codex):
-            self.skill_codex_close_detail()
-        else:
-            self.ui_ensure(page_codex)
-        # the cards slide in
-        self.wait_until_stable(CODEX_CARDS)
-        first = self.codex_label(0)
-        if first is None or first.order > entry.order:
-            # the codex opens on its first page
-            self.ui_goto(page_menu)
-            self.ui_goto(page_codex)
-            self.wait_until_stable(CODEX_CARDS)
-            first = self.codex_label(0)
-        for _ in range(len(CodexEntry.instances) // CARDS_PER_PAGE + 2):
-            if first is None:
-                return False
-            if entry.order - first.order < CARDS_PER_PAGE:
-                break
-            if not self.codex_page_next(first):
-                return False
-            first = self.codex_label(0)
-        slot = entry.order - first.order
-        if not 0 <= slot < CARDS_PER_PAGE:
-            return False
-        x, y = card_origin(slot)
-        card = ClickButton((x + 20, y + 40, x + 120, y + 140), name=f'CODEX_CARD_{slot}')
-        for _ in self.loop(timeout=10):
-            if self.appear(CODEX_DETAIL_CHECK):
-                shown = CodexEntry.find_label(OCR_DETAIL_LABEL.ocr_single_line(self.device.image))
-                if shown is entry:
-                    return True
-                if shown is not None:
-                    logger.warning(f'Codex shows {shown.label}, not {entry.label}')
-                    return False
-                continue
-            self.click_interval(card, interval=3)
-        return False
 
     def skill_codex_read(self, species):
         """
@@ -195,7 +129,7 @@ class KiboSkill(Dungeon, TeamSet, CodexReward, KiboCodexUI):
             out: page_codex, the detail page of the species
         """
         entry = next((e for e in CodexEntry.instances.values() if e.species == species), None)
-        if entry is None or not self.skill_codex_open(entry):
+        if entry is None or not self.codex_detail_open(entry):
             return None
         # the cards of 生态记录 slide in
         self.wait_until_stable(ClickButton((860, 270, 1225, 420), name='CODEX_TASKS'))

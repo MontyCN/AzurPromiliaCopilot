@@ -1,5 +1,6 @@
 from alasio.testing.screenshot import image
 import numpy as np
+import pytest
 
 from assets.kibo.catch.asset import STARLINK_SUCCESS
 
@@ -338,8 +339,27 @@ class _StubStock:
         self.saved += 1
 
 
+class _StubRecord:
+    def __init__(self):
+        self.counts = {}
+
+    def count(self, species):
+        return self.counts.get(species.id)
+
+    def set(self, species, count):
+        self.counts[species.id] = count
+
+    def caught(self, species):
+        self.counts[species.id] = self.counts.get(species.id, 0) + 1
+
+    def save(self):
+        pass
+
+
 class _StubCatchUI(KiboCatchUI):
-    def __init__(self, *, aim_rate=100.0, card_counts=(25, 24), locked_seq=(), notice_species=None):
+    def __init__(self, *, aim_rate=100.0, card_counts=(25, 24), locked_seq=(), notice_species=None, progress=None):
+        self.progress = progress
+        self._record = _StubRecord()
         self.in_starlink = True
         self.aim_rate_val = aim_rate
         self.card_counts = list(card_counts)
@@ -400,12 +420,23 @@ class _StubCatchUI(KiboCatchUI):
     def starlink_aim(self, sweep=None, centre=False, offset=(0, 0), use_plates=True, **kwargs):
         self.aim_offsets.append(offset)
         self.aim_last = None
+        self.aim_progress = self.progress
+        goal = kwargs.get('goal')
+        self.aim_full = goal is not None and self.progress is not None and self.progress >= goal
+        if self.aim_full:
+            return False
         self.aim_how = 'sweep'
         self.aim_rate = self.aim_rate_val
         return True
 
     def kibo_card_stock(self):
         return self._stock
+
+    def kibo_catch_record(self):
+        return self._record
+
+    def kibo_codex_add(self, species):
+        self.codex_added = species
 
 
 class TestCatchCardConsumption:
@@ -424,6 +455,23 @@ class TestCatchCardConsumption:
         # Stock must be synced once to 24 (not double-decremented to 23)
         assert ui._stock.counts[1000083] == 24
         assert ui._stock.saved == 1
+
+    def test_goal_keeps_the_card(self, monkeypatch):
+        import tasks.kibo.catch as catch_mod
+        monkeypatch.setattr(catch_mod, 'Timer', _StubTimer)
+        ui = _StubCatchUI(progress=5)
+        assert ui.catch(card='blue', reserve=5, throws=3, goal=5) == 'full'
+        assert ui.throws_log == [] and ui._stock.counts[1000083] == 25
+
+    @pytest.mark.parametrize('progress, goal, count', [(0, 1, 1), (3, 5, 4), (5, None, 6), (None, 5, 1)])
+    def test_catch_counts(self, monkeypatch, progress, goal, count):
+        import tasks.kibo.catch as catch_mod
+        monkeypatch.setattr(catch_mod, 'Timer', _StubTimer)
+        species = KiboSpecies.find('嘟噜')
+        ui = _StubCatchUI(notice_species=species, progress=progress)
+        assert ui.catch(card='blue', reserve=5, throws=3, goal=goal) == 'caught'
+        assert ui._record.count(species) == count
+        assert ui.codex_added == species
 
     def test_low_rate_card_consumed_remains_hit_failed_or_escaped(self, monkeypatch):
         import tasks.kibo.catch as catch_mod
@@ -464,6 +512,8 @@ class TestCatchCardConsumption:
             def cancel(self):
                 self.cancelled = True
 
+            cancel_x = cancel
+
         hold = _DummyHold()
         probed = []
 
@@ -482,8 +532,17 @@ class TestCatchCardConsumption:
             def starlink_rate(self):
                 return 100.0
 
+            def starlink_progress(self):
+                return self.progress
+
         ui = _AimStub()
-        assert ui.starlink_aim(offset=(0, 28))
+        ui.progress = 5
+        assert ui.starlink_aim(offset=(0, 28), goal=5) is False
+        assert ui.aim_full and hold.cancelled and not hold.released
+        probed.clear()
+        ui.progress = 4
+        assert ui.starlink_aim(offset=(0, 28), goal=5)
+        assert not ui.aim_full
         assert probed == [(0, 14)]
         assert ui.aim_how == 'ahead+offset'
         assert hold.released is True
@@ -563,6 +622,9 @@ class TestCatchCardConsumption:
 
             def starlink_rate(self):
                 return 100.0
+
+            def starlink_progress(self):
+                return None
 
         ui1 = _SweepKeepStub()
         assert ui1.starlink_aim(offset=(0, 0))

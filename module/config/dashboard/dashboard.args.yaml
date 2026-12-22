@@ -181,6 +181,11 @@ KiboShinyCaught:
   parent: DashboardAmount
   dashboard_color: "#f2c14e"
 
+# Species star-linked at least once, of those KiboCollect goes for
+KiboCollected:
+  parent: DashboardDynamicTotal
+  dashboard_color: "#58b7a5"
+
 KiboDuelToday:
   parent: DashboardAmount
   dashboard_color: "#e8a33d"
@@ -203,9 +208,14 @@ KiboCodex:
   dashboard_color: "#7ec8e3"
 
 # Kibo in 奇波小屋 of all slots (game PET_BOX_NUM 20 boxes x PET_BOX_LIMIT 30), counted by KiboBox. Full stops
-# 星结 and the hatchery; APC never releases kibo, the player makes room
+# 星结 and the hatchery
 KiboBoxFill:
   parent: DashboardDynamicTotal
+  dashboard_color: "#c79bd8"
+
+# Kibo of 奇波小屋 worth keeping by the 盘点 of KiboBox, the log names the best
+KiboBoxValuable:
+  parent: DashboardAmount
   dashboard_color: "#c79bd8"
 
 # 精致的贝壳, the currency of 特殊兑换 in 夏露露村, read at the shop

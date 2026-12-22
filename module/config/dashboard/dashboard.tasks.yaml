@@ -28,10 +28,12 @@ Dashboard:
     KiboFarmRate:
     KiboShinySeen:
     KiboShinyCaught:
+    KiboCollected:
     KiboDuelToday:
     KiboDuelWeek:
     KiboCodex:
     KiboBoxFill:
+    KiboBoxValuable:
     KiboShell:
     KiboEggWeek:
     GrowTeamLevel:

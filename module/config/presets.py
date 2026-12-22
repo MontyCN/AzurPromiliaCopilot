@@ -37,6 +37,7 @@ CASUAL_TASKS: Tuple[str, ...] = (
     'KiboCodex',
     'KiboDuel',
     'KiboCatch',
+    'KiboRare',
     'Chest',
     'MainQuestClear',
     'Oculus',

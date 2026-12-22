@@ -10,7 +10,8 @@ def make_kibo(monkeypatch, codex_hunt, missing):
     kibo = KiboCatch.__new__(KiboCatch)
     kibo.config = SimpleNamespace(config_name='codex_hunt', KiboCatch=SimpleNamespace(CodexHunt=codex_hunt,
                                                                                         Species='any'))
-    monkeypatch.setattr(kibo_module, 'missing_species', lambda record: [KiboSpecies.find(s) for s in missing])
+    monkeypatch.setattr(kibo_module, 'missing_species',
+                        lambda record, catches=None: [KiboSpecies.find(s) for s in missing])
     monkeypatch.setattr(kibo_module.CodexRecord, 'for_config', classmethod(lambda cls, config: None))
     held = []
 
@@ -22,6 +23,7 @@ def make_kibo(monkeypatch, codex_hunt, missing):
         finally:
             held.append(('out', plane, level))
 
+    kibo._catch_record = SimpleNamespace(count=lambda species: None)
     kibo.map_level_hold = hold
     kibo.ui_goto_main = lambda: None
     return kibo, held

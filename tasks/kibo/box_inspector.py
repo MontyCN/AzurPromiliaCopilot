@@ -1,36 +1,41 @@
 """
 Live-calibrated 1280x720 UI inspector for 奇波小屋 (`page_kibo`), bridging visual OCR/badge
-detection straight into `tasks.kibo.box_rules` (`KiboRecord`, `evaluate_kibo`, `plan_box_cleanup`).
+detection straight into `tasks.kibo.box_rules` (`KiboRecord`, `evaluate_kibo`). The task is tasks/kibo/box.py.
 
 Safety invariant:
     - NEVER unlocks a locked kibo. `box_lock_current()` only transitions unlocked -> locked on precious specimens
       (shiny/starlight/rare, gold or rainbow crown, gold gene, 6SSS, or policy-protected).
-    - Releases only with KiboBox.AutoRelease (off by default), only plain duplicates of the first BoxPages boxes, and
-      only a kibo whose whole panel was read twice with the same result. What was not read is kept.
+    - Releases nothing by itself: `box_safe_release()` takes the kibo tasks/kibo/release.py chose, reads each one again
+      and keeps every one that differs or that the game marks or asks about. What was not read is kept.
 """
 import re
-from datetime import date
 from difflib import SequenceMatcher
 
 import cv2
 import numpy as np
-from alasio.base.scheduler.task_entry import alasio_task
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.base.popup.asset import POPUP_CONFIRM
-from module.base.button import ClickButton
-from module.base.server_day import server_date, server_day
+from assets.grow.kibo_grade.asset import (
+    KIBO_GRADE_A,
+    KIBO_GRADE_B,
+    KIBO_GRADE_C,
+    KIBO_GRADE_D,
+    KIBO_GRADE_E,
+    KIBO_GRADE_F,
+    KIBO_GRADE_S,
+    KIBO_GRADE_SS,
+)
+from module.base.button import ClickButton, get_button
 from module.base.words import has_any_word, has_word, new_kanji, variants
 from module.ocr.ocr import Digit, Ocr
-from tasks.base.page import page_kibo
 from tasks.base.ui import UI
 from tasks.kibo.box_rules import (
     BoxReleasePolicy,
     KiboRecord,
     evaluate_kibo,
     parse_kibo_genes,
-    plan_box_cleanup,
 )
 from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.shiny import is_shiny_name
@@ -48,11 +53,11 @@ KIBO_BOX_NEXT = ClickButton((710, 346, 740, 376), name='KIBO_BOX_NEXT')
 OCR_KIBO_BOX_TITLE = (55, 650, 215, 688)
 # The number of the box before its name, 「01 奇波小屋」 (the name can be renamed, the number stays)
 OCR_KIBO_BOX_INDEX = Digit((60, 652, 100, 686), name='OCR_KIBO_BOX_INDEX')
-# Boxes of 奇波小屋 and slots of a box, game table `game`: PET_BOX_NUM 20, PET_BOX_LIMIT 30
-PET_BOX_NUM = 20
+KIBO_BOX_TITLE_AREA = (60, 652, 200, 686)
+# Slots of a box, game table `game`: PET_BOX_LIMIT 30. How many boxes there are is seen by turning them (PET_BOX_NUM is
+# 20 in 1.0, 80 are announced for 1.1); their number has two digits
+PET_BOX_MAX = 99
 PET_BOX_LIMIT = KIBO_GRID_ROWS * KIBO_GRID_COLS
-# A full 奇波小屋 has all its boxes looked through for precious kibo once in this many days
-FULL_AUDIT_DAYS = 7
 KIBO_FILTER_BUTTON = ClickButton((280, 652, 322, 686), name='KIBO_FILTER_BUTTON')
 KIBO_SORT_BUTTON = ClickButton((332, 652, 475, 686), name='KIBO_SORT_BUTTON')
 KIBO_RELEASE_BUTTON = ClickButton((494, 652, 624, 686), name='KIBO_RELEASE_BUTTON')
@@ -78,14 +83,22 @@ RELEASE_WARNINGS = ('注意', '其中包括', '高等级', '已上阵', '特殊'
 # Right-hand inspector panel ROIs (calibrated on live 1280x720 page_kibo capture)
 OCR_KIBO_RATING = (825, 72, 945, 102)
 OCR_KIBO_NAME_LVL = (830, 100, 1035, 134)
+# Left end of the name, without and with a crown before it
+KIBO_NAME_X = (843, 861)
 KIBO_CROWN_ICON_AREA = (832, 104, 860, 128)
 KIBO_LOCK_BUTTON = ClickButton((1034, 103, 1060, 130), name='KIBO_LOCK_BUTTON')
 KIBO_TAB_COMBAT = ClickButton((816, 434, 1020, 470), name='KIBO_TAB_COMBAT')
 KIBO_TAB_BASIC = ClickButton((1020, 434, 1226, 470), name='KIBO_TAB_BASIC')
-OCR_KIBO_DNA_AREA = (820, 545, 1235, 622)
 # The chips of the factors, two a row. The panel shows two rows and the upper edge of a third one; a kibo holds up to 8
 KIBO_FACTOR_X = ((832, 1014), (1034, 1216))
 KIBO_FACTOR_ROWS = ((560, 574), (590, 604), (616, 628))
+# The panel does not scroll: a tap on a chip opens 因子详情 with all of them, the last row at the bottom and the others
+# above it. It is a white card over the grid; a tap on the empty top of the page closes it
+KIBO_FACTOR_OPEN = ClickButton((840, 590, 1010, 604), name='KIBO_FACTOR_OPEN')
+KIBO_FACTOR_CLOSE = ClickButton((560, 24, 700, 48), name='KIBO_FACTOR_CLOSE')
+KIBO_LIST_X = ((256, 474), (492, 709))
+KIBO_LIST_ROWS = (300, 401, 502, 603)
+KIBO_LIST_EDGE = (238, 249)
 
 # Six-stat radar grade ROIs around the hexagonal chart
 OCR_KIBO_RADAR_AREAS = {
@@ -97,12 +110,31 @@ OCR_KIBO_RADAR_AREAS = {
     'spd': (788, 244, 850, 274),
 }
 
+# The letter of a grade stands at the same place whatever the number after it (upper left corner of the letter)
+KIBO_GRADE_POS = {
+    'hp': (893, 202),
+    'atk': (972, 263),
+    'def': (955, 355),
+    'mdef': (861, 391),
+    'crit': (773, 330),
+    'spd': (798, 250),
+}
+KIBO_GRADES = {
+    'SS': KIBO_GRADE_SS,
+    'S': KIBO_GRADE_S,
+    'A': KIBO_GRADE_A,
+    'B': KIBO_GRADE_B,
+    'C': KIBO_GRADE_C,
+    'D': KIBO_GRADE_D,
+    'E': KIBO_GRADE_E,
+    'F': KIBO_GRADE_F,
+}
+
 _GRADE_RE = re.compile(r'^(SSS|SS|S|A|B|C|D|E|F)\b|^(SSS|SS|S|A|B|C|D|E|F)(?=\d)', re.IGNORECASE)
 _LEVEL_RE = re.compile(r'(\d+)\s*/\s*(\d+)')
 _RELEASE_COUNT_RE = re.compile(r'(?:已选|選択済み)\s*[:：]?\s*(\d+)')
 _SCORE_RE = re.compile(r'(\d[\d,.]*)\s*$')
 _NAME_LEVEL_RE = re.compile(r'^(.*\D)(\d{1,2})$')
-_DNA_LABEL_NOISE = frozenset({'先天', '后天', '因子', '词条', '天赋'})
 
 
 def kibo_slot_center(row: int, col: int) -> tuple[int, int]:
@@ -163,31 +195,68 @@ def kibo_inspector_has_crown(image: np.ndarray) -> bool:
     return int(gold.sum()) >= 150 or int(rainbow.sum()) >= 30
 
 
+def _factor_chip(patch: np.ndarray) -> str:
+    """'gold' or 'other', '' if there is no chip"""
+    # the panel without a chip is flat: std 0.2-2.7, a chip 16 and more
+    if float(patch.std(axis=(0, 1)).mean()) < 8:
+        return ''
+    hue, sat, _ = np.median(cv2.cvtColor(patch, cv2.COLOR_RGB2HSV).reshape(-1, 3), axis=0)
+    return 'gold' if 10 <= hue <= 30 and sat >= 100 else 'other'
+
+
 def kibo_factor_chips(image: np.ndarray) -> list[list[str]]:
     """
     Returns:
         list[list[str]]: 'gold' or 'other' for each factor chip of the panel, one list for each of the three rows
     """
-    rows = []
-    for y1, y2 in KIBO_FACTOR_ROWS:
-        chips = []
-        for x1, x2 in KIBO_FACTOR_X:
-            patch = image[y1:y2, x1:x2]
-            # the panel without a chip is flat: std 0.2-2.7, a chip 16 and more
-            if float(patch.std(axis=(0, 1)).mean()) < 8:
-                continue
-            hue, sat, _ = np.median(cv2.cvtColor(patch, cv2.COLOR_RGB2HSV).reshape(-1, 3), axis=0)
-            chips.append('gold' if 10 <= hue <= 30 and sat >= 100 else 'other')
-        rows.append(chips)
-    return rows
+    return [[chip for x1, x2 in KIBO_FACTOR_X if (chip := _factor_chip(image[y1:y2, x1:x2]))]
+            for y1, y2 in KIBO_FACTOR_ROWS]
+
+
+def kibo_factor_list(image: np.ndarray) -> list[tuple[tuple[int, int, int, int], str]]:
+    """
+    Returns:
+        list[tuple[tuple, str]]: (area of the name, 'gold' or 'other') of every factor in the open 因子详情, [] if it is
+            not open. Only a list of three rows and more is looked for, less fit in the panel
+    """
+    def card(y1, y2):
+        # the edge of the card is plain white: std 3 and min 233, over the grid 48 and more
+        edge = image[y1:y2, KIBO_LIST_EDGE[0]:KIBO_LIST_EDGE[1]]
+        return float(edge.std(axis=(0, 1)).mean()) < 6 and int(edge.min()) > 200
+
+    if not card(400, 676):
+        return []
+    out = []
+    for y in KIBO_LIST_ROWS if card(300, 400) else KIBO_LIST_ROWS[1:]:
+        for x1, x2 in KIBO_LIST_X:
+            chip = _factor_chip(image[y - 9:y + 9, x1 + 100:x2 - 4])
+            if chip:
+                out.append(((x1 + 90, y - 13, x2, y + 13), chip))
+    return out
+
+
+def kibo_stat_grade(image: np.ndarray, stat: str) -> str:
+    """
+    The grade letter before a stat of the panel by its shape: 0.88 and more on the right one, the next 0.13 lower.
+
+    Returns:
+        str: '' if no letter is clear, a panel that is still fading in or a grade without a template (SSS)
+    """
+    x, y = KIBO_GRADE_POS[stat]
+    luma = cv2.cvtColor(image[y - 4:y + 20, x - 5:x + 25], cv2.COLOR_RGB2GRAY)
+    scores = sorted(
+        ((max(float(cv2.matchTemplate(luma, t.image_luma, cv2.TM_CCOEFF_NORMED).max())
+              for t in get_button(asset).templates), grade) for grade, asset in KIBO_GRADES.items()), reverse=True)
+    (best, grade), (second, _) = scores[:2]
+    return grade if best >= 0.82 and best - second >= 0.08 else ''
 
 
 def kibo_slot_is_selected(image: np.ndarray, row: int, col: int) -> bool:
-    """The light blue glow around the selected slot: blue over red by 26-37, the other slots 20 at most"""
+    """The light blue glow at the foot of the selected slot: blue over red by 29-37, the other slots 2 at most"""
     cx, cy = kibo_slot_center(row, col)
-    sides = np.concatenate([image[cy - 20:cy + 14, cx - 46:cx - 40].reshape(-1, 3),
-                            image[cy - 20:cy + 14, cx + 40:cx + 46].reshape(-1, 3)]).astype(int)
-    return float(np.median(sides[:, 2] - sides[:, 0])) >= 23
+    sides = np.concatenate([image[cy + 20:cy + 30, cx - 46:cx - 42].reshape(-1, 3),
+                            image[cy + 20:cy + 30, cx + 42:cx + 46].reshape(-1, 3)]).astype(int)
+    return float(np.median(sides[:, 2] - sides[:, 0])) >= 15
 
 
 def kibo_slot_score(image: np.ndarray, row: int, col: int) -> int:
@@ -344,6 +413,32 @@ def kibo_species_named(name: str) -> KiboSpecies | None:
     return near.pop() if len(near) == 1 else None
 
 
+def kibo_name_again(image: np.ndarray, name: str) -> str:
+    """
+    Read a name that is no species once more, with nothing but its characters in the picture: 加杜 is read as 加社 with
+    the crown and the pencil beside it.
+
+    Returns:
+        str: The name of a species that differs from `name` in a part of its characters only, '' if there is none: a
+            name the player gave
+    """
+    for x in KIBO_NAME_X:
+        again = Ocr((x, 102, x + 15 * len(name) + 5, 128), name='KiboName').ocr_single_line(image)
+        if len(again) == len(name) and any(a == b for a, b in zip(again, name)) \
+                and KiboSpecies.find_or_none(again) is not None:
+            return again
+    return ''
+
+
+def kibo_factor_names(image: np.ndarray, areas, ocr_fn=None) -> list[str]:
+    """The names of the factors the game knows, one line of text for each area"""
+    if ocr_fn is not None:
+        lines = [text for area in areas for text in ocr_fn(area, 'KiboFactor')]
+    else:
+        lines = [Ocr(area, name='KiboFactor').ocr_single_line(image) for area in areas]
+    return [g.name for g in parse_kibo_genes(lines) if g.matched]
+
+
 def kibo_read_inspector(
     image: np.ndarray,
     *,
@@ -367,6 +462,9 @@ def kibo_read_inspector(
     is_shiny = is_shiny_name(species_name)
     # A name that is no species: a misread, or one the player gave to a kibo of value
     species = kibo_species_named(species_name)
+    if species is None and species_name and not is_shiny and ocr_fn is None:
+        species_name = kibo_name_again(image, species_name) or species_name
+        species = kibo_species_named(species_name)
     if species is None:
         unread.append('name')
     if not any(re.search(r'\d', str(t or '')) for t in name_lines):
@@ -374,21 +472,23 @@ def kibo_read_inspector(
 
     stats = {}
     for stat_key, area in OCR_KIBO_RADAR_AREAS.items():
-        lines = _ocr_lines(area, f'KiboStat_{stat_key}')
-        grade = kibo_parse_stat_grade(lines[0]) if lines else ''
+        grade = kibo_stat_grade(image, stat_key)
+        if not grade:
+            # SSS has no template yet
+            lines = _ocr_lines(area, f'KiboStat_{stat_key}')
+            grade = kibo_parse_stat_grade(lines[0]) if lines else ''
         if grade:
             stats[stat_key] = grade
     if len(stats) < len(OCR_KIBO_RADAR_AREAS):
         unread.append('grades')
 
-    raw_dna = _ocr_lines(OCR_KIBO_DNA_AREA, 'KiboDna')
-    filtered_dna = [t for t in raw_dna if str(t or '').strip() not in _DNA_LABEL_NOISE]
-    parsed_genes = parse_kibo_genes(filtered_dna)
-    gene_names = [g.name for g in parsed_genes if g.matched] or filtered_dna
     chips = kibo_factor_chips(image)
-    shown = len(chips[0]) + len(chips[1])
+    # A tier is read off the right end of the chip, 先天 lies over the left one
+    areas = [(x1 + 66, y1 - 5, x2 + 3, y2 + 5) for row_chips, (y1, y2) in zip(chips[:2], KIBO_FACTOR_ROWS)
+             for _, (x1, x2) in zip(row_chips, KIBO_FACTOR_X)]
+    gene_names = kibo_factor_names(image, areas, ocr_fn=ocr_fn)
     # Every chip has its name, and there is no third row that the panel cuts off
-    if not shown or chips[2] or sum(1 for g in parsed_genes if g.matched) != shown:
+    if not areas or chips[2] or len(gene_names) != len(areas):
         unread.append('factors')
 
     pill = ''
@@ -456,15 +556,26 @@ class KiboBoxInspector(UI):
         self.interval_clear(button)
         record = None
         reads = 0
+        shows = False
+        # The panel fades in: its letters are looked at before the slow reading, for a while
+        fade = Timer(1.2, count=3)
         for _ in self.loop(timeout=(5, 8)):
             image = self.device.image
             if not kibo_slot_is_selected(image, row, col):
                 self.click_interval(button, interval=1.5)
+                shows = False
                 continue
-            if not score or kibo_panel_score(image) != score:
+            if not shows:
+                if not score or kibo_panel_score(image) != score:
+                    continue
+                shows = True
+                fade.reset()
+            if not all(kibo_stat_grade(image, stat) for stat in KIBO_GRADE_POS) and not fade.reached():
                 continue
             record = kibo_read_inspector(image, slot_index=slot_index, row=row, col=col)
             reads += 1
+            if 'factors' in record.unread and kibo_factor_chips(image)[2]:
+                self.box_factor_list(record)
             if not record.unread or reads >= 3:
                 break
         # Thirty slots are thirty clicks of their own
@@ -475,6 +586,45 @@ class KiboBoxInspector(UI):
         if record.unread:
             logger.info(f'KiboBox: slot ({row},{col}) {record.species_name}: {record.unread} not read, it stays')
         return record
+
+    def box_factor_list(self, record: KiboRecord):
+        """
+        Read the factors of the kibo on the panel from 因子详情, for one with more of them than the panel shows, or
+        with one that was not read there. `record` gets them, its 'factors' stay unread if one is still missing.
+
+        Pages:
+            in: page_kibo, a slot selected
+            out: page_kibo
+        """
+        chips = [chip for row_chips in kibo_factor_chips(self.device.image) for chip in row_chips]
+        if len(chips) <= 4:
+            # a list of two rows is not looked for
+            return
+        self.interval_clear(KIBO_FACTOR_OPEN)
+        found = []
+        for _ in self.loop(timeout=(4, 6)):
+            now = kibo_factor_list(self.device.image)
+            # twice the same number, the list opens with a movement
+            if now and len(now) == len(found) and len(now) >= len(chips):
+                break
+            found = now
+            if not now:
+                self.click_interval(KIBO_FACTOR_OPEN, interval=2)
+        if len(found) >= len(chips):
+            names = kibo_factor_names(self.device.image, [area for area, _ in found])
+            if len(names) == len(found):
+                record.genes = names
+                record.has_gold_factor = any(chip == 'gold' for _, chip in found)
+                record.unread = tuple(u for u in record.unread if u != 'factors')
+        else:
+            logger.warning(f'KiboBox: the list of {len(chips)} factors did not open')
+        self.interval_clear(KIBO_FACTOR_CLOSE)
+        for _ in self.loop(timeout=(4, 6)):
+            if not kibo_factor_list(self.device.image):
+                break
+            self.click_interval(KIBO_FACTOR_CLOSE, interval=1.5)
+        self.device.click_record_remove(KIBO_FACTOR_OPEN)
+        self.device.click_record_remove(KIBO_FACTOR_CLOSE)
 
     def box_lock_current(self) -> bool:
         """
@@ -496,30 +646,6 @@ class KiboBoxInspector(UI):
             if lock_wait.reached():
                 break
         return kibo_inspector_is_locked(self.device.image)
-
-    def box_audit_slots(
-        self,
-        slots: list[tuple[int, int]],
-        policy: BoxReleasePolicy | None = None,
-        auto_lock_precious: bool = True,
-        reserve_per_species: int = 1,
-    ) -> tuple[list[KiboRecord], list[KiboRecord]]:
-        """
-        Inspect a list of `(row, col)` cells on the current box page, protectively lock any
-        hard-locked precious specimens, and return `(to_keep, to_release)` dry-run plan.
-        """
-        policy = policy or BoxReleasePolicy()
-        records: list[KiboRecord] = []
-        for idx, (row, col) in enumerate(slots):
-            rec = self.box_inspect_slot(row, col, slot_index=idx)
-            if auto_lock_precious and not rec.is_locked:
-                decision = evaluate_kibo(rec, policy=policy)
-                if decision.lock:
-                    logger.info(f'KiboBox: auto-locking {rec.species_name} ({decision.reasons})')
-                    if self.box_lock_current():
-                        rec = KiboRecord(**{**rec.__dict__, 'is_locked': True})
-            records.append(rec)
-        return plan_box_cleanup(records, policy=policy, reserve_per_species=reserve_per_species)
 
     def box_verify_release(self, candidates, policy: BoxReleasePolicy) -> list[tuple[int, int, KiboRecord]]:
         """
@@ -692,10 +818,29 @@ class KiboBoxInspector(UI):
     def box_index(self) -> int | None:
         """
         Returns:
-            int | None: Number of the box on screen, 1 to PET_BOX_NUM, None if unreadable
+            int | None: Number of the box on screen, 1 to PET_BOX_MAX, None if unreadable
         """
         index = OCR_KIBO_BOX_INDEX.ocr_single_line(self.device.image)
-        return index if 1 <= index <= PET_BOX_NUM else None
+        return index if 1 <= index <= PET_BOX_MAX else None
+
+    def box_index_still(self) -> int | None:
+        """
+        The number of the box once two screenshots in a row show the same on a title that stands still. The page fades
+        in after it is recognised, 01 was read as 2 meanwhile and the arrow turned box 1 away.
+
+        Returns:
+            int | None: None if it is not to be read
+        """
+        x1, y1, x2, y2 = KIBO_BOX_TITLE_AREA
+        before, seen = None, None
+        for _ in self.loop(timeout=(4, 8)):
+            title = self.device.image[y1:y2, x1:x2].astype(int)
+            index = self.box_index()
+            # a title at rest: 0.8 at most, another box 9 and more
+            if index is not None and index == seen and float(np.abs(title - before).mean()) < 2:
+                return index
+            before, seen = title, index
+        return None
 
     def box_turn(self, button, index: int | None) -> int | None:
         """
@@ -716,7 +861,9 @@ class KiboBoxInspector(UI):
         for _ in self.loop(timeout=(4, 8)):
             now = self.box_index()
             if now is not None and now != index:
-                # Twenty boxes are twenty clicks of one arrow, each one turned a box
+                now = self.box_index_still()
+            if now is not None and now != index:
+                # A look through all boxes is that many clicks of one arrow, each one turned a box
                 self.device.click_record_remove(button)
                 return now
             if self.click_interval(button, interval=1.5):
@@ -730,9 +877,8 @@ class KiboBoxInspector(UI):
             in: page_kibo
             out: page_kibo, box 01 (or the first box the arrows reach)
         """
-        self.device.screenshot()
-        index = self.box_index()
-        for _ in range(PET_BOX_NUM):
+        index = self.box_index_still()
+        for _ in range(PET_BOX_MAX):
             if index == 1:
                 return
             turned = self.box_turn(KIBO_BOX_PREV, index)
@@ -753,10 +899,9 @@ class KiboBoxInspector(UI):
             out: page_kibo, the box after the last one counted
         """
         self.box_goto_first()
-        self.device.screenshot()
-        index = self.box_index() or 1
+        index = self.box_index_still() or 1
         fill = {}
-        for _ in range(PET_BOX_NUM):
+        for _ in range(PET_BOX_MAX):
             if index in fill:
                 break
             fill[index] = len(box_occupied_slots(self.device.image))
@@ -766,87 +911,3 @@ class KiboBoxInspector(UI):
             index = turned
         logger.attr('KiboBoxFill', fill)
         return fill
-
-    def box_full_audit_due(self) -> bool:
-        cfg = self.config.KiboBox
-        last = str(getattr(cfg, 'FullAudit', '') or '')
-        try:
-            days = (server_date() - date.fromisoformat(last)).days
-        except ValueError:
-            return True
-        return days >= FULL_AUDIT_DAYS
-
-    @alasio_task('KiboBox')
-    def run(self):
-        """
-        Count the kibo of every box for the dashboard, lock the precious ones; release only by opt-in.
-
-        A full 奇波小屋 stops 星结 and the hatchery, and APC never releases kibo on its own (AutoRelease is off by
-        default): the player makes room. Before that, every box is looked through once a week and the precious
-        kibo get locked (一键放生 of the game passes locked kibo), otherwise the first BoxPages boxes. Kibo are only
-        released from the first BoxPages boxes, on a full 奇波小屋 too.
-        """
-        cfg = getattr(self.config, 'KiboBox', None)
-        auto_lock = bool(getattr(cfg, 'AutoLockPrecious', True))
-        auto_release = bool(getattr(cfg, 'AutoRelease', False))
-        reserve = int(getattr(cfg, 'ReservePerSpecies', 1) or 1)
-        box_pages = max(1, int(getattr(cfg, 'BoxPages', 1) or 1))
-        policy = BoxReleasePolicy(
-            min_purple_genes=1 if getattr(cfg, 'KeepPurpleGenes', True) else 0,
-        )
-
-        self.ui_ensure(page_kibo)
-        fill = self.box_fill_scan()
-        occupied = sum(fill.values())
-        capacity = len(fill) * PET_BOX_LIMIT
-        self.config.KiboBoxFill.set(occupied, capacity)
-        full = capacity > 0 and occupied >= capacity
-        full_audit = False
-        if full:
-            logger.warning(f'奇波小屋已满 ({occupied}/{capacity})：星结与孵化会停下，APC 不会自动放生，请手动整理')
-            full_audit = self.box_full_audit_due()
-        look = len(fill) if full_audit else box_pages
-
-        total_kept = 0
-        total_candidates = 0
-        total_released = 0
-        self.box_goto_first()
-        self.device.screenshot()
-        index = self.box_index()
-        seen = 0
-        for page_idx in range(look):
-            image = self.device.image
-            release = auto_release and page_idx < box_pages
-            slots = box_occupied_slots(image)
-            if not release:
-                # A locked kibo is protected already, only release planning needs to read it
-                slots = [(r, c) for r, c in slots if not kibo_slot_is_locked(image, r, c)]
-            if slots:
-                slot_map = {idx: rc for idx, rc in enumerate(slots)}
-                to_keep, to_release = self.box_audit_slots(
-                    slots,
-                    policy=policy,
-                    auto_lock_precious=auto_lock,
-                    reserve_per_species=reserve,
-                )
-                total_kept += len(to_keep)
-                total_candidates += len(to_release)
-                logger.info(f'KiboBox box {index}: kept={len(to_keep)}, release_candidates={len(to_release)}')
-                if to_release and release:
-                    cand_tuples = [(*slot_map[rec.slot_index], rec) for rec in to_release if rec.slot_index in slot_map]
-                    total_released += self.box_safe_release(cand_tuples, policy=policy, dry_run=False)
-            seen += 1
-            if page_idx + 1 < look:
-                turned = self.box_turn(KIBO_BOX_NEXT, index)
-                if turned is None or turned == 1:
-                    break
-                index = turned
-        if full_audit and seen >= look:
-            self.config.KiboBox.FullAudit = server_day()
-
-        logger.attr('KiboBoxAudit', f'kept={total_kept}, candidates={total_candidates}, released={total_released}')
-        self.ui_goto_main()
-        self.config.task_delay(server_update=True)
-
-
-KiboBox = KiboBoxInspector

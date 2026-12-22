@@ -125,6 +125,10 @@ class KiboShinyCaught(a.DashboardAmount):
     pass
 
 
+class KiboCollected(a.DashboardDynamicTotal):
+    pass
+
+
 class KiboDuelToday(a.DashboardAmount):
     ServerUpdate: LITERAL_DailyActivity_ServerUpdate = '04:00'
 
@@ -138,6 +142,10 @@ class KiboCodex(a.DashboardDynamicTotal):
 
 
 class KiboBoxFill(a.DashboardDynamicTotal):
+    pass
+
+
+class KiboBoxValuable(a.DashboardAmount):
     pass
 
 

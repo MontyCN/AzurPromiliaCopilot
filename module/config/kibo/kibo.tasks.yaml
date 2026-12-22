@@ -13,6 +13,20 @@ KiboCatch:
     - [ KiboCatch, Scheduler ]
     - [{ task: WorldExplore, group: MountFeed }]
 
+KiboCollect:
+  groups:
+    Scheduler: SchedulerU04
+    KiboCollect:
+  displays:
+    - [ KiboCollect, Scheduler ]
+
+KiboRare:
+  groups:
+    Scheduler: SchedulerEnableU04
+    KiboRare:
+  displays:
+    - [ KiboRare, Scheduler ]
+
 KiboDuel:
   groups:
     Scheduler: SchedulerEnableU04

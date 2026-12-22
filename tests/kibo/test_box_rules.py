@@ -14,7 +14,6 @@ from tasks.kibo.box_rules import (
     is_negative_gene,
     normalize_stat_grade,
     parse_kibo_genes,
-    plan_box_cleanup,
 )
 
 
@@ -50,7 +49,6 @@ def _hostile_policy() -> BoxReleasePolicy:
         keep_work_traits=False,
         keep_gene_names=(),
         keep_species_ids=(),
-        max_copies_per_species=1,
     )
 
 
@@ -261,11 +259,12 @@ class TestHardLockInvariants:
         assert any(r.startswith('hard_lock:sss_count:3>=3') for r in dec3.reasons)
 
         dec2 = evaluate_kibo(_ordinary(stats=two_sss), BoxReleasePolicy(), {500001: 5})
-        assert dec2.keep is False and dec2.lock is False
+        # not locked below the number, but good grades are never released
+        assert dec2.keep and dec2.never_release and dec2.lock is False
 
         # Custom min_sss_count=4 requires 4 SSS
         dec3_strict = evaluate_kibo(_ordinary(stats=three_sss), BoxReleasePolicy(min_sss_count=4), {500001: 5})
-        assert dec3_strict.keep is False and dec3_strict.lock is False
+        assert dec3_strict.never_release and dec3_strict.lock is False
 
         # Custom min_sss_count=2 keeps 2 SSS
         dec2_loose = evaluate_kibo(_ordinary(stats=two_sss), BoxReleasePolicy(min_sss_count=2), {500001: 5})
@@ -290,19 +289,21 @@ class TestNegativeCullingAndSoftRules:
 
     def test_purple_factors_stay_whatever_else_the_kibo_has(self):
         # the help of KeepPurpleGenes: 携带任意紫色优良因子的奇波一律保留
-        policy = BoxReleasePolicy(cull_negative_traits=True, min_purple_genes=1, max_copies_per_species=1)
-        kibo = [_ordinary(genes=['勇敢·优良', '心理阴影'], slot_index=i) for i in range(3)]
-        dec = evaluate_kibo(kibo[0], policy=policy, species_counts={500001: 5})
+        policy = BoxReleasePolicy(cull_negative_traits=True, min_purple_genes=1)
+        dec = evaluate_kibo(_ordinary(genes=['勇敢·优良', '心理阴影']), policy=policy, species_counts={500001: 5})
         assert dec.keep and dec.never_release and not dec.lock
-        assert plan_box_cleanup(kibo, policy, reserve_per_species=1) == (kibo, [])
+
+    @pytest.mark.parametrize('grade', ['S', 'SS'])
+    def test_a_good_grade_stays_with_a_bad_factor(self, grade):
+        policy = BoxReleasePolicy(cull_negative_traits=True)
+        dec = evaluate_kibo(_ordinary(genes=['鲁莽'], stats={'atk': grade}), policy, species_counts={500001: 5})
+        assert dec.keep and dec.never_release and not dec.lock
+        assert not evaluate_kibo(_ordinary(genes=['鲁莽'], stats={'atk': 'A'}), policy, {500001: 5}).keep
 
     def test_an_unread_kibo_is_never_released(self):
         empty = _ordinary(stats={}, genes=[], unread=('grades', 'factors'))
         dec = evaluate_kibo(empty, _hostile_policy(), {500001: 5})
         assert dec.keep and not dec.lock and dec.reasons == ('unread:grades,factors',)
-        plain = [_ordinary(slot_index=i) for i in (1, 2)]
-        keep, release = plan_box_cleanup([empty, *plain], _hostile_policy(), reserve_per_species=0)
-        assert keep == [empty] and release == plain
         # what is known to be precious is still locked
         assert evaluate_kibo(_ordinary(unread=('factors',), has_gold_factor=True)).lock
         assert evaluate_kibo(_ordinary(unread=('factors',), is_shiny=True)).lock
@@ -338,88 +339,3 @@ class TestNegativeCullingAndSoftRules:
         k_ss = _ordinary(stats={'hp': 'SS', 'atk': 'SS', 'def': 'SS', 'matk': 'A', 'mdef': 'A', 'spd': 'A'})
         dec_ss = evaluate_kibo(k_ss, BoxReleasePolicy(min_ss_plus_count=3), {500001: 5})
         assert dec_ss.keep is True and dec_ss.lock is False
-
-
-# ---------------------------------------------------------------------------
-# 4. Batch cleanup planner (`plan_box_cleanup`)
-# ---------------------------------------------------------------------------
-
-class TestPlanBoxCleanup:
-    def test_empty_box(self):
-        assert plan_box_cleanup([], BoxReleasePolicy()) == ([], [])
-
-    def test_duplicate_species_never_drops_below_reserve_and_keeps_best(self):
-        # 4 ordinary copies of species 500001 — none pass hard-lock, yet reserve_per_species=1 must keep the best 1
-        k0 = _ordinary(species_id=500001, slot_index=0, genes=['心理阴影'], stats={'hp': 'C', 'atk': 'C'})
-        k1 = _ordinary(species_id=500001, slot_index=1, genes=['勇敢·普通'], stats={'hp': 'A', 'atk': 'A'})
-        k2 = _ordinary(species_id=500001, slot_index=2, genes=['勇敢·优良'], stats={'hp': 'SSS', 'atk': 'SSS'})
-        k3 = _ordinary(species_id=500001, slot_index=3, genes=['鲁莽'], stats={'hp': 'B', 'atk': 'B'})
-
-        keep, release = plan_box_cleanup([k0, k1, k2, k3], BoxReleasePolicy(), reserve_per_species=1)
-        assert keep == [k2]
-        assert release == [k0, k1, k3]
-
-        # With reserve_per_species=2, keeps k1 and k2 (highest quality, preserving original order)
-        keep2, release2 = plan_box_cleanup([k0, k1, k2, k3], BoxReleasePolicy(), reserve_per_species=2)
-        assert keep2 == [k1, k2]
-        assert release2 == [k0, k3]
-
-    def test_all_duplicates_negative_still_preserves_reserve(self):
-        k0 = _ordinary(species_id=500002, slot_index=0, genes=['心理阴影'], level=1)
-        k1 = _ordinary(species_id=500002, slot_index=1, genes=['鲁莽'], level=10)
-        keep, release = plan_box_cleanup([k0, k1], BoxReleasePolicy(cull_negative_traits=True), reserve_per_species=1)
-        # 鲁莽 (-26) beats 心理阴影 (-42) and higher level
-        assert keep == [k1]
-        assert release == [k0]
-
-    def test_hard_locked_never_demoted_by_max_copies_per_species(self):
-        s1 = _ordinary(species_id=500001, slot_index=0, is_shiny=True)
-        s2 = _ordinary(species_id=500001, slot_index=1, has_crown=True)
-        s3 = _ordinary(species_id=500001, slot_index=2, genes=['全能'])
-        s4 = _ordinary(species_id=500001, slot_index=3, is_locked=True)
-        s5 = _ordinary(species_id=500001, slot_index=4, is_in_team=True)
-        s6 = _ordinary(species_id=500001, slot_index=5, is_working=True)
-        junk = _ordinary(species_id=500001, slot_index=6, genes=['心理阴影'])
-
-        keep, release = plan_box_cleanup(
-            [s1, s2, s3, s4, s5, s6, junk],
-            policy=_hostile_policy(),  # max_copies_per_species=1!
-            reserve_per_species=0,
-        )
-        assert keep == [s1, s2, s3, s4, s5, s6]
-        assert release == [junk]
-
-    def test_max_copies_trims_excess_soft_kept_but_preserves_reserve(self):
-        p1 = _ordinary(species_id=500010, slot_index=0, genes=['采矿先锋'], level=5)
-        p2 = _ordinary(species_id=500010, slot_index=1, genes=['采矿先锋'], level=20)
-        p3 = _ordinary(species_id=500010, slot_index=2, genes=['采矿先锋'], level=12)
-        policy = BoxReleasePolicy(keep_work_traits=True, max_copies_per_species=2)
-        keep, release = plan_box_cleanup([p1, p2, p3], policy=policy, reserve_per_species=1)
-        assert keep == [p2, p3]
-        assert release == [p1]
-
-    def test_mixed_multi_species_box_and_name_resolution(self):
-        # Single specimen with species_id=0 resolved by species_name
-        unique_by_name = _ordinary(species_id=0, species_name='迅狼', slot_index=0, genes=['心理阴影'])
-        # Separate species with 1 shiny + 2 junk
-        shiny_b = _ordinary(species_id=500053, species_name='钻山蜥', slot_index=1, is_shiny=True)
-        junk_b1 = _ordinary(species_id=500053, species_name='钻山蜥', slot_index=2)
-        junk_b2 = _ordinary(species_id=500053, species_name='钻山蜥', slot_index=3)
-        # Single specimen of another species
-        unique_c = _ordinary(species_id=500068, species_name='星鳐', slot_index=4)
-
-        kibos = [unique_by_name, shiny_b, junk_b1, junk_b2, unique_c]
-        keep, release = plan_box_cleanup(kibos, BoxReleasePolicy(), reserve_per_species=1)
-        assert keep == [unique_by_name, shiny_b, unique_c]
-        assert release == [junk_b1, junk_b2]
-        assert len(keep) + len(release) == len(kibos)
-
-    def test_protect_last_of_species_true_overrides_reserve_zero(self):
-        k0 = _ordinary(species_id=500099, slot_index=0)
-        k1 = _ordinary(species_id=500099, slot_index=1)
-        keep, release = plan_box_cleanup(
-            [k0, k1],
-            BoxReleasePolicy(protect_last_of_species=True),
-            reserve_per_species=0,
-        )
-        assert len(keep) == 1 and len(release) == 1

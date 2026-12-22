@@ -45,6 +45,11 @@ ShopShiny:
 ShopEvent:
   args:
     Enable: true
+    # Names of goods, the options are written by module/config/gen.py
+    First:
+      dt: filter-order
+      value: []
+      option: [ 青华幼狐的回响 ]
     Filter:
       dt: filter-order
       value: gacha

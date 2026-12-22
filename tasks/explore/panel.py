@@ -667,9 +667,13 @@ def _open_explore_panel_from_bigmap(wc, plane: int) -> bool:
     """
     Open the official 探索度 panel from `page_bigmap` via screenshot-driven loop (no sleep).
     Returns True once `EXPLORE_PANEL_CHECK` or any sub-region header of `plane` appears on screen.
+    A map without sub-regions (夏露露村) has no 探索度 button: a click at its place puts up 创建标注.
     """
     plane_obj = MapPlane.find(plane)
     pid = plane_obj.id
+    if not any(region.plane_id == pid for region in MapRegion.instances.values()):
+        logger.info(f'{plane_obj.cn} has no 探索度 panel')
+        return False
     if not wc.bigmap_plane_set(plane_obj):
         return False
     for _ in wc.loop(timeout=12):

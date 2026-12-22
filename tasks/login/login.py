@@ -10,6 +10,7 @@ from assets.login.asset import (
 from assets.base.popup.asset import POPUP_CONFIRM
 from module.base.button import ClickButton
 from module.base.frames import save_frame
+from module.config.server import is_system_question_package
 from module.exception import (
     GameMaintenanceError, GameNotRunningError, GameUpdateError, NeedPlayerError, OtherDeviceError, TaskStop,
     server_notice)
@@ -75,13 +76,32 @@ class Login(UI):
     def app_start(self):
         logger.hr('App start')
         self.device.app_start()
-        self.handle_app_login()
+        self.app_login()
 
     def app_restart(self):
         logger.hr('App restart')
         self.device.app_stop()
         self.device.app_start()
-        self.handle_app_login()
+        self.app_login()
+
+    def app_login(self):
+        """
+        handle_app_login(). A system window nobody answers can be of another app, an installation it offers: the start
+        of the game brings the game in front of it. So the game is started once more, only a question that is there
+        again after that is one of the game and waits for the player.
+
+        Raises:
+            NeedPlayerError: If nobody answers the question after the second start either
+        """
+        try:
+            self.handle_app_login()
+        except NeedPlayerError as e:
+            if e.key != 'system_question':
+                raise
+            logger.warning(f'{e}. Start the game once more, a window of another app is gone then')
+            self.device.app_stop()
+            self.device.app_start()
+            self.handle_app_login()
 
     def update_progress(self):
         """
@@ -366,10 +386,10 @@ class Login(UI):
         """
         logger.hr('App login')
         app_timer = Timer(8).start()
-        start_timeout = Timer(25).start()
-        start_seen = False
         # How long a live process may stay out of the front before the game counts as lost
         behind = Timer(60)
+        # How long a question of Android over the game waits for the player
+        question = Timer(120)
         sdk_timer = Timer(2.5).start()
         self._sdk_agree_attempts = 0
         self._sdk_unauth_frames = 0
@@ -414,25 +434,32 @@ class Login(UI):
                 continue
 
             # Watch if game alive (tolerating transient channel SSO SDK overlay windows on B服 / 渠道服)
-            if app_timer.reached():
+            if question.started() or app_timer.reached():
                 if self.device.app_is_running():
-                    start_seen = True
                     behind.clear()
+                    question.clear()
                 elif (
                     hasattr(self.device, 'is_channel_sdk_focused')
                     and self.device.is_channel_sdk_focused()
                     and hasattr(self.device, 'app_process_alive')
                     and self.device.app_process_alive()
                 ):
+                    # The player may need longer to log in than both timers have
+                    behind.clear()
+                    question.clear()
                     logger.info(f'Channel SDK overlay active ({self.device.app_current()}), waiting for SDK login')
+                elif self.handle_system_question(question):
+                    # Nothing is clicked while it is there
+                    behind.clear()
+                    continue
                 elif (
                     hasattr(self.device, 'app_process_alive')
                     and self.device.app_process_alive()
-                    and ((not start_seen and not start_timeout.reached()) or not behind.reached())
+                    and not behind.start().reached()
                 ):
                     # A process that is there but not in front for a moment: the system is busy loading the world,
                     # the window query answers nothing (JP 12-11, load 14), the process list does not lie
-                    behind.start()
+                    question.clear()
                     logger.info('Game process alive, waiting for foreground window')
                 else:
                     logger.error('Game died during launch')
@@ -465,8 +492,11 @@ class Login(UI):
                         self.check_login_notice(text)
                     middle_text = text
 
-            # Title page
-            if self.appear_then_click(LOGIN_START, interval=5):
+            # Title page. A question that came up since the last look must not take the tap
+            if self.appear(LOGIN_START, interval=5):
+                if self.handle_system_question(question):
+                    continue
+                self.device.click(LOGIN_START)
                 self._login_start_clicked = True
                 title_timer.clear()
                 continue
@@ -477,6 +507,8 @@ class Login(UI):
                 not self._login_start_clicked or on_title or self._has_bright_sdk_modal()
             ):
                 sdk_timer.reset()
+                if self.handle_system_question(question):
+                    continue
                 if getattr(self.device, 'is_bilibili_cloud', False) and self.handle_bilibili_cloud_lobby():
                     title_timer.clear()
                     continue
@@ -487,6 +519,8 @@ class Login(UI):
                 if not title_timer.started():
                     title_timer.start()
                 if title_timer.reached():
+                    if self.handle_system_question(question):
+                        continue
                     logger.info('Title page without start label, click start anyway')
                     self.device.click(LOGIN_START)
                     self._login_start_clicked = True
@@ -504,6 +538,36 @@ class Login(UI):
         from tasks.tool.game_settings import ensure_game_settings_calibrated_once
 
         ensure_game_settings_calibrated_once(self)
+        return True
+
+    def handle_system_question(self, timer):
+        """
+        Android asks something in front of the running game, e.g. if it may send notifications. Once that was answered
+        for good the window only flashes up at every start (JP 12-22: taken for a game that died). The answer is the
+        choice of the player, APC does not give it.
+
+        Args:
+            timer (Timer): How long the question waits, started here
+
+        Returns:
+            bool: If there is one
+
+        Raises:
+            NeedPlayerError: If nobody answers it
+        """
+        if not hasattr(self.device, 'app_process_alive') or not hasattr(self.device, 'app_current'):
+            return False
+        package = self.device.app_current()
+        if not is_system_question_package(package) or not self.device.app_process_alive():
+            return False
+        if not timer.started():
+            logger.info(f'{package} asks something in front of the game, wait')
+            timer.start()
+        if timer.reached():
+            save_frame(self.device.image, 'login', 'system_question', keep=30)
+            raise NeedPlayerError('system_question', f'{package} asks something in front of the game, please answer it')
+        # The player may need the time
+        self.device.stuck_record_clear()
         return True
 
     def _has_bright_sdk_modal(self) -> bool:

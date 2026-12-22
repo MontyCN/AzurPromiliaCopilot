@@ -704,6 +704,34 @@
       "zh-CN": "刷奇波：{}（{}，家族 {}，目标 {}）",
       "en-US": "Kibo farm: {} ({}, family {}, target {})"
     },
+    "Kibo collect: {} / {} caught once, {} below {}, {} stops": {
+      "zh-CN": "奇波收集：已星结 {} / {} 种",
+      "en-US": "Kibo collection: {} / {} species star-linked"
+    },
+    "Kibo stop {} {}": {
+      "zh-CN": "奇波收集点：{}",
+      "en-US": "Kibo stop: {}"
+    },
+    "Codex star-link counts of {} species": {
+      "zh-CN": "读取 {} 种奇波的星结次数",
+      "en-US": "Read the star-link counts of {} species"
+    },
+    "Rare kibo point {} / {}": {
+      "zh-CN": "珍迹奇波：出没地点 {} / {}",
+      "en-US": "Rare kibo: place {} / {}"
+    },
+    "奇波盘点": {
+      "zh-CN": "奇波小屋：盘点",
+      "en-US": "Kibo box: inventory"
+    },
+    "自动放生预览": {
+      "zh-CN": "奇波小屋：放生预览（不放生）",
+      "en-US": "Kibo box: release preview (nothing is released)"
+    },
+    "自动放生": {
+      "zh-CN": "奇波小屋：自动放生",
+      "en-US": "Kibo box: release"
+    },
     "Kibo codex read": {
       "zh-CN": "读取奇波图鉴",
       "en-US": "Read the kibo codex"

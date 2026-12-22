@@ -139,6 +139,9 @@ class Aimer(SpecialKiboCatch):
     def starlink_rate(self):
         return 100.
 
+    def starlink_progress(self):
+        return None
+
     def special_frame(self, what):
         return ''
 

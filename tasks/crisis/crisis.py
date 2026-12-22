@@ -33,6 +33,10 @@ TICKET_TOTAL = {412: 5, 411: 10}
 GRADE_SATURATION = 40
 # Minutes to the next look for a surprise stage while its keys are left
 SURPRISE_LOOK = 6 * 60
+# Pixels from one tier of the column to the next
+TIER_PITCH = 97
+# From the numeral of the selected tier down to its badge
+TIER_BADGE = 26
 # A tier selected below this has its badge behind the dark corner of the page, it cannot be seen that it is selected
 TIER_BOTTOM = 530
 # Clicks on a tier that is not seen selected before it is given up
@@ -71,25 +75,40 @@ class Crisis(Combat):
         Returns:
             dict[str, BoxedResult]: Visible tiers and where they are
         """
-        tiers = {}
+        found = []
         for result in Ocr(OCR_CRISIS_TIER, name='CrisisTier').detect_and_ocr(self.device.image):
             tier = normalize_tier(result.ocr_text)
             if tier:
-                tiers[tier] = result
-        return tiers
+                # Where the column would begin with this tier here
+                found.append((tier, result, result.center[1] - TIER_PITCH * ROMAN.index(tier)))
+        if not found:
+            return {}
+        # The dots between two tiers are read as I, and IV as V: the tiers are evenly spaced, what does not fit the
+        # others is none
+        start = max((row[2] for row in found), key=lambda y: sum(abs(row[2] - y) < TIER_PITCH / 4 for row in found))
+        return {tier: result for tier, result, y in found if abs(y - start) < TIER_PITCH / 4}
 
-    def crisis_tier_selected(self):
+    def crisis_tier_selected(self, tiers=None):
         """
-        The selected tier is a white disc with a thumbs-up level badge right under it,
-        detection OCR does not see its numeral, read it as a single line above the badge
+        The selected tier is a white disc with a thumbs-up level badge right under it. Detection OCR may not see its
+        numeral and a single line reads IV as V, so it is told by its place among the others.
+
+        Args:
+            tiers (dict[str, BoxedResult]): crisis_tiers() of this screenshot, None to read them
 
         Returns:
             str | None:
         """
         if not self.appear(CRISIS_TIER_SELECTED):
             return None
-        y = get_button(CRISIS_TIER_SELECTED).area[1]
-        text = Ocr((28, y - 46, 92, y - 6), name='CrisisTierSelected').ocr_single_line(self.device.image)
+        y = get_button(CRISIS_TIER_SELECTED).area[1] - TIER_BADGE
+        if tiers is None:
+            tiers = self.crisis_tiers()
+        if tiers:
+            start = sum(row.center[1] - TIER_PITCH * ROMAN.index(tier) for tier, row in tiers.items()) / len(tiers)
+            index = round((y - start) / TIER_PITCH)
+            return ROMAN[index] if 0 < index < len(ROMAN) else None
+        text = Ocr((28, y - 20, 92, y + 20), name='CrisisTierSelected').ocr_single_line(self.device.image)
         return normalize_tier(text) or None
 
     def crisis_tier_set(self, tier, skip_first_screenshot=True):
@@ -105,7 +124,7 @@ class Crisis(Combat):
         lifts = 0
         for _ in self.loop(skip_first=skip_first_screenshot, timeout=30):
             tiers = self.crisis_tiers()
-            selected = self.crisis_tier_selected()
+            selected = self.crisis_tier_selected(tiers)
             logger.attr('CrisisTier', selected)
             if selected == tier:
                 return True
@@ -302,8 +321,9 @@ class Crisis(Combat):
         still = 0
         settle = Timer(1, count=2)
         for _ in self.loop(timeout=20):
-            tiers = [ROMAN.index(tier) for tier in self.crisis_tiers()]
-            selected = self.crisis_tier_selected()
+            column = self.crisis_tiers()
+            tiers = [ROMAN.index(tier) for tier in column]
+            selected = self.crisis_tier_selected(column)
             if selected:
                 tiers.append(ROMAN.index(selected))
             if not settle.started():

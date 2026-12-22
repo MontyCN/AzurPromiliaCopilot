@@ -203,6 +203,10 @@ def parse_filter(value):
     return out
 
 
+# Rules of a filter that name goods
+NAMED_RULES = ('id', 'name', 'name_period')
+
+
 class ShopFilter:
     """ALAS-style cascading selector filter for shop goods."""
 
@@ -361,6 +365,8 @@ def plan_purchase(offers, balance, filter_text=FILTER_DEFAULT, steady=True, leve
         (i for i, (kind, arg1, _) in enumerate(sf.rules) if kind in ('class', 'class_period') and arg1 == 'kibo'),
         None,
     )
+    # Goods named in front of every class are the player's own choice: before the tickets too
+    front = next((i for i, (kind, _, _) in enumerate(sf.rules) if kind not in NAMED_RULES), len(sf.rules))
     # (sort key, goods, purchases at most)
     candidates = []
     for offer in offers:
@@ -371,13 +377,16 @@ def plan_purchase(offers, balance, filter_text=FILTER_DEFAULT, steady=True, leve
         if cls == 'home' and (caps is None or tuple(goods.item[:2]) not in caps) and (
                 worth is None or tuple(goods.item[:2]) not in worth):
             continue
+        slot = sf.match_slot(goods, cls)
+        if slot is not None and slot < front:
+            candidates.append(((-1, slot, -goods.rarity, goods.price, goods.order, goods.id), goods, offer.left))
+            continue
         if cls == GACHA:
-            # tickets first everywhere, whatever the filter
+            # tickets first everywhere, whatever the classes of the filter
             candidates.append(((0, 0, 0, 0, GACHA_PERIOD_ORDER.get(goods.period, 3), -goods.rarity, goods.price,
                                 goods.order, goods.id), goods, offer.left))
             continue
         want = _want_weight(goods, kibo_wants)
-        slot = sf.match_slot(goods, cls)
         if slot is None:
             if want <= 0:
                 continue

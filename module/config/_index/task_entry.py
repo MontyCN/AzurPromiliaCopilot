@@ -130,8 +130,8 @@ class TaskEntryGenerated(AlasioScheduler):
         HomeProduceTask(config=self.config, device=self.device).run()
 
     def KiboBox(self):
-        from tasks.kibo.box_inspector import KiboBoxInspector
-        KiboBoxInspector(config=self.config, device=self.device).run()
+        from tasks.kibo.box import KiboBox
+        KiboBox(config=self.config, device=self.device).run()
 
     def KiboCatch(self):
         from tasks.kibo.kibo import KiboCatch
@@ -140,6 +140,10 @@ class TaskEntryGenerated(AlasioScheduler):
     def KiboCodex(self):
         from tasks.codex.codex import KiboCodex
         KiboCodex(config=self.config, device=self.device).run()
+
+    def KiboCollect(self):
+        from tasks.kibo.collector import KiboCollect
+        KiboCollect(config=self.config, device=self.device).run()
 
     def KiboDuel(self):
         from tasks.kiboduel.kiboduel import KiboDuel
@@ -152,6 +156,10 @@ class TaskEntryGenerated(AlasioScheduler):
     def KiboPlanner(self):
         from tasks.kibo_planner.kibo_planner import KiboPlanner
         KiboPlanner(config=self.config, device=self.device).run()
+
+    def KiboRare(self):
+        from tasks.kibo.rare import KiboRare
+        KiboRare(config=self.config, device=self.device).run()
 
     def KiboSkill(self):
         from tasks.kibo_skill.skill import KiboSkill

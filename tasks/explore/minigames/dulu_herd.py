@@ -1,12 +1,14 @@
-"""One round of 嘟噜回巢 played until its clock ends, any Dulu in reach first.
+"""One round of 嘟噜回巢 played until its clock ends, on the run the whole time.
 
-The rounds before 12-22 kept a fixed order and gave up once the driven Dulu was out of sight for a few looks: 70 of 75
-rounds between 12-19 and 12-21 ended like that or at a fence, 46 of them in the first half of the clock.
-Here nothing ends the round but its clock. Every remaining Dulu has a marker with its distance (up to 70 m, held at the
-rim of the view when it is outside), so all of them are followed, and the cheapest one to bring in is the target.
+Up to 12-22 every step was a run of a few metres, a stop, two looks and a plan: 3 to 4.5 s, about 15 steps for a Dulu,
+and all of them aimed at the centre of the pen, whose fences are open on one side only (`dulu_pens`).
+Here the stick stays held. Every look gives the places, the driver (`dulu_plan`) the direction, and nothing ends the
+round but its clock. Every remaining Dulu has a marker with its distance (up to 70 m, held at the rim of the view when
+it is outside). One whose marker is not read is never pushed: walk on to where a push starts, then stand and look.
 """
 import math
 import re
+import time
 from dataclasses import dataclass
 
 from alasio.base.timer import Timer
@@ -16,18 +18,40 @@ from assets.base.popup.asset import POPUP_CONFIRM
 from module.ocr.ocr import Ocr
 from tasks.chest.indicator import arrow_side
 from tasks.explore.minigames.camera_track import CameraTrack
-from tasks.explore.minigames.dulu_plan import FLEE_TO, flight, plan_step, seconds_left
+from tasks.explore.minigames.dulu_field import Ground
+from tasks.explore.minigames.dulu_pens import PENS
+from tasks.explore.minigames.dulu_plan import FLEE, RUN_SPEED, Drive, Driver
+from tasks.map.control.joystick import CAMERA_DRAG_MAX, CAMERA_PX_PER_DEG
 from tasks.map.control.waypoint import GotoController
 from tasks.map.resource.resource import angle_diff, bearing
 
 # The countdown over the score panel, minutes and seconds; an activity icon covers the hundredths
 OCR_HERD_CLOCK = Ocr((542, 40, 652, 70), name='OCR_T26_CLOCK')
-# Beyond this the way to a Dulu is walked by the navigation, nearer it is a step of the plan
-FAR = 18.
 # The marker at the screen's rim: its side is known, its bearing only roughly (measured 36-126 degrees for one place)
 RIM = .97
 # Seconds the round is played on after the last readable counter
 HUD_LOST = 3
+# From the frame to the character's answer: what she runs on meanwhile
+LAG = .3
+# Looks without its marker after which a Dulu is not pushed any more
+UNSEEN = 2
+# Metres a marker may be off its Dulu's expected place before a second look has to confirm it, for one at the rim and
+# one on screen (2 of 1800 distances were misread, but a Dulu held up by a wall is quickly far from where it should be),
+# and metres between the two looks, it runs on meanwhile
+DOUBT, DOUBT_SHOWN, AGREE = 3.5, 9., 7.
+# The camera turns further than a drag asks for: 1.4 times, the same for both directions and all lengths (39 drags of
+# 12-22, spread 4.4 degrees; 91 in the logs since 12-05), from .2 s after its start, for 1.1 s. A client set to another
+# camera speed has another factor, so it is taken from the turns of the round. A longer drag is cut off
+DRAG, DRAG_RANGE = 1.4, (.6, 3.)
+DRAG_MOST = CAMERA_DRAG_MAX / CAMERA_PX_PER_DEG
+DRAG_START, DRAG_SECONDS = .2, 1.1
+# Where a Dulu is looked for when only the side is known, degrees from the view
+BEHIND = 110.
+# Degrees beside the middle of the view up to which a Dulu is on the screen
+VIEW = 31.
+# Metres from the pen beyond which a Dulu is left to walk home (more if its home is further), and for how many seconds.
+# The round is lost for whoever goes 60 m away.
+FAR, REST = 37., 9.
 
 
 @dataclass
@@ -37,6 +61,11 @@ class Dulu:
     missed: int = 0
     # Where it stands as long as nobody came near it
     spawn: tuple = None
+    # A place read once far from the expected one
+    doubt: tuple = None
+    # Where it walks to when left alone, and until when it is
+    home: tuple = None
+    rests: float = 0.
 
 
 @dataclass
@@ -45,6 +74,12 @@ class Marker:
     y: float
     distance: int
     side: str = ''
+
+    @property
+    def rim(self):
+        """Degrees beside the view a Dulu has to be at least for a marker held at the side."""
+        ray = math.atan2(420. * RIM, 600.)
+        return math.degrees(ray + math.asin(min(1., 5.25 * math.sin(ray) / max(self.distance, 1))))
 
     @property
     def offset(self):
@@ -135,8 +170,9 @@ def follow(herd, markers, here, camera):
         dulu = min(free, key=misfit)
         free.remove(dulu)
         off = angle_diff(bearing(here, dulu.position), camera - 4.)
-        if off * sign <= 0 and abs(off) <= 150 or abs(off) < 25:
-            off = sign * 90.
+        if off * sign <= 0 and abs(off) <= 150 or abs(off) < m.rim - 10.:
+            # Not where it was thought to be: anywhere on that side outside the view
+            off = sign * BEHIND
         heading = math.radians(camera - 4. + off)
         dulu.position = (here[0] + m.distance * math.sin(heading), here[1] + m.distance * math.cos(heading))
         dulu.missed = 0
@@ -151,6 +187,25 @@ def clock_left(text):
     return int(m.group(1)) * 60 + int(m.group(2)) if m and int(m.group(2)) < 60 else None
 
 
+def prepare(ui, spec, pen, animals):
+    """
+    Everything about a pen that does not change: its ground and the values of every place. Takes some seconds, so it
+    is done before the round is started.
+
+    Returns:
+        Driver:
+    """
+    cone, radius, rails = PENS[spec.id]
+    walk = ui.nav_walk(spec.plane) if ui._has_nav_context() else None
+    started = time.monotonic()
+    ground = Ground(pen, rails, walk.mesh if walk is not None else None)
+    way = ground.at(ground.to_pen(radius), [a[:2] for a in animals])
+    drive = Drive(ground, radius, cone, far=float(max(way)) + 12.)
+    logger.info(f'T26 pl={spec.id}: way into the pen {[round(float(w)) for w in way]} m, '
+                f'planned in {time.monotonic() - started:.1f}s')
+    return Driver(drive)
+
+
 class HerdRound:
     """
     Args:
@@ -158,99 +213,129 @@ class HerdRound:
         spec: The challenge
         pen: (x, z, height) of the pen
         animals: Spawns of the Dulu
-        props: (x, z) of fence pieces and barrels
-        rails: (x, z) along the rails of the pen, the Dulu has to pass between them
         duration: Seconds of the round
+        driver: What `prepare` gave
     """
 
-    def __init__(self, ui, spec, pen, animals, props, duration, rails=()):
-        self.ui, self.spec, self.pen, self.props = ui, spec, pen, props
-        self.rails = list(rails)
-        self.floor = {a[:2]: a[2] for a in animals}
-        self.herd = [Dulu(tuple(a[:2]), spawn=tuple(a[:2])) for a in animals]
+    def __init__(self, ui, spec, pen, animals, duration, driver):
+        self.ui, self.spec, self.pen, self.driver = ui, spec, pen, driver
+        self.herd = [Dulu(tuple(a[:2]), spawn=tuple(a[:2]), home=tuple(a[:2])) for a in animals]
         self.total = len(animals)
+        self.far = max(FAR, max(math.dist(a[:2], pen[:2]) for a in animals) + 5.)
         self.count = 0
         self.left = float(duration)
         self.clock = Timer(duration + 20.).start()
+        self.counter = Timer(1.5)
         self.track = CameraTrack()
         self.target = None
-        # (place, heading) of runs that gained nothing
-        self.walls = []
-        self.hopped = None
-        self.expected = None
-        self.sweeps = 0
-        self.bad_routes = set()
-        self.walk = ui.nav_walk(spec.plane) if ui._has_nav_context() else None
+        self.here = None
+        self.now = self.seen = time.monotonic()
+        # (bearing seen from the camera, time) of the run going on
+        self.run = None
+        # (camera before, degrees, start) of the last turn
+        self.turned = None
+        self.drag, self.measured = DRAG, True
+        self.sweeps = self.gone = 0
 
     # ---- reading ----
     def look(self):
         """
-        One look at the round.
+        One look at the round, while she runs.
 
         Returns:
-            tuple: (position, Dulu whose marker is on screen), position None if the minimap gave none for 8 s
+            bool: Whether the places are known
 
         Raises:
             RoundOver: Once the HUD is gone, every Dulu is in, or a dialog is open
         """
         from tasks.explore.minigames.dulu import escort_hud
-        from tasks.explore.minigames.escort import _herd_count
 
         ui = self.ui
-        gone = looks = 0
-        last = None
-        for _ in ui.loop(skip_first=False, timeout=Timer(8., count=6)):
-            if hasattr(ui.device, 'stuck_record_clear'):
-                ui.device.stuck_record_clear()
-            if ui.appear(POPUP_CONFIRM):
-                raise RoundOver('dialog')
-            if not ui.is_in_main():
+        if ui.appear(POPUP_CONFIRM):
+            raise RoundOver('dialog')
+        if not ui.is_in_main():
+            return False
+        if not escort_hud(ui):
+            self.gone += 1
+            if self.gone >= HUD_LOST:
+                raise RoundOver('hud')
+            return False
+        self.gone = 0
+        self.read_count()
+        before, self.now = self.now, time.monotonic()
+        fix = ui.minimap.update(ui.device.image, rotation=True)
+        if fix.position is None or not getattr(fix, 'local', True) or fix.similarity < .6:
+            return False
+        here, last = tuple(fix.position[:2]), self.here
+        self.here, self.seen = here, self.now
+        markers = read_markers(ui.device.image)
+        self.expect(last or here, here, self.now - before)
+        for d in self.herd:
+            if d.spawn and math.dist(here, d.spawn) < FLEE + 2.:
+                d.spawn = None
+        if self.turning():
+            # What is on the screen moves: the Dulu are where they flee to, the camera where the drag takes it
+            ui.map_camera = (self.camera(LAG) + GotoController.CONE_OFFSET) % 360
+            return True
+        self.track.cone(fix.camera)
+        landmark = landmark_camera(markers, here, self.herd)
+        if landmark is not None:
+            self.track.witness(landmark, 2.)
+        facing = getattr(fix, 'rotation', None)
+        if (self.run and facing is not None and last is not None and self.now - self.run[1] > .8
+                and math.dist(last, here) > .8):
+            # She faces where the stick points, seen from the camera
+            self.track.witness(facing - self.run[0] - GotoController.CONE_OFFSET, 1.)
+        camera = self.camera()
+        if camera is None:
+            return False
+        self.learn_drag(camera)
+        ui.map_camera = (camera + GotoController.CONE_OFFSET) % 360
+        self.assign(markers, here, camera)
+        return True
+
+    def read_count(self):
+        """Counter and clock, every look while a Dulu is about to go in."""
+        from tasks.explore.minigames.escort import _herd_count
+
+        if not self.counter.reached() and not (self.driver.pushing and self._close(4.)):
+            return
+        self.counter.reset()
+        left = clock_left(OCR_HERD_CLOCK.ocr_single_line(self.ui.device.image))
+        if left is not None and left <= self.left + 1:
+            self.left = left
+        count = _herd_count(self.ui, self.total)
+        if count is not None and count > self.count:
+            self._delivered(count)
+            if self.count >= self.total:
+                raise RoundOver('won')
+
+    def expect(self, last, here, seconds):
+        """Where the Dulu are now, from how they flee."""
+        for d in self.herd:
+            d.position = self.driver.drive.flee(last, here, d.position, seconds)
+
+    def assign(self, markers, here, camera):
+        """Markers to their Dulu. One far from where it should be counts once a second look agrees."""
+        expected = [(d, d.position, d.missed) for d in self.herd]
+        shown = {id(d) for d in follow(self.herd, markers, here, camera)}
+        for d, place_, missed in expected:
+            if d.missed:
                 continue
-            if not escort_hud(ui):
-                gone += 1
-                if gone >= HUD_LOST:
-                    raise RoundOver('hud')
-                continue
-            gone = 0
-            left = clock_left(OCR_HERD_CLOCK.ocr_single_line(ui.device.image))
-            if left is not None and left <= self.left + 1:
-                self.left = left
-            count = _herd_count(ui, self.total)
-            if count is not None and count > self.count:
-                self._delivered(count)
-                if self.count >= self.total:
-                    raise RoundOver('won')
-            fix = ui.minimap.update(ui.device.image, rotation=self.expected is not None)
-            if fix.position is None or not getattr(fix, 'local', True) or fix.similarity < .6:
-                last = None
-                continue
-            here = tuple(fix.position[:2])
-            markers = read_markers(ui.device.image)
-            self.check_run(here, getattr(fix, 'rotation', None))
-            for d in self.herd:
-                if d.spawn and math.dist(here, d.spawn) < FLEE_TO + 1.5:
-                    d.spawn = None
-            self.track.cone(fix.camera)
-            landmark = landmark_camera(markers, here, self.herd)
-            if landmark is not None:
-                self.track.witness(landmark, 2.)
-            looks += 1
-            if not self.track.settled and looks < 4:
-                continue
-            camera = self.track.read()
-            if camera is None:
-                continue
-            if last is not None and (math.dist(last[0], here) > .8 or abs(angle_diff(last[1], camera)) > 12.):
-                last = None
-            old = {id(d): d.position for d in self.herd}
-            shown = follow(self.herd, markers, here, camera)
-            ui.map_camera = (camera + GotoController.CONE_OFFSET) % 360
-            # One look is enough where the Dulu stands where the run should have sent it, else two alike
-            near = [d for d in shown if math.dist(old[id(d)], d.position) <= 2.5]
-            if near or last is not None or not markers:
-                return here, shown
-            last = here, camera
-        return None, []
+            gap = math.dist(place_, d.position)
+            if id(d) not in shown:
+                # The rim tells the distance only
+                gap = abs(math.dist(here, place_) - math.dist(here, d.position))
+            if gap <= DOUBT:
+                if id(d) in shown:
+                    d.position = tuple(.4 * p + .6 * q for p, q in zip(place_, d.position))
+                d.doubt = None
+            elif gap <= DOUBT_SHOWN and id(d) in shown:
+                d.doubt = None
+            elif d.doubt is None or math.dist(d.doubt, d.position) > AGREE:
+                d.doubt, d.position, d.missed = d.position, place_, missed + 1
+            else:
+                d.doubt = None
 
     def _delivered(self, count):
         for _ in range(count - self.count):
@@ -259,138 +344,126 @@ class HerdRound:
                 self.herd.remove(gone)
         self.count = count
         self.target = None
-        self.walls = []
         logger.info(f'T26 pl={self.spec.id}: {count}/{self.total} in the pen, {self.left:.0f}s left')
 
-    # ---- choosing ----
-    def choose(self, here):
-        """The Dulu that takes the least time, the one being driven unless another is clearly quicker."""
-        def cost(d):
-            seconds = float(seconds_left([here[:2]], self._row(d.position), self.pen)[0])
-            return seconds + 4. * min(d.missed, 3) - (5. if d is self.target else 0.)
+    # ---- moving ----
+    def stand(self):
+        self.ui.joystick.release()
+        self.run = None
 
-        self.target = min(self.herd, key=cost)
+    def turning(self):
+        return self.turned is not None and self.now - self.turned[2] < DRAG_START + DRAG_SECONDS
+
+    def learn_drag(self, camera):
+        """How far the last drag really turned the camera, once a turn."""
+        if self.measured or self.turned is None or not self.track.settled:
+            return
+        self.measured = True
+        before, degrees, _ = self.turned
+        factor = self.drag * angle_diff(camera, before) / degrees
+        # Up to 130 degrees, beyond it could have been the other way round
+        if 30. <= abs(degrees) <= 130. and DRAG_RANGE[0] <= factor <= DRAG_RANGE[1]:
+            self.drag += .4 * (factor - self.drag)
+
+    def camera(self, ahead=0.):
+        """Where the camera points, some seconds ahead while it turns."""
+        if not self.turning():
+            return self.track.read()
+        start, degrees, since = self.turned
+        return start + degrees * min(1., max(0., (self.now + ahead - since - DRAG_START) / DRAG_SECONDS))
+
+    def turn(self, off):
+        """Turn the view by some degrees, she runs on meanwhile."""
+        camera = self.track.read()
+        off = max(-DRAG_MOST * self.drag, min(DRAG_MOST * self.drag, off))
+        logger.info(f'T26 pl={self.spec.id}: turn the view by {off:.0f}°')
+        self.turned = camera, off, time.monotonic()
+        self.measured = False
+        self.ui.joystick.camera_turn(off / self.drag)
+        self.track.turned((camera + off) % 360)
+        if self.run:
+            self.run = self.run[0], self.turned[2] + DRAG_START + DRAG_SECONDS
+
+    def choose(self):
+        """The Dulu that takes the least time, once chosen it stays until it is in or can't be found."""
+        if self.target in self.herd and self.target.rests <= self.now:
+            off = math.dist(self.target.position, self.pen[:2])
+            if off > self.far or self.driver.cornered(self.target.position, self.now):
+                # Nothing but its own way home brings it back from there
+                logger.info(f'T26 pl={self.spec.id}: the Dulu {off:.0f} m from the pen '
+                            f'{"stands in a corner" if off <= self.far else "is too far"}, let it go home')
+                self.target.rests = self.now + REST
+                self.target = None
+        if self.target not in self.herd:
+            self.target = min(self.herd, key=lambda d: self.driver.cost(self.here, d.position) + 4. * min(d.missed, 5)
+                              + 40. * (d.rests > self.now))
+            self.driver.new()
+            self.sweeps = 0
+            logger.info(f'T26 pl={self.spec.id}: next Dulu at ({self.target.position[0]:.0f}, '
+                        f'{self.target.position[1]:.0f}), {math.dist(self.here, self.target.position):.0f} m off')
         return self.target
 
-    @staticmethod
-    def _row(point):
-        import numpy as np
-
-        return np.array([point[:2]], float)
-
-    def walled(self, here, end):
-        heading = bearing(here, end)
-        return any(math.dist(here, p) <= 2.5 and abs(angle_diff(heading, h)) <= 40. for p, h in self.walls)
-
-    def allowed(self, here):
-        """Whether the player can run there and the Dulu's way is free of props."""
-        from tasks.explore.minigames.dulu import _flank_clearance, _lane_clearance
-
-        def check(end, before, after):
-            if self.walled(here, end):
-                return False
-            if self.props and _flank_clearance(here, end, self.props) < .9:
-                return False
-            if self.props and math.dist(before, after) > .5 and _lane_clearance(before, after, self.props) < .8:
-                return False
-            if self.rails and math.dist(before, after) > .5 and _lane_clearance(before, after, self.rails) < .6:
-                return False
-            if self.walk is None:
-                return True
-            line = self.walk.line(here, end)
-            return not (line.water or line.steep or line.is_blocked)
-        return check
-
-    # ---- moving ----
-    def turn(self, target):
-        logger.info(f'T26 pl={self.spec.id}: look to {target % 360:.0f}°')
-        self.ui.camera_set(target % 360, threshold=10, trials=0)
-        self.track.turned((target - GotoController.CONE_OFFSET) % 360)
-
-    def approach(self, here, dulu):
-        """Walk round to behind a Dulu far off."""
-        from tasks.explore.minigames.escort import herd_approach
-
-        height = min(self.floor.items(), key=lambda f: math.dist(f[0], dulu.position))[1]
-        animal = (*dulu.position, height)
-        others = [d.position for d in self.herd if d is not dulu]
-        route = herd_approach(here, animal, self.pen, [*self.props, *others])
-        if not route:
-            return False
-        side, behind = route
-        if (round(side[0]), round(side[1])) in self.bad_routes:
-            side = tuple(2 * a - s for a, s in zip(animal[:2], side[:2])) + (height,)
-        logger.info(f'T26 pl={self.spec.id}: walk to the Dulu at ({animal[0]:.0f}, {animal[1]:.0f}), '
-                    f'{math.dist(here, animal[:2]):.0f} m off')
-        ok = self.ui._mg_sprint_batch(self.spec.plane, [(side, 2.5), (behind, 2.)],
-                                      timeout=max(6., min(14., self.left)))
-        self.track.turned()
-        if not ok:
-            self.bad_routes.add((round(side[0]), round(side[1])))
-        return ok
-
-    def drive(self, here, dulu):
-        """One run of the plan."""
-        from tasks.explore.minigames.dulu import _step
-
-        allowed = self.allowed(here)
-        step = plan_step(here, dulu.position, self.pen, allowed)
-        if step is None:
-            logger.info(f'T26 pl={self.spec.id}: no free run from ({here[0]:.1f}, {here[1]:.1f}), taking the best one')
-            step = (plan_step(here, dulu.position, self.pen, lambda end, *_: not self.walled(here, end))
-                    or plan_step(here, dulu.position, self.pen))
-        end, after, near = step
-        logger.info(f'T26 pl={self.spec.id}: run ({here[0]:.1f}, {here[1]:.1f}) -> ({end[0]:.1f}, {end[1]:.1f}), '
-                    f'Dulu ({dulu.position[0]:.1f}, {dulu.position[1]:.1f}) -> ({after[0]:.1f}, {after[1]:.1f}), '
-                    f'pen {math.dist(dulu.position, self.pen[:2]):.1f} m, passes at {near:.1f} m')
-        _step(self.ui, here, end, hop=self.hopped == 'next')
-        self.hopped = 'done' if self.hopped == 'next' else None
-        self.expected = here, end, bearing(here, end) - (self.ui.map_camera or 0.)
-        for d in self.herd:
-            moved, _ = flight(here, [end], d.position, self.pen)
-            d.position = tuple(map(float, moved[0]))
-
-    def check_run(self, here, facing=None):
-        """
-        What the last run shows: the way it went is where the stick pointed, seen from the camera. One that gained
-        nothing ran into something: jump on the next one, then keep away from that direction.
-        """
-        if self.expected is None:
-            return
-        start, end, stick = self.expected
-        self.expected = None
-        wanted, moved = math.dist(start, end), math.dist(start, here)
-        went = facing if facing is not None else bearing(start, here) if moved >= max(1.5, .6 * wanted) else None
-        if went is not None:
-            # Standing still it may be the direction of the run before, the touch got lost
-            self.track.witness(went - stick - GotoController.CONE_OFFSET, 3. if moved >= 1. else 1.)
-        if wanted < 2. or moved >= .35 * min(wanted, 6.):
-            return
-        # 20113, 12-22 18:17:24-49: six runs against the same bushes, every second one only to try a jump
-        if self.hopped is None and all(math.dist(here, p) > 4. for p, _ in self.walls):
-            self.hopped = 'next'
+    def step(self):
+        """What to do after one look: run on, stand, or turn the view."""
+        ui = self.ui
+        target = self.choose()
+        view = self.camera() - 4.
+        ahead = self.here
+        if self.run:
+            # Where she will be when the new direction counts
+            a = math.radians(self.run[0] + ui.map_camera)
+            reached = self.here[0] + RUN_SPEED * LAG * math.sin(a), self.here[1] + RUN_SPEED * LAG * math.cos(a)
+            if self.driver.ground.line(self.here, reached):
+                ahead = reached
+        others = [d.position for d in self.herd if d is not target]
+        if target.rests > self.now:
+            # The only one left: on to the side it is pushed from at its home
+            heading, push, place_ = self.driver.decide(ahead, target.home, others, self.now, push=False)
         else:
-            self.walls.append((here, bearing(start, end)))
-            self.hopped = None
-
-    def search(self, here):
-        """No marker of the target on screen: look where it should be, then all round, then go on to the next one."""
-        target = self.target
-        self.sweeps += 1
-        aim = bearing(here, target.position)
-        now = self.track.read()
-        now = aim if now is None else now
-        if self.sweeps == 1 or (target.missed == 0 and self.sweeps <= 3):
-            # Held at the rim: its side is known
-            self.turn(aim if abs(angle_diff(aim, now)) <= 100. else now + math.copysign(80., angle_diff(aim, now)))
-        elif self.sweeps <= 5:
-            self.turn(now + 75.)
-        else:
+            heading, push, place_ = self.driver.decide(ahead, target.position, others, self.now)
+        off = angle_diff(bearing(self.here, target.position), view)
+        if push and target.missed > UNSEEN:
+            # Never blind: stand, look where it should be, then all round
+            self.search(off)
+            return
+        if push:
             self.sweeps = 0
-            target.missed += 3
-            other = self.choose(here)
-            if math.dist(here, other.position) > 6.:
-                self.approach(here, other)
+        if heading is None:
+            self.stand()
+        else:
+            ui.joystick.camera = ui.map_camera
+            ui.joystick.steer(heading, run=True)
+            stick = (heading - ui.map_camera) % 360
+            if self.run is None or abs(angle_diff(stick, self.run[0])) > 8.:
+                logger.info(f'T26 pl={self.spec.id}: {"push" if push else "walk"} {heading:.0f}° from '
+                            f'({self.here[0]:.1f}, {self.here[1]:.1f}), Dulu ({target.position[0]:.1f}, '
+                            f'{target.position[1]:.1f}){f" unseen {target.missed}" if target.missed else ""}, '
+                            f'view {view % 360:.0f}°')
+                self.run = stick, self.now
+        if self.turning():
+            return
+        if push or heading is None:
+            if abs(off) > VIEW:
+                self.turn(off)
+        elif math.dist(self.here, place_) > 5.:
+            # Look early to where the Dulu will be once she arrives, one turn instead of three
+            later = angle_diff(bearing(place_, target.position), view)
+            if abs(later) > VIEW and (self.turned is None or self.now - self.turned[2] > 5.):
+                self.turn(later)
+
+    def search(self, off):
+        """The marker of the target is not read: look where it should be, then all round, then take another one."""
+        self.stand()
+        if self.turning() or self.target.missed <= UNSEEN + 2 * self.sweeps:
+            return
+        self.sweeps += 1
+        if self.sweeps == 1 and abs(off) > VIEW / 2:
+            self.turn(off)
+        elif self.sweeps <= 5:
+            self.turn(75.)
+        else:
+            self.target.missed += 5
+            self.target = None
 
     # ---- the round ----
     def play(self):
@@ -398,55 +471,35 @@ class HerdRound:
         Returns:
             bool: If every Dulu went into the pen
         """
+        ui = self.ui
         try:
-            while not self.clock.reached():
-                here, shown = self.look()
-                if here is None:
-                    self.turn((self.track.read() or 0.) + 90.)
-                    continue
-                if not self.herd:
-                    continue
-                target = self.choose(here)
-                if math.dist(here, target.position) > FAR:
-                    self.approach(here, target)
-                    continue
-                if target not in shown:
-                    self.search(here)
-                    continue
-                self.sweeps = 0
-                self.drive(here, target)
+            for _ in ui.loop(skip_first=False, timeout=self.clock):
+                if hasattr(ui.device, 'stuck_record_clear'):
+                    ui.device.stuck_record_clear()
+                if self.look():
+                    if self.herd:
+                        self.step()
+                elif self.gone or time.monotonic() - self.seen > 1.2:
+                    # Without a place she does not run on
+                    self.stand()
         except RoundOver as e:
             return self.result(str(e))
+        finally:
+            ui.joystick.release()
         return self.result('clock')
 
     def result(self, why):
         # The last one in ends the round at once, 3/3 is seen on few rounds. A round over with time on its clock and the
         # last Dulu sent into the pen is won; one over at 00:00 is not (20113, 12-21 22:20: 2/3, logged as won).
-        won = why == 'won' or (why == 'hud' and self.count == self.total - 1 and self.left > 6.
-                               and bool(self.herd) and self._close())
+        won = why == 'won' or (why == 'hud' and self.left > 6.
+                               and all(math.dist(d.position, self.pen[:2]) <= FLEE + 2. for d in self.herd))
         logger.info(f'T26 pl={self.spec.id}: round over ({why}), {self.count}/{self.total}, {self.left:.0f}s left, '
                     f'{"won" if won else "not won"}')
         return won
 
-    def _close(self):
-        return min(math.dist(d.position, self.pen[:2]) for d in self.herd) <= FLEE_TO
+    def _close(self, metres=FLEE):
+        return min((math.dist(d.position, self.pen[:2]) for d in self.herd), default=99.) <= metres
 
 
 class RoundOver(Exception):
     pass
-
-
-def pen_rails(spec, pen):
-    """
-    Points along the rails (6040801 / 6040810, 3.4 m) and the board (6040808) of a pen. Their direction is not in the
-    data, they stand round the pen: taken as tangents.
-    """
-    points = []
-    for o in spec.objects_by_spawner(6040801, 6040810, 6040808):
-        x, z = spec.object_world_pos(o)[:2]
-        r = math.dist((x, z), pen[:2])
-        if not .5 < r <= 6.:
-            continue
-        tx, tz = -(z - pen[1]) / r, (x - pen[0]) / r
-        points += [(x + k * tx, z + k * tz) for k in ((0.,) if o.spawner == 6040808 else (-1.3, 0., 1.3))]
-    return points

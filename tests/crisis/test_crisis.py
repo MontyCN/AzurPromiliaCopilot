@@ -70,6 +70,28 @@ def test_rows(clock):
         ('顺路帮个忙', False), ('猪王争霸', False), ('好机会', False), ('我踩错地方了', False), ('迷幻之舞', True)]
 
 
+@pytest.mark.parametrize('column,tiers', [
+    # 12-22 23:00, V selected: the dots between III and IV were clicked for I
+    ([('II', 132), ('Ⅲ', 229), ('1', 275), ('IV', 326), ('V', 415), ('VI', 520)],
+     {'II': 132, 'III': 229, 'IV': 326, 'V': 415, 'VI': 520}),
+    ([('I', 155), ('II', 252), ('1', 301), ('Ⅲ', 349), ('IV', 446), ('V', 546)],
+     {'I': 155, 'II': 252, 'III': 349, 'IV': 446, 'V': 546}),
+    ([('I', 155), ('II', 252), ('Ⅲ', 349), ('V', 446), ('IV', 446), ('V', 546)],
+     {'I': 155, 'II': 252, 'III': 349, 'IV': 446, 'V': 546}),
+    ([('LV.20', 180), ('中', 300)], {}),
+])
+def test_tiers_read(monkeypatch, clock, column, tiers):
+    class ColumnOcr:
+        def __init__(self, area, name=''):
+            pass
+
+        def detect_and_ocr(self, image):
+            return [BoxedResult((30, y - 20, 88, y + 20), text, 0.9) for text, y in column]
+    monkeypatch.setattr('tasks.crisis.crisis.Ocr', ColumnOcr)
+    read = Crisis(Config('template'), device=SimDevice(clock)).crisis_tiers()
+    assert {tier: result.center[1] for tier, result in read.items()} == tiers
+
+
 class TierColumn(SimDevice):
     """The column at its top shows I to V, at its end II to VI, 97 px apart. The first screens are a page that opens."""
     opening = 0
@@ -96,7 +118,7 @@ class ColumnCrisis(Crisis):
             return {}
         return {tier: BoxedResult((30, y - 20, 88, y + 20), tier, 0.9) for tier, y in self.places().items()}
 
-    def crisis_tier_selected(self):
+    def crisis_tier_selected(self, tiers=None):
         # The badge is behind the dark corner at the end of the page
         y = self.places().get(self.device.selected)
         return self.device.selected if y is not None and y < 530 and not self.device.opening else None

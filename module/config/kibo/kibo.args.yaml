@@ -53,27 +53,90 @@ KiboCatch:
       value: abort
       option: [ abort, starlink_only ]
 
+# The star-link collection, a job with an end: every species once, then up to Goal times
+KiboCollect:
+  args:
+    # Species counted by the panel 星结奇波 of 探索度, or every one that can be caught
+    Scope:
+      value: all
+      option: [ all, explore ]
+    # The first five catches of a species pay 星识经验: 100, then 50 each
+    Goal:
+      value: 5
+      range: 1~5
+    MapOrder:
+      value: lowest
+      option: [ lowest, valley, city ]
+    Card:
+      value: cheapest
+      option: [ cheapest, white, green, blue, purple, gold ]
+    # Cards of a kind left for KiboCatch and the player, apart from the reserve of KiboCatch
+    CardReserve:
+      value: 20
+      range: 0~9999
+    # Minutes of one run
+    TimeLimit:
+      value: 30
+      range: 5~120
+
+# The 珍迹 kibo of the open world: a look at the notice of the big map every day, the search over its points on Mondays
+# and Thursdays when it is there. What is done with a kibo that is found is SpecialKibo.Rare
+KiboRare:
+  args:
+    # notify: one message a refresh. search: goes there
+    Search:
+      value: notify
+      option: [ notify, search ]
+    # Minutes of one run, the next one goes on with the points that are left
+    TimeLimit:
+      value: 25
+      range: 5~120
+
 KiboBox:
   args:
+    # Boxes looked through in one run, each box once a week
+    BoxPages:
+      value: 3
+      range: 1~20
     AutoLockPrecious: true
-    AutoRelease: false
+    # 自动放生, a strategy of the player: tasks/kibo/release.py
+    ReleaseMode:
+      value: 'off'
+      option: [ 'off', preview, nearly_full, always ]
+    ReleaseThreshold:
+      value: 90
+      range: 50~100
+    ReleaseGrade:
+      value: B
+      option: [ D, C, B, A ]
     KeepPurpleGenes: true
     ReservePerSpecies:
-      value: 1
-      range: 1~5
-    BoxPages:
-      value: 1
-      range: 1~20
-    # State, not shown: the day every box of a full 奇波小屋 was last looked through, e.g. "2026-12-16"
-    FullAudit:
+      value: 3
+      range: 1~10
+    ReleaseKeepSpecies:
+      dt: textarea
+      value: ""
+    ReleasePerRun:
+      value: 10
+      range: 1~30
+    # State, not shown: the release settings of the last preview, a run with others only lists
+    ReleasePreviewed:
       dt: input
       hide: true
       value: ""
+    # Not shown: the switch before ReleaseMode, on becomes 'preview' once
+    AutoRelease:
+      hide: true
+      value: false
 
 KiboDuel:
   args:
     Challenge:
       value: true
+    # The region whose duelists are challenged first, the others when it has none left to beat
+    Area:
+      value: map
+      option: [ map, floris, sprout ]
     DailyTarget:
       value: 1
       range: 0~5

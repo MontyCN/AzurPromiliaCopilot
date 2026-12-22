@@ -21,7 +21,7 @@ _GROUPS = {
     'Dungeon', 'StaminaPotion', 'Weekly', 'Crisis', 'Abyss', 'WorldFight',
     'WorldExplore', 'MountFeed', 'Chest', 'Gather', 'Explore', 'Stroll',
     'Grow', 'Planner', *(f'PlannerCharacter{i}' for i in range(1, 5)),
-    'KiboPlanner', *KIBO_PLANNER_SLOT_GROUPS, 'KiboCatch', 'KiboDuel',
+    'KiboPlanner', *KIBO_PLANNER_SLOT_GROUPS, 'KiboCatch', 'KiboCollect', 'KiboRare', 'KiboDuel',
     'Home', 'HomeCollect', 'HomeFarm', 'HomeBuild', 'HomeFeed', 'HomeLabour',
     'HomeForge', 'HomeOrder', 'HomeCook', 'HomeHatch', 'HomeProduce',
     'Freebies', 'ShopCrisis', 'ShopDusk', 'ShopStarTrack', 'ShopShiny', 'ShopEvent',

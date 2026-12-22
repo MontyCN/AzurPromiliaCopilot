@@ -403,6 +403,20 @@
         "en-US": "Mount Auto-Feed (Snack Bag)"
       }
     },
+    "card-KiboCollect-KiboCollect": {
+      "scheduler": true,
+      "i18n": {
+        "zh-CN": "奇波收集",
+        "en-US": "Kibo Collection"
+      }
+    },
+    "card-KiboRare-KiboRare": {
+      "scheduler": true,
+      "i18n": {
+        "zh-CN": "珍迹奇波",
+        "en-US": "Rare Kibo (珍迹)"
+      }
+    },
     "card-KiboDuel-KiboDuel": {
       "scheduler": true,
       "i18n": {

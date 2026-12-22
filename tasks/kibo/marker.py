@@ -11,6 +11,9 @@ Known from the owner (「就和宝箱、蛋之类的一样」, picture confirmed
   50-51 m, 36 of them height
 - In a fight with a boss it is hidden, and back about 5 s after the fight: nothing is proven by its absence then
 - It stays for hours and over a restart of the game
+
+A 珍迹 kibo has a marker of the same kind with the 「?」 icon of its mark on the big map (rare_markers, seen 12-22 from
+36 m on). It takes turns with the name plate, one of the two shows.
 """
 import math
 import os
@@ -28,6 +31,8 @@ from tasks.map.resource.const import MINIMAP_CENTER, MINIMAP_CENTER_OFFSET, MINI
 
 # UI/Icon/MapNode/tex_icon_mapnode_specialqibo.png, the big map's markers 9901-9905 use it too
 MARKER_ICON = 'assets/map/icons/d3f6505dda21b1ab.webp'
+# UI/Icon/MapNode/tex_icon_mapnode_1001.png, the mark of a 珍迹 kibo on the big map, the minimap and the HUD
+RARE_ICON = 'assets/map/icons/6e46fc376680dfb1.webp'
 # Sizes of the icon on the 1280x720 screen as a share of the texture: 0.505 in the recordings, sharply. The PC layout
 # of the guides' pictures has 0.40, the mobile layout is 1.26 times as large here as on the minimap
 MARKER_SCALES = (0.495, 0.505, 0.515)
@@ -65,6 +70,12 @@ MINIMAP_FIRST_CANDIDATES = 4
 LOCK_AREA = (575, 225, 705, 335)
 LOCK_SHARE = 0.6
 LOCK_SIMILARITY = 0.78
+# The marker of a 珍迹 kibo: 0.94 at least on 60 frames with it, 0.72 at most on 280 without (12-22). Under a lock the
+# rate covers more of it, 0.90 at least against 0.63
+RARE_FIRST_SIMILARITY = 0.45
+RARE_SIMILARITY = 0.82
+RARE_LOCK_SHARE = 0.42
+RARE_LOCK_SIMILARITY = 0.78
 # Metres on the map within which the marker shows
 MARKER_RANGE = 35.
 
@@ -109,12 +120,12 @@ def marker_side(point):
 
 
 @lru_cache(maxsize=None)
-def marker_template(scale):
+def marker_template(scale, icon=MARKER_ICON):
     """
     Returns:
         tuple[np.ndarray, np.ndarray]: The figure in RGB at a scale of the texture, and its opaque pixels (float mask)
     """
-    icon = cv2.imread(os.path.join(str(env.PROJECT_ROOT), MARKER_ICON), cv2.IMREAD_UNCHANGED)
+    icon = cv2.imread(os.path.join(str(env.PROJECT_ROOT), icon), cv2.IMREAD_UNCHANGED)
     icon = cv2.cvtColor(icon, cv2.COLOR_BGRA2RGBA)
     alpha = icon[..., 3:4].astype(np.float32) / 255
     colour = cv2.resize(icon[..., :3] * alpha, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
@@ -124,8 +135,8 @@ def marker_template(scale):
 
 
 @lru_cache(maxsize=None)
-def _first_template(scale):
-    colour, mask = marker_template(scale)
+def _first_template(scale, icon=MARKER_ICON):
+    colour, mask = marker_template(scale, icon)
     return _contrast(colour), mask
 
 
@@ -134,9 +145,9 @@ def _blur(image):
 
 
 @lru_cache(maxsize=None)
-def _colour_template(scale):
+def _colour_template(scale, icon=MARKER_ICON):
     """The figure blurred within itself, nothing of the transparent part comes in"""
-    colour, mask = marker_template(scale)
+    colour, mask = marker_template(scale, icon)
     share = np.maximum(_blur(mask), 1e-3)[..., None]
     return np.clip(_blur(colour * mask[..., None]) / share, 0, 255).astype(np.uint8), mask
 
@@ -148,7 +159,7 @@ def _match(image, template, mask):
     return result
 
 
-def _candidates(image, scales, shrink, number, similarity):
+def _candidates(image, scales, shrink, number, similarity, icon=MARKER_ICON):
     """
     Yields:
         tuple[int, int]: Upper left corner of what looks like the figure in (red + blue) / 2 - green, within `shrink` px
@@ -159,7 +170,7 @@ def _candidates(image, scales, shrink, number, similarity):
     near = max(2, round(12 / shrink))
     known = []
     for scale in scales:
-        template, mask = _first_template(scale / shrink)
+        template, mask = _first_template(scale / shrink, icon)
         result = _match(image, template, mask)
         for _ in range(number):
             _, score, _, (x, y) = cv2.minMaxLoc(result)
@@ -173,17 +184,17 @@ def _candidates(image, scales, shrink, number, similarity):
             yield shrink * x, shrink * y
 
 
-def _best(image, corner, scales, margin):
+def _best(image, corner, scales, margin, icon=MARKER_ICON):
     """
     Returns:
         tuple[float, tuple[float, float]]: Similarity in colour next to a corner, best of the scales, and its centre
     """
     x0, y0 = max(0, corner[0] - margin), max(0, corner[1] - margin)
-    h, w = _colour_template(scales[-1])[0].shape[:2]
+    h, w = _colour_template(scales[-1], icon)[0].shape[:2]
     window = _blur(image[y0:corner[1] + h + margin, x0:corner[0] + w + margin])
     best = (0., (0., 0.))
     for scale in scales:
-        template, mask = _colour_template(scale)
+        template, mask = _colour_template(scale, icon)
         h, w = template.shape[:2]
         if window.shape[0] < h or window.shape[1] < w:
             continue
@@ -193,10 +204,13 @@ def _best(image, corner, scales, margin):
     return best
 
 
-def special_markers(image):
+def _markers(image, icon, first, similarity):
     """
     Args:
         image (np.ndarray): World HUD, RGB 1280x720
+        icon (str): File of the marker's icon
+        first (float): Similarity of the first pass
+        similarity (float): Of the last one
 
     Returns:
         list[SpecialMarker]: Best match first
@@ -204,37 +218,64 @@ def special_markers(image):
     x1, y1, x2, y2 = SEARCH_AREA
     area = image[y1:y2, x1:x2]
     found = []
-    for corner in _candidates(area, FIRST_SCALES, FIRST_SHRINK, FIRST_CANDIDATES, FIRST_SIMILARITY):
-        if _best(area, corner, (MIDDLE_SCALE,), margin=6)[0] < MIDDLE_SIMILARITY:
+    for corner in _candidates(area, FIRST_SCALES, FIRST_SHRINK, FIRST_CANDIDATES, first, icon):
+        if _best(area, corner, (MIDDLE_SCALE,), margin=6, icon=icon)[0] < MIDDLE_SIMILARITY:
             continue
-        score, (x, y) = _best(area, corner, MARKER_SCALES, margin=6)
+        score, (x, y) = _best(area, corner, MARKER_SCALES, margin=6, icon=icon)
         point = (x1 + x, y1 + y)
-        if score < MARKER_SIMILARITY or any(math.dist(point, other.point) < 20 for other in found):
+        if score < similarity or any(math.dist(point, other.point) < 20 for other in found):
             continue
         dx1, dy1, dx2, dy2 = DISTANCE_AREA
         text = (int(point[0] + dx1), int(point[1] + dy1), int(point[0] + dx2), int(point[1] + dy2))
         distance = Digit(text, name='OCR_SPECIAL_DISTANCE').ocr_single_line(image)
         found.append(SpecialMarker(point=point, distance=distance, side=marker_side(point), similarity=score))
     found.sort(key=lambda marker: -marker.similarity)
+    return found
+
+
+def special_markers(image):
+    """
+    Args:
+        image (np.ndarray): World HUD, RGB 1280x720
+
+    Returns:
+        list[SpecialMarker]: Of 异色 / 闪光 / 星彩 kibo, best match first
+    """
+    found = _markers(image, MARKER_ICON, FIRST_SIMILARITY, MARKER_SIMILARITY)
     if found:
         logger.info(f'Special kibo marker: {found}')
     return found
 
 
-def marker_over_crosshair(image):
+def rare_markers(image):
+    """
+    Args:
+        image (np.ndarray): World HUD, RGB 1280x720
+
+    Returns:
+        list[SpecialMarker]: Of a 珍迹 kibo, best match first
+    """
+    found = _markers(image, RARE_ICON, RARE_FIRST_SIMILARITY, RARE_SIMILARITY)
+    if found:
+        logger.info(f'珍迹 kibo marker: {found}')
+    return found
+
+
+def marker_over_crosshair(image, rare=False):
     """
     Args:
         image (np.ndarray): Star-link mode, the throw button held, RGB 1280x720
+        rare (bool): The marker of a 珍迹 kibo, else of the special ones
 
     Returns:
         SpecialMarker | None: The marker of what the crosshair is on, its distance unread
     """
     x1, y1, x2, y2 = LOCK_AREA
-    template, mask = _colour_template(MIDDLE_SCALE)
+    template, mask = _colour_template(MIDDLE_SCALE, RARE_ICON if rare else MARKER_ICON)
     h, w = template.shape[:2]
-    rows = int(h * LOCK_SHARE)
+    rows = int(h * (RARE_LOCK_SHARE if rare else LOCK_SHARE))
     _, score, _, (dx, dy) = cv2.minMaxLoc(_match(_blur(image[y1:y2, x1:x2]), template[:rows], mask[:rows]))
-    if score < LOCK_SIMILARITY:
+    if score < (RARE_LOCK_SIMILARITY if rare else LOCK_SIMILARITY):
         return None
     return SpecialMarker(point=(x1 + dx + w / 2, y1 + dy + h / 2), distance=0, similarity=float(score))
 

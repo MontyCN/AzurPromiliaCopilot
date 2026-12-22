@@ -254,14 +254,23 @@ def _split_label(label):
     return kind, species
 
 
-def notify_shiny(config, *, label, plane='', position=None, action='', screenshot='', now=None):
+def notify_shiny(config, *, label, plane='', position=None, action='', screenshot='', result='', now=None):
     """
     notify_special_kibo() for a caller that has the name in one text, e.g. '异色森彩灵蝶'.
+
+    Args:
+        result (str): Of notify_special_kibo(), for an English message: a Chinese one has it in the label
 
     Returns:
         bool: If sent
     """
     kind, species = _split_label(label)
+    if notify_lang(config) == 'en-US':
+        # The kind and the default action in English, the label is Chinese
+        species = species.replace('（已抓到）', '')
+        return notify_special_kibo(
+            config, kind=kind, species=species, plane=str(plane or ''), position=position, result=result,
+            action=action or 'not attacked, please come and catch it', screenshot=screenshot, now=now)
     return notify_special_kibo(
         config, kind=kind, species=species, plane=str(plane or ''), position=position,
         action=action or '没有攻击它，请尽快上线收服', screenshot=screenshot, name=str(label or ''), now=now)

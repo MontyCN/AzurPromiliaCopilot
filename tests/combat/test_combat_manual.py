@@ -120,6 +120,16 @@ class TestGoal:
         assert not main.is_combat_chest_goal()
         assert ('release',) in main.joystick.moves
 
+    def test_back_after_one_unreadable_look(self):
+        # JP 12-22: the look the goal line came back on went to the fight, which ran 3 s for the next wave
+        main = fighter(frame('combat/manual_cleared'))
+        main.is_combat_chest_goal()
+        assert main.is_combat_chest_goal()
+        main.device.set_image(no_goal())
+        assert main.is_combat_chest_goal()
+        main.device.set_image(frame('combat/manual_cleared'))
+        assert main.is_combat_chest_goal()
+
     def test_one_walk_a_fight(self, monkeypatch):
         # A goal that comes and goes: the seconds of the walk go on, the stall does not start over
         main = fighter(frame('combat/manual_cleared'))
@@ -144,15 +154,15 @@ class TestGoal:
 
 
 class TestWalk:
-    def test_held_on_the_left(self):
+    def test_held_on_the_left(self, clock):
         # "21m", out of view on the left: the view turns there, nothing walks by an indicator that is held
         main = fighter(frame('combat/manual_cleared'))
         assert main.combat_chest_step() == 'walk'
-        assert main.joystick.moves == [('turn', -60)]
+        assert main.joystick.moves == [('turn', -45)]
         assert main.combat_chest_step() == 'walk'
         assert len(main.joystick.moves) == 1
 
-    def test_held_while_walking(self):
+    def test_held_while_walking(self, clock):
         # The character stands before the view turns
         main = fighter(frame('combat/manual_cleared'))
         main.joystick.steer(0)
@@ -160,9 +170,9 @@ class TestWalk:
         assert main.joystick.moves[1:] == [('release',)]
         main.combat_chest_step()
         main.combat_chest_step()
-        assert main.joystick.moves[2:] == [('turn', -60)]
+        assert main.joystick.moves[2:] == [('turn', -45)]
 
-    def test_further_away_twice(self, monkeypatch):
+    def test_further_away_twice(self, clock, monkeypatch):
         main = fighter(frame('combat/manual_cleared'))
         metres = iter([12, 13, 14, 14, 14])
         monkeypatch.setattr(chest_goal, 'chest_indicators',

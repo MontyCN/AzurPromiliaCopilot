@@ -225,6 +225,18 @@ class TestHistory:
         records['10001']['shop_seen'] = '2026-01-01'
         assert scheduler._event_shop_plan() == []
 
+    def test_locked_goods_of_an_event_shop_are_told_once(self, monkeypatch, scheduler, sent):
+        records = {'10001': {'shop_locked': [1001513]}}
+        monkeypatch.setattr('tasks.event.record.event_records', lambda config: records)
+        monkeypatch.setattr('tasks.event.record.event_record_set',
+                            lambda config, event, **values: records[event].update(values))
+        monkeypatch.setattr(scheduler.history, 'task_done', lambda *args: {'level': {}})
+        for _ in range(2):
+            scheduler._history_done('Shop', True, None)
+        assert [event for event, _, _ in sent] == ['need_you']
+        assert sent[0][2][-1] == '青华幼狐的回响: 花会缘结之约4种结局'
+        assert records['10001']['shop_told'] == [1001513]
+
     def test_an_empty_mine_is_told_once_a_day(self, monkeypatch, scheduler, sent):
         from module.base.server_day import server_day
         data = {'unstaffed': ['空铁矿场', '林果园'], 'watched': server_day()}

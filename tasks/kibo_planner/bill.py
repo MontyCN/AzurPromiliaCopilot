@@ -229,7 +229,8 @@ def _compute_egg_priority(goals: List[KiboGoal]) -> Dict[int, float]:
 def _build_catch_queue(goals: List[KiboGoal]) -> List[dict]:
     queue = []
     for goal in goals:
-        if goal.remaining <= 0:
+        # 孵蛋 only: nothing to go out for
+        if goal.remaining <= 0 or goal.route_source == 'egg_only':
             continue
         queue.append(
             {
