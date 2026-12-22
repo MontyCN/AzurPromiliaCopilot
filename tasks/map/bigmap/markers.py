@@ -379,6 +379,11 @@ class MarkerFinder:
             marker = self.name(image, centre, radius=radius)
             marker.size = (x2 - x1, y2 - y1)
             out.append(marker)
+        # An overlay at the edge of the buttons is named by what is near it, which can lie on them: the icon of the
+        # notice card 珍迹奇波 became a marker at a place that means nothing (live 12-22)
+        on_map = map_mask(panel=panel) > 0
+        out = [m for m in out if m.static
+               or on_map[int(np.clip(m.point[1], 0, 719)), int(np.clip(m.point[0], 0, 1279))]]
         # Under the fog the texture says nothing: check the static markers that lie there
         fog = fog_mask(image) & (map_mask(panel=panel) > 0)
         if fog.mean() > 0.05:

@@ -31,7 +31,8 @@ SCAN_ZOOM = 38
 # A marker list that stays the same this long is complete: markers far from the player are drawn a few seconds
 # after the map opens, the first view waits for them
 SETTLE_SECONDS = 1.5
-# The same if the naming takes no time itself, it took 10 s and more before
+# A search for certain markers waits this long and reads once: the last ones were drawn within 4 s of the map opening
+# (live 12-22), the zoom and the first drag of the scan take 5 s and more after it
 SETTLE_SECONDS_WANTED = 3
 
 
@@ -135,22 +136,17 @@ class BigmapScan(BigMap):
             finder = MarkerFinder(kinds if kinds is not None else
                                   [k for k in MapMarkerType.instances.values() if k.icon_files])
         found = []
-        drawn = 0
         timer = Timer(SETTLE_SECONDS if finder.wanted is None else SETTLE_SECONDS_WANTED, count=2).start()
         for _ in self.loop(timeout=8):
+            if settle and finder.wanted is not None and not timer.reached():
+                continue
             view = self.bigmap_locate(labels=False)
             if view is None:
                 return []
             current = finder.find(self.device.image, view, panel=self.appear(BIGMAP_DETAIL_CHECK))
-            if not settle:
+            if not settle or finder.wanted is not None:
                 return current
-            if finder.wanted is not None:
-                # The wanted ones may be drawn last: all overlays tell whether the map is done
-                found = merge_markers(found + current)
-                if finder.overlays > drawn:
-                    drawn = finder.overlays
-                    timer.reset()
-            elif len(current) > len(found):
+            if len(current) > len(found):
                 found = current
                 timer.reset()
             if timer.reached():
