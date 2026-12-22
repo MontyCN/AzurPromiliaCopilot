@@ -144,15 +144,15 @@ class TestGoal:
 
 
 class TestWalk:
-    def test_held_on_the_left(self):
+    def test_held_on_the_left(self, clock):
         # "21m", out of view on the left: the view turns there, nothing walks by an indicator that is held
         main = fighter(frame('combat/manual_cleared'))
         assert main.combat_chest_step() == 'walk'
-        assert main.joystick.moves == [('turn', -60)]
+        assert main.joystick.moves == [('turn', -45)]
         assert main.combat_chest_step() == 'walk'
         assert len(main.joystick.moves) == 1
 
-    def test_held_while_walking(self):
+    def test_held_while_walking(self, clock):
         # The character stands before the view turns
         main = fighter(frame('combat/manual_cleared'))
         main.joystick.steer(0)
@@ -160,9 +160,9 @@ class TestWalk:
         assert main.joystick.moves[1:] == [('release',)]
         main.combat_chest_step()
         main.combat_chest_step()
-        assert main.joystick.moves[2:] == [('turn', -60)]
+        assert main.joystick.moves[2:] == [('turn', -45)]
 
-    def test_further_away_twice(self, monkeypatch):
+    def test_further_away_twice(self, clock, monkeypatch):
         main = fighter(frame('combat/manual_cleared'))
         metres = iter([12, 13, 14, 14, 14])
         monkeypatch.setattr(chest_goal, 'chest_indicators',

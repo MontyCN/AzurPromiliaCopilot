@@ -39,9 +39,10 @@ CHEST_RUN_METRES = 8
 CHEST_HELD_CENTRE = (638, 364)
 CHEST_HELD_AXES = (416, 234)
 CHEST_HELD_BAND = 0.012
-# Degrees the view turns to the side of a held chest at first, less after a turn that went past it
-CHEST_TURN = 60
-CHEST_TURN_MIN = 20
+# Degrees the view turns to the side of a held chest at first, less after a turn that went past it. One held at the
+# very side may be 30 degrees off only (12-22, the chest itself at the edge of the view)
+CHEST_TURN = 45
+CHEST_TURN_MIN = 15
 # Degrees turned without the chest in view before short steps take over: up on a ledge, below one or under a steep view
 # no turn brings it into view. A step ahead or back, the distance tells which of the two
 CHEST_TURNED = 360
@@ -54,8 +55,12 @@ CHEST_STEP = (0.25, 1.2)
 # The view stands still when the indicator moved less than this many pixels between two looks: after a turn or a step
 # a frame may still show the way there, and a step by it goes past the chest
 CHEST_SETTLED = 14
-# Looks to wait for that at most, a member breathing moves the view a little for ever
+# Looks to wait for that at most, a member breathing moves the view a little for ever, and seconds: on a slow host one
+# look is as good as two
 CHEST_SETTLE_LOOKS = 4
+CHEST_SETTLE_SECONDS = 1.2
+# Metres a second of a run. A stick held between two slow looks runs past the chest: then only as long as it is far
+CHEST_RUN_SPEED = 6
 # Seconds of walking without coming nearer before a way round is tried
 CHEST_BLOCKED = 4
 # Degrees off the way to the chest for the ways round, one after the other, each side twice: past a wide wall
@@ -103,6 +108,10 @@ class CombatChestGoal(CombatState):
     # Looks left to wait for the view to stand still, and the indicator on the last of them
     _chest_settling = 0
     _chest_last = None
+    _chest_still = None
+    # The last look, and the seconds between two of them
+    _chest_look = None
+    _chest_gap = 0
     # The side the view turned to for a held chest (-1, 1, 0 none) and the degrees of the next turn
     _chest_side = 0
     _chest_turn = CHEST_TURN
@@ -110,10 +119,11 @@ class CombatChestGoal(CombatState):
     _chest_distance = 0
     _chest_away = 0
     # Degrees turned since the chest was in view, the way of the steps to a held one (0 ahead, 180 back) and the
-    # distance before the last of them
+    # distance before the last of them, steps in a row that did not change it
     _chest_turned = 0
     _chest_way = 0
     _chest_way_distance = 0
+    _chest_way_same = 0
     # Seconds walked without coming nearer, besides those of _chest_blocked
     _chest_walked = 0
     # Since the goal line itself was read
@@ -130,6 +140,9 @@ class CombatChestGoal(CombatState):
         self._chest_seeks = 0
         self._chest_settling = 0
         self._chest_last = None
+        self._chest_still = None
+        self._chest_look = None
+        self._chest_gap = 0
         self._chest_side = 0
         self._chest_turn = CHEST_TURN
         self._chest_distance = 0
@@ -137,6 +150,7 @@ class CombatChestGoal(CombatState):
         self._chest_turned = 0
         self._chest_way = 0
         self._chest_way_distance = 0
+        self._chest_way_same = 0
         self._chest_walked = 0
         self._chest_line = None
 
@@ -191,6 +205,11 @@ class CombatChestGoal(CombatState):
             return 'timeout'
         self.device.stuck_record_clear()
 
+        if self._chest_look is None:
+            self._chest_look = Timer(0).start()
+        elif joystick.point is not None:
+            self._chest_gap = self._chest_look.current_time()
+        self._chest_look.reset()
         chest = next(iter(chest_indicators(self)), None)
         if self.appear(INTERACT_DUNGEON_ROW) and (chest is None or chest.distance <= CHEST_ROW_METRES):
             joystick.release()
@@ -223,7 +242,8 @@ class CombatChestGoal(CombatState):
             # Standing after a turn or a step: until two looks agree
             last, self._chest_last = self._chest_last, chest.point
             self._chest_settling -= 1
-            if last is None or math.dist(last, chest.point) > CHEST_SETTLED:
+            still = self._chest_still is not None and self._chest_still.reached()
+            if not still and (last is None or math.dist(last, chest.point) > CHEST_SETTLED):
                 if self._chest_settling:
                     return 'walk'
             self._chest_settling = 0
@@ -284,7 +304,16 @@ class CombatChestGoal(CombatState):
             self._chest_walked += 1
             self._chest_unsettle()
             return 'walk'
-        joystick.steer(bearing, run=chest.distance > CHEST_RUN_METRES or not chest.distance)
+        run = chest.distance > CHEST_RUN_METRES or not chest.distance
+        if chest.distance and chest.distance < CHEST_NEAR + 2 * CHEST_RUN_SPEED * self._chest_gap:
+            # Two looks as slow as the last one would go past it
+            speed = CHEST_RUN_SPEED if run else CHEST_RUN_SPEED / 2
+            seconds = max(chest.distance - CHEST_NEAR / 2, 1) / speed
+            if seconds < 2 * self._chest_gap:
+                joystick.hold(bearing, seconds, run=run)
+                self._chest_unsettle()
+                return 'walk'
+        joystick.steer(bearing, run=run)
         return 'walk'
 
     def _chest_unsettle(self):
@@ -296,6 +325,7 @@ class CombatChestGoal(CombatState):
             self._chest_walked += self._chest_blocked.current_time()
             self._chest_blocked = None
         self._chest_settling = CHEST_SETTLE_LOOKS
+        self._chest_still = Timer(CHEST_SETTLE_SECONDS).start()
         self._chest_last = None
         self._chest_away = 0
         self._chest_distance = 0
@@ -315,14 +345,24 @@ class CombatChestGoal(CombatState):
         right = (chest.point[0] - CHEST_HELD_CENTRE[0]) / CHEST_HELD_AXES[0]
         side = 1 if right >= 0 else -1
         if self._chest_turned >= CHEST_TURNED and abs(right) < 0.5:
-            if self._chest_way_distance and chest.distance > self._chest_way_distance:
+            last = self._chest_way_distance
+            if last and chest.distance > last:
                 self._chest_way = 180 - self._chest_way
-            self._chest_way_distance = chest.distance
+            self._chest_way_same = self._chest_way_same + 1 if last and chest.distance == last else 0
+            self._chest_way_distance = chest.distance or last
             logger.info(f'No turn brings the chest into view, a step {"back" if self._chest_way else "ahead"}')
             # A little to the side the chest is on, that is certain for both ways
             bearing = 180 - 60 * right if self._chest_way else 60 * right
             low, high = CHEST_STEP
             seconds = min(max(chest.distance * CHEST_SECONDS_PER_METRE, low), high)
+            if self._chest_way_same >= 2:
+                # Two steps without a change: something in the way, over it or round it
+                bearing += CHEST_ROUND[self._chest_tries % len(CHEST_ROUND)]
+                self._chest_tries += 1
+                self._chest_way_same = 0
+                self._chest_way_distance = 0
+                self.joystick.steer(bearing, run=True)
+                self.joystick.jump()
             self.joystick.hold(bearing, seconds, run=chest.distance > CHEST_RUN_METRES)
             self._chest_unsettle()
             return
@@ -333,6 +373,9 @@ class CombatChestGoal(CombatState):
             else:
                 self._chest_turn = max(self._chest_turn / 2, CHEST_TURN_MIN)
         self._chest_side = side
+        # It was passed or left behind: how near it was then says nothing about something in the way now
+        self._chest_nearest = 0
+        self._chest_walked = 0
         self._chest_turned += self._chest_turn
         self.joystick.camera_turn(side * self._chest_turn)
         self._chest_unsettle()
