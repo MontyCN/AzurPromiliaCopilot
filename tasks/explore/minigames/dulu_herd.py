@@ -34,11 +34,15 @@ HUD_LOST = 3
 LAG = .3
 # Looks without its marker after which a Dulu is not pushed any more
 UNSEEN = 2
-# Metres a marker may be off its Dulu's expected place before a second look has to confirm it
-DOUBT = 3.5
+# Metres a marker may be off its Dulu's expected place before a second look has to confirm it, for one at the rim and one
+# on screen (of 1800 distances 2 were misread, but a Dulu held up by a wall is quickly far from where it should be), and
+# metres between the two looks, it runs on meanwhile
+DOUBT, DOUBT_SHOWN, AGREE = 3.5, 9., 7.
 # The camera turns by more than a drag asks for (9 drags of 12-22: 1.34 to 1.69), from .2 s after its start, for 1.1 s
 DRAG = 1.47
 DRAG_START, DRAG_SECONDS = .2, 1.1
+# Where a Dulu is looked for when only the side is known, degrees from the view
+BEHIND = 110.
 # Degrees beside the middle of the view up to which a Dulu is on the screen
 VIEW = 31.
 # Metres from the pen beyond which a Dulu is left to walk home (more if its home is further), and for how many seconds.
@@ -162,10 +166,9 @@ def follow(herd, markers, here, camera):
         dulu = min(free, key=misfit)
         free.remove(dulu)
         off = angle_diff(bearing(here, dulu.position), camera - 4.)
-        if off * sign <= 0 and abs(off) <= 150:
-            off = sign * 90.
-        elif abs(off) < m.rim:
-            off = sign * m.rim
+        if off * sign <= 0 and abs(off) <= 150 or abs(off) < m.rim - 10.:
+            # Not where it was thought to be: anywhere on that side outside the view
+            off = sign * BEHIND
         heading = math.radians(camera - 4. + off)
         dulu.position = (here[0] + m.distance * math.sin(heading), here[1] + m.distance * math.cos(heading))
         dulu.missed = 0
@@ -309,15 +312,21 @@ class HerdRound:
     def assign(self, markers, here, camera):
         """Markers to their Dulu. One far from where it should be counts once a second look agrees."""
         expected = [(d, d.position, d.missed) for d in self.herd]
-        follow(self.herd, markers, here, camera)
+        shown = {id(d) for d in follow(self.herd, markers, here, camera)}
         for d, place_, missed in expected:
             if d.missed:
                 continue
             gap = math.dist(place_, d.position)
+            if id(d) not in shown:
+                # The rim tells the distance only
+                gap = abs(math.dist(here, place_) - math.dist(here, d.position))
             if gap <= DOUBT:
-                d.position = tuple(.4 * p + .6 * q for p, q in zip(place_, d.position))
+                if id(d) in shown:
+                    d.position = tuple(.4 * p + .6 * q for p, q in zip(place_, d.position))
                 d.doubt = None
-            elif d.doubt is None or math.dist(d.doubt, d.position) > DOUBT:
+            elif gap <= DOUBT_SHOWN and id(d) in shown:
+                d.doubt = None
+            elif d.doubt is None or math.dist(d.doubt, d.position) > AGREE:
                 d.doubt, d.position, d.missed = d.position, place_, missed + 1
             else:
                 d.doubt = None
