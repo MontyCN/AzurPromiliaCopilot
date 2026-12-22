@@ -6,8 +6,6 @@ import numpy as np
 import pytest
 from alasio.base.image.imfile import image_load
 from alasio.base.timer import getnow
-from alasio.ext import env
-from alasio.ext.path import PathStr
 from alasio.testing.screenshot import image
 
 from assets.freebies.asset import SHOP_DIALOG_CLOSE
@@ -100,6 +98,20 @@ class PermitShop(SimDevice):
             self.state = 'sold'
 
 
+class MemoryFile:
+    """A ConfigFile that is not written, the assets stay where the project is"""
+    data = None
+
+    def exists(self):
+        return self.data is not None
+
+    def load(self):
+        return self.data
+
+    def save(self, data):
+        self.data = data
+
+
 class TestBuy:
     def test_buy_once(self, clock):
         device = PermitShop(clock)
@@ -112,7 +124,7 @@ class TestBuy:
         assert sum('RARE_BUY' in str(b) for b in device.clicks) == 1
 
     @pytest.mark.parametrize('after', ['black', 'frozen', 'notice'])
-    def test_cut_after_the_tap(self, clock, monkeypatch, tmp_path, after):
+    def test_cut_after_the_tap(self, clock, monkeypatch, after):
         """Live 12-22: the picture went black and the purchase was counted without a look at the card"""
         class Cut(PermitShop):
             def on_click(self, button):
@@ -120,7 +132,6 @@ class TestBuy:
                 if button.name == 'RARE_BUY':
                     self.state = {'black': 'black', 'frozen': 'dialog', 'notice': 'grid'}[after]
 
-        monkeypatch.setattr(env, 'PROJECT_ROOT', PathStr.new(str(tmp_path)))
         device = Cut(clock)
         device.images['black'] = np.zeros((720, 1280, 3), dtype=np.uint8)
         main = ShinyShop(Config('template'), device=device)
@@ -130,6 +141,7 @@ class TestBuy:
                 raise GameNotRunningError('您已断开连接')
             monkeypatch.setattr(main, '_rescue_notice', notice)
         receipt = ShopReceipt(main.config, 'shiny')
+        receipt.file = MemoryFile()
         if after == 'notice':
             # The game itself says that the connection is gone
             with pytest.raises(GameNotRunningError):

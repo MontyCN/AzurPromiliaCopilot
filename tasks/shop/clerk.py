@@ -446,13 +446,13 @@ class ShopClerk(ShopUI):
                 shown = True
                 unmoved.clear()
                 continue
+            # The client of a phone says that the connection is gone, with the page behind it
+            self._rescue_notice()
             open_ = dialog.close is not None and self.appear(dialog.check)
             if open_ or not self.shop_page_shown(grid, page, others):
                 unmoved.clear()
                 if not open_:
-                    # The client of a phone says that the connection is gone. Else the showcase of a 灵子 (live:
-                    # 耕种之时, no 获得 popup)
-                    self._rescue_notice()
+                    # the showcase of a 灵子 (live: 耕种之时, no 获得 popup)
                     self.ui_additional()
                 elif shown:
                     # a dialog that stays open after its purchase
@@ -513,9 +513,9 @@ class ShopClerk(ShopUI):
             if self.handle_reward():
                 shown = True
                 continue
+            self._rescue_notice()
             if self.shop_page_shown(grid, page):
                 break
-            self._rescue_notice()
             self.ui_additional()
         else:
             return note['count'] if shown else UNTOLD
