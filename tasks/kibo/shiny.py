@@ -1,6 +1,6 @@
 """
-Special kibo (异色 / 闪光 / 星彩 / 珍迹) in the kibo farm: how one is told on the screen, and the record of each one
-seen and caught.
+Special kibo (异色 / 闪光 / 星彩 / 珍迹): how one is told on the screen, and the record of each one the kibo farm
+saw or caught and of each one hatched.
 
 The game names a special kibo by its own name: pet.nameSp「异色小浮蝶」for the 异色 / 闪光 / 异色闪光 variants
 (petSpecial 1-3), pet.petColorName「星彩小浮蝶」for 星彩; JP「異彩のハルウ」/「星彩のハルウ」. The name shows on the
@@ -67,8 +67,8 @@ def plate_name(image, plate):
 
 class ShinyRecord:
     """
-    config/<config>.kibo_shiny.json: every special kibo the farm met, newest last.
-    Rows: {'time', 'status' ('seen' | 'caught' | 'left'), 'name', 'plane', 'position', 'screenshot'}
+    config/<config>.kibo_shiny.json: every special kibo the farm met or an egg held, newest last.
+    Rows: {'time', 'status' ('seen' | 'caught' | 'left' | 'hatched'), 'name', 'plane', 'position', 'screenshot'}
     """
 
     def __init__(self, file, readonly=False):

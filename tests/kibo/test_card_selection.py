@@ -18,6 +18,8 @@ from tests.kibo.test_catch import _StubCatchUI, _StubTimer
 from tests.kibo.test_farm import StubFarmKibo
 from tests.kibo.test_kibo import StubKibo
 
+pytestmark = pytest.mark.usefixtures('activity_unread')
+
 
 class _Frames(_StubTimer):
     def __init__(self, limit, count=0):

@@ -5,7 +5,9 @@ from alasio.base.scheduler.task_entry import alasio_task
 from alasio.base.timer import getnow
 from alasio.logger import logger
 
+from module.base.server_day import server_day
 from tasks.base.page import page_home, page_home_cook, page_home_produce
+from tasks.daily.calls import quests_call
 from tasks.home.base import home_coin_guide, home_hours
 from tasks.home.collect import HomeCollect
 from tasks.home.construct import HomeConstruct
@@ -15,7 +17,7 @@ from tasks.home.feed import HomeFeed
 from tasks.home.forge import HomeForge
 from tasks.home.fruit_tree import HomeFruitTree
 from tasks.home.hatch import HomeHatch
-from tasks.home.labour import HomeLabour, labour_day
+from tasks.home.labour import HomeLabour
 from tasks.home.mill import HomeMill
 from tasks.home.order import HomeOrder
 from tasks.home.produce import HomeProduce
@@ -89,7 +91,7 @@ class Home(HomeCollect, HomeExpand, HomeFarm, HomeFeed, HomeLabour, HomeRanch, H
         if self.config.HomeRanch.Enable:
             self.ranch()
         # once a game day: the 心得点 of new levels, the totems still on sale
-        today = labour_day()
+        today = server_day()
         if self.config.HomeTech.Enable and self.config.HomeTech.Day != today:
             self.tech()
             self.config.HomeTech.Day = today
@@ -130,8 +132,7 @@ class Home(HomeCollect, HomeExpand, HomeFarm, HomeFeed, HomeLabour, HomeRanch, H
         if guide_sale or self.config.Home.SellSurplus:
             self.sell_guide_goods(guide=guide_sale, surplus=self.config.Home.SellSurplus)
         if quest:
-            self.config.task_call('DailyQuest', force_call=False)
-            self.config.task_call('BattlePass', force_call=False)
+            quests_call(self.config)
         minutes = self.config.Home.RunInterval * 60
         logger.info(f'Home done, next run in {minutes} min or after the server update')
         self.config.task_delay(minute=minutes, server_update=True)
@@ -154,8 +155,7 @@ class HomeCookTask(HomeCook):
             finish = self.panel_finish_times() if in_cook else []
         if started > 0:
             # a cooking counts for the daily quests
-            self.config.task_call('DailyQuest', force_call=False)
-            self.config.task_call('BattlePass', force_call=False)
+            quests_call(self.config)
         chore_delay(self.config, finish)
 
 
@@ -171,8 +171,7 @@ class HomeMillTask(HomeMill):
         finish = self.mill()
         if self.mill_started:
             # a production counts for the daily quests
-            self.config.task_call('DailyQuest', force_call=False)
-            self.config.task_call('BattlePass', force_call=False)
+            quests_call(self.config)
         idle = timedelta(hours=home_hours(self.config))
         if finish and self.mill_more:
             target = getnow() + timedelta(seconds=max(finish)) + CHORE_MARGIN
@@ -215,6 +214,5 @@ class HomeProduceTask(HomeProduce):
         self.home_needs_save('orders')
         if self.produce_made or submitted:
             # a production counts for the daily quests
-            self.config.task_call('DailyQuest', force_call=False)
-            self.config.task_call('BattlePass', force_call=False)
+            quests_call(self.config)
         chore_delay(self.config, finish)

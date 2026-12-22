@@ -9,6 +9,7 @@ from assets.home.labour.asset import LABOUR_FILTER_CHECK
 from module.base.button import ClickButton
 from module.base.words import has_any_word
 from module.ocr.ocr import Digit, DigitCounter, Ocr
+from tasks.base.account import player_level_load
 from tasks.base.ui import UI
 from tasks.home.keywords import HomeLevel
 from tasks.home.needs import needs_save
@@ -91,11 +92,15 @@ def home_coin_guide(config):
 
 def known_player_level(config, default=999):
     """
-    Last known account 星识等级 from Planner or KiboPlanner state files.
+    Last known account 星识等级: of the menu as Grow, Planner or Trial read it last (player_level_save), else of the
+    state files of Planner and KiboPlanner.
     Returns `default` when unknown so callers do not falsely hide unlocked goods.
     """
     if config is None or getattr(config, 'is_template_config', False):
         return default
+    level = player_level_load(config)
+    if level > 0:
+        return level
     from tasks.planner.model import plan_load
     plan = plan_load(config)
     if plan is not None and plan.player_level > 0:
@@ -104,6 +109,7 @@ def known_player_level(config, default=999):
     kplan = kibo_plan_load(config)
     if kplan is not None and kplan.player_level > 0:
         return int(kplan.player_level)
+    logger.info(f'星识等级 not known yet (Grow or Planner read it), taken as {default}')
     return default
 
 

@@ -9,7 +9,6 @@ The shop is an NPC in the homestead scene (plane 701001), not a page of the hub:
 part of this chore.
 """
 import math
-import re
 import time
 from sqlite3 import Error as SQLiteError
 
@@ -472,32 +471,6 @@ class HomeSeedShop(HomeScene):
         logger.error(f'Bug: the panel of {goods.cn} reads {last}, expected {expected} (name, packs, cost)')
         self.bug_capture('seed_pack')
         return None
-
-    def seed_shop_left(self, goods, packs):
-        """
-        The packs of the plan, at most what the panel says is left to buy today (本日限购): the plan counts the limit
-        of the data less what this config bought today, another config or the player may have bought some.
-
-        Returns:
-            int: Packs to buy
-
-        Pages:
-            in: SEED_SHOP_CHECK, the card of the pack tapped
-        """
-        for _ in self.loop(skip_first=False, timeout=4):
-            if not pack_named(normalize(OCR_PACK_NAME.ocr_single_line(self.device.image)), goods):
-                continue
-            # "本日限购: 5"; none of it read keeps the plan
-            text = OCR_PACK_LIMIT_TEXT.ocr_single_line(self.device.image)
-            digits = re.sub(r'\D', '', text.split(':')[-1].split('：')[-1])
-            if not digits:
-                return packs
-            left = int(digits)
-            if left < packs:
-                logger.info(f'{goods.cn}: {left} left to buy today, {packs} planned')
-                return left
-            return packs
-        return packs
 
     def seed_shop_daily_limit(self, goods):
         if not pack_named(normalize(OCR_PACK_NAME.ocr_single_line(self.device.image)), goods):

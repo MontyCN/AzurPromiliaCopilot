@@ -28,6 +28,8 @@ from tasks.kibo.stock import CardStockRecord
 from tasks.map.route.record import SERVER_TZ
 from tasks.world.keywords import WorldBoss
 
+pytestmark = pytest.mark.usefixtures('activity_unread')
+
 
 class TestSpeciesResolution:
     def test_parse_reborn_seconds(self):

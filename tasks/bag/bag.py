@@ -483,6 +483,10 @@ class BagBox(Planner):
                 break
             if self.appear_then_click(BOX_EXCHANGE_CONFIRM, interval=3):
                 continue
+        if not done:
+            logger.warning(f'{choice.box.cn}: no reward showed, counted as not opened')
+            self.box_select_close()
+            return 0
         return quantity
 
     def box_random_exchange(self, choice, count):
@@ -534,6 +538,10 @@ class BagBox(Planner):
                 break
             if self.appear_then_click(BOX_EXCHANGE_CONFIRM, interval=3):
                 continue
+        if not done:
+            logger.warning(f'{choice.box.cn}: no reward showed, counted as not opened')
+            self.box_select_close()
+            return 0
         return quantity
 
     def box_select_close(self):
@@ -581,6 +589,10 @@ class BagBox(Planner):
             if self.appear(USE_CHECK):
                 self.click_interval(USE_OPEN, interval=3)
                 continue
+        if not done:
+            logger.warning(f'{choice.box.cn}: no reward showed, counted as not opened')
+            self.box_use_close()
+            return 0
         return quantity
 
     def box_use_close(self):
@@ -715,6 +727,9 @@ class BagBox(Planner):
             if not done and self.appear_then_click(COMPOSE_CONFIRM, interval=3):
                 continue
         self.compose_close()
+        if not done:
+            logger.warning(f'{item_text(item)}: no reward showed, counted as not made')
+            return 0
         return quantity
 
     def compose_close(self):
@@ -746,7 +761,11 @@ class BagBox(Planner):
                 picked, crafts, rest = serve(wants, stock, select, craft=conf.RuneCraft)
                 if conf.NextTeam and any(n > sum(c.count for c in picked if c.box == b) for b, n in select.items()):
                     wants += self.next_team_wants(plan, select)
-                wants += kibo_wants(kibo_plan_load(self.config), selectable_egg_ids())
+                kibo_plan = kibo_plan_load(self.config)
+                if time.time() - kibo_plan.time <= PLAN_MAX_AGE:
+                    wants += kibo_wants(kibo_plan, selectable_egg_ids())
+                else:
+                    logger.info('No kibo plan of today, no select box is opened for the kibo')
                 picked, crafts, rest = serve(wants, stock, select, craft=conf.RuneCraft)
                 choices += picked
         logger.hr('Bag plan', level=2)

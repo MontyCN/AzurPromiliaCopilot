@@ -178,6 +178,26 @@ class TestRun:
         # Not full yet: again after the camps are back
         assert stub.delays == [{'minute': 60, 'server_update': True}]
 
+    def test_unreadable_farms_once_a_day(self, stub):
+        # no 元素石炉 in the homestead: nothing tells when it is enough
+        swept = []
+        stub.particle_sweep = lambda deadline: swept.append(dict(stub.particle_weights)) or 'camps'
+        stub.run()
+        assert set(swept[0].values()) == {1.}
+        assert stub.delays == [{'server_update': True}]
+        # the amounts of the last read still tell what is short
+        stub.file.save({'cap': 6000, 'amounts': {str(c): n for c, n in full(6000, **{'702': 1500}).items()}})
+        stub.run()
+        assert {c: w for c, w in swept[1].items() if w} == {702: 0.75}
+        # all of them full then, spent since for all we know
+        stub.file.save({'cap': 6000, 'amounts': {str(c): n for c, n in full(6000).items()}})
+        stub.run()
+        assert set(swept[2].values()) == {1.}
+        # one good read: again after the camps are back
+        stub.reads = [({}, {}), (full(3000), {})]
+        stub.run()
+        assert stub.delays[-1] == {'minute': 60, 'server_update': True}
+
     def test_enough(self, stub):
         stub.particle_amounts = full(5990)
         stub.particle_caps = {}

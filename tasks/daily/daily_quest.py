@@ -3,6 +3,7 @@ from alasio.logger import logger
 
 from tasks.base.page import page_activity
 from tasks.daily.activity import ActivityUI
+from tasks.daily.calls import ACTIVITY_FULL, quests_delay
 
 
 class DailyQuest(ActivityUI):
@@ -53,4 +54,4 @@ class DailyQuest(ActivityUI):
         self.config.DailyActivity.set(daily)
         weekly = self.activity_tab_run('weekly')
         self.config.WeeklyActivity.set(weekly)
-        self.config.task_delay(server_update=True)
+        quests_delay(self.config, retry=daily < ACTIVITY_FULL)

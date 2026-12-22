@@ -933,21 +933,21 @@
     "_info": {
       "zh-CN": {
         "name": "奇波养成执行",
-        "help": "按「奇波捕捉养成规划」的方案，在游戏里给当前出战小队的奇波进化、源脉注能、喂因子果、因子突变。会花尤尼和养成道具，默认关闭。等级由「养成」的出战奇波负责，潜能训练会放生陪练奇波，永不执行。"
+        "help": "按「奇波捕捉养成规划」的方案，在游戏里给当前出战小队的奇波喂因子果、源脉注能、因子突变，可选进化。会花尤尼和养成道具，默认关闭。等级由「养成」的出战奇波负责，潜能训练会放生陪练奇波，永不执行。"
       },
       "en-US": {
         "name": "Kibo growth",
-        "help": "Grows the battle kibo of the active squad as the Kibo Planner plans: evolution, 源脉 (star soul), factor fruits and factor mutation. Spends 尤尼 and growth items, so it is off by default. Levels are left to Grow; potential training releases its partner kibo and is never done."
+        "help": "Grows the battle kibo of the active squad as the Kibo Planner plans: factor fruits, 源脉 (star soul), factor mutation, evolution if turned on. Spends 尤尼 and growth items, so it is off by default. Levels are left to Grow; potential training releases its partner kibo and is never done."
       }
     },
     "Evolve": {
       "zh-CN": {
         "name": "进化",
-        "help": "进化到方案里的最终形态，等级够了才进化，进化不可逆。"
+        "help": "进化到方案里的最终形态，等级够了才进化，排在因子果和源脉之后。进化不可逆，潜能训练又要同形态的陪练奇波，建议先练完潜能再开；关闭时只在日志里提示可进化"
       },
       "en-US": {
         "name": "Evolve",
-        "help": "Evolve towards the final form in the plan once the level allows. Evolution cannot be undone."
+        "help": "Evolve towards the final form in the plan once the level allows, after factor fruits and 源脉. It cannot be undone and potential training needs partners of the same form: best turned on once the potential is trained. Off: the log only says who could evolve"
       }
     },
     "Vein": {
@@ -1052,12 +1052,12 @@
     },
     "DefaultTrainAttempts": {
       "zh-CN": {
-        "name": "默认特训次数预算",
-        "help": "自动模式下每只战斗奇波计入的潜能训练补给（1760000）预算次数，仅统计补给不消耗奇波"
+        "name": "购买潜能训练补给（训练次数）",
+        "help": "APC 不做潜能训练（会消耗陪练奇波），默认 0 不买补给。自己手动训练时填每只战斗奇波打算训练的次数，商店按缺口购买潜能训练补给"
       },
       "en-US": {
-        "name": "Train Supply Budget Attempts",
-        "help": "Training supply (1760000) budget per auto combat build; supply budget only, never consumes kibos"
+        "name": "Buy training supplies (trainings)",
+        "help": "APC never trains potential (a training consumes the partner kibo): 0, the default, buys no 潜能训练补给. If you train by hand, set the trainings planned per combat kibo and the shops buy the supplies still missing"
       }
     },
     "DefaultPotentialLevel": {

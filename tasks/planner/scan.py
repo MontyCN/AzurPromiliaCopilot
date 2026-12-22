@@ -513,6 +513,10 @@ def resolve_gear(name):
     return kw or Gear.find_ocr(name)
 
 
+# A rune that is not slotted says 可赐予 / 未赐予, JP 授与可能 / 未授与; one character of it read is enough
+STAR_OPEN = '赐予授与'
+
+
 def star_key(rank, runes):
     """Canonical key for `star_peek()` so equivalent OCR/spark noise on rune names or slotted circles stabilizes."""
     rune_ids = tuple(getattr(TalentRune.find_ocr(name), 'id', 0) if name else 0 for _, name in runes)
@@ -524,7 +528,7 @@ def parse_star_state(rank, runes):
     Convert raw `(rank, [(state, name), ...])` from `star_read()` into a `StarState` with `slotted` in
     `TalentRank.runes` table order.
     """
-    screen_slotted = [('赐' not in state and '予' not in state) for state, _ in runes]
+    screen_slotted = [not any(char in state for char in STAR_OPEN) for state, _ in runes]
     table_slotted = tuple(screen_slotted[STAR_TABLE_ORDER[idx]] for idx in range(len(STAR_RUNES)))
     return StarState(rank=rank, slotted=table_slotted)
 

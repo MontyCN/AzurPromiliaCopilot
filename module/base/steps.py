@@ -214,6 +214,9 @@ STEPS = {
     'Game time set {}:00': ('调整游戏时间到 {}:00', 'Set the game time to {}:00'),
     # tools; Device is also the rule the worker logs when it connects
     'Device check': ('设备检查', 'Device check'),
+    'Notify test': ('发送测试消息', 'Test message'),
+    'Daily report': ('今日收获', 'Daily report'),
+    'Feedback pack': ('生成反馈包', 'Feedback pack'),
     'Device': ('设备', 'Device'),
     'Display': ('显示', 'Display'),
     'Game': ('游戏', 'Game'),

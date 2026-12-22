@@ -5,6 +5,7 @@ from alasio.logger import logger
 
 from alasio.base.timer import Timer
 
+from module.base.button import ClickButton
 from module.base.lang import game_lang
 from module.ocr.keyword import names_of, normalize
 from module.ocr.ocr import Digit, DigitCounter, Ocr
@@ -12,6 +13,10 @@ from tasks.base.page import page_weekly_remnant
 from tasks.combat.combat import Combat
 from tasks.combat.difficulty import DIFFICULTY_NAMES, CombatDifficulty, DifficultyBar
 from tasks.combat.stamina import STAMINA_MINUTES
+from tasks.combat.tiers import TierMemory
+from tasks.planner.farm import unlock_player_level
+from tasks.planner.model import plan_load
+from tasks.weekly.boss import boss_pick
 from tasks.weekly.keywords import WeeklyBoss
 
 WEEKLY_DIFFICULTY = DifficultyBar('WeeklyDifficulty', first=(891, 268))
@@ -108,6 +113,81 @@ class Weekly(Combat, CombatDifficulty):
         logger.warning(f'Boss {boss.cn} not found')
         return False
 
+    def weekly_bosses(self):
+        """
+        Returns:
+            list[WeeklyBoss]: Bosses with a card, one per unlocked boss
+
+        Pages:
+            in: page_weekly_remnant
+        """
+        self.wait_until_stable(ClickButton(OCR_WEEKLY_CARDS, name='WEEKLY_CARDS'), timeout=Timer(3, count=6))
+        bosses = []
+        for card in Ocr(OCR_WEEKLY_CARDS, name='WeeklyCards').detect_and_ocr(self.device.image):
+            boss = WeeklyBoss.find_ocr(card.ocr_text)
+            if boss is not None and boss not in bosses:
+                bosses.append(boss)
+        logger.attr('WeeklyBosses', [boss.cn for boss in bosses])
+        return bosses
+
+    def weekly_boss_choose(self):
+        """
+        Returns:
+            WeeklyBoss: Weekly.Boss, for auto the one of the material the growth plan lacks
+
+        Pages:
+            in: page_weekly_remnant
+        """
+        if self.config.Weekly.Boss != 'auto':
+            return WeeklyBoss.find(self.config.Weekly.Boss)
+        boss = boss_pick(plan_load(self.config), self.weekly_bosses())
+        if boss is None:
+            logger.warning('No boss card read, take the first boss')
+            boss = WeeklyBoss.find('WeeklyBoss_1')
+        logger.attr('WeeklyBoss', boss.cn)
+        return boss
+
+    def weekly_difficulty_set(self, tiers, key):
+        """
+        Args:
+            tiers (TierMemory):
+            key (str): The boss in it
+
+        Returns:
+            int: Difficulty selected, 1 is I; 0 if every one was lost
+
+        Pages:
+            in: page_weekly_remnant, boss selected
+        """
+        wanted = self.config.Weekly.Difficulty
+        cap = tiers.cap(key, today=wanted != 'highest')
+        if cap is not None:
+            if cap <= 0:
+                return 0
+            if wanted == 'highest' or DIFFICULTY_NAMES.index(wanted) >= cap:
+                logger.info(f'{DIFFICULTY_NAMES[cap]} was lost and the team is not stronger yet, '
+                            f'at most {DIFFICULTY_NAMES[cap - 1]}')
+                wanted = DIFFICULTY_NAMES[cap - 1]
+        return DIFFICULTY_NAMES.index(self.difficulty_set(WEEKLY_DIFFICULTY, wanted)) + 1
+
+    def weekly_climb(self, boss, difficulty, cap):
+        """
+        A win opens the next difficulty, without the chest and so without stamina or a claim: the claims of the week
+        are made at the highest one.
+
+        Args:
+            boss (WeeklyBoss):
+            difficulty (int): The highest unlocked one, 1 is I
+            cap (int | None): TierMemory.cap()
+
+        Returns:
+            bool: If a win at `difficulty` should open the next one, by the 星识等级 of the growth plan
+        """
+        if self.config.Weekly.Difficulty != 'highest' or cap is not None or difficulty + 1 not in boss.difficulties:
+            return False
+        plan = plan_load(self.config)
+        return plan is not None and unlock_player_level(boss.stage(difficulty + 1).unlock) <= plan.player_level
+
     def _combat_chest_decide(self):
         # Re-check the claims on the chest, a claim of another device may have used one
         remain = self.weekly_remain_get(chest=True)
@@ -130,22 +210,52 @@ class Weekly(Combat, CombatDifficulty):
             self.weekly_delay_monday()
             return
 
-        boss = WeeklyBoss.find(self.config.Weekly.Boss)
-        if not self.weekly_boss_set(boss):
-            logger.error(f'Weekly boss {boss.cn} is not unlocked, please choose another one')
-            self.config.task_delay(server_update='weekday1-04:00')
-            return
-        name = self.difficulty_set(WEEKLY_DIFFICULTY, self.config.Weekly.Difficulty)
-        cost = self.weekly_get_cost(boss, DIFFICULTY_NAMES.index(name) + 1)
-        done = self.combat(cost=cost, limit=remain or WEEKLY_TOTAL)
-        if done:
-            self.combat_call_quests()
-        if self.combat_defeated:
-            logger.error(f'Lost the fight of the weekly remnant {self.config.Weekly.Difficulty}, '
-                         f'the team is not strong enough, please choose a lower difficulty')
-            self.config.task_delay(server_update='04:00')
-            return
+        boss = self.weekly_boss_choose()
+        tiers = TierMemory(self.config)
+        key = f'weekly:{boss.id}'
+        climbed = set()
+        while 1:
+            if not tiers.fights_left('weekly'):
+                self.config.task_delay(server_update='04:00')
+                return
+            self.ui_ensure(page_weekly_remnant)
+            if not self.weekly_boss_set(boss):
+                if self.weekly_bosses():
+                    # The page shows the other bosses: this one has no card yet
+                    logger.error(f'Weekly boss {boss.cn} is not unlocked, please choose another one')
+                    self.config.task_delay(server_update='04:00')
+                else:
+                    logger.warning('No boss card read, look again in an hour')
+                    self.config.task_delay(minute=60, server_update='04:00')
+                return
+            difficulty = self.weekly_difficulty_set(tiers, key)
+            if not difficulty:
+                logger.error(f'Lost the fights of {boss.cn} on every difficulty')
+                self.config.task_delay(server_update='04:00')
+                return
+            cost = self.weekly_get_cost(boss, difficulty)
+            climb = difficulty not in climbed and self.weekly_climb(boss, difficulty, tiers.cap(key))
+            if climb:
+                climbed.add(difficulty)
+                logger.info(f'Clear {boss.cn} {DIFFICULTY_NAMES[difficulty - 1]} without its chest for the next one')
+                self.combat(cost=cost, limit=1, claim=False)
+            elif self.combat(cost=cost, limit=remain or WEEKLY_TOTAL):
+                self.combat_call_quests()
+            # The one below was cleared, or this one would be locked
+            tiers.mark(key, difficulty - 1)
+            tiers.result(key, difficulty, self)
+            if not self.combat_defeated:
+                if climb:
+                    continue
+                break
+            # The claims of the week are worth more a difficulty lower than not made
+            logger.warning(f'Lost the fight of {boss.cn} {DIFFICULTY_NAMES[difficulty - 1]}')
+            self.ui_ensure(page_weekly_remnant)
+            remain = self.weekly_remain_get()
+            if remain == 0:
+                break
 
+        self.ui_ensure(page_weekly_remnant)
         remain = self.weekly_remain_get()
         if remain == 0:
             self.weekly_delay_monday()

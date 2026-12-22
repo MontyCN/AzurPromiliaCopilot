@@ -4,9 +4,9 @@ No device here: the task reads the screen, these functions say what to do with i
 """
 import math
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
-from tasks.grow.keywords import ExpItem, GrowLine
+from tasks.grow.keywords import GrowLine
 
 
 @dataclass
@@ -119,69 +119,9 @@ def team_target(levels, recommended=0, target=0):
     return max(list(levels) + [recommended])
 
 
-def cheapest_level_up(members, available):
-    """
-    The member whose next level costs the least, team members first when they can level at all.
-
-    Args:
-        members (list[Member]):
-        available (dict[ExpItem, int]): Items that may be used
-
-    Returns:
-        tuple[Member, dict[ExpItem, int]] | None: The member and the items to give, None if none can level up
-    """
-    total = sum(i.exp * n for i, n in available.items())
-    choices = [m for m in members if not m.capped and 0 < m.exp_to_next <= total]
-    if not choices:
-        return None
-    team = [m for m in choices if m.team]
-    pick = min(team or choices, key=lambda m: (m.exp_to_next, m.index))
-    return pick, exp_plan(pick.exp_to_next, available)
-
-
 def stock_exp(stock) -> int:
     """Experience in a stock of items"""
     return sum(item.exp * n for item, n in stock.items())
-
-
-def items_of(target) -> Dict[ExpItem, int]:
-    """An empty stock of the experience items of a target ('hero_soul' or 'kibo')"""
-    return {item: 0 for item in ExpItem.of(target)}
-
-
-# 尤尼 a skill costs from each level to the next (skill_level, the same for every upgradable skill of the game)
-SKILL_COST = (2000, 5000, 8000, 12000, 15000, 20000, 30000, 45000, 60000, 80000, 150000)
-SKILL_MAX = len(SKILL_COST) + 1
-
-
-def skill_plan(levels, budget, max_level=SKILL_MAX):
-    """
-    Skill level-ups for a budget of 尤尼, the cheapest next level first. Every level adds the same 10 % of the
-    Lv1 multiplier, so the cheapest one is the most damage per 尤尼; ties go to the lower skill, then the order given.
-
-    Args:
-        levels (dict[Hashable, int]): Current level of each skill, e.g. {(row, slot): 3}
-        budget (int): 尤尼 that may be spent
-        max_level (int): Highest level to plan to
-
-    Returns:
-        list[tuple[Hashable, int, int]]: (skill, level from, cost) in the order to buy
-    """
-    levels = dict(levels)
-    order = {key: i for i, key in enumerate(levels)}
-    out = []
-    while True:
-        options = [(SKILL_COST[lv - 1], lv, order[key], key) for key, lv in levels.items()
-                   if 1 <= lv < min(max_level, SKILL_MAX)]
-        if not options:
-            break
-        cost, lv, _, key = min(options)
-        if cost > budget:
-            break
-        budget -= cost
-        out.append((key, lv, cost))
-        levels[key] = lv + 1
-    return out
 
 
 def level_targets(members, budget, priority=None):

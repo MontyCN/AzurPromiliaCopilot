@@ -21,11 +21,8 @@ class DungeonPlanner:
     def dungeon_is_auto(self):
         return self.config.Dungeon.Stage == AUTO
 
-    def dungeon_auto_next(self, lower=0):
+    def dungeon_auto_next(self):
         """
-        Args:
-            lower (int): Difficulties below the configured one after the lost fights of today
-
         Returns:
             tuple[DailyDungeon, int]: The stage the plan lacks most and how many claims it stays that, 0 for as many
                 as the stamina allows (the stage of AUTO_IDLE when the plan lacks nothing)
@@ -35,7 +32,7 @@ class DungeonPlanner:
             self.dungeon_auto_difficulty = None
             logger.warning('No growth plan yet (task Planner), farm the stage of no plan')
             return DailyDungeon.find(AUTO_IDLE), 0
-        sources = daily_sources(plan.player_level, self.config.Dungeon.Difficulty, lower)
+        sources = daily_sources(plan.player_level, self.config.Dungeon.Difficulty, cap=self.dungeon_tier_cap)
         found = farm_next(sources, plan.needs, stamina=10 ** 6)
         if found is None:
             self.dungeon_auto_difficulty = None

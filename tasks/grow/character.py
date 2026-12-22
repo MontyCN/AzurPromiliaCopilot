@@ -12,6 +12,7 @@ from assets.grow.kibo.asset import FEED_REFUND
 from assets.grow.level.asset import CELL_MINUS, LEVEL_CAPPED, LEVEL_CHECK, LEVEL_CONFIRM, LEVEL_UP_POPUP
 from module.base.button import ClickButton, get_button
 from module.ocr.ocr import Digit, DigitCounter, Ocr
+from tasks.base.account import player_level_save
 from tasks.base.page import page_character, page_menu
 from tasks.base.ui import UI
 from tasks.grow.cells import LEVEL_CELLS, Cell, stock_of
@@ -172,6 +173,7 @@ class GrowCharacter(UI):
             if level:
                 break
         logger.attr('PlayerLevel', level)
+        player_level_save(self.config, level)
         return level
 
     def character_enter(self):

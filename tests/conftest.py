@@ -15,3 +15,10 @@ def clock(monkeypatch):
     monkeypatch.setattr(time, 'perf_counter', fake.perf_counter)
     monkeypatch.setattr(time, 'sleep', fake.sleep)
     return fake
+
+
+@pytest.fixture
+def activity_unread(monkeypatch):
+    """quests_call() on a template config: DailyActivity is not read today, its expiry needs the servertime of a task"""
+    from module.config.dashboard.dashboard_model import DailyActivity
+    monkeypatch.setattr(DailyActivity, 'update', lambda self: None)

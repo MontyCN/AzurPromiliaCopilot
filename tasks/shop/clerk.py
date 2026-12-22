@@ -11,6 +11,8 @@ from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
 from assets.base.popup.asset import GET_REWARD
+from module.base.server_day import server_day
+from module.config.config_file import ConfigFile
 from module.ocr.ocr import Digit, Ocr
 from tasks.codex.plan import labour_order
 from tasks.codex.record import CodexRecord
@@ -43,7 +45,53 @@ def plan_text(plan):
     return ', '.join(f'{g.cn}({g.id}) x{n}' for g, n in plan) or 'nothing'
 
 
+# A shop that was not reached or not read is tried again after this many minutes, and after this many failures of a
+# day the next day only: the village may not be open to the account yet
+RETRY_MINUTES = 120
+RETRY_TRIES = 3
+
+
 class ShopClerk(ShopUI):
+    def shop_balance(self, read, timeout=4):
+        """
+        A balance as two frames in a row show it: the bar fades in with the page and one frame may be misread, and a
+        balance not read is a shop without purchases until the next run.
+
+        Args:
+            read: Callable, the balance on the current frame, -1 if not read
+
+        Returns:
+            int: -1 if not read
+        """
+        last = -1
+        for _ in self.loop(timeout=timeout):
+            balance = read()
+            if balance >= 0 and balance == last:
+                break
+            last = balance
+        return last
+
+    def shop_retry(self, name):
+        """
+        Call the current task again later today, or the next day if it failed RETRY_TRIES times today.
+
+        Args:
+            name (str): The shop that was not reached or not read
+        """
+        record = ConfigFile(self.config, 'shop_retry')
+        data = record.load() if record.exists() else {}
+        day = server_day()
+        tries = data.get(name, {})
+        count = tries.get('count', 0) + 1 if tries.get('day') == day else 1
+        data[name] = {'day': day, 'count': count}
+        record.save(data)
+        if count >= RETRY_TRIES:
+            logger.warning(f'{name}: failed {count} times today, next try tomorrow')
+            self.config.task_delay(server_update=True)
+        else:
+            logger.info(f'{name}: failed {count} of {RETRY_TRIES} times today, next try in {RETRY_MINUTES} minutes')
+            self.config.task_delay(minute=RETRY_MINUTES)
+
     @cached_property
     def shop_codex(self):
         """

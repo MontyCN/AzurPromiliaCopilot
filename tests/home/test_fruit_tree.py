@@ -176,6 +176,7 @@ class TestField:
         text = OCR_CLEAR_DIALOG.ocr_single_line(main.device.image)
         assert dialog_crop(text) == '派派' and crop_kind(dialog_crop(text)) == 'crop'
         assert crop_kind(dialog_crop('是否确认铲除星语果树?')) == 'tree'
+        assert dialog_crop('ペペを取り除きますか？') == 'ペペ' and crop_kind('ペペ') == 'crop'
         assert dialog_crop('是否要离开家园?') == '' and crop_kind('') == 'unknown'
 
     def test_names(self):

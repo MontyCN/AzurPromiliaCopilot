@@ -32,7 +32,7 @@ class TestClasses:
         assert cls['纯粹忆痕'] == 'gacha'
         assert cls['高级星赐启辉礼盒'] == 'runes' and cls['追忆的丝绪'] == 'runes' and cls['耕种之时'] == 'runes'
         assert cls['织造图谱'] == 'gear' and cls['未竟的征途'] == 'gear'
-        assert cls['潜能训练补给*100'] == 'kibo' and cls['恒光之蛋·自选'] == 'kibo' and cls['小雪狼的回响'] == 'kibo'
+        assert cls['潜能训练补给*100'] == 'training' and cls['恒光之蛋·自选'] == 'kibo' and cls['小雪狼的回响'] == 'kibo'
         assert cls['萦光的灵粹'] == 'materials' and cls['纯澈的星脉结晶'] == 'exp'
         assert cls['小雪狼蛋'] == 'eggs' and cls['光滑的灼华之蛋'] == 'eggs'
         assert cls['惊雷锐冠'] == 'evolution' and cls['苗鸡玩偶'] == 'gifts' and cls['炽烈图腾'] == 'buildings'
@@ -123,9 +123,9 @@ class TestShiny:
 
     def test_value_class_always_beats_period_without_permanent_token(self):
         # Even under legacy FILTER_DEFAULT (no 'permanent' token), value class beats period:
-        # permanent runes/gear/kibo beat weekly materials/exp, and within kibo permanent 斗士之果 beats monthly 潜能
+        # permanent runes/gear/kibo beat weekly materials/exp, and permanent kibo beat the monthly 潜能 supplies
         plan = plan_purchase(offers(*SHINY), balance=600000, level=25, reserve=20000, budget=500000,
-                             filter_text=FILTER_DEFAULT)
+                             filter_text=FILTER_DEFAULT.replace('kibo', 'kibo > training'))
         ordered_ids = [g.id for g, _ in plan]
         assert ordered_ids.index(2030104) < ordered_ids.index(2030310)
         assert ordered_ids.index(2030302) < ordered_ids.index(2030310)
@@ -203,9 +203,9 @@ class TestSpecialExchange:
 
 class TestAllShops:
     def test_crisis_month(self):
-        # 500 钥晶片: the weekly 潜能训练补给 first, eggs last
+        # 500 钥晶片: the 灵粹 first, eggs last, no 潜能训练补给 (APC never trains)
         plan = plan_purchase(offers(502), balance=500, level=25)
-        assert plan[0][0].cn == '潜能训练补给*100' and plan[0][1] == 1
+        assert [(g.id, n) for g, n in plan] == [(502009, 4), (502012, 2)]
         assert all(goods_class(g) != 'eggs' for g, _ in plan)
         assert spent(plan) <= 500
         # locked above 星识 25: 无瑕的星结卡 (45), 冰鳞之蛋 (30), the second 潜能 good (40)
@@ -250,6 +250,10 @@ class TestKiboPlannerShopHooks:
         # In 502 with tight balance (500): kibo_wants={1760000: 1000} buys 1760000 cleanly without breaking bans
         plan502 = plan_purchase(offers(502), balance=500, level=25, kibo_wants={1760000: 1000})
         assert plan502[0][0].item[1] == 1760000
+        # APC never trains: without a wish or the class in the filter the supplies are not bought
+        assert not any(g.item[1] == 1760000 for g, _ in plan_purchase(offers(502), balance=99999, level=25))
+        by_class = plan_purchase(offers(502), balance=99999, level=25, filter_text='kibo > training')
+        assert any(g.item[1] == 1760000 for g, _ in by_class)
 
         # In 200024 once permanent goods are cleared, tight balance=16000 with kibo_wants buys 蝶变映镜 first
         periodic_200024 = [o for o in offers(200024) if o.goods.period != 'permanent']

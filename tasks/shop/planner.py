@@ -29,13 +29,12 @@ from tasks.shop.keywords import ShopGoods
 # Value classes of goods, the filter tokens of the config
 GACHA = 'gacha'
 STAMINA = 'stamina'
-PERMANENT = 'permanent'
 CLASS_OPTIONS = ('gacha', 'stamina', 'runes', 'gear', 'kibo', 'materials', 'exp', 'cards', 'eggs', 'evolution',
-                 'gifts', 'buildings', 'books', 'currency', 'home')
+                 'gifts', 'buildings', 'books', 'currency', 'home', 'training')
 FILTER_DEFAULT = 'gacha > runes > gear > kibo > materials > exp > cards > eggs'
 SHINY_FILTER_DEFAULT = 'gacha > stamina > permanent > runes > gear > kibo > materials > exp > eggs > cards'
 FILTER_OPTIONS = ('gacha', 'stamina', 'permanent', 'runes', 'gear', 'kibo', 'materials', 'exp', 'cards', 'eggs',
-                  'evolution', 'gifts', 'buildings', 'books', 'currency', 'home')
+                  'evolution', 'gifts', 'buildings', 'books', 'currency', 'home', 'training')
 # The NPC shops of the world (tasks/shop/world.py), 尤尼 is also what growth spends: 星赐 boxes, kibo growth, 灵粹,
 # then what the homestead and the growth plan lack (both capped by the need), star bond cards. The purple accessories
 # of the 百炼 tabs (30000 each) are left to the player
@@ -52,7 +51,10 @@ ITEM_TYPE_CLASS = {
     357: 'runes',  # 灵子素材 追忆的丝绪
     424: 'runes',  # 星赐 永耀之星辰
     605: 'gear',  # 装备材料 织造图谱
-    411: 'kibo', 320: 'kibo', 321: 'kibo', 322: 'kibo', 330: 'kibo', 503: 'kibo',  # potential, 源脉, factor, 回响
+    320: 'kibo', 321: 'kibo', 322: 'kibo', 330: 'kibo', 503: 'kibo',  # potential fruit, 源脉, factor, 回响
+    # 潜能训练补给: APC never trains (a training releases the partner), in no default filter: bought when the player
+    # adds the class or gives KiboPlanner a number of trainings
+    411: 'training',
     401: 'materials',  # 灵粹
     400: 'exp', 402: 'exp',  # 星脉结晶, 星语果
     410: 'cards',  # 星结卡

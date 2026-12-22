@@ -69,7 +69,7 @@
     "Difficulty": {
       "zh-CN": {
         "name": "难度",
-        "help": "队伍打不过时请选低一点的难度；选择未解锁的难度时使用已解锁的最高难度",
+        "help": "已解锁的最高难度：输掉的难度会记住，等队伍变强（或过 14 天）再试；指定难度时，输了只在当天降低；选择未解锁的难度时使用已解锁的最高难度",
         "option_i18n": {
           "highest": "已解锁的最高难度",
           "I": "I",
@@ -82,7 +82,7 @@
       },
       "en-US": {
         "name": "Difficulty",
-        "help": "Pick a lower one if the team loses; a locked difficulty falls back to the highest unlocked",
+        "help": "Highest unlocked: a lost difficulty waits until the team is stronger (or 14 days); with a difficulty you choose a loss lowers it for the day only; a locked one falls back to the highest unlocked",
         "option_i18n": {
           "highest": "Highest unlocked",
           "I": "I",
@@ -117,7 +117,7 @@
     "ChestMultiplier": {
       "zh-CN": {
         "name": "多倍体力领箱",
-        "help": "日常委托打开宝箱时的最高领取倍率（按剩余体力与次数上限自动下调）；周常计数任务自动保持 1 倍避免漏计",
+        "help": "日常委托打开宝箱时的最高领取倍率（按剩余体力与次数上限自动下调），会等体力够这么多倍再去打；周常计数任务自动保持 1 倍避免漏计",
         "option_i18n": {
           "1": "1 倍（单次领取）",
           "2": "最高 2 倍",
@@ -126,7 +126,7 @@
       },
       "en-US": {
         "name": "Chest Multiplier",
-        "help": "Max stamina multiplier when claiming daily commission chests (capped automatically by remaining stamina and run limits); weekly quest runs stay at 1x for count safety",
+        "help": "Max stamina multiplier when claiming daily commission chests (capped automatically by remaining stamina and run limits), the next visit waits for that much stamina; weekly quest runs stay at 1x for count safety",
         "option_i18n": {
           "1": "1x (single claim)",
           "2": "Up to 2x",
@@ -159,21 +159,21 @@
     "Fallback": {
       "zh-CN": {
         "name": "失败后降低难度",
-        "help": "同一难度失败达到下面的次数后，当天改用低一级的已解锁难度；最低难度也失败这么多次就换下面的关卡，都失败就等到明天"
+        "help": "同一难度失败达到下面的次数后，改用低一级的已解锁难度；最低难度也失败这么多次就换下面的关卡，都失败就等到明天"
       },
       "en-US": {
         "name": "Lower the Difficulty After Losses",
-        "help": "After this many lost fights on one difficulty, use the next lower unlocked one for the rest of the day; when the lowest one fails as often, switch to the stage below, and wait for tomorrow when that fails too"
+        "help": "After this many lost fights on one difficulty, use the next lower unlocked one; when the lowest one fails as often, switch to the stage below, and wait for tomorrow when that fails too"
       }
     },
     "FallbackLosses": {
       "zh-CN": {
         "name": "降低难度前的失败次数",
-        "help": "关闭“失败后降低难度”时，失败一次就等到明天"
+        "help": "赢过的难度至少连输两次才会降；关闭“失败后降低难度”时，失败一次就等到明天"
       },
       "en-US": {
         "name": "Losses Before Lowering",
-        "help": "With the option above off, one lost fight waits for tomorrow"
+        "help": "A difficulty won before takes at least two losses in a row; with the option above off, one lost fight waits for tomorrow"
       }
     },
     "FallbackStage": {
@@ -237,11 +237,11 @@
     "WeeklyRuns": {
       "zh-CN": {
         "name": "每周各分页委托次数",
-        "help": "战令周任务「完成5次日常委托-武备获取」「完成5次日常委托-基础材料」：每周一 04:00 起，先把下面两个关卡各打满这么多次，再打上面选的关卡；上面的关卡所在分页的次数也算。0 为关闭"
+        "help": "战令周任务「完成5次日常委托-武备获取」「完成5次日常委托-基础材料」：每周一 04:00 起，先把下面两个关卡各打满这么多次，再打上面选的关卡；上面的关卡所在分页的次数也算。0 为关闭。游记满级（70）后不再打"
       },
       "en-US": {
         "name": "Weekly Runs per Tab",
-        "help": "Battle pass weekly tasks \"complete 5 daily commissions - 武备获取 / 基础材料\": from Monday 04:00 the stages below get this many runs each before the stage above, runs of the stage above count for its own tab. 0 to turn off"
+        "help": "Battle pass weekly tasks \"complete 5 daily commissions - 武备获取 / 基础材料\": from Monday 04:00 the stages below get this many runs each before the stage above, runs of the stage above count for its own tab. 0 to turn off. Not run once the battle pass is at its last level (70)"
       }
     },
     "WeeklyWeapon": {
@@ -671,8 +671,9 @@
     "Boss": {
       "zh-CN": {
         "name": "首领",
-        "help": "首领未解锁时会失败，请选择已解锁的首领",
+        "help": "自动：打养成规划里缺的星赐临阶材料所属的首领，都不缺时打背包里材料最少的。指定的首领需要已解锁",
         "option_i18n": {
+          "auto": "自动（按养成规划）",
           "WeeklyBoss_1": "暗焰兽",
           "WeeklyBoss_2": "双翼之舞",
           "WeeklyBoss_3": "灾陨者"
@@ -680,8 +681,9 @@
       },
       "en-US": {
         "name": "Boss",
-        "help": "Choose a boss that is unlocked",
+        "help": "Auto: the boss whose star rank material the growth plan lacks, or the bag holds least of. A boss you choose must be unlocked",
         "option_i18n": {
+          "auto": "Auto (by the growth plan)",
           "WeeklyBoss_1": "暗焰兽",
           "WeeklyBoss_2": "双翼之舞",
           "WeeklyBoss_3": "灾陨者"
@@ -691,7 +693,7 @@
     "Difficulty": {
       "zh-CN": {
         "name": "难度",
-        "help": "队伍打不过时请选低一点的难度；难度 II 起可能没有自动战斗",
+        "help": "已解锁的最高难度：没赢过的难度输一次、赢过的连输两次就改打低一级，并记住这个难度，等队伍变强（或过 14 天）再试；能解锁更高难度时会先通关一次再领取。指定难度时，输了只在当天改用低一级",
         "option_i18n": {
           "highest": "已解锁的最高难度",
           "I": "I",
@@ -704,7 +706,7 @@
       },
       "en-US": {
         "name": "Difficulty",
-        "help": "Pick a lower one if the team loses; higher difficulties may have no auto battle",
+        "help": "Highest unlocked: one loss (two in a row where the team won before) goes one lower and that difficulty waits until the team is stronger (or 14 days); a win may first be used to open the next difficulty. With a difficulty you choose, a loss lowers it for the day only",
         "option_i18n": {
           "highest": "Highest unlocked",
           "I": "I",
@@ -721,24 +723,26 @@
     "_info": {
       "zh-CN": {
         "name": "危机讨伐",
-        "help": "在星协集会的危机讨伐用晶钥石刷关卡，每天运行一次"
+        "help": "在星协集会的危机讨伐用晶钥石和异辉晶钥石刷关卡"
       },
       "en-US": {
         "name": "Crisis",
-        "help": "Run a crisis stage of 星协集会 with its keys, once a day"
+        "help": "Run the crisis stages of 星协集会 with 晶钥石 and 异辉晶钥石"
       }
     },
     "Stage": {
       "zh-CN": {
         "name": "关卡",
-        "help": "普通关卡消耗晶钥石，惊喜关卡消耗异辉晶钥石；惊喜关卡只在限时开放时可选",
+        "help": "自动：打能打赢的最高难度，没通关过的关卡优先；输了改打低一级，等队伍变强再试；惊喜关卡开放时用异辉晶钥石打。也可以指定关卡：普通关卡消耗晶钥石，惊喜关卡消耗异辉晶钥石，只在限时开放时可选",
         "option_i18n": {
+          "CrisisAuto": "自动（能打赢的最高难度）",
           "CrisisTier1": "难度I",
           "CrisisTier2": "难度II",
           "CrisisTier3": "难度III",
           "CrisisTier4": "难度IV",
           "CrisisTier5": "难度V",
           "CrisisTier6": "难度VI",
+          "auto": "自动（能打赢的最高难度）",
           "CrisisStage_10101": "声音太吵了",
           "CrisisStage_10102": "危险的运输路线",
           "CrisisStage_20101": "码头大危机（惊喜）",
@@ -789,14 +793,16 @@
       },
       "en-US": {
         "name": "Stage",
-        "help": "Regular stages cost 晶钥石, surprise stages cost 异辉晶钥石 and are only open for a limited time",
+        "help": "Auto: the highest tier the team wins, stages not cleared yet first; a loss goes one tier lower until the team is stronger; open surprise stages are run with 异辉晶钥石. Or choose a stage: regular ones cost 晶钥石, surprise ones 异辉晶钥石 and are only open for a limited time",
         "option_i18n": {
+          "CrisisAuto": "Auto (the highest tier the team wins)",
           "CrisisTier1": "Tier I",
           "CrisisTier2": "Tier II",
           "CrisisTier3": "Tier III",
           "CrisisTier4": "Tier IV",
           "CrisisTier5": "Tier V",
           "CrisisTier6": "Tier VI",
+          "auto": "Auto (the highest tier the team wins)",
           "CrisisStage_10101": "声音太吵了",
           "CrisisStage_10102": "危险的运输路线",
           "CrisisStage_20101": "码头大危机 (surprise)",
@@ -846,14 +852,32 @@
         }
       }
     },
-    "Runs": {
+    "KeyUse": {
+      "zh-CN": {
+        "name": "晶钥石用法",
+        "help": "自动：把手上的晶钥石在本周内全部用完（每天至少留一把给日常任务），不会攒着；想攒晶钥石请选“固定次数”，每天只打下面的次数",
+        "option_i18n": {
+          "auto": "自动（每周用完）",
+          "fixed": "固定次数"
+        }
+      },
+      "en-US": {
+        "name": "Use of the Keys",
+        "help": "Auto spends every key you hold within the week (at least one is kept for each day) and saves none; to save keys choose fixed runs, only the runs below are done each day",
+        "option_i18n": {
+          "auto": "Auto (all within the week)",
+          "fixed": "Fixed runs"
+        }
+      }
+    },
+    "DailyRuns": {
       "zh-CN": {
         "name": "每天次数",
-        "help": "0 为把钥石用完"
+        "help": "晶钥石用法为“固定次数”时生效，0 为把钥石用完"
       },
       "en-US": {
         "name": "Runs per Day",
-        "help": "0 to spend all keys"
+        "help": "Used when the keys are set to fixed runs, 0 to spend all keys"
       }
     }
   },

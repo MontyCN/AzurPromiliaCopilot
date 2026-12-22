@@ -16,7 +16,6 @@ import re
 import os
 import time
 from collections import Counter
-from datetime import datetime, timedelta
 
 import numpy as np
 from alasio.ext import env
@@ -27,6 +26,7 @@ from assets.base.popup.asset import POPUP_CONFIRM
 from assets.home.labour.asset import (
     LABOUR_ASSIGNED, LABOUR_FILTER, LABOUR_FILTER_CHECK, LABOUR_FILTER_CONFIRM, LABOUR_FILTERED)
 from module.base.button import ClickButton
+from module.base.server_day import server_day
 from module.base.words import has_any_word
 from module.config.config_file import ConfigFile
 from module.ocr.ocr import Digit, DigitCounter, Ocr
@@ -200,15 +200,6 @@ def labour_dialog_safe(text):
     return any(safe in text for safe in SAFE_DIALOGS)
 
 
-def labour_day(now=None):
-    """
-    Returns:
-        str: The game day, 'YYYY-MM-DD', it starts at 04:00
-    """
-    now = now or datetime.now()
-    return (now - timedelta(hours=4)).date().isoformat()
-
-
 def save_labour(config, demand, counts):
     """
     The places of each work type at the buildings and the kibo of the pool with it, for the egg plan of the codex
@@ -256,7 +247,7 @@ class HomeLabour(HomeBuildingList):
                 Off by default: the grid lists a type by its own order, not always by the score of the type, and
                 kibo with several types were swapped out for one type and back for another (live 2026-12-03)
         """
-        return self.config.HomeLabour.Swap and self.config.HomeLabour.UpgradeDay != labour_day()
+        return self.config.HomeLabour.Swap and self.config.HomeLabour.UpgradeDay != server_day()
 
     def labour_pool(self):
         """
@@ -638,7 +629,7 @@ class HomeLabour(HomeBuildingList):
                     for labor in UPGRADE_ORDER:
                         if demand.get(labor):
                             added += self.labour_upgrade(labor, demand)
-                    self.config.HomeLabour.UpgradeDay = labour_day()
+                    self.config.HomeLabour.UpgradeDay = server_day()
                 break
             counts = self.labour_counts()
             logger.attr('LabourCounts', {HomeLaborType.find(t).cn: n for t, n in counts.items()})

@@ -18,6 +18,8 @@ homestead, home_building.elementalCurrencyLimitIncrease), so the cap is at least
 The model is HomeProduce (tasks/home/produce.py): the building list finds the tile, ProductionPanel selects the
 recipe and reads the card.
 """
+import time
+
 from alasio.logger import logger
 
 from assets.particle.asset import PICKER_CHECK, PICKER_CLOSE
@@ -62,8 +64,23 @@ def particle_cap(amounts, known=0):
 class ParticleUI(ProductionPanel, HomeBuildingList):
     @property
     def particle_file(self):
-        """config/<name>.particle.json: the hold limit seen, and when each map's big map was scanned (farm.py)"""
+        """
+        config/<name>.particle.json: the hold limit and the amounts of the last read, and when each map's big map was
+        scanned (farm.py)
+        """
         return ConfigFile(self.config, 'particle')
+
+    def particle_last(self):
+        """
+        Returns:
+            tuple[dict[int, int], dict[int, int]]: Amounts and hold limits of the last read as particle_read() gives
+                them, ({}, {}) if there is none
+        """
+        file = self.particle_file
+        data = file.load() if file.exists() else {}
+        amounts = {int(c): n for c, n in (data.get('amounts') or {}).items()}
+        cap = particle_cap(amounts, int(data.get('cap') or 0))
+        return amounts, {c: cap for c in amounts}
 
     @staticmethod
     def particle_name(currency):
@@ -176,7 +193,7 @@ class ParticleUI(ProductionPanel, HomeBuildingList):
         """
         logger.hr('Particle read', level=2)
         if not self.particle_open_stove():
-            logger.warning('No 元素石炉 in the homestead, the particles cannot be read: farming the chosen ones evenly')
+            logger.warning('No 元素石炉 in the homestead, the particles cannot be read')
             return {}, {}
         # The 暗 card, then its picker: 地 水 火 风 冰 from a second place, to check the cards against
         amounts = {}
@@ -205,9 +222,9 @@ class ParticleUI(ProductionPanel, HomeBuildingList):
         file = self.particle_file
         data = file.load() if file.exists() else {}
         cap = particle_cap(amounts, int(data.get('cap') or 0))
-        if cap != data.get('cap'):
-            data['cap'] = cap
-            file.save(data)
+        # 'read' tells the Planner how old the amounts are (tasks/planner/particle.py)
+        data.update(cap=cap, amounts={str(c): amounts[c] for c in CURRENCY_PARTICLE}, read=int(time.time()))
+        file.save(data)
         logger.attr('Particles', {self.particle_name(c): amounts[c] for c in CURRENCY_PARTICLE})
         logger.attr('ParticleCap', cap)
         return amounts, {c: cap for c in CURRENCY_PARTICLE}

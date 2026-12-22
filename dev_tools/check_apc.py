@@ -20,6 +20,8 @@ Catches bug classes that Ruff's generic rules cannot see on their own:
      recreated inside functions or `self.loop()` bodies.
 5. Calls to nonexistent methods on statically known Alasio Timer values, checked
    against the installed framework API rather than a global method-name ban.
+6. Screen text compared with a CN word only, which the JP client never shows: see `dev_tools/check_cn_text.py`.
+   The places known today are in `dev_tools/cn_text_baseline.txt`; that list may only get shorter.
 """
 import ast
 import importlib
@@ -31,6 +33,7 @@ PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from dev_tools.check_cn_text import check_cn_text  # noqa: E402
 from module.base.button import ClickButton  # noqa: E402
 from alasio.base.timer import Timer  # noqa: E402
 
@@ -673,6 +676,7 @@ def run_all_checks(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
         + check_forbidden_attr_typos(root)
         + check_ocr_discipline(root)
         + check_timer_api(root)
+        + check_cn_text(root)
     )
 
 
@@ -685,7 +689,7 @@ def main() -> int:
         return 1
     print(
         'APC static guards passed: 0 ClickButton->appear bugs, 0 forbidden sleeps in tasks/, '
-        '0 invalid boxes, 0 OCR discipline violations, 0 invalid Timer API calls.'
+        '0 invalid boxes, 0 OCR discipline violations, 0 invalid Timer API calls, 0 new CN-only text comparisons.'
     )
     return 0
 

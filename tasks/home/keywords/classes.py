@@ -137,6 +137,8 @@ class HomeOrder(Keyword):
     # ((table, id, amount), ...)
     needs: Tuple[tuple, ...]
     reward: Tuple[tuple, ...]
+    # First and last 星识等级 it comes to the board at
+    player_levels: Tuple[int, ...] = ()
 
 
 @dataclass(repr=False, eq=False)

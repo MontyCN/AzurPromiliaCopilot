@@ -26,6 +26,10 @@ BAG_GRID = ClickButton((100, 130, 900, 666), name='BAG_GRID')
 # Wait two consecutive non-moving drags (~1.5s+) before deciding the bag grid is at the bottom
 BAG_LIST = DragList('BAG_LIST', area=(105, 138, 895, 660), direction='down', drag_vector=(0.65, 0.78))
 
+# common_item.type of what kibo growth takes, all on the material sub tab: potential fruits, 源脉果, factor fruits, 源金果,
+# 潜能训练补给, evolution items, 回响
+KIBO_ITEM_TYPES = frozenset({320, 321, 322, 330, 411, 499, 503})
+
 BAG_SUB_TAB = Switch('BagSubTab', is_selector=True)
 BAG_SUB_TAB.add_state('special', check_button=BAG_SUB_1)
 BAG_SUB_TAB.add_state('material', check_button=BAG_SUB_2)
@@ -120,6 +124,19 @@ def stock_of(counts, crystal_reserve=0, fruit_reserve=0):
             key, amount = item_key((item.table, item.id)), count
         out[key] = out.get(key, 0) + amount
     return out
+
+
+def kibo_scan_items(config):
+    """
+    The materials of the last kibo plan (KiboPlanner: 源脉果, 回响, potential fruits, evolution items, 潜能训练补给) that
+    lie on the material sub tab, so that its next bill knows what is owned.
+
+    Returns:
+        list[Item]:
+    """
+    from tasks.kibo_planner.model import kibo_plan_load
+    items = [Item.find_or_none(row.item[1]) for row in kibo_plan_load(config).rows if row.item[0] == 'common_item']
+    return [item for item in items if item is not None and item.type in KIBO_ITEM_TYPES]
 
 
 def stock_scan_items(bills):

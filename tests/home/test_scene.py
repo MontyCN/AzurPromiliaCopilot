@@ -203,7 +203,7 @@ class TestBuildMode:
     def test_shortcut(self, main: Home):
         # the crafted 锻造铺 waits in the first cell of the 快捷栏, shown in the building areas
         from assets.home.scene.asset import SHORTCUT_BAR
-        assert main.build_shortcut_count() == 1
+        assert sum(main.build_shortcut_cells().values()) == 1
         assert main.appear(SHORTCUT_BAR)
 
     @image('home/scene_spawn.webp')
@@ -216,7 +216,7 @@ class TestBuildMode:
     @image('home/scene_forge_placed.webp')
     def test_placed(self, main: Home):
         # placed: the cell is empty, the forge offers 锻造铺 and 移动
-        assert main.build_shortcut_count() == 0
+        assert main.build_shortcut_cells() == {}
 
 
 class TestExpand:
@@ -425,34 +425,6 @@ class TestShortcut:
     def test_first_placed(self, main: Home):
         # the mine placed: its cell stays empty, the others do not move up
         assert main.build_shortcut_cells() == {1: 1, 2: 1, 3: 1}
-        assert main.build_shortcut_count() == 3
-
-
-class TestPackLeft:
-    def main(self, clock, name):
-        import os
-        from alasio.base.image.imfile import image_load
-        from module.config.config import Config
-        from tasks.home.home import Home as H
-        from tests.sim import SimDevice
-        image = image_load(os.path.join(os.path.dirname(__file__), '..', '..', 'collection', 'home', f'{name}.webp'))
-
-        class Panel(SimDevice):
-            def render(self):
-                return image
-
-        return H(Config('template', task='Home'), device=Panel(clock))
-
-    def test_capped(self, clock):
-        # 月麻种子*10, 本日限购: 5 left: a plan of 8 buys 5, a plan of 3 stays
-        main = self.main(clock, 'seed_pack_limit')
-        assert main.seed_shop_left(HEMP_PACK, 8) == 5
-        assert main.seed_shop_left(HEMP_PACK, 3) == 3
-
-    def test_other_pack(self, clock):
-        # the panel shows another pack: the plan stays, the settle taps the card again
-        main = self.main(clock, 'seed_pack_limit')
-        assert main.seed_shop_left(WHEAT_PACK, 8) == 8
 
 
 def test_no_flight_in_the_homestead():

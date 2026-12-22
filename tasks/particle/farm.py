@@ -144,6 +144,11 @@ class ParticleFarm(FieldWorldGuard, FieldCombat, World, ParticleUI):
         amounts, caps = self.particle_read()
         self.particle_amounts, self.particle_caps = amounts, caps
         self.particle_weights = particle_weights(amounts, caps, self.particle_target, self.particle_chosen)
+        if not amounts:
+            # What is short is still told by the last read, better than all the same
+            last = particle_weights(*self.particle_last(), self.particle_target, self.particle_chosen)
+            if any(last.values()):
+                self.particle_weights = last
         self.particle_dashboard()
         self.ui_goto_main()
 
@@ -548,6 +553,10 @@ class ParticleFarm(FieldWorldGuard, FieldCombat, World, ParticleUI):
             self.config.task_call('BattlePass', force_call=False)
         if self.particle_amounts and particles_reached(self.particle_amounts, self.particle_caps,
                                                        self.particle_target, self.particle_chosen):
+            self.config.task_delay(server_update=True)
+        elif not before and not self.particle_amounts:
+            # Nothing tells when it is enough (no 元素石炉 yet, an unreadable panel): one run a day, not one an hour
+            logger.warning('The particles were not readable before and after the run, next run tomorrow')
             self.config.task_delay(server_update=True)
         else:
             self.config.task_delay(minute=NEXT_RUN_MINUTES, server_update=True)

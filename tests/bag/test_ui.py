@@ -2,11 +2,14 @@ from alasio.testing.screenshot import image
 
 from assets.bag.asset import (
     BAG_BOX_OPEN, BOX_EXCHANGE_CHECK, BOX_EXCHANGE_CONFIRM, COMPOSE_CHECK, COMPOSE_CONFIRM, RUNE_COMPOSE_SOURCE)
+from module.config.config import Config
 from tasks.bag import bag as B
 from tasks.bag.bag import BagBox
 from tasks.bag.keywords import GiftBox
+from tasks.bag.plan import Choice
 from tasks.item.keywords import Item
 from tasks.kibo.keywords import KiboEgg
+from tests.sim import SimDevice
 
 HIGH = GiftBox.find(1520003)
 EGGS = GiftBox.find(1600050)
@@ -90,6 +93,23 @@ class TestBoxExchange:
     def test_eggs_scrolled(self, main: BagBox):
         names = {r.matched_keyword.cn for r in options(main, EGGS)}
         assert {'恒光的甘霖之蛋', '恒光的金穗之蛋', '恒光的冰鳞之蛋'} <= names
+
+
+class TestNoReward:
+    def test_not_counted_as_opened(self, clock, monkeypatch):
+        # 打开 never showed its reward: the plan's stock must not grow by what the boxes would have given
+        main = BagBox(Config('template'), device=SimDevice(clock))
+        monkeypatch.setattr(main, 'wait_until_stable', lambda *args, **kwargs: None)
+        monkeypatch.setattr(main, 'appear', lambda button, **kwargs: button is B.USE_CHECK)
+        monkeypatch.setattr(main, 'handle_reward', lambda: False)
+        monkeypatch.setattr(main, 'ui_page_appear', lambda page: True)
+        monkeypatch.setattr(B.OCR_USE_NAME, 'ocr_single_line', lambda image: EGGS.cn)
+        monkeypatch.setattr(B.OCR_USE_QUANTITY, 'ocr_single_line', lambda image: 3)
+        choice = Choice(box=EGGS, count=3)
+        assert main.box_use(choice) == 0
+        rewards = iter([False, True])
+        monkeypatch.setattr(main, 'handle_reward', lambda: next(rewards, False))
+        assert main.box_use(choice) == 3
 
 
 class TestCompose:

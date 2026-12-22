@@ -19,6 +19,7 @@ from alasio.logger import logger
 from tasks.combat.boss_catch import BossCatchMixin, is_boss_catchable
 from tasks.combat.field import FIELD_RETREAT_HP, FIELD_SWITCH_HP, FieldCombat, FieldWorldGuard
 from tasks.daily.activity import ActivityUI
+from tasks.daily.calls import quests_call
 from tasks.kibo.catch import KiboCatchUI
 from tasks.map.route.planner import RoutePlan, plan_route
 from tasks.map.route.record import RouteRecord
@@ -346,8 +347,7 @@ class WorldFight(BossCatchMixin, FieldWorldGuard, FieldCombat, World, ActivityUI
                 done = False
         self.ui_goto_main()
         if beaten:
-            self.config.task_call('DailyQuest', force_call=False)
-            self.config.task_call('BattlePass', force_call=False)
+            quests_call(self.config)
         if done or self.world_fight_no_cards:
             self.config.task_delay(server_update=True)
         else:

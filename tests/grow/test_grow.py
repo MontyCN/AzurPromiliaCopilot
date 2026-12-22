@@ -367,6 +367,8 @@ class TestLivePopups:
         monkeypatch.setattr(main, 'appear', lambda btn, *a, **kw: btn is soul_mod.SOUL_CLOSE)
         panel, cap = main.soul_read()
         assert panel.capped is True and panel.level == 60 and cap == 70
+        monkeypatch.setattr(soul_mod.OCR_SOUL_CAP_LOCK, 'ocr_single_line', lambda img: '必要星識レベル40')
+        assert main.soul_read()[0].capped is True
 
     @image('base/world_day.webp')
     def test_soul_leave_and_grow_team_soul_handle_capped_first_member(self, main: Grow, monkeypatch):

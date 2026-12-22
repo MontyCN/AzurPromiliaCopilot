@@ -6,6 +6,7 @@ import pytest
 from alasio.testing.screenshot_device import ScreenshotDevice
 
 from module.config.config import Config
+from tasks.combat.tiers import UNPAID_RUN
 from tasks.dungeon.dungeon import Dungeon
 from tasks.dungeon.keywords import DailyDungeon
 from tasks.weekly.keywords import WeeklyBoss
@@ -23,6 +24,8 @@ class StubDungeon(Dungeon):
         self.stamina = stamina
         # Stages whose fights are lost
         self.lose = set()
+        # Stages won by hand without reaching the chest
+        self.no_chest = set()
         self.runs = []
         self.delays = []
 
@@ -32,14 +35,26 @@ class StubDungeon(Dungeon):
     def potion_run(self, need):
         return 0
 
-    def dungeon_prepare(self, dungeon, reserve, losses=None):
+    def dungeon_prepare(self, dungeon, reserve):
+        # Only I is open here, no fallback stage
+        if self.dungeon_tier_cap(dungeon) == 0:
+            return None
         return dungeon, 1, 30
 
     def combat(self, cost, limit=0, reserve=0, claim=True):
+        if self._stage in self.no_chest:
+            # Won by hand, the chest not reached: combat() ends with the limits of a loss
+            self.runs.append((self._stage, 'no chest'))
+            self.combat_claimed = 0
+            self.combat_done = 1
+            self.combat_defeated = True
+            self.combat_result = 'won'
+            return 1
         if self._stage in self.lose:
             self.runs.append((self._stage, 'lost'))
             self.combat_claimed = self.combat_done = 0
             self.combat_defeated = True
+            self.combat_result = 'lost'
             return 0
         claimed = min(limit or self.stamina, self.stamina)
         self.stamina -= claimed
@@ -47,6 +62,7 @@ class StubDungeon(Dungeon):
         self.combat_claimed = claimed
         self.combat_done = claimed
         self.combat_defeated = False
+        self.combat_result = 'won'
         return claimed
 
     def dungeon_potion_left(self):
@@ -90,9 +106,9 @@ def stub(monkeypatch):
     # Remember the stage each combat() is for
     prepare = StubDungeon.dungeon_prepare
 
-    def dungeon_prepare(self, dungeon, reserve, losses=None):
+    def dungeon_prepare(self, dungeon, reserve):
         self._stage = dungeon.name
-        return prepare(self, dungeon, reserve, losses)
+        return prepare(self, dungeon, reserve)
 
     monkeypatch.setattr(StubDungeon, 'dungeon_prepare', dungeon_prepare)
     monkeypatch.setattr(StubDungeon, 'dungeon_weekly_reserve', lambda self: 0)
@@ -196,12 +212,37 @@ class TestWeeklyRun:
         stub.run()
         assert stub.runs == [('DailyDungeon_101', 2)]
 
+    def test_no_chest_ends(self, stub):
+        stub.config.MainQuestWeek.set(5)
+        stub.no_chest = {WEAPON, 'DailyDungeon_101'}
+        stub.stamina = 4
+        stub.run()
+        assert stub.runs == [(WEAPON, 'no chest')] * 2 + [('DailyDungeon_101', 'no chest')] * 2
+
+    def test_hard_limit(self, stub):
+        # Whatever the tiers say, a run ends
+        stub.config.MainQuestWeek.set(5)
+        stub.config.DungeonWeekWeapon.set(5)
+        stub.lose = {'DailyDungeon_101'}
+        stub.dungeon_tiers.lost = lambda *args: None
+        stub.stamina = 4
+        stub.run()
+        assert len(stub.runs) == UNPAID_RUN
+
     def test_main_quest_lost(self, stub):
         # A lost main quest ends the weekly runs of the day, 武备获取 too
         stub.lose = {'main'}
         stub.stamina = 3
         stub.run()
         assert stub.runs == [('main', 'lost'), ('DailyDungeon_101', 3)]
+
+
+    def test_pass_full(self, stub):
+        # 游记 at its last level: its weekly tasks give only its experience, no runs for them
+        stub.config.BattlePassLevel.set(70)
+        stub.stamina = 4
+        stub.run()
+        assert stub.runs == [('DailyDungeon_101', 4)]
 
 
 class TestWeeklySync:

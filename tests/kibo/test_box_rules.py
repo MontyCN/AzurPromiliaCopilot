@@ -280,7 +280,6 @@ class TestNegativeCullingAndSoftRules:
     def test_negative_trait_culls_ordinary_kibo_even_with_soft_rules(self):
         policy = BoxReleasePolicy(
             cull_negative_traits=True,
-            min_purple_genes=1,
             keep_work_traits=True,
         )
         kibo = _ordinary(genes=['勇敢·优良', '采矿先锋', '心理阴影'])
@@ -288,6 +287,25 @@ class TestNegativeCullingAndSoftRules:
         assert dec.keep is False
         assert dec.lock is False
         assert dec.reasons == ('cull:negative_trait:心理阴影',)
+
+    def test_purple_factors_stay_whatever_else_the_kibo_has(self):
+        # the help of KeepPurpleGenes: 携带任意紫色优良因子的奇波一律保留
+        policy = BoxReleasePolicy(cull_negative_traits=True, min_purple_genes=1, max_copies_per_species=1)
+        kibo = [_ordinary(genes=['勇敢·优良', '心理阴影'], slot_index=i) for i in range(3)]
+        dec = evaluate_kibo(kibo[0], policy=policy, species_counts={500001: 5})
+        assert dec.keep and dec.never_release and not dec.lock
+        assert plan_box_cleanup(kibo, policy, reserve_per_species=1) == (kibo, [])
+
+    def test_an_unread_kibo_is_never_released(self):
+        empty = _ordinary(stats={}, genes=[], unread=('grades', 'factors'))
+        dec = evaluate_kibo(empty, _hostile_policy(), {500001: 5})
+        assert dec.keep and not dec.lock and dec.reasons == ('unread:grades,factors',)
+        plain = [_ordinary(slot_index=i) for i in (1, 2)]
+        keep, release = plan_box_cleanup([empty, *plain], _hostile_policy(), reserve_per_species=0)
+        assert keep == [empty] and release == plain
+        # what is known to be precious is still locked
+        assert evaluate_kibo(_ordinary(unread=('factors',), has_gold_factor=True)).lock
+        assert evaluate_kibo(_ordinary(unread=('factors',), is_shiny=True)).lock
 
     def test_disabling_negative_cull_allows_soft_rules_to_keep(self):
         policy = BoxReleasePolicy(cull_negative_traits=False, min_purple_genes=1)
@@ -372,10 +390,10 @@ class TestPlanBoxCleanup:
         assert release == [junk]
 
     def test_max_copies_trims_excess_soft_kept_but_preserves_reserve(self):
-        p1 = _ordinary(species_id=500010, slot_index=0, genes=['勇敢·优良'], level=5)
-        p2 = _ordinary(species_id=500010, slot_index=1, genes=['勇敢·优良'], level=20)
-        p3 = _ordinary(species_id=500010, slot_index=2, genes=['勇敢·优良'], level=12)
-        policy = BoxReleasePolicy(min_purple_genes=1, max_copies_per_species=2)
+        p1 = _ordinary(species_id=500010, slot_index=0, genes=['采矿先锋'], level=5)
+        p2 = _ordinary(species_id=500010, slot_index=1, genes=['采矿先锋'], level=20)
+        p3 = _ordinary(species_id=500010, slot_index=2, genes=['采矿先锋'], level=12)
+        policy = BoxReleasePolicy(keep_work_traits=True, max_copies_per_species=2)
         keep, release = plan_box_cleanup([p1, p2, p3], policy=policy, reserve_per_species=1)
         assert keep == [p2, p3]
         assert release == [p1]

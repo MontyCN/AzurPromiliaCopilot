@@ -1,15 +1,17 @@
 import re
 import unicodedata
+from datetime import date
 
 from alasio.base.scheduler.task_entry import alasio_task
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.crisis.page.asset import CRISIS_TIER_SELECTED
-from module.base.button import get_button
+from module.base.button import ClickButton, get_button
 from module.ocr.ocr import DigitCounter, Ocr
 from tasks.base.page import page_crisis
 from tasks.combat.combat import Combat
+from tasks.combat.tiers import TierMemory, game_day
 from tasks.crisis.keywords import CrisisStage
 
 # The tier column at the left, it scrolls
@@ -27,6 +29,10 @@ OCR_TICKET = {
     'chest': {412: (1015, 30, 1075, 63), 411: (1165, 30, 1228, 63)},
 }
 TICKET_TOTAL = {412: 5, 411: 10}
+# Mean difference of the channels in the disc of a row: grey is a stage never cleared
+GRADE_SATURATION = 40
+# Minutes to the next look for a surprise stage while its keys are left
+SURPRISE_LOOK = 6 * 60
 ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI']
 
 
@@ -102,9 +108,13 @@ class Crisis(Combat):
                     self.device.click(tiers[tier].button)
                     click_timer.reset()
                 continue
-            # Tier I is above the visible part of the column
+            # The column shows three or four of the six tiers
             if swipe_timer.reached():
-                self.device.drag((60, 200), (60, 420), name='CRISIS_TIER_SWIPE')
+                visible = [ROMAN.index(t) for t in tiers] + ([ROMAN.index(selected)] if selected else [])
+                if visible and ROMAN.index(tier) > max(visible):
+                    self.device.drag((60, 420), (60, 200), name='CRISIS_TIER_SWIPE')
+                else:
+                    self.device.drag((60, 200), (60, 420), name='CRISIS_TIER_SWIPE')
                 swipe_timer.reset()
                 continue
         logger.warning(f'Crisis tier {tier} not found')
@@ -185,24 +195,229 @@ class Crisis(Combat):
     def combat_resource_get_chest(self):
         return self.ticket_get('chest')
 
+    def crisis_rows(self, tier):
+        """
+        Args:
+            tier (int): The selected tier, 1 is I
+
+        Returns:
+            dict[CrisisStage, bool]: Stages of the list from the top, and if they were cleared (a grade in the disc
+                at the left of the row, grey before the first clear)
+
+        Pages:
+            in: page_crisis, tier selected
+        """
+        stages = [stage for stage in CrisisStage.all() if stage.difficulty == tier]
+        self.wait_until_stable(ClickButton(OCR_CRISIS_ROWS, name='CRISIS_ROWS'), timeout=Timer(3, count=6))
+        rows = {}
+        for row in Ocr(OCR_CRISIS_ROWS, name='CrisisRows').detect_and_ocr(self.device.image):
+            text = normalize_name(row.ocr_text)
+            for stage in stages:
+                if stage not in rows and any(normalize_name(name) in text for name in (stage.cn, stage.jp) if name):
+                    y = int((row.box[1] + row.box[3]) / 2)
+                    disc = self.device.image[y - 8:y + 8, 164:180].astype(int)
+                    rows[stage] = float((disc.max(axis=2) - disc.min(axis=2)).mean()) > GRADE_SATURATION
+                    break
+        logger.attr('CrisisRows', [f'{stage.cn.strip()} {"cleared" if done else "new"}'
+                                   for stage, done in rows.items()])
+        return rows
+
+    def crisis_runs_auto(self, keys):
+        """
+        Crisis.KeyUse = auto: every key of the week is spent, one a day is kept for the daily and weekly quests. The 5
+        keys of Monday are not added over 10, so the last day of the week spends the rest.
+
+        Args:
+            keys (int): 晶钥石 owned
+
+        Returns:
+            int: Runs to do today
+        """
+        days = 7 - date.fromisoformat(game_day()).weekday()
+        runs = max(keys - (days - 1), 0)
+        if not runs and keys and not self.config.CrisisRunsToday.Value:
+            runs = 1
+        logger.attr('CrisisRuns', f'{runs} of {keys} keys, {days} days left in the week')
+        return runs
+
+    def crisis_fight(self, stage, tiers, key, limit):
+        """
+        Returns:
+            bool: False once lost or nothing was done
+
+        Pages:
+            in: page_crisis, the tier of the stage selected
+            out: page_crisis
+        """
+        self.crisis_stage = stage
+        self.combat_defeated = False
+        logger.attr('CrisisStage', f'{stage.name} {stage.cn.strip()}')
+        if not self.crisis_stage_set(stage):
+            return False
+        done = self.combat(cost=stage.cost[0][2], limit=limit)
+        if self.combat_claimed and stage.kind == 'regular':
+            self.config.CrisisRunsToday.add(self.combat_claimed)
+        if done:
+            self.combat_call_quests()
+        tiers.result(key, stage.difficulty, self)
+        if self.combat_defeated:
+            logger.warning(f'Lost the fight of {stage.cn}')
+        self.ui_ensure(page_crisis)
+        return bool(self.combat_claimed) and not self.combat_defeated
+
+    def crisis_top(self):
+        """
+        Returns:
+            int: The highest unlocked tier, 0 if none is read. The column shows a lock in place of the numeral of a
+                locked tier, so it is never clicked.
+
+        Pages:
+            in: page_crisis
+            out: page_crisis, the column at its end
+        """
+        top = 0
+        still = 0
+        settle = Timer(1, count=2)
+        for _ in self.loop(timeout=20):
+            tiers = [ROMAN.index(tier) for tier in self.crisis_tiers()]
+            selected = self.crisis_tier_selected()
+            if selected:
+                tiers.append(ROMAN.index(selected))
+            if not settle.started():
+                settle.start()
+            if max(tiers, default=0) > top:
+                top = max(tiers)
+                still = 0
+            if top == len(ROMAN) - 1 or still >= 2:
+                break
+            if settle.reached():
+                # Two drags without a higher one: the end of the column, or locks from here
+                self.device.drag((60, 420), (60, 200), name='CRISIS_TIER_SWIPE')
+                still += 1
+                settle.reset()
+        logger.attr('CrisisTop', ROMAN[top] or None)
+        return top
+
+    def crisis_auto(self):
+        """
+        Crisis.Stage = auto: the highest tier that is open and was not lost by this team, a stage not cleared yet
+        before the others (its stars are paid once), and the surprise stages while their keys last.
+
+        Pages:
+            in: page_crisis
+            out: page_crisis
+
+        Returns:
+            bool: False if the keys or the tiers could not be read, look again
+        """
+        tiers = TierMemory(self.config)
+        top = self.crisis_top()
+        if not top:
+            logger.warning('危机讨伐: no unlocked tier read, nothing is fought')
+            return False
+        # A counter that is not read is unknown, not 0
+        surprise = self.ticket_get(currency=412) or 0
+        if surprise:
+            for tier in range(top, 0, -1):
+                if not surprise:
+                    break
+                if not self.crisis_tier_set(ROMAN[tier]):
+                    continue
+                for stage in [stage for stage in self.crisis_rows(tier) if stage.kind == 'surprise']:
+                    cap = tiers.cap('crisis_surprise')
+                    if cap is not None and tier > cap or not tiers.fights_left('crisis_surprise'):
+                        continue
+                    self.crisis_fight(stage, tiers, 'crisis_surprise', limit=1)
+                    surprise = self.ticket_get(currency=412) or 0
+                    if not surprise or not self.crisis_tier_set(ROMAN[tier]):
+                        break
+
+        keys = self.ticket_get(currency=411)
+        if keys is None:
+            return False
+        fixed = self.config.Crisis.KeyUse == 'fixed'
+        if fixed:
+            runs = self.config.Crisis.DailyRuns
+            left = runs - self.config.CrisisRunsToday.Value if runs else keys
+        else:
+            left = self.crisis_runs_auto(keys)
+        tier = top
+        while left > 0 and tiers.fights_left('crisis'):
+            cap = tiers.cap('crisis')
+            if cap is not None:
+                tier = min(tier, cap)
+            if tier <= 0:
+                logger.error('Lost the fights of 危机讨伐 on every tier')
+                break
+            if not self.crisis_tier_set(ROMAN[tier]):
+                tier -= 1
+                continue
+            rows = {stage: done for stage, done in self.crisis_rows(tier).items() if stage.kind == 'regular'}
+            if not rows:
+                logger.warning(f'No stage read on tier {ROMAN[tier]}')
+                tier -= 1
+                continue
+            cleared = [stage for stage, done in rows.items() if done]
+            if cleared:
+                tiers.mark('crisis', tier)
+            new = [stage for stage, done in rows.items() if not done and tiers.cap(f'crisis:{stage.name}') is None]
+            stage = (new or cleared or list(rows))[0]
+            before = self.config.CrisisRunsToday.Value
+            # A first clear lost beside a stage the team won already rules out that stage, not the tier
+            won = self.crisis_fight(stage, tiers, f'crisis:{stage.name}' if new and cleared else 'crisis',
+                                    limit=1 if new else left)
+            left -= self.config.CrisisRunsToday.Value - before
+            if not won and not self.combat_defeated:
+                # No key, or a chest not reached: not again and again
+                break
+        return True
+
     @alasio_task('Crisis')
     def run(self):
-        self.crisis_stage = CrisisStage.find(self.config.Crisis.Stage)
-        logger.attr('CrisisStage', self.crisis_stage.name)
+        auto = self.config.Crisis.Stage == 'auto'
         self.config.CrisisRunsToday.update()
-        limit = 0
-        if self.config.Crisis.Runs:
-            limit = self.config.Crisis.Runs - self.config.CrisisRunsToday.Value
-            if limit <= 0:
+        if auto:
+            # Key counters are read for the regular stages by default
+            self.crisis_stage = next(s for s in CrisisStage.all() if s.kind == 'regular')
+        else:
+            self.crisis_stage = CrisisStage.find(self.config.Crisis.Stage)
+        logger.attr('CrisisStage', 'auto' if auto else self.crisis_stage.name)
+        if not auto and self.config.Crisis.KeyUse == 'fixed' and self.config.Crisis.DailyRuns:
+            if self.config.Crisis.DailyRuns - self.config.CrisisRunsToday.Value <= 0:
                 logger.info('Reached the runs of today')
                 self.config.task_delay(server_update=True)
                 return
         self.combat_leftover()
         self.ui_ensure(page_crisis)
+        if auto:
+            if not self.crisis_auto():
+                self.config.task_delay(minute=60, server_update=True)
+                return
+            if self.config.CrisisKeySurprise.Value > 0:
+                # A surprise stage opens while playing and stays for 8 hours: another look today
+                self.config.task_delay(minute=SURPRISE_LOOK, server_update=True)
+            else:
+                self.config.task_delay(server_update=True)
+            return
+
+        if self.config.Crisis.KeyUse == 'fixed':
+            limit = max(self.config.Crisis.DailyRuns - self.config.CrisisRunsToday.Value, 0)
+        else:
+            keys = self.ticket_get(currency=411)
+            if keys is None:
+                self.config.task_delay(minute=60, server_update=True)
+                return
+            limit = self.crisis_runs_auto(keys)
+            if self.crisis_currency == 411 and not limit:
+                self.config.task_delay(server_update=True)
+                return
+            if self.crisis_currency != 411:
+                limit = 0
         if not self.crisis_tier_set(self.crisis_tier) or not self.crisis_stage_set(self.crisis_stage):
             logger.error(f'Crisis stage {self.crisis_stage.cn} not found, '
                          f'it may not be unlocked yet, please choose another one')
-            self.config.task_delay(server_update=True)
+            # A surprise stage opens during the day, and a regular one may have been misread
+            self.config.task_delay(minute=SURPRISE_LOOK, server_update=True)
             return
         cost = self.crisis_stage.cost[0][2]
         done = self.combat(cost=cost, limit=limit)

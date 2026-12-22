@@ -284,7 +284,7 @@ class TestChestAccountingAndSafety:
 
         monkeypatch.setattr(Dungeon, 'combat', fake_combat)
         monkeypatch.setattr(Dungeon, 'potion_run', lambda self, need: 0)
-        monkeypatch.setattr(Dungeon, 'dungeon_prepare', lambda self, stage, reserve, losses=None: (stage, 1, 30))
+        monkeypatch.setattr(Dungeon, 'dungeon_prepare', lambda self, stage, reserve: (stage, 1, 30))
         monkeypatch.setattr(Dungeon, 'dungeon_potion_left', lambda self: False)
         monkeypatch.setattr(Dungeon, 'ui_ensure', lambda self, page, skip_first_screenshot=True: None)
         monkeypatch.setattr(Dungeon, 'team_active_set', lambda self, slot, skip_first_screenshot=True: None)

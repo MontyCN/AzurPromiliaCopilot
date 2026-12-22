@@ -43,7 +43,7 @@ class Dungeon(a.GroupBase):
     ChestMultiplier: LITERAL_Dungeon_ChestMultiplier = 3
     ActiveSlot: LITERAL_Dungeon_ActiveSlot = 1
     Fallback: bool = True
-    FallbackLosses: e.Annotated[int, m.Meta(ge=1, le=10)] = 2
+    FallbackLosses: e.Annotated[int, m.Meta(ge=1, le=10)] = 1
     FallbackStage: LITERAL_Dungeon_FallbackStage = 'next'
     WeeklyRuns: e.Annotated[int, m.Meta(ge=0, le=20)] = 5
     WeeklyWeapon: LITERAL_Dungeon_WeeklyWeapon = 'DailyDungeon_301'
@@ -121,15 +121,16 @@ class SchedulerWeekly(a.Future1weekMixin, a.SchedulerEnable):
     ServerUpdate: LITERAL_DungeonWeekWeapon_ServerUpdate = 'weekday1-04:00'
 
 
-LITERAL_Weekly_Boss = t.Literal['WeeklyBoss_1', 'WeeklyBoss_2', 'WeeklyBoss_3']
+LITERAL_Weekly_Boss = t.Literal['auto', 'WeeklyBoss_1', 'WeeklyBoss_2', 'WeeklyBoss_3']
 
 
 class Weekly(a.GroupBase):
-    Boss: LITERAL_Weekly_Boss = 'WeeklyBoss_1'
-    Difficulty: LITERAL_Dungeon_Difficulty = 'I'
+    Boss: LITERAL_Weekly_Boss = 'auto'
+    Difficulty: LITERAL_Dungeon_Difficulty = 'highest'
 
 
 LITERAL_Crisis_Stage = t.Literal[
+    'auto',
     'CrisisStage_10101', 'CrisisStage_10102', 'CrisisStage_20101', 'CrisisStage_30101',
     'CrisisStage_10201', 'CrisisStage_10202', 'CrisisStage_20201', 'CrisisStage_30201',
     'CrisisStage_10302', 'CrisisStage_10305', 'CrisisStage_10301', 'CrisisStage_10303', 'CrisisStage_10304',
@@ -143,11 +144,13 @@ LITERAL_Crisis_Stage = t.Literal[
     'CrisisStage_10606', 'CrisisStage_10607', 'CrisisStage_10608', 'CrisisStage_10609', 'CrisisStage_10610',
     'CrisisStage_20601', 'CrisisStage_30601',
 ]
+LITERAL_Crisis_KeyUse = t.Literal['auto', 'fixed']
 
 
 class Crisis(a.GroupBase):
-    Stage: LITERAL_Crisis_Stage = 'CrisisStage_10201'
-    Runs: e.Annotated[int, m.Meta(ge=0, le=10)] = 1
+    Stage: LITERAL_Crisis_Stage = 'auto'
+    KeyUse: LITERAL_Crisis_KeyUse = 'auto'
+    DailyRuns: e.Annotated[int, m.Meta(ge=0, le=10)] = 1
 
 
 class CrisisRunsToday(a.DashboardAmount):

@@ -24,9 +24,9 @@ def stub(monkeypatch):
         monkeypatch.setattr(type(group), 'update', lambda self: None)
     prepare = StubDungeon.dungeon_prepare
 
-    def dungeon_prepare(self, dungeon, reserve, losses=None):
+    def dungeon_prepare(self, dungeon, reserve):
         self._stage = dungeon.name
-        stage, _, cost = prepare(self, dungeon, reserve, losses)
+        stage, _, cost = prepare(self, dungeon, reserve)
         return stage, 3, cost
 
     monkeypatch.setattr(StubDungeon, 'dungeon_prepare', dungeon_prepare)

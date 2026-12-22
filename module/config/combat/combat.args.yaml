@@ -22,7 +22,7 @@ Dungeon:
       option: [ 0, 1, 2, 3 ]
     Fallback: true
     FallbackLosses:
-      value: 2
+      value: 1
       range: 1~10
     FallbackStage:
       value: next
@@ -175,21 +175,32 @@ SchedulerWeekly:
 
 Weekly:
   args:
+    # auto: the boss of the 星赐临阶 material the growth plan lacks (tasks/weekly/weekly.py boss_pick)
     Boss:
-      value: WeeklyBoss_1
-      option: [ WeeklyBoss_1 ]
+      value: auto
+      # option list is generated from tasks/weekly/keywords, see module/config/gen.py
+      option: [ auto, WeeklyBoss_1 ]
+    # highest: a lost one waits until the team is stronger (tasks/combat/tiers.py)
     Difficulty:
-      value: I
+      value: highest
       option: [ highest, I, II, III, IV, V, VI ]
 
 Crisis:
   args:
+    # auto: the highest tier the team wins, stages without their first clear first, and the open surprise stages
     Stage:
       dt: secondary-select
-      value: CrisisStage_10201
+      value: auto
+      # option list is generated from tasks/crisis/keywords, see module/config/gen.py
       option_dict:
+        CrisisAuto: [ auto ]
         CrisisTier2: [ CrisisStage_10201 ]
-    Runs:
+    # auto: every key of the week, one kept for each day; fixed: Runs a day
+    KeyUse:
+      value: auto
+      option: [ auto, fixed ]
+    # Was Runs before 2026-12-22, see module/config/redirect.py
+    DailyRuns:
       value: 1
       range: 0~10
 

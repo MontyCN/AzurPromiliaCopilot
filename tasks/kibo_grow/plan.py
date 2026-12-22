@@ -9,7 +9,9 @@ Game facts this follows (live 12-18, client 35102512):
 - 源脉 (the game's 星魂, pet_starsoul) is the tab 源脉 of 奇波喂食: stage I..V (蜕变阶段 x/5), 注能 for a node and
   源脉蜕变 for the last node of a stage, each press spends at once (尤尼, from stage II 源脉果 and 回响 too).
   A stage asks a kibo level (前往升级 below it): 0, 50, 60, 70, 80.
-- 进化 is the badge of the portrait, its dialog says 奇波成长不可逆转; species with evoItems need the item.
+- 进化 is the badge of the portrait, its dialog says 奇波成长不可逆转; species with evoItems need the item. Off by
+  default and done last: 潜能训练 takes a partner of the same form, so players train before they evolve. 源脉 (the
+  same track for the whole family) and factors do not depend on the form.
 - 潜能训练 releases its partner kibo (陪练奇波将被放生): never done. Potential rises by the potential fruits
   (波力果 ... 灵晶果) fed like experience.
 - 因子果实 gives the factor its description names (好胜之果 is 好胜·普通 or 好胜·优良, same name): fed only when it is
@@ -23,7 +25,6 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 from module.base.lang import game_lang
 from tasks.kibo.keywords import KiboDna, KiboSpecies, KiboStarSoul
 from tasks.kibo_planner import catalog
-from tasks.kibo_planner.grow_executor import default_gold_genes
 from tasks.kibo_planner.model import KiboGoal, KiboPlan
 
 # Factors a kibo holds at most (奇波因子果 系统说明: 每只奇波最多拥有8个因子)
@@ -266,6 +267,14 @@ class MutationStop:
             self.reason = ''
             return True
         return False
+
+
+def default_gold_genes(min_rarity=5):
+    """
+    Returns:
+        set[int]: Factors never given away for another one: from rarity 5 (卓越), 6 are the special ones
+    """
+    return {d.id for d in KiboDna.instances.values() if d.rarity >= min_rarity}
 
 
 def mutation_keep(old: Optional[KiboDna], new: Optional[KiboDna], target: GrowTarget,

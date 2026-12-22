@@ -11,6 +11,8 @@ from tasks.map.route.record import RouteRecord
 from tasks.map.world.world import DONE, FAILED, World
 from module.config.config_file import ConfigFile
 
+pytestmark = pytest.mark.usefixtures('activity_unread')
+
 
 class TestWorldFight:
     def test_elites(self):

@@ -173,9 +173,9 @@ class TestDungeonDoubleDropPriority:
 
         prepare = StubDungeon.dungeon_prepare
 
-        def track_prepare(self, dungeon, reserve, losses=None):
+        def track_prepare(self, dungeon, reserve):
             self._stage = dungeon.name
-            return prepare(self, dungeon, reserve, losses)
+            return prepare(self, dungeon, reserve)
 
         monkeypatch.setattr(StubDungeon, 'dungeon_prepare', track_prepare)
 

@@ -26,3 +26,10 @@ def test_toast_words_of_home():
     assert has_word('奇波小屋已满或已上锁，无法领取', '无法领取')
     # the particle cap dialog of a collect (#54), 微粒子 holds 微粒 and 上限 is the same in JP
     assert has_any_word('一部の元素の微粒子の貯蔵上限に達しています。', '微粒', '上限')
+
+
+def test_old_kanji_forms_of_the_ocr():
+    # read live from jp_release_mode.webp: 農園內 and 出擊中 on some pills, 農園内 on others
+    assert has_word('農園內', '家园中') and has_word('農園内', '家园中')
+    assert has_word('出擊中', '出战中')
+    assert not has_word('出擊中', '家园中')

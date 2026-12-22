@@ -4,10 +4,12 @@ from assets.base.popup.asset import POPUP_CONFIRM
 from assets.kibo_grow.asset import (
     EVOLVE_CHECK, FACTOR_DETAIL, FACTOR_FRUIT, FACTOR_FULL, FACTOR_NEW, ITEM_TIP, MUTATION_APPLY, MUTATION_BUTTON,
     MUTATION_KEEP, MUTATION_REPLACE, MUTATION_RESULT, VEIN_BREAK, VEIN_INFUSE, VEIN_LEVEL, VEIN_STAGE, VEIN_TAB_ON)
+from module.config.config import Config
 from tasks.kibo_grow.grow import (
     OCR_BOX_INDEX, OCR_BOX_NAME, OCR_MUTATION_CHARGES, OCR_MUTATION_FACTOR, OCR_MUTATION_NEW, OCR_MUTATION_OLD,
     OCR_POPUP_TEXT, OCR_TIP_COUNT, OCR_TIP_NAME, KiboGrow, cjk, leading_number)
-from tasks.kibo_grow.plan import dna_by_name, species_by_name
+from tasks.kibo_grow.plan import MutationStop, dna_by_name, species_by_name
+from tests.sim import SimDevice
 
 
 class TestFeed:
@@ -109,3 +111,14 @@ class TestMutation:
         assert not main.appear(MUTATION_REPLACE)
         assert main.appear(MUTATION_RESULT)
         assert dna_by_name(cjk(OCR_MUTATION_FACTOR.ocr_single_line(main.device.image))).cn == '好胜·普通'
+
+    def test_roll_without_result(self, clock, monkeypatch):
+        # the page did not answer the button: the kibo keeps its factors, nothing is rolled again
+        main = KiboGrow(Config('template'), device=SimDevice(clock))
+        rolls = []
+        monkeypatch.setattr(main, 'appear', lambda *args, **kwargs: True)
+        monkeypatch.setattr(OCR_MUTATION_CHARGES, 'ocr_single_line', lambda image: 3)
+        monkeypatch.setattr(MutationStop, 'next_roll', lambda self, *args: True)
+        monkeypatch.setattr(main, 'mutation_roll', lambda target: rolls.append(target))
+        assert main.mutate(None, None, ('old',), None) == ['old']
+        assert len(rolls) == 1

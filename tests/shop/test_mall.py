@@ -99,8 +99,9 @@ class TestGrid:
     def test_plan(self, main: MallShop):
         cards = {c.goods: c for c in main.shop_cards(MALL_GRID, Shop_502.goods)}
         plan = plan_purchase(shop_offers(cards), balance=692)
-        # the weekly 潜能训练补给 first (kibo), then the monthly 灵粹 cheapest first; never 尤尼 without a limit
-        assert plan[0] == (ShopGoods.find(502015), 1)
+        # the monthly 灵粹, the best first; never 尤尼 without a limit, no 潜能训练补给 (APC never trains)
+        assert plan[0] == (ShopGoods.find(502009), 5)
+        assert ShopGoods.find(502015) not in dict(plan)
         assert ShopGoods.find(502014) not in dict(plan)
         assert sum(g.price * n for g, n in plan) <= 692
 
@@ -136,7 +137,7 @@ class TestTradeFromEnd:
         start = MallShop(Config('template'), device=CrisisGrid(clock, 'start'))
         cards = {c.goods: c for c in start.shop_cards(MALL_GRID, Shop_502.goods)}
         expected = plan_purchase(shop_offers(cards), balance=692)
-        assert expected[0] == (ShopGoods.find(502015), 1)
+        assert expected[0] == (ShopGoods.find(502009), 5)
 
         device = CrisisGrid(clock, 'end')
         main = MallShop(Config('template'), device=device)
@@ -182,14 +183,13 @@ class TestTradeFromEnd:
         assert len(det_calls) <= 5
 
     def test_unseen_first(self):
-        # what a full view buys first was not seen: 潜能训练补给 is missing from a read of the end only
+        # what a full view buys first was not seen: 幻彩的灵粹 is missing from a read of the end only
         from tasks.shop.clerk import unseen_first
         from tasks.shop.ui import ShopCard
         from module.base.button import ClickButton
         button = ClickButton((0, 0, 1, 1))
         seen = {ShopGoods.find(i): ShopCard(ShopGoods.find(i), button, left, 0) for i, left in
                 ((502011, 24), (502013, 40), (502012, 40))}
-        assert unseen_first(seen, Shop_502.goods, 692) == ShopGoods.find(502015)
-        seen[ShopGoods.find(502015)] = ShopCard(ShopGoods.find(502015), button, 1, 12)
+        assert unseen_first(seen, Shop_502.goods, 692) == ShopGoods.find(502009)
         seen[ShopGoods.find(502009)] = ShopCard(ShopGoods.find(502009), button, 8, 120)
         assert unseen_first(seen, Shop_502.goods, 692) is None

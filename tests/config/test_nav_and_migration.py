@@ -169,3 +169,33 @@ def test_fruit_tree_clear_crop_switch_migrates_to_the_choice(old, expected):
             p = Path(f'{db_path}{suffix}')
             if p.exists():
                 p.unlink()
+
+
+@pytest.mark.parametrize('old, expected', [
+    ({'Runs': 2}, ('fixed', 'auto', 2)),
+    ({'DailyRuns': 2}, ('auto', 'auto', 2)),
+    ({'Stage': 'CrisisStage_10201'}, ('auto', 'CrisisStage_10201', 1)),
+])
+def test_crisis_runs_the_player_set_stay(old, expected):
+    cfg_name = f'ut_crisis_mig_{uuid.uuid4().hex[:10]}'
+    db_path = ROOT / 'config' / f'{cfg_name}.db'
+    Config._redirected.discard(cfg_name)
+    try:
+        AlasioConfigTable(cfg_name).insert_row([
+            ConfigRow(task='Crisis', group='Crisis', value=msgspec.msgpack.encode(old)),
+        ])
+        cfg = Config(cfg_name, task='Crisis')
+        assert (cfg.Crisis.KeyUse, cfg.Crisis.Stage, cfg.Crisis.DailyRuns) == expected
+        # Carried over once: auto chosen later stays at the next start
+        cfg.Crisis.KeyUse = 'auto'
+        Config._redirected.discard(cfg_name)
+        SQLITE_POOL.release_all()
+        cfg = Config(cfg_name, task='Crisis')
+        assert (cfg.Crisis.KeyUse, cfg.Crisis.DailyRuns) == ('auto', expected[2])
+    finally:
+        Config._redirected.discard(cfg_name)
+        SQLITE_POOL.release_all()
+        for suffix in ('', '-wal', '-shm'):
+            p = Path(f'{db_path}{suffix}')
+            if p.exists():
+                p.unlink()

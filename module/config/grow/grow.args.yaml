@@ -212,7 +212,8 @@ PlanCharacter4:
 # Growing the battle kibo KiboPlanner names: spends 尤尼 and growth items, so the task is off until enabled
 KiboGrow:
   args:
-    Evolve: true
+    # Not undone, and the partners of 潜能训练 must be of the same form: the player's decision
+    Evolve: false
     Vein: true
     FactorFruit: true
     Mutation: true
@@ -236,8 +237,9 @@ KiboPlanner:
     MaxLabourGoals:
       value: 4
       range: 0~10
+    # 潜能训练 a goal is billed for: APC never trains, more than 0 makes the shops buy 潜能训练补给 for the player
     DefaultTrainAttempts:
-      value: 1
+      value: 0
       range: 0~100
     DefaultPotentialLevel:
       value: 5

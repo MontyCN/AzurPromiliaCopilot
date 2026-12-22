@@ -36,7 +36,7 @@
           "permanent": "永久限购（已选类别）",
           "runes": "灵子与星赐",
           "gear": "装备与装备材料",
-          "kibo": "奇波养成（潜能、源脉、因子、回响）",
+          "kibo": "奇波养成（潜能果实、源脉、因子、回响）",
           "materials": "灵粹",
           "exp": "经验（星脉结晶、星语果）",
           "cards": "星结卡",
@@ -46,7 +46,8 @@
           "buildings": "家园建筑（图腾）",
           "books": "书籍",
           "currency": "尤尼",
-          "home": "家园材料（只买家园缺的：建材、月麻、食材）"
+          "home": "家园材料（只买家园缺的：建材、月麻、食材）",
+          "training": "潜能训练补给（APC 不做潜能训练，自己训练才需要）"
         }
       },
       "en-US": {
@@ -68,7 +69,8 @@
           "buildings": "Home buildings",
           "books": "Books",
           "currency": "Uni",
-          "home": "Homestead materials (only what the homestead lacks)"
+          "home": "Homestead materials (only what the homestead lacks)",
+          "training": "Potential training supplies (APC never trains)"
         }
       }
     }
@@ -98,7 +100,7 @@
           "permanent": "永久限购（已选类别）",
           "runes": "灵子与星赐",
           "gear": "装备与装备材料",
-          "kibo": "奇波养成（潜能、源脉、因子、回响）",
+          "kibo": "奇波养成（潜能果实、源脉、因子、回响）",
           "materials": "灵粹",
           "exp": "经验（星脉结晶、星语果）",
           "cards": "星结卡",
@@ -108,7 +110,8 @@
           "buildings": "家园建筑（图腾）",
           "books": "书籍",
           "currency": "尤尼",
-          "home": "家园材料（只买家园缺的：建材、月麻、食材）"
+          "home": "家园材料（只买家园缺的：建材、月麻、食材）",
+          "training": "潜能训练补给（APC 不做潜能训练，自己训练才需要）"
         }
       },
       "en-US": {
@@ -130,7 +133,8 @@
           "buildings": "Home buildings",
           "books": "Books",
           "currency": "Uni",
-          "home": "Homestead materials (only what the homestead lacks)"
+          "home": "Homestead materials (only what the homestead lacks)",
+          "training": "Potential training supplies (APC never trains)"
         }
       }
     }
@@ -160,7 +164,7 @@
           "permanent": "永久限购（已选类别）",
           "runes": "灵子与星赐",
           "gear": "装备与装备材料",
-          "kibo": "奇波养成（潜能、源脉、因子、回响）",
+          "kibo": "奇波养成（潜能果实、源脉、因子、回响）",
           "materials": "灵粹",
           "exp": "经验（星脉结晶、星语果）",
           "cards": "星结卡",
@@ -170,7 +174,8 @@
           "buildings": "家园建筑（图腾）",
           "books": "书籍",
           "currency": "尤尼",
-          "home": "家园材料（只买家园缺的：建材、月麻、食材）"
+          "home": "家园材料（只买家园缺的：建材、月麻、食材）",
+          "training": "潜能训练补给（APC 不做潜能训练，自己训练才需要）"
         }
       },
       "en-US": {
@@ -192,7 +197,8 @@
           "buildings": "Home buildings",
           "books": "Books",
           "currency": "Uni",
-          "home": "Homestead materials (only what the homestead lacks)"
+          "home": "Homestead materials (only what the homestead lacks)",
+          "training": "Potential training supplies (APC never trains)"
         }
       }
     }
@@ -222,7 +228,7 @@
           "permanent": "永久限购（已选类别）",
           "runes": "灵子与星赐",
           "gear": "装备与装备材料",
-          "kibo": "奇波养成（潜能、源脉、因子、回响）",
+          "kibo": "奇波养成（潜能果实、源脉、因子、回响）",
           "materials": "灵粹",
           "exp": "经验（星脉结晶、星语果）",
           "cards": "星结卡",
@@ -232,7 +238,8 @@
           "buildings": "家园建筑（图腾）",
           "books": "书籍",
           "currency": "尤尼",
-          "home": "家园材料（只买家园缺的：建材、月麻、食材）"
+          "home": "家园材料（只买家园缺的：建材、月麻、食材）",
+          "training": "潜能训练补给（APC 不做潜能训练，自己训练才需要）"
         }
       },
       "en-US": {
@@ -254,7 +261,8 @@
           "buildings": "Home buildings",
           "books": "Books",
           "currency": "Uni",
-          "home": "Homestead materials (only what the homestead lacks)"
+          "home": "Homestead materials (only what the homestead lacks)",
+          "training": "Potential training supplies (APC never trains)"
         }
       }
     },
@@ -312,7 +320,7 @@
           "permanent": "永久限购（已选类别）",
           "runes": "灵子与星赐",
           "gear": "装备与装备材料",
-          "kibo": "奇波养成（潜能、源脉、因子、回响）",
+          "kibo": "奇波养成（潜能果实、源脉、因子、回响）",
           "materials": "灵粹",
           "exp": "经验（星脉结晶、星语果）",
           "cards": "星结卡",
@@ -322,7 +330,8 @@
           "buildings": "家园建筑（图腾）",
           "books": "书籍",
           "currency": "尤尼",
-          "home": "家园材料（只买家园缺的：建材、月麻、食材）"
+          "home": "家园材料（只买家园缺的：建材、月麻、食材）",
+          "training": "潜能训练补给（APC 不做潜能训练，自己训练才需要）"
         }
       },
       "en-US": {
@@ -344,7 +353,8 @@
           "buildings": "Home buildings",
           "books": "Books",
           "currency": "Uni",
-          "home": "Homestead materials (only what the homestead lacks)"
+          "home": "Homestead materials (only what the homestead lacks)",
+          "training": "Potential training supplies (APC never trains)"
         }
       }
     },
@@ -380,7 +390,7 @@
           "permanent": "永久限购（已选类别）",
           "runes": "灵子与星赐",
           "gear": "装备与装备材料",
-          "kibo": "奇波养成（潜能、源脉、因子、回响）",
+          "kibo": "奇波养成（潜能果实、源脉、因子、回响）",
           "materials": "灵粹",
           "exp": "经验（星脉结晶、星语果）",
           "cards": "星结卡",
@@ -390,7 +400,8 @@
           "buildings": "家园建筑（图腾）",
           "books": "书籍",
           "currency": "尤尼",
-          "home": "家园材料（只买家园缺的：建材、月麻、食材）"
+          "home": "家园材料（只买家园缺的：建材、月麻、食材）",
+          "training": "潜能训练补给（APC 不做潜能训练，自己训练才需要）"
         }
       },
       "en-US": {
@@ -412,7 +423,8 @@
           "buildings": "Home buildings",
           "books": "Books",
           "currency": "Uni",
-          "home": "Homestead materials (only what the homestead lacks)"
+          "home": "Homestead materials (only what the homestead lacks)",
+          "training": "Potential training supplies (APC never trains)"
         }
       }
     },

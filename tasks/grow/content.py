@@ -85,11 +85,20 @@ def content_level(config, player_level):
                 # The weekly runs take the highest difficulty unlocked
                 add(weekly.cn, stage_of(weekly.stages, 'highest', player_level))
     if config.cross_get('Weekly', 'Scheduler', 'Enable', False):
-        boss = find(WeeklyBoss, config.cross_get('Weekly', 'Weekly', 'Boss', ''))
+        boss = config.cross_get('Weekly', 'Weekly', 'Boss', '')
+        # the bosses share their levels
+        boss = find(WeeklyBoss, 'WeeklyBoss_1' if boss == 'auto' else boss)
         if boss is not None:
-            add(boss.cn, stage_of(boss.stages, config.cross_get('Weekly', 'Weekly', 'Difficulty', 'I'), player_level))
+            difficulty = config.cross_get('Weekly', 'Weekly', 'Difficulty', 'highest')
+            add(boss.cn, stage_of(boss.stages, difficulty, player_level))
     if config.cross_get('Crisis', 'Scheduler', 'Enable', False):
-        crisis = find(CrisisStage, config.cross_get('Crisis', 'Crisis', 'Stage', ''))
+        crisis = config.cross_get('Crisis', 'Crisis', 'Stage', '')
+        if crisis == 'auto':
+            # the highest tier 星识等级 opens
+            opened = [s for s in CrisisStage.all() if unlock_player_level(s.unlock) <= max(player_level, 1)]
+            crisis = max(opened, key=lambda s: s.difficulty)
+        else:
+            crisis = find(CrisisStage, crisis)
         if crisis is not None:
             levels[crisis.cn] = crisis.recommended_level
     logger.attr('ContentLevel', levels)

@@ -152,3 +152,49 @@ def test_tier_of():
     assert tier_of(['燎焰', '阿缇娜', '拉拉卡', '尼多', '拉凯']) == 1
     assert tier_of(['赤牙', '阿拿', '库库雅', '卡露缇', '帕其']) == 2
     assert tier_of([]) == 0
+
+
+class TestDuelistAway:
+    ROWS = [('金尼', True), ('赫露娅', False)]
+
+    def test_absent_is_not_lost(self):
+        from tasks.kiboduel.plan import blocked_duelists
+        record = DuelRecord(FakeFile())
+        record.absent(1019, now=0)
+        assert not record.parked(1019, now=0)
+        assert choose_stage(self.ROWS, 3, record, now=3600) is None
+        assert blocked_duelists(self.ROWS, 3, record, now=3600) == [('赫露娅', 'away')]
+        # The next day
+        assert choose_stage(self.ROWS, 3, record, now=86400) == DuelStage.find(1019)
+        # Three runs in a row: once a week
+        record.absent(1019, now=86400)
+        record.absent(1019, now=2 * 86400)
+        assert record.away(1019, now=4 * 86400)
+        assert not record.away(1019, now=10 * 86400)
+        record.reached(1019)
+        assert not record.away(1019, now=2 * 86400)
+
+    def test_better_walk_looks_again(self, monkeypatch):
+        from tasks.kiboduel import record as module
+        record = DuelRecord(FakeFile())
+        for _ in range(3):
+            record.absent(1019, now=0)
+        monkeypatch.setattr(module, 'WALK_VERSION', module.WALK_VERSION + 1)
+        assert not record.away(1019, now=1)
+
+    def test_old_file(self):
+        # Before: a duelist not found was a loss to a deck nobody has, parked for a week
+        file = FakeFile()
+        file.save({'losses': {'1019': [2, 10 ** 6, 100], '1015': [2, 225, 100]}, 'power': 225})
+        record = DuelRecord(file)
+        assert not record.parked(1019, now=101)
+        assert record.parked(1015, now=101)
+
+    def test_blocked_by_a_loss(self):
+        from tasks.kiboduel.plan import blocked_duelists
+        record = DuelRecord(FakeFile())
+        record.lost(1019, 225, now=0)
+        record.lost(1019, 225, now=0)
+        record.power = 225
+        assert blocked_duelists(self.ROWS, 3, record, now=1) == [('赫露娅', 'lost')]
+        assert blocked_duelists([('金尼', True)], 3, record, now=1) == []

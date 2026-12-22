@@ -37,6 +37,7 @@ from assets.home.scene.asset import (
     SEED_SHOP_CHECK, SHORTCUT_BAR)
 from module.base.button import ClickButton
 from module.base.number import AMOUNT, scale
+from module.base.server_day import server_day
 from module.base.words import has_word
 from module.ocr.ocr import Digit, DigitCounter, Ocr
 from tasks.base.page import page_home, page_home_rare_shop, page_main
@@ -49,6 +50,7 @@ from tasks.home.place import (
 from tasks.map.bigmap.view import TEXTURE_FOLDER
 from tasks.map.keywords import MapPlane
 from tasks.map.world.world import World
+from tasks.shop.keywords import ShopGoods_2080301
 
 SCENE_PLANE = 701001
 # 栗栗花 by the spawn (world_markers 701301), her talk menu: 家园扩建, 栗栗花小铺, 栗栗花
@@ -597,16 +599,6 @@ class HomeBuild(HomeScene, HomeBuildingList):
         self.place_memory.save()
         return False
 
-    def build_shortcut_count(self):
-        """
-        Returns:
-            int: Buildings in the 快捷栏, 0 when it is empty
-
-        Pages:
-            in: the homestead scene, in a building area
-        """
-        return sum(self.build_shortcut_cells().values())
-
     def build_shortcut_pages(self):
         """
         Look through the pages of the 快捷栏 (dots under it, swiped sideways) for one that holds something: a page
@@ -876,11 +868,11 @@ class HomeBuild(HomeScene, HomeBuildingList):
         return made
 
 
-# 家园扩建·一: the permit 家园扩建许可 of 闪亮奇珍 (珍品道具, 100000 闪亮的硬币, 星识等级 25), handed in to 栗栗花
-PERMIT = '家园扩建许可'
-PERMIT_PRICE = 100000
-# Coins that stay after buying the permit (coordinator, 2026-12-03)
-PERMIT_RESERVE = 50000
+# 家园扩建·一: the permit 家园扩建许可 of 闪亮奇珍 (珍品道具), handed in to 栗栗花
+PERMIT = ShopGoods_2080301.cn
+PERMIT_PRICE = ShopGoods_2080301.price
+# 家园等级 from which the quest 家园扩建·一 is given, no table has it; the 星识等级 of the permit is read on its card
+EXPAND_HOME_LEVEL = 30
 RARE_TAB_ITEMS = ClickButton((80, 430, 146, 500), name='RARE_TAB_ITEMS')
 OCR_RARE_GRID = Ocr((195, 120, 1215, 610), name='OCR_RARE_GRID')
 OCR_RARE_COINS = Digit((1090, 25, 1185, 52), name='OCR_RARE_COINS')
@@ -919,7 +911,7 @@ class HomeExpand(HomeBuild):
         results = []
         for _ in self.loop(skip_first=False, timeout=8):
             results = OCR_RARE_GRID.detect_and_ocr(self.device.image)
-            if any(PERMIT in r.ocr_text for r in results):
+            if any(has_word(r.ocr_text, PERMIT) for r in results):
                 break
             self.click_interval(RARE_TAB_ITEMS, interval=3)
         card = None
@@ -970,7 +962,7 @@ class HomeExpand(HomeBuild):
         if not self.appear(RARE_COIN) or price != PERMIT_PRICE:
             logger.warning(f'{PERMIT}: price {price} not 闪亮的硬币 {PERMIT_PRICE}, buy nothing')
             return 'failed'
-        if coins - price < max(PERMIT_RESERVE, self.config.HomeFarm.CoinReserve):
+        if coins - price < self.config.HomeFarm.CoinReserve:
             logger.info(f'Coins {coins} - {price} would go below the reserve')
             return 'coins'
         logger.info(f'Buy {PERMIT} for {price} 闪亮的硬币')
@@ -1032,9 +1024,9 @@ class HomeExpand(HomeBuild):
             bool: If the homestead was expanded
         """
         conf = self.config.HomeBuild
-        if conf.Expanded or self.config.HomeLevel.Value < 30:
+        if conf.Expanded or self.config.HomeLevel.Value < EXPAND_HOME_LEVEL:
             return False
-        today = time.strftime('%Y-%m-%d', time.localtime(time.time() - 4 * 3600))
+        today = server_day()
         if conf.ExpandTried == today:
             return False
         conf.ExpandTried = today

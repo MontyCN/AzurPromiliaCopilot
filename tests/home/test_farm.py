@@ -228,6 +228,13 @@ class TestCookWheatNeedAndPlayerLevel:
         assert known_player_level(cfg) == 999
         plan_save(cfg, Plan(player_level=18))
         assert known_player_level(cfg) == 18
+        # Grow read the menu since, the Planner has not run again
+        from tasks.base.account import player_level_save
+        player_level_save(cfg, 0)
+        assert known_player_level(cfg) == 18
+        player_level_save(cfg, 19)
+        assert known_player_level(cfg) == 19
+        player_level_save(cfg, 18)
 
         bought_goods = []
         farm = HomeFarm.__new__(HomeFarm)

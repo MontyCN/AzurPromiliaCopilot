@@ -237,11 +237,11 @@
     "_info": {
       "zh-CN": {
         "name": "收服异色奇波",
-        "help": "刷奇波用星结卡收服的异色 / 闪光 / 星彩奇波总数"
+        "help": "刷奇波用星结卡收服和孵化得到的异色 / 闪光 / 星彩奇波总数"
       },
       "en-US": {
         "name": "Special Kibo Caught",
-        "help": "Special (shiny / starcolor) kibo the farm caught, all time"
+        "help": "Special (shiny / starcolor) kibo caught by the farm or hatched, all time"
       }
     }
   },

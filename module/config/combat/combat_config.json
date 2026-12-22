@@ -64,7 +64,7 @@
         "group": "Dungeon",
         "arg": "FallbackLosses",
         "dt": "input-int",
-        "value": 2,
+        "value": 1,
         "ge": 1,
         "le": 10
       },
@@ -402,15 +402,15 @@
         "group": "Weekly",
         "arg": "Boss",
         "dt": "select",
-        "value": "WeeklyBoss_1",
-        "option": ["WeeklyBoss_1", "WeeklyBoss_2", "WeeklyBoss_3"]
+        "value": "auto",
+        "option": ["auto", "WeeklyBoss_1", "WeeklyBoss_2", "WeeklyBoss_3"]
       },
       "Difficulty": {
         "task": "Weekly",
         "group": "Weekly",
         "arg": "Difficulty",
         "dt": "select",
-        "value": "I",
+        "value": "highest",
         "option": ["highest", "I", "II", "III", "IV", "V", "VI"]
       }
     },
@@ -443,8 +443,9 @@
         "group": "Crisis",
         "arg": "Stage",
         "dt": "secondary-select",
-        "value": "CrisisStage_10201",
+        "value": "auto",
         "option_dict": {
+          "CrisisAuto": ["auto"],
           "CrisisTier1": ["CrisisStage_10101", "CrisisStage_10102", "CrisisStage_20101", "CrisisStage_30101"],
           "CrisisTier2": ["CrisisStage_10201", "CrisisStage_10202", "CrisisStage_20201", "CrisisStage_30201"],
           "CrisisTier3": ["CrisisStage_10302", "CrisisStage_10305", "CrisisStage_10301", "CrisisStage_10303", "CrisisStage_10304", "CrisisStage_20301", "CrisisStage_30301"],
@@ -453,10 +454,18 @@
           "CrisisTier6": ["CrisisStage_10601", "CrisisStage_10602", "CrisisStage_10603", "CrisisStage_10604", "CrisisStage_10605", "CrisisStage_10606", "CrisisStage_10607", "CrisisStage_10608", "CrisisStage_10609", "CrisisStage_10610", "CrisisStage_20601", "CrisisStage_30601"]
         }
       },
-      "Runs": {
+      "KeyUse": {
         "task": "Crisis",
         "group": "Crisis",
-        "arg": "Runs",
+        "arg": "KeyUse",
+        "dt": "select",
+        "value": "auto",
+        "option": ["auto", "fixed"]
+      },
+      "DailyRuns": {
+        "task": "Crisis",
+        "group": "Crisis",
+        "arg": "DailyRuns",
         "dt": "input-int",
         "value": 1,
         "ge": 0,

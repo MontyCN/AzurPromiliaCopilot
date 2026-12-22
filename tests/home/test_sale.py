@@ -13,8 +13,9 @@ from module.base.lang import set_game_lang
 from module.config.config import Config
 from tasks.base.page import page_home
 from tasks.home.home import Home
-from tasks.home.keywords import HomeSellPrice
-from tasks.home.sale import OCR_SALE_INCOME, OCR_SALE_STOCK, sale_boosted_price, sale_name, sale_offers, sale_week
+from tasks.home.keywords import HomeOrder, HomeSellPrice
+from tasks.home.sale import (
+    OCR_SALE_INCOME, OCR_SALE_STOCK, order_goods, sale_boosted_price, sale_name, sale_offers, sale_week)
 from tests.jp_util import jp_only
 from tests.sim import SimDevice
 
@@ -223,3 +224,66 @@ def test_offers_base_price(monkeypatch):
     assert [(o.count, o.unit_price) for o in sale_offers(rows(945), 10_000_000, goods)] == [(12, 945)]
     goods = {sale_name(price.cn): (price, False)}
     assert sale_offers(rows(700), 10_000_000, goods) == []
+
+
+class TestOrderGoods:
+    """v0.4.11 read a field the orders did not have: the scheduler stopped at the first sale of a known 星识等级"""
+
+    @pytest.mark.parametrize('level', range(0, 81, 5))
+    def test_every_level(self, level):
+        assert all(amount > 0 for amount in order_goods(level).values())
+
+    def test_level_picks_the_orders(self):
+        # 高级 orders for 星识 45 and up are not on the board at 20
+        assert set(order_goods(20)) < set(order_goods(0))
+        assert order_goods(55) and order_goods(55) != order_goods(20)
+
+    def test_orders_have_their_levels(self):
+        for order in HomeOrder.instances.values():
+            assert order.player_levels == () or len(order.player_levels) == 2 and \
+                order.player_levels[0] <= order.player_levels[1], order
+
+
+@pytest.mark.parametrize('level', [0, 20, 55])
+def test_a_sale_from_start_to_end(monkeypatch, level):
+    # the whole sale at a known 星识等级: a good no order asks for is sold, a small stack of an order good stays
+    from types import SimpleNamespace
+
+    import tasks.home.sale as sale
+    guide = {price.item[:2]: price for price in sale.guide_sale_prices().values()}
+    wanted = order_goods(level)
+    ordered = next(price for item, price in guide.items() if order_goods(55).get(item))
+    free = next(price for item, price in guide.items() if item not in order_goods(0))
+    stock = {free: 3, ordered: 1}
+    kept = sale.SALE_ORDER_KEEP * wanted.get(ordered.item[:2], 0) > 1
+    assert kept or level == 20
+
+    def rows(image):
+        out = []
+        for y, (price, count) in zip((180, 280), stock.items()):
+            out.append(SimpleNamespace(box=(440, y, 600, y + 20), ocr_text=f'{price.cn}数量{count}'))
+            out.append(SimpleNamespace(box=(440, y + 30, 500, y + 48),
+                                       ocr_text=str(sale.sale_boosted_price(price.price))))
+        return out
+
+    def sale_one(self, offer, used):
+        assert offer.count == stock.pop(HomeSellPrice.find(offer.name))
+        return True
+
+    main = sale.HomeSale.__new__(sale.HomeSale)
+    main.config = SimpleNamespace()
+    main.device = SimpleNamespace(image=None, drag=lambda *a, **kw: None, screenshot=lambda: None)
+    monkeypatch.setattr(sale, 'known_player_level', lambda config, default=999: level)
+    monkeypatch.setattr(sale.HomeSale, 'sale_open', lambda self: True)
+    monkeypatch.setattr(sale.HomeSale, 'sale_used', lambda self, skip_first=True: 0)
+    monkeypatch.setattr(sale.HomeSale, 'is_in_sale', lambda self: True)
+    monkeypatch.setattr(sale.HomeSale, 'sale_sort_by_boost', lambda self: False)
+    monkeypatch.setattr(sale.HomeSale, 'sale_one', sale_one)
+    monkeypatch.setattr(sale.HomeSale, 'appear', lambda self, button, *a, **kw: button is sale.SALE_MAX_MODE)
+    monkeypatch.setattr(sale.HomeSale, 'wait_until_stable', lambda self, button: None)
+    monkeypatch.setattr(sale.HomeSale, 'ui_page_appear', lambda self, page: True)
+    monkeypatch.setattr(sale.HomeSale, 'loop', lambda self, **kw: iter([None]))
+    monkeypatch.setattr(sale.OCR_SALE_INCOME, 'ocr_single_line', lambda image: 0)
+    monkeypatch.setattr(sale.OCR_SALE_STOCK, 'detect_and_ocr', rows)
+    assert main.sell_guide_goods() >= 3 * sale.sale_boosted_price(free.price)
+    assert set(stock) == ({ordered} if kept else set())

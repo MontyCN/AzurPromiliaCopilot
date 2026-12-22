@@ -53,7 +53,7 @@ def is_update_progress(text):
     Both steps show their share in brackets whatever the language, 「(58.87%) 资源合并中」 has no speed; the words and
     the speed are for a frame where the share was not read.
     """
-    return bool(UPDATE_SHARE.search(text)) or any(word in text for word in ('更新中', '资源合并', 'M/s'))
+    return bool(UPDATE_SHARE.search(text)) or any(word in text for word in ('更新中', '资源合并', 'M/s'))  # cn-only: ok
 
 
 class Login(UI):

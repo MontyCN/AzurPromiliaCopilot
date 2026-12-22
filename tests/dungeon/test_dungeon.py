@@ -68,15 +68,7 @@ class TestDungeon:
 
 
 class TestFallback:
-    def test_difficulty_lower(self):
-        from tasks.dungeon.dungeon import difficulty_lower
-        # Two losses per step
-        assert [difficulty_lower(n, True, 2) for n in range(6)] == [0, 0, 1, 1, 2, 2]
-        assert [difficulty_lower(n, True, 1) for n in range(3)] == [0, 1, 2]
-        # Option off: never lower, the task waits for tomorrow after a loss instead
-        assert difficulty_lower(5, False, 2) == 0
-
-    def test_lower_difficulty(self, clock):
+    def test_difficulty_set(self, clock):
         main = still(clock, 'dungeon/catalog.webp')
         dungeon = DailyDungeon.find('DailyDungeon_101')
         # II is the highest unlocked and selected
@@ -84,19 +76,12 @@ class TestFallback:
         assert main.dungeon_difficulty_set(dungeon, 'II') == 2
         # III is not unlocked, II is used
         assert main.dungeon_difficulty_set(dungeon, 'III') == 2
-        # Below I there is nothing left
-        assert main.dungeon_difficulty_set(dungeon, 'highest', lower=2) is None
-        assert main.dungeon_difficulty_set(dungeon, 'I', lower=1) is None
-        # One lower than II is I
         with pytest.raises(Clicked, match='DungeonDifficulty_I$'):
-            main.dungeon_difficulty_set(dungeon, 'highest', lower=1)
+            main.dungeon_difficulty_set(dungeon, 'I')
 
-    def test_lower_difficulty_one_unlocked(self, clock):
-        # Only I unlocked: no lower difficulty
+    def test_one_unlocked(self, clock):
         main = still(clock, 'dungeon/catalog_weapon.webp')
-        dungeon = DailyDungeon.find('DailyDungeon_301')
-        assert main.dungeon_difficulty_set(dungeon, 'highest') == 1
-        assert main.dungeon_difficulty_set(dungeon, 'highest', lower=1) is None
+        assert main.dungeon_difficulty_set(DailyDungeon.find('DailyDungeon_301'), 'highest') == 1
 
 
 class TestSelect:
@@ -106,22 +91,65 @@ class TestSelect:
         assert main.dungeon_fallback_stage(DailyDungeon.find('DailyDungeon_101')).cn == '结晶萃取'
         assert main.dungeon_fallback_stage(DailyDungeon.find('DailyDungeon_103')).cn == '银光闪闪'
 
+    @staticmethod
+    def lose(main, stage, *difficulties):
+        for difficulty in difficulties:
+            main.dungeon_tiers.lost(f'dungeon:{stage}', difficulty)
+
     def test_select(self, clock):
         main = still(clock, 'dungeon/catalog.webp')
         dungeon = DailyDungeon.find('DailyDungeon_101')
         # No loss: the highest unlocked, II, already selected
-        assert main.dungeon_select(dungeon, losses=0) == (dungeon, 2)
-        assert main.dungeon_select(dungeon, losses=1) == (dungeon, 2)
-        # Two losses: I
+        assert main.dungeon_select(dungeon) == (dungeon, 2)
+        # Another stage's loss does not count
+        self.lose(main, 103, 1)
+        assert main.dungeon_select(dungeon) == (dungeon, 2)
+        # II lost: I
+        self.lose(main, 101, 2)
         with pytest.raises(Clicked, match='DungeonDifficulty_I$'):
-            main.dungeon_select(dungeon, losses=2)
+            main.dungeon_select(dungeon)
+
+    def test_select_losses(self, clock):
+        main = still(clock, 'dungeon/catalog.webp')
+        main.config.Dungeon.FallbackLosses = 2
+        dungeon = DailyDungeon.find('DailyDungeon_101')
+        self.lose(main, 101, 2)
+        assert main.dungeon_select(dungeon) == (dungeon, 2)
+        self.lose(main, 101, 2)
+        with pytest.raises(Clicked, match='DungeonDifficulty_I$'):
+            main.dungeon_select(dungeon)
+
+    def test_select_fallback_off(self, clock):
+        main = still(clock, 'dungeon/catalog.webp')
+        main.config.Dungeon.Fallback = False
+        dungeon = DailyDungeon.find('DailyDungeon_101')
+        self.lose(main, 101, 2)
+        assert main.dungeon_select(dungeon) == (dungeon, 2)
 
     def test_select_fallback_stage(self, clock):
         main = still(clock, 'dungeon/catalog.webp')
-        dungeon = DailyDungeon.find('DailyDungeon_101')
-        # Four losses: II and I lost twice each, the next stage of the tab is selected
+        # Lost at I: the next stage of the tab is selected
+        self.lose(main, 101, 1)
         with pytest.raises(Clicked, match='OCR_结晶萃取$'):
-            main.dungeon_select(dungeon, losses=4)
+            main.dungeon_select(DailyDungeon.find('DailyDungeon_101'))
+
+    def test_batch(self, clock):
+        main = still(clock, 'dungeon/catalog.webp')
+        waits = []
+        main.config.task_delay = lambda minute=None, server_update=None: waits.append(minute)
+        main.config.DungeonRunsToday.Value = 0
+        # One fight claims its chest three times: wait for all three
+        main.dungeon_stamina_delay(10, cost=30, reserve=0)
+        # Never more than what regenerates (300), and at least one claim
+        main.dungeon_stamina_delay(10, cost=30, reserve=240)
+        main.dungeon_stamina_delay(10, cost=30, reserve=280)
+        # A run of the day is left
+        main.config.Dungeon.MaxRuns = 4
+        main.config.DungeonRunsToday.Value = 3
+        main.dungeon_stamina_delay(10, cost=30, reserve=0)
+        # Enough for a claim but none was done
+        main.dungeon_stamina_delay(40, cost=30, reserve=0)
+        assert waits == [80 * 6, 290 * 6, 300 * 6, 20 * 6, 30]
 
     @image('dungeon/catalog.webp')
     def test_dungeon_run_chains_grow_when_runs_completed(self, main: Dungeon):

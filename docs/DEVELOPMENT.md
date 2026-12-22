@@ -202,13 +202,14 @@ if icons[0] in found:
 | 动态数字、比例、倒计时（`47/300`、`65%`、`01:20`、价格、等级） | `Digit` / `DigitCounter` / `Duration` / `PriceOcr` 紧贴数字区域单行读取 | 框进整块面板用 `detect_and_ocr` |
 | 滚动列表动态条目、大世界动态交互名、动态道具/角色/奇波名称 | `Ocr(紧缩区域, name='OCR_XXX').ocr_single_line(image)` 或 `matched_ocr(image, 关键字类)`；误读写进子类 `after_process` 并注明原始误读 | 在 `for _ in self.loop():` 内临时 `Ocr((x1, y1, x2, y2))` 或整屏 `Ocr((0, 0, 1280, 720))` |
 
-CI 静态门禁（`ruff check .` + `python dev_tools/check_apc.py` + `tests/base/test_static_guards.py`）自动强制检查以下 5 条规则：
+CI 静态门禁（`ruff check .` + `python dev_tools/check_apc.py` + `tests/base/test_static_guards.py`）自动强制检查以下 6 条规则：
 
 1. **页面图与路由零 OCR**：`tasks/base/page.py` 与 `tasks/base/ui.py` 禁止实例化任何 `Ocr` / `Digit` / `DigitCounter`；`tasks/` 禁止直接 import 底层 OCR 引擎（Ruff `TID251`）。
 2. **全局弹窗热路径冻结**：`tasks/base/popup.py`（`ui_additional` 每帧执行）冻结 `POPUP_OCR_ALLOWLIST`，禁止新增任何 `Ocr`，新弹窗/角标一律裁 `Asset` 模板。
 3. **单框面积预算上限**：`1280×720` 下单个 `Ocr` 框面积不得超过 `420,000 px`（屏幕的 45%），且禁止动态整屏 `Ocr((0, 0, w, h))`（大地图 2D 浮动地名画布等极少数白名单除外），彻底杜绝整屏 `detect_and_ocr` 卡顿。
 4. **强制命名可观测性**：`tasks/` 中所有 `Ocr` / `Digit` / `DigitCounter` / `Duration` 必须显式传入 `name='OCR_...'`，确保日志输出 `[OCR_NAME 0.058s]` 耗时以便性能审计。
 5. **禁止函数/循环内硬编码框**：固定坐标 `Ocr((x1, y1, x2, y2), ...)` 必须提升为模块顶层常量，禁止在方法体或 `self.loop()` 循环内重复构造。
+6. **屏幕文字不得只和国服词比较**：`'铲除' in text` 在日服永远不成立。用 `module/base/words.py` 的 `has_word` / `has_any_word` / `word_pattern`（日文词在 `words_jp.json`）或关键字类。现存的位置列在 `dev_tools/cn_text_baseline.txt`，只能减少：改好一处就删掉那一行；确实只有国服才有的文字在行尾写 `# cn-only: 原因`。单独运行：`python -m dev_tools.check_cn_text`。
 
 ## Timer API 门禁
 

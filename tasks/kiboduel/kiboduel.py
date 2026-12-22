@@ -8,9 +8,10 @@ from assets.kiboduel.asset import (
     DUEL_DEFEAT, DUEL_EDIT, DUEL_FORFEIT_CHECK, DUEL_GUIDE_DRAG, DUEL_GUIDE_NEXT, DUEL_GUIDE_REPLACE, DUEL_PAUSE,
     DUEL_VICTORY)
 from tasks.base.page import page_duel_editor, page_duel_prep
+from tasks.daily.calls import quests_call
 from tasks.kiboduel.duel import KiboDuelUI
 from tasks.kiboduel.keywords import DuelStage_1001
-from tasks.kiboduel.plan import choose_stage, stage_of
+from tasks.kiboduel.plan import blocked_duelists, choose_stage, stage_of
 from tasks.kiboduel.record import DuelRecord
 from tasks.map.world.world import World
 
@@ -36,6 +37,13 @@ LOCATE_RANGE = 30.
 # Starts of a duel lesson in all, seconds a lesson may take (its guide holds the duel for minutes)
 LESSON_TRIES = 2
 LESSON_TIMEOUT = 600
+# Why a duelist is not challenged now (plan.blocked_duelists)
+BLOCKED_TEXT = {
+    'lost': 'lost to with this deck, tried again with a stronger one or after a week, or beat him by hand',
+    'away': 'not reached, looked for again on a later day, or beat him by hand',
+    'unknown': 'no place known for him, beat him by hand',
+    '': 'not challenged in this run',
+}
 # Challenges at most in one run, each is a walk and a duel of up to 5 minutes
 CHALLENGES_PER_RUN = 8
 
@@ -178,6 +186,7 @@ class KiboDuel(KiboDuelUI, World):
             record.absent(stage)
             self.ui_goto_main()
             return 'failed', 0
+        record.reached(stage)
         if not self.duel_start():
             self.ui_goto_main()
             return 'failed', 0
@@ -229,12 +238,30 @@ class KiboDuel(KiboDuelUI, World):
             self.duel_map_leave()
             if stage is None:
                 logger.info('No duel challenge left to win now')
+                self.duel_blocked_report(rows, tier, record)
                 break
             result, count = self.duel_challenge(stage, record, located)
             joined += count
             if result == 'failed':
                 skip.add(stage.id)
         return joined
+
+    def duel_blocked_report(self, rows, tier, record):
+        """
+        Name the duelists who hold the region level up: the next level opens with the wins over all of them, the
+        player can beat one by hand.
+
+        Args:
+            rows (list[tuple[str, bool]]): (name, beaten) of the duel map list
+            tier (int): Region level of the list
+            record (DuelRecord):
+        """
+        blocked = blocked_duelists(rows, tier, record)
+        record.blocked_set([name for name, _ in blocked])
+        for name, reason in blocked:
+            stage = stage_of(name, tier)
+            place = f'{stage.position[0]:.0f}, {stage.position[1]:.0f}' if stage is not None and stage.plane else '?'
+            logger.warning(f'Duelist {name} ({place}) holds the region level up: {BLOCKED_TEXT[reason]}')
 
     def duel_lessons(self, record):
         """
@@ -307,8 +334,7 @@ class KiboDuel(KiboDuelUI, World):
         logger.attr('KiboDuelDone', done)
         self.ui_goto_main()
         if done:
-            self.config.task_call('DailyQuest', force_call=False)
-            self.config.task_call('BattlePass', force_call=False)
+            quests_call(self.config)
         if forfeits >= need:
             self.config.task_delay(server_update=True)
         else:

@@ -7,7 +7,9 @@ from assets.grow.gear.asset import (
 from assets.planner.asset import (
     REPLACE_EQUIP, REPLACE_TAB_HAND, REPLACE_TAB_HEAD, REPLACE_TAB_SOUL, REPLACE_TAB_TOP, REPLACE_UNEQUIP)
 from module.base.lang import set_game_lang
+from module.ocr.ocr import Ocr
 from tasks.base.ui import UI
+from tasks.planner.scan import STAR_RUNES, STAR_TABLE_ORDER, parse_star_state
 
 
 @pytest.fixture(autouse=True)
@@ -58,6 +60,14 @@ class TestGearJP:
     @image('planner/jp_star_char2.webp')
     def test_one_key_star(self, main: UI):
         assert main.appear(STAR_ONE_KEY) is True
+
+    @image('planner/jp_star_char2.webp')
+    def test_star_slots(self, main: UI):
+        # only 轟く雷霆・輝 says 未授与, the fourth of the screen, the fourth of the table
+        states = [(Ocr(state, name='T').ocr_single_line(main.device.image), '') for state, _ in STAR_RUNES]
+        assert '授与' in states[3][0]
+        assert parse_star_state(4, states).slotted.count(False) == 1
+        assert not parse_star_state(4, states).slotted[STAR_TABLE_ORDER.index(3)]
 
     @image('planner/jp_star_confirm.webp')
     def test_star_confirm_dialog(self, main: UI):

@@ -45,6 +45,7 @@ from assets.base.popup.asset import POPUP_CONFIRM
 from assets.home.labour.asset import LABOUR_ASSIGNED
 from assets.home.ranch.asset import RANCH_CARD
 from module.base.button import ClickButton
+from module.base.server_day import server_day
 from module.base.lang import game_lang
 from module.config.config_file import ConfigFile
 from module.ocr.ocr import DigitCounter, Ocr
@@ -52,7 +53,7 @@ from module.ui.draggable_list import DragList
 from tasks.base.page import page_home_ranch_manage
 from tasks.home.base import HomeUI, home_coin_guide
 from tasks.home.keywords import HomeOrder, HomeRanchDrop
-from tasks.home.labour import BUSY_TAGS, LABOUR_GRID, OCR_LABOUR_DIALOG, LabourTagOcr, labour_day, tile_center
+from tasks.home.labour import LABOUR_GRID, OCR_LABOUR_DIALOG, LabourTagOcr, labour_tag_busy, tile_center
 from tasks.home.needs import needs_load
 from tasks.kibo.keywords import KiboSpecies
 
@@ -516,7 +517,7 @@ class RanchRecord:
             return False
         if set(self.signature(wants)) != set(self.wants):
             return True
-        return self.day != labour_day() and (free > 0 or swap)
+        return self.day != server_day() and (free > 0 or swap)
 
     def forget(self, species):
         """
@@ -532,7 +533,7 @@ class RanchRecord:
         if self.readonly:
             return
         self.wants = self.signature(wants)
-        self.day = labour_day()
+        self.day = server_day()
         self.file.save({'mine': self.mine, 'wants': self.wants, 'day': self.day})
 
 
@@ -651,11 +652,11 @@ class HomeRanch(HomeUI):
     def ranch_tile_busy(self, x, top):
         """
         Returns:
-            bool: If the tag under a kibo says it works (派驻中) or is in a squad
+            bool: If the tag under a kibo says it works (派驻中, JP 派遣中) or is in a squad
         """
         ocr = LabourTagOcr((x - 38, top + 64, x + 38, top + 92), name='OCR_RANCH_TAG')
         tag = ocr.ocr_single_line(self.device.image)
-        return tag in BUSY_TAGS or '派驻' in tag or '队' in tag
+        return labour_tag_busy(tag) or any(word in tag for word in ('派驻', '派遣', '队'))
 
     def ranch_scan(self, species):
         """
@@ -786,7 +787,7 @@ class HomeRanch(HomeUI):
         swap = policy == 'any' or (policy == 'mine_only' and bool(record.mine))
         wants = self.ranch_wanted = {} if guide else self.ranch_wants()
         if guide:
-            due = (free > 0 or swap) and record.day != labour_day()
+            due = (free > 0 or swap) and record.day != server_day()
         else:
             due = record.due(wants, free, swap)
         # the kibo to keep are read at once

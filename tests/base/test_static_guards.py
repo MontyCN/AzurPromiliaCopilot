@@ -110,3 +110,50 @@ def test_achievement_rejects_clipped_milestone_and_closes_without_match_error(mo
     assert ach_mod.ACHIEVEMENT_REWARD_CLOSE.name in state['clicks']
     assert state['modal'] is False
     assert SimpleNamespace  # keep import checked
+
+
+def test_screen_text_is_compared_in_every_language(tmp_path):
+    from dev_tools.check_cn_text import BASELINE, WORDS, check_cn_text
+    errors = check_cn_text()
+    assert not errors, '\n'.join(errors)
+
+    for folder in ('module/base', 'tasks/demo', 'dev_tools'):
+        (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / WORDS).write_text('{"铲除": ["取り除く"], "领取": ["受け取る"], "体力": ["体力"]}', encoding='utf-8')
+    (tmp_path / 'tasks' / 'demo' / 'demo.py').write_text(
+        "import re\n"
+        "STATES = ('铲除', '领取')\n"
+        "BOTH = ('铲除', '取り除く')\n"
+        "class Demo:\n"
+        "    def literal(self, image):\n"
+        "        line = OCR_LINE.ocr_single_line(image).replace(' ', '')\n"
+        "        return '铲除' in line\n"
+        "    def constant(self, results):\n"
+        "        return [r for r in results if any(state in r.ocr_text for state in STATES)]\n"
+        "    def regex(self, text):\n"
+        "        return re.search(r'领取(\\d+)', text)\n"
+        "    def helper(self, text):\n"
+        "        return has_word(text, '铲除')\n"
+        "    def same_word(self, text):\n"
+        "        return '体力' in text\n"
+        "    def both(self, text):\n"
+        "        return any(word in text for word in BOTH)\n"
+        "    def converted(self, text):\n"
+        "        text = to_cn(text).replace(' ', '')\n"
+        "        return '铲除' in text\n"
+        "    def reason(self, text):\n"
+        "        return '铲除' in text  # cn-only: the CN channel\n"
+        "    def other_value(self, name):\n"
+        "        return name == '铲除'\n",
+        encoding='utf-8',
+    )
+    errors = check_cn_text(tmp_path)
+    assert [e.split('()')[0].split('Demo.')[1] for e in errors] == ['literal', 'constant', 'constant', 'regex']
+    assert 'has_word()' in errors[0] and 'tasks/demo/demo.py:7' in errors[0]
+
+    # what is known passes, what is fixed has to leave the list
+    keys = [f'tasks/demo/demo.py::Demo.{key}' for key in
+            ('literal::铲除', 'constant::铲除', 'constant::领取', 'regex::领取', 'gone::领取')]
+    (tmp_path / BASELINE).write_text('# comment\n' + '\n'.join(keys) + '\n', encoding='utf-8')
+    errors = check_cn_text(tmp_path)
+    assert len(errors) == 1 and 'delete this line' in errors[0] and 'gone' in errors[0]

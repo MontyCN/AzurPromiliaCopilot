@@ -14,11 +14,12 @@ from module.ui.draggable_list import DragList
 from module.ui.switch import Switch
 from tasks.base.page import page_dungeon_daily, page_main, page_main_quest
 from tasks.battle_pass.keywords import BattlePassTask
-from tasks.battle_pass.progress import BattlePassProgress
+from tasks.battle_pass.progress import BATTLE_PASS_LEVEL_MAX, BattlePassProgress
 from tasks.combat.difficulty import DIFFICULTY_NAMES, CombatDifficulty, DifficultyBar
 from tasks.combat.potion import StaminaPotion
-from tasks.combat.stamina import CHEST_MULTI_MAX, STAMINA_MINUTES
+from tasks.combat.stamina import CHEST_MULTI_MAX, STAMINA_MINUTES, STAMINA_TOTAL
 from tasks.combat.team import CombatTeam
+from tasks.combat.tiers import TierMemory
 from tasks.dungeon.double_drop import (
     DEFAULT_DOUBLE_DROP_DAILY_CAP,
     detect_double_drop_badge,
@@ -47,24 +48,6 @@ DUNGEON_CARD_LIST = DragList('DUNGEON_CARD_LIST', area=(40, 160, 710, 560), dire
 OCR_DUNGEON_TITLE = (930, 150, 1140, 198)
 
 
-def difficulty_lower(losses, fallback, losses_per_step):
-    """
-    How far below the configured difficulty to fight after lost fights: one step
-    every `losses_per_step` losses of the day.
-
-    Args:
-        losses (int): Fights lost today
-        fallback (bool): The setting to lower the difficulty, False to never lower it
-        losses_per_step (int):
-
-    Returns:
-        int: Difficulties below the configured one
-    """
-    if not fallback:
-        return 0
-    return losses // max(losses_per_step, 1)
-
-
 # Weekly tasks of 游记 the weekly runs are for, and the counters of APC that stand in for an unreadable card
 WEEKLY_TASK_COUNTERS = {
     'BattlePassTask_1001203': 'DungeonWeekWeapon',
@@ -76,7 +59,8 @@ WEEKLY_TASK_COUNTERS = {
 class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePassProgress, DungeonPlanner):
     # Max chest claim multiplier for normal daily commission runs (weekly/main quest always keep 1x)
     dungeon_max_multiplier = CHEST_MULTI_MAX
-    # Active double-drop event group IDs (from event_staminachestup.json); empty when no event is active
+    # Active double-drop event group IDs (from event_staminachestup.json). Nothing sets them yet: the tables have no
+    # dates of the event, and dungeon_double_drop_detect() waits for a capture of its badge
     dungeon_double_drop_groups = ()
     dungeon_double_drop_cap = DEFAULT_DOUBLE_DROP_DAILY_CAP
     dungeon_double_drop_used = 0
@@ -219,6 +203,39 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         return DifficultyBar('DungeonDifficulty', first=(int(round(first)), DIFFICULTY_Y),
                              pitch=DIFFICULTY_PITCH, count=count)
 
+    @cached_property
+    def dungeon_tiers(self):
+        """
+        Returns:
+            TierMemory: Difficulties lost, see tasks/combat/tiers.py
+        """
+        return TierMemory(self.config)
+
+    def dungeon_tier_cap(self, dungeon):
+        """
+        A difficulty the player chose (Dungeon.Difficulty) is tried again every day, 'highest' waits for a
+        stronger team.
+
+        Args:
+            dungeon (DailyDungeon):
+
+        Returns:
+            int | None: The highest difficulty to try after the losses, 1 is I, 0 for none; None without one
+        """
+        conf = self.config.Dungeon
+        if not conf.Fallback:
+            return None
+        return self.dungeon_tiers.cap(
+            f'dungeon:{dungeon.id}', losses=conf.FallbackLosses, today=conf.Difficulty != 'highest')
+
+    def dungeon_tier_result(self, dungeon, difficulty):
+        """
+        Remember how the last combat() of a stage ended. A difficulty is open once the one below was cleared.
+        """
+        key = f'dungeon:{dungeon.id}'
+        self.dungeon_tiers.mark(key, difficulty - 1)
+        self.dungeon_tiers.result(key, difficulty, self)
+
     def dungeon_difficulty_top(self, dungeon, difficulty):
         """
         Args:
@@ -243,20 +260,16 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
             index = min(available[-1], unlocked - 1)
         return bar, max(index, 0)
 
-    def dungeon_difficulty_set(self, dungeon, difficulty, lower=0):
+    def dungeon_difficulty_set(self, dungeon, difficulty):
         """
         Args:
             dungeon (DailyDungeon):
             difficulty (str): 'highest' or I, II ... VI
-            lower (int): Use the difficulty this many below it, after lost fights
 
         Returns:
-            int | None: Difficulty selected, 1 is I. None if `lower` goes below the lowest one
+            int: Difficulty selected, 1 is I
         """
         bar, index = self.dungeon_difficulty_top(dungeon, difficulty)
-        index -= lower
-        if index < 0:
-            return None
         selected = self.difficulty_set(bar, DIFFICULTY_NAMES[index])
         return dungeon.difficulties[DIFFICULTY_NAMES.index(selected)]
 
@@ -275,14 +288,13 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
             stage = DailyDungeon.find(conf.FallbackStage)
         return None if stage == dungeon else stage
 
-    def dungeon_select(self, dungeon, losses):
+    def dungeon_select(self, dungeon):
         """
-        Select the stage and the difficulty to fight: the configured ones, a lower difficulty every
-        FallbackLosses fights lost today, then the fallback stage once every difficulty was lost.
+        Select the stage and the difficulty to fight: the configured ones, a lower difficulty where the team lost
+        (dungeon_tier_cap), the fallback stage once every difficulty was lost.
 
         Args:
             dungeon (DailyDungeon): The configured stage
-            losses (int): Fights lost today
 
         Returns:
             tuple[DailyDungeon, int] | None: Stage and difficulty (1 is I) selected,
@@ -300,26 +312,21 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
                 logger.error(f'Stage {stage.cn} is not available, please choose another one')
                 return None
             if stage != dungeon:
-                logger.warning(f'{dungeon.cn} was lost on every difficulty today, '
-                               f'use {stage.cn} for the rest of the day')
-            auto_diff = getattr(self, '_dungeon_target_difficulty', None)
-            use_auto = bool(auto_diff and stage == dungeon)
-            target_diff = auto_diff if use_auto else conf.Difficulty
-            eff_losses = max(0, losses - getattr(self, '_dungeon_auto_base_losses', 0)) if use_auto else losses
-            _, top = self.dungeon_difficulty_top(stage, target_diff)
-            lower = difficulty_lower(eff_losses, conf.Fallback, conf.FallbackLosses)
-            if lower <= top:
-                if lower:
-                    logger.warning(f'{losses} lost fights of {stage.cn} count, use difficulty '
-                                   f'{DIFFICULTY_NAMES[top - lower]} for the rest of the day')
-                difficulty = self.dungeon_difficulty_set(stage, target_diff, lower=lower)
-                return stage, difficulty
-            # Every difficulty of this stage was lost, the losses beyond them go to the next stage
-            losses -= conf.FallbackLosses * (top + 1)
-        logger.error(f'Lost the fights of {dungeon.cn} on every difficulty today, try again tomorrow')
+                logger.warning(f'{dungeon.cn} was lost on every difficulty, use {stage.cn}')
+            # The growth plan may ask for a lower difficulty than the highest one, for what only that drops
+            planned = getattr(self, '_dungeon_target_difficulty', None) if stage == dungeon else None
+            bar, index = self.dungeon_difficulty_top(stage, planned or conf.Difficulty)
+            cap = self.dungeon_tier_cap(stage)
+            if cap is not None and stage.difficulties[index] > cap:
+                logger.info(f'{stage.cn} {DIFFICULTY_NAMES[cap]} was lost and the team is not stronger yet')
+                index = len([d for d in stage.difficulties if d <= cap]) - 1
+            if index >= 0:
+                selected = self.difficulty_set(bar, DIFFICULTY_NAMES[index])
+                return stage, stage.difficulties[DIFFICULTY_NAMES.index(selected)]
+        logger.error(f'Lost the fights of {dungeon.cn} on every difficulty, try again tomorrow')
         return None
 
-    def dungeon_prepare(self, dungeon, reserve, losses=None):
+    def dungeon_prepare(self, dungeon, reserve):
         """
         Select the stage and difficulty to fight on the catalog. When a run is affordable, put the
         configured member on the field first: a commission starts with the character on the field
@@ -328,7 +335,6 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         Args:
             dungeon (DailyDungeon): The configured stage
             reserve (int): Stamina to keep
-            losses (int): Losses that pick the difficulty, None for the losses of today
 
         Returns:
             tuple[DailyDungeon, int, int] | None: Stage, difficulty (1 is I) and the stamina of one claim,
@@ -338,10 +344,8 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
             in: Any
             out: page_dungeon_daily, stage and difficulty selected
         """
-        if losses is None:
-            losses = self.config.DungeonLossesToday.Value
         self.ui_ensure(page_dungeon_daily)
-        selected = self.dungeon_select(dungeon, losses)
+        selected = self.dungeon_select(dungeon)
         if selected is None:
             return None
         stage, difficulty = selected
@@ -357,7 +361,7 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         self.team_active_set(slot)
         # The catalog keeps its selection, this only checks it again
         self.ui_ensure(page_dungeon_daily)
-        selected = self.dungeon_select(dungeon, losses)
+        selected = self.dungeon_select(dungeon)
         if selected is None:
             return None
         stage, difficulty = selected
@@ -376,6 +380,17 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
             return self.config.DungeonWeekMaterial
         return None
 
+    def dungeon_pass_full(self):
+        """
+        Returns:
+            bool: If 游记 is at its last level: its weekly tasks give nothing but its experience
+        """
+        # Without the BattlePass task the level is not read again, it may be of a season that ended
+        if not self.config.is_task_enabled('BattlePass') or self.config.BattlePassLevel.Value < BATTLE_PASS_LEVEL_MAX:
+            return False
+        logger.info(f'游记 is at level {BATTLE_PASS_LEVEL_MAX}, no runs for its weekly tasks')
+        return True
+
     def dungeon_weekly_plan(self, dungeon):
         """
         Runs the weekly tasks of the battle pass still ask for (完成5次日常委托-武备获取 / -基础材料).
@@ -389,7 +404,7 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         """
         conf = self.config.Dungeon
         plan = []
-        if not conf.WeeklyRuns:
+        if not conf.WeeklyRuns or self.dungeon_pass_full():
             return plan
         self.config.DungeonWeeklyLosses.update()
         if self.config.DungeonWeeklyLosses.Value:
@@ -410,8 +425,9 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
 
     def dungeon_weekly_run(self, stage, need, reserve):
         """
-        Runs of a stage for the weekly tasks, at its highest unlocked difficulty. A lost fight leaves the
-        weekly runs for the next day (DungeonWeeklyLosses), the task runs several times a day.
+        Runs of a stage for the weekly tasks, at its highest difficulty the team wins. A lost fight goes on a difficulty
+        lower; without Dungeon.Fallback, or with nothing lower left, the weekly runs wait for the next day
+        (DungeonWeeklyLosses), the task runs several times a day.
 
         Returns:
             tuple[int, bool]: Runs claimed, and False if the stamina ran out before the runs were done
@@ -420,20 +436,30 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         logger.info(f'{stage.cn}: {need} runs of the week left')
         cost = max(stage.stage(d).stamina for d in stage.difficulties)
         self.potion_run(need=cost + reserve)
-        prepared = self.dungeon_prepare(stage, reserve, losses=0)
-        if prepared is None:
-            return 0, True
-        stage, difficulty, cost = prepared
-        # Weekly battle pass tasks (BattlePassTask_1001203/1001204, condition 15010 DungeonMaterialDifNum):
-        # keep multiplier=1 until live-verified whether multi-claim counts as N clears
-        self.combat_chest_multiplier = 1
-        self.combat(cost=cost, limit=need, reserve=reserve)
-        self.dungeon_claimed_add(stage, difficulty)
-        if self.combat_defeated:
-            logger.warning(f'Lost the fight of {stage.cn}, the weekly runs wait for tomorrow')
-            self.config.DungeonWeeklyLosses.add()
-            return self.combat_claimed, True
-        return self.combat_claimed, self.combat_claimed >= need
+        wanted, claimed = stage, 0
+        while self.dungeon_tiers.fights_left('dungeon'):
+            prepared = self.dungeon_prepare(wanted, reserve)
+            if prepared is None:
+                break
+            stage, difficulty, cost = prepared
+            if stage.tab != wanted.tab:
+                # The fallback stage of another tab does not count for this weekly task
+                break
+            # Weekly battle pass tasks (BattlePassTask_1001203/1001204, condition 15010 DungeonMaterialDifNum):
+            # keep multiplier=1 until live-verified whether multi-claim counts as N clears
+            self.combat_chest_multiplier = 1
+            self.combat(cost=cost, limit=need - claimed, reserve=reserve)
+            self.dungeon_claimed_add(stage, difficulty)
+            self.dungeon_tier_result(stage, difficulty)
+            claimed += self.combat_claimed
+            if not self.combat_defeated:
+                return claimed, claimed >= need
+            logger.warning(f'Lost the fight of {stage.cn} {DIFFICULTY_NAMES[difficulty - 1]}')
+            if not self.config.Dungeon.Fallback:
+                break
+        logger.warning(f'{wanted.cn}: nothing left to try, the weekly runs wait for tomorrow')
+        self.config.DungeonWeeklyLosses.add()
+        return claimed, True
 
     def dungeon_main_quest_need(self):
         """
@@ -441,7 +467,7 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
             int: Runs of the main quest the weekly task 完成5次主线委托 still asks for
         """
         conf = self.config.Dungeon
-        if not conf.WeeklyRuns or conf.WeeklyMainQuest == 'none':
+        if not conf.WeeklyRuns or conf.WeeklyMainQuest == 'none' or self.dungeon_pass_full():
             return 0
         self.config.DungeonWeeklyLosses.update()
         if self.config.DungeonWeeklyLosses.Value:
@@ -552,8 +578,8 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
 
     def dungeon_run(self, dungeon, reserve, limit=0):
         """
-        Run the configured stage while the stamina and the potions last: a lower difficulty every FallbackLosses
-        lost fights of the day, the fallback stage once every difficulty was lost.
+        Run the configured stage while the stamina and the potions last: a lower difficulty after FallbackLosses
+        lost fights at one, the fallback stage once every difficulty was lost (dungeon_select).
 
         Args:
             dungeon (DailyDungeon):
@@ -573,6 +599,8 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         # A lost fight spends nothing, the next try needs no look into the bag
         potion = True
         while 1:
+            if not self.dungeon_tiers.fights_left('dungeon'):
+                return 'lost'
             if potion:
                 self.potion_run(need=cost + reserve)
             left = self.dungeon_runs_left()
@@ -591,6 +619,7 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
             finally:
                 self.combat_chest_multiplier = 1
             self.dungeon_claimed_add(stage, difficulty)
+            self.dungeon_tier_result(stage, difficulty)
             claimed += self.combat_claimed
             if self.combat_defeated:
                 self.config.DungeonLossesToday.add()
@@ -615,24 +644,19 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         Returns:
             str: As dungeon_run()
         """
-        conf = self.config.Dungeon
-        lower = difficulty_lower(self.config.DungeonLossesToday.Value, conf.Fallback, conf.FallbackLosses)
-        stage, runs = self.dungeon_auto_next(lower)
+        stage, runs = self.dungeon_auto_next()
         while 1:
             self._dungeon_target_difficulty = getattr(self, 'dungeon_auto_difficulty', None)
-            self._dungeon_auto_base_losses = self.config.DungeonLossesToday.Value
             try:
                 result = self.dungeon_run(stage, reserve, limit=runs)
             finally:
                 self._dungeon_target_difficulty = None
-                self._dungeon_auto_base_losses = 0
             if result != 'limit':
                 return result
             # The claims of that stage are made, another one is worth a look only with the stamina for it
             self.ui_ensure(page_dungeon_daily)
             stamina = self.stamina_get()
-            lower = difficulty_lower(self.config.DungeonLossesToday.Value, conf.Fallback, conf.FallbackLosses)
-            stage, runs = self.dungeon_auto_next(lower)
+            stage, runs = self.dungeon_auto_next()
             cost = min(stage.stage(d).stamina for d in stage.difficulties)
             if stamina is not None and stamina < cost + reserve and not self.dungeon_potion_left():
                 return 'stamina'
@@ -673,7 +697,8 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         self.config.WeeklyRemnant.update()
         if self.config.WeeklyRemnant.Value <= 0:
             return 0
-        boss = WeeklyBoss.find(self.config.Weekly.Boss)
+        # Every boss costs the same
+        boss = WeeklyBoss.find('WeeklyBoss_1' if self.config.Weekly.Boss == 'auto' else self.config.Weekly.Boss)
         difficulty = self.config.Weekly.Difficulty
         # Weekly selects the highest unlocked stage up to the configured cap.
         # The unlocked bar is unavailable here. Reserve at most one claim.
@@ -697,20 +722,39 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
             return True
         return False
 
+    def dungeon_batch_cost(self, cost):
+        """
+        Args:
+            cost (int): Stamina of one claim
+
+        Returns:
+            int: Stamina worth the next visit: one chest claims up to Dungeon.ChestMultiplier times, so one fight for
+                that many claims
+        """
+        times = self.dungeon_chest_multiplier()
+        left = self.dungeon_runs_left()
+        if left is not None:
+            times = max(min(times, left), 1)
+        return cost * times
+
     def dungeon_stamina_delay(self, stamina, cost, reserve):
         """
-        Wait until the next run is affordable, or the daily reset if sooner.
+        Wait until the next visit is affordable, or the daily reset if sooner.
         """
         if stamina is None:
             stamina = 0
+        # Never more than the stamina that regenerates
+        batch = max(min(self.dungeon_batch_cost(cost), STAMINA_TOTAL - reserve), cost)
         need = cost + reserve - stamina
+        if need > 0:
+            need = batch + reserve - stamina
         if need <= 0:
             # Enough stamina but no run, the counter or the chest was misread, retry soon
             logger.warning(f'Stamina {stamina} is enough for a run but none was done, retry later')
             self.config.task_delay(minute=30)
             return
         minute = need * STAMINA_MINUTES
-        logger.info(f'Stamina {stamina}, next run needs {cost + reserve}, wait {minute} min')
+        logger.info(f'Stamina {stamina}, next run needs {batch + reserve}, wait {minute} min')
         self.config.task_delay(minute=minute, server_update=True)
 
     @alasio_task('Dungeon')
@@ -719,9 +763,7 @@ class Dungeon(MainQuest, CombatDifficulty, CombatTeam, StaminaPotion, BattlePass
         self.config.DungeonLossesToday.update()
         if self.dungeon_is_auto():
             # The stage the growth plan lacks most now; the weekly runs of its tab and the wait are counted with it
-            conf = self.config.Dungeon
-            dungeon, _ = self.dungeon_auto_next(
-                difficulty_lower(self.config.DungeonLossesToday.Value, conf.Fallback, conf.FallbackLosses))
+            dungeon, _ = self.dungeon_auto_next()
         else:
             dungeon = DailyDungeon.find(self.config.Dungeon.Stage)
         logger.attr('DungeonStage', dungeon.cn)

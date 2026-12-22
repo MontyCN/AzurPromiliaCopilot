@@ -545,8 +545,8 @@ class KiboGrow(GrowKibo):
         place of an old one, taken only if mutation_keep() says so (保持 keeps the old one, after a 提示).
 
         Returns:
-            tuple[KiboDna | None, KiboDna | None]: (factor gone, factor come); (None, new) for an added factor,
-                (old, None) for a roll that kept the old factor
+            tuple[KiboDna | None, KiboDna | None] | None: (factor gone, factor come); (None, new) for an added factor,
+                (old, None) for a roll that kept the old factor; None if no result showed
 
         Pages:
             in: page_kibo, the kibo selected
@@ -596,7 +596,11 @@ class KiboGrow(GrowKibo):
             if not stop.next_roll(charges, owned, target):
                 logger.info(f'Mutation stops: {stop.reason}')
                 break
-            gone, come = self.mutation_roll(target)
+            rolled = self.mutation_roll(target)
+            if rolled is None:
+                logger.warning('Mutation stops: the result of the roll did not show')
+                break
+            gone, come = rolled
             stop.used += 1
             if gone is None:
                 log.add(f'因子突变 新增 {come.cn if come else "?"} (突变次数 {charges} -> {charges - 1})')
@@ -718,14 +722,20 @@ class KiboGrow(GrowKibo):
             return None
         log = GrowLog(kibo=f'{target.goal.owner}:{species.cn}')
         logger.hr(f'{target.goal.owner}: {species.cn} Lv{level} -> {target.final.cn}', level=2)
-        if self.config.KiboGrow.Evolve:
-            species = self.evolve(target, species, level, log)
         factors = self.factors_read()
         if self.config.KiboGrow.FactorFruit:
             factors = self.factor_fruit_feed(target, factors, log)
         if self.config.KiboGrow.Vein:
             self.vein_grow(target, species, log)
             self.tab_set(vein=False)
+        # Last of this page: a training partner must be of the same form, an evolved kibo has lost the common ones of
+        # its first form for good. 源脉 and factors are the same before and after
+        if self.config.KiboGrow.Evolve:
+            species = self.evolve(target, species, level, log)
+        else:
+            nxt = evolve_next(species, target, level)
+            if nxt is not None:
+                log.add(f'可进化 {species.cn} -> {nxt.cn}，未开启进化（先练完潜能再进化）')
         if self.config.KiboGrow.Mutation and box:
             _, _, score = self.feed_kibo_read()
             self.ui_ensure(page_kibo)

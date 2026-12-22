@@ -795,8 +795,11 @@ class Generator:
         order = self.module('home', 'order', ['HomeOrder'])
         for row in sorted(self.data.load('home_orders'), key=lambda r: _int(r['id'])):
             kwargs = self.kw(row, 'HomeOrder', _int(row['id']))
+            # 2004#45|2004#999: the 星识等级 it comes at
             kwargs.update(level=row['level'], faction=row['faction'], needs=self.use(_refs(row['needs'])),
-                          reward=self.use(_refs(row['reward'])))
+                          reward=self.use(_refs(row['reward'])),
+                          player_levels=tuple(_int(part.split('#')[1]) for part in (row['unlock'] or '').split('|')
+                                              if part.startswith('2004#')))
             order.add('HomeOrder', kwargs['name'], comment=kwargs['cn'], **kwargs)
         modules.append(order)
         modules += self.gen_home_economy(items, technologies)

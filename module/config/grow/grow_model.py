@@ -130,7 +130,7 @@ class PlanCharacter4(a.DashboardPlanner):
 
 
 class KiboGrow(a.GroupBase):
-    Evolve: bool = True
+    Evolve: bool = False
     Vein: bool = True
     FactorFruit: bool = True
     Mutation: bool = True
@@ -142,7 +142,7 @@ class KiboPlanner(a.GroupBase):
     Mode: LITERAL_Planner_Mode = 'auto'
     MaxCodexGoals: e.Annotated[int, m.Meta(ge=0, le=20)] = 5
     MaxLabourGoals: e.Annotated[int, m.Meta(ge=0, le=10)] = 4
-    DefaultTrainAttempts: e.Annotated[int, m.Meta(ge=0, le=100)] = 1
+    DefaultTrainAttempts: e.Annotated[int, m.Meta(ge=0, le=100)] = 0
     DefaultPotentialLevel: e.Annotated[int, m.Meta(ge=1, le=9)] = 5
 
 

@@ -25,12 +25,13 @@ from alasio.logger import logger
 from assets.shop.world.asset import WORLD_SHOP_CHECK, WORLD_SHOP_UNI
 from module.base.button import ClickButton
 from module.config.config_file import ConfigFile
-from tasks.base.page import page_main
+from tasks.base.page import page_bag, page_main
 from tasks.map.interact import WorldInteract
 from tasks.map.keywords import (
     WorldInteraction_1000, WorldInteraction_1001, WorldInteraction_1002, WorldInteraction_1012)
 from tasks.map.route.objects import load_objects
 from tasks.map.world.world import World
+from tasks.planner.stock import OCR_BAG_UNI
 from tasks.shop.clerk import ShopClerk, plan_text, spent
 from tasks.shop.keywords import (
     Shop_1000, Shop_1110, Shop_1120, Shop_1211, Shop_1212, Shop_1221, Shop_1222, Shop_130200)
@@ -243,10 +244,7 @@ class WorldShopUI(ShopClerk, WorldInteract, World):
         Returns:
             int: 尤尼 owned, -1 if the balance is not the one of 尤尼
         """
-        if not self.appear(WORLD_SHOP_UNI):
-            logger.warning('World shop: the balance is not 尤尼')
-            return -1
-        return OCR_WORLD_UNI.ocr_single_line(self.device.image)
+        return OCR_WORLD_UNI.ocr_single_line(self.device.image) if self.appear(WORLD_SHOP_UNI) else -1
 
 
 class WorldShop(WorldShopUI):
@@ -320,7 +318,7 @@ class WorldShop(WorldShopUI):
         Buy what the plan of the day gives to a shop, planned again from the cards and the balance on screen.
 
         Returns:
-            list[tuple[ShopGoods, int]]: Bought
+            tuple[list[tuple[ShopGoods, int]], bool]: Bought, and if every shop of the plan was reached and read
 
         Pages:
             in: Any
@@ -328,35 +326,67 @@ class WorldShop(WorldShopUI):
         """
         import time
         if not self.world_shop_open(npc):
-            return []
+            return [], False
         visited.add(npc)
+        done = True
         bought = []
         for shop in npc.shops:
             if not any(goods.shop == shop.id for goods, _ in plan.get(npc, [])):
                 continue
             logger.hr(f'World shop: {shop.cn}', level=2)
             if not self.world_shop_tab(npc, shop):
+                done = False
                 continue
-            balance = self.world_shop_balance()
+            balance = self.shop_balance(self.world_shop_balance)
             if balance < 0:
+                logger.warning('World shop: the balance of 尤尼 is not read')
+                done = False
                 break
             reserve = settings['reserve'] + held_back(plan, visited)
             kwargs = dict(settings, reserve=reserve)
             got = self.shop_trade(SPECIAL_GRID, SPECIAL_PANEL, shop.goods, balance, steady=False,
                                   record=self.shop_codex, labour=self.shop_labour, **kwargs)
             bought += got
-            self.device.screenshot()
-            after = self.world_shop_balance()
+            after = self.shop_balance(self.world_shop_balance)
             logger.attr('Balance', f'{balance} -> {after}, spent {spent(got)}')
             cards = self.shop_scan(SPECIAL_GRID, shop.goods)
             self.world_shop_save(shop, cards, after, time.time())
         self.world_shop_close()
-        return bought
+        return bought, done
+
+    def world_shop_uni(self):
+        """
+        尤尼 owned now, on the bar of the bag. What the last visit or the Planner read is old: a balance too low then
+        would plan nothing, visit no shop and never be read again.
+
+        Returns:
+            int: The last one known if the bag does not show it, 0 if there is none
+
+        Pages:
+            in: Any
+            out: page_bag
+        """
+        self.ui_ensure(page_bag)
+        uni = self.shop_balance(lambda: OCR_BAG_UNI.ocr_single_line(self.device.image) or -1)
+        if uni >= 0:
+            return uni
+        from tasks.planner.model import plan_load
+        data = self.world_shop_record.load()
+        plan = plan_load(self.config)
+        known = [(data.get('time', 0), data.get('uni', 0))]
+        if plan is not None:
+            # the Planner takes the reserve of Grow off
+            stock = self.config.cross_get('Grow', 'Grow', 'UniReserve', 0)
+            known.append((plan.time, plan.stock.get(('currency', 2), 0) + stock))
+        uni = max(known)[1]
+        logger.warning(f'World shop: 尤尼 not read in the bag, the last ones known are {uni}')
+        return uni
 
     def world_shop_run(self):
         """
         Returns:
-            list[tuple[ShopGoods, int]]: Bought in all shops
+            tuple[list[tuple[ShopGoods, int]], list[ShopNpc]]: Bought in all shops, and the shops of the plan that were
+                not reached or not read
 
         Pages:
             in: Any
@@ -364,24 +394,22 @@ class WorldShop(WorldShopUI):
         """
         logger.hr('World shops', level=1)
         settings = self.world_shop_settings()
-        data = self.world_shop_record.load()
-        balance = data.get('uni')
-        if balance is None:
-            stock = self.config.cross_get('Grow', 'Grow', 'UniReserve', 0)
-            from tasks.planner.model import plan_load
-            plan = plan_load(self.config)
-            balance = (plan.stock.get(('currency', 2), 0) + stock) if plan is not None else 0
+        balance = self.world_shop_uni()
         plan = world_plan(WORLD_NPCS, balance, self.world_shop_left(), self.config.servertime, **settings)
         for npc, goods in plan.items():
             logger.attr(f'WorldShopPlan {npc}', plan_text(goods))
         visited = set()
         bought = []
+        missed = []
         for npc in WORLD_NPCS:
             if npc in plan:
-                bought += self.world_shop_visit(npc, plan, visited, settings)
+                got, done = self.world_shop_visit(npc, plan, visited, settings)
+                bought += got
+                if not done:
+                    missed.append(npc)
         logger.attr('WorldShopBought', plan_text(bought))
         self.ui_goto(page_main)
-        return bought
+        return bought, missed
 
     @alasio_task('WorldShop')
     def run(self):
@@ -389,5 +417,9 @@ class WorldShop(WorldShopUI):
             logger.warning('The shop of this server is not supported yet: its prices are real money, nothing is bought')
             self.config.task_delay(server_update=True)
             return
-        self.world_shop_run()
+        _, missed = self.world_shop_run()
+        if missed:
+            logger.warning(f'World shops not visited: {", ".join(npc.name for npc in missed)}')
+            self.shop_retry('WorldShop')
+            return
         self.config.task_delay(server_update=True)

@@ -103,17 +103,14 @@ class SpecialExchangeUI(ShopClerk, WorldInteract, World):
         Returns:
             int: 精致的贝壳 owned, -1 if the balance is not the one of 精致的贝壳
         """
-        if not self.appear(SHOP_SHELL):
-            logger.warning('Special exchange: the balance is not 精致的贝壳')
-            return -1
-        return OCR_SHELLS.ocr_single_line(self.device.image)
+        return OCR_SHELLS.ocr_single_line(self.device.image) if self.appear(SHOP_SHELL) else -1
 
     def special_trade(self):
         """
         Buy what the plan asks for.
 
         Returns:
-            int: Goods bought, -1 if the shop was not reached
+            int: Goods bought, -1 if the shop was not reached or its balance not read
 
         Pages:
             in: Any
@@ -123,14 +120,15 @@ class SpecialExchangeUI(ShopClerk, WorldInteract, World):
         if not self.special_open():
             return -1
         conf = self.config.SpecialExchange
-        shells = self.special_shells()
+        shells = self.shop_balance(self.special_shells)
+        if shells < 0:
+            logger.warning('Special exchange: the balance of 精致的贝壳 is not read')
         bought = []
         if shells >= 0:
             bought = self.shop_trade(SPECIAL_GRID, SPECIAL_PANEL, Shop_130100.goods, shells, filter_text=conf.Filter,
                                      steady=False, reserve=conf.ShellReserve, record=self.shop_codex,
                                      labour=self.shop_labour)
-            self.device.screenshot()
-            after = self.special_shells()
+            after = self.shop_balance(self.special_shells)
             logger.attr('Balance', f'{shells} -> {after}, spent {spent(bought)}')
             eggs = sum(n for goods, n in bought if goods_class(goods) == 'eggs')
             with self.config.batch_set():
@@ -140,7 +138,7 @@ class SpecialExchangeUI(ShopClerk, WorldInteract, World):
                 if eggs:
                     self.config.KiboEggWeek.add(eggs)
         self.ui_goto(page_main)
-        return sum(n for _, n in bought)
+        return sum(n for _, n in bought) if shells >= 0 else -1
 
 
 class SpecialExchange(SpecialExchangeUI):
@@ -151,7 +149,7 @@ class SpecialExchange(SpecialExchangeUI):
             self.config.task_delay(server_update='weekday1-04:00')
             return
         if self.special_trade() < 0:
-            # the village chief was not reached, try again later today
-            self.config.task_delay(minute=120)
+            # one failure must not cost the eggs of a week
+            self.shop_retry('SpecialExchange')
             return
         self.config.task_delay(server_update='weekday1-04:00')

@@ -6,11 +6,13 @@ from assets.base.popup.asset import POPUP_CONFIRM
 from assets.battle_pass.asset import (
     BATTLE_PASS_CHECK, CLAIM_ALL, LEVEL_UP, SEASON_START, TAB_REWARD_ON, TAB_TASK_ON, TASK_DAILY_ON, TASK_SEASON_ON,
     TASK_WEEKLY_ON)
+from module.base.words import has_word
 from module.ocr.ocr import Digit, Ocr
 from module.ui.switch import Switch
 from tasks.base.page import page_battle_pass
 from tasks.battle_pass.soul import SOUL_BOX_LEVEL, SoulChoice
 from tasks.daily.activity import red_count
+from tasks.daily.calls import quests_delay
 
 BATTLE_PASS_TAB = Switch('BattlePassTab', is_selector=True)
 BATTLE_PASS_TAB.add_state('reward', check_button=TAB_REWARD_ON)
@@ -39,11 +41,12 @@ class BattlePass(SoulChoice):
         if not self.appear(POPUP_CONFIRM):
             return False
         text = OCR_CAP_DIALOG.ocr_single_line(self.device.image)
-        if '游记' in text and '上限' in text:
+        if has_word(text, '游记') and has_word(text, '上限'):
             if self.appear_then_click(POPUP_CONFIRM, interval=2):
                 logger.info('Battle pass weekly EXP cap reached, confirming claim')
             return True
         return False
+
     def handle_level_up(self):
         """
         Full screen popup 游记等级提升 after claiming enough experience, closed by clicking anywhere
@@ -165,4 +168,4 @@ class BattlePass(SoulChoice):
         logger.attr('BattlePassLevel', level)
         if level:
             self.config.BattlePassLevel.set(level)
-        self.config.task_delay(server_update=True)
+        quests_delay(self.config)

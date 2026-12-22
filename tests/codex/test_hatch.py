@@ -191,6 +191,24 @@ class TestShowcase:
         # seen again: nothing new
         assert main.hatch_showcase_note().cn == '火花雀'
 
+    @image('home/hatch_showcase.webp')
+    def test_special(self, main: HomeHatchTask, tmp_path, monkeypatch):
+        # The name of a special kibo carries its word; no capture of a special hatch yet, the name is put in
+        import module.notify
+        import tasks.combat.boss_catch
+        from tasks.home import hatch
+        from tasks.kibo.shiny import ShinyRecord
+        sent = []
+        shiny = ShinyRecord(ConfigFile('apc', 'kibo_shiny', folder=str(tmp_path)))
+        monkeypatch.setattr(hatch.ShinyRecord, 'for_config', classmethod(lambda cls, config: shiny))
+        monkeypatch.setattr(module.notify, 'notify_shiny', lambda config, **kwargs: sent.append(kwargs) or True)
+        monkeypatch.setattr(tasks.combat.boss_catch, 'mask_and_save_boss_screenshot', lambda image, prefix='': prefix)
+        monkeypatch.setattr(hatch.OCR_SHOWCASE_NAME, 'ocr_single_line', lambda *args, **kwargs: '异色火花雀')
+        main._hatch_codex = codex(tmp_path, collected=[500258])
+        assert main.hatch_showcase_note().cn == '火花雀'
+        assert [(r['status'], r['name']) for r in shiny.rows] == [('hatched', '异色火花雀')]
+        assert [s['label'] for s in sent] == ['异色火花雀']
+
     def test_egg_keywords(self):
         assert KiboEgg.find('火花雀蛋').pet == 500156
 

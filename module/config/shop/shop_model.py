@@ -10,7 +10,7 @@ import typing_extensions as e
 
 LITERAL_ShopCrisis_Filter = t.Literal[
     'gacha', 'stamina', 'permanent', 'runes', 'gear', 'kibo', 'materials', 'exp', 'cards', 'eggs', 'evolution', 'gifts',
-    'buildings', 'books', 'currency', 'home',
+    'buildings', 'books', 'currency', 'home', 'training',
 ]
 
 

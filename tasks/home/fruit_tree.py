@@ -35,6 +35,7 @@ from assets.base.popup.asset import POPUP_CANCEL, POPUP_CONFIRM
 from assets.home.fruit.asset import CROP_ERADICATE, FARM_ROW
 from assets.home.scene.asset import SEED_SHOP_CHECK, SHOP_BUY, SHOP_COIN
 from module.base.button import ClickButton
+from module.base.server_day import server_day
 from module.base.words import has_word
 from module.config.config_file import ConfigFile
 from module.ocr.keyword import names_of, normalize
@@ -43,7 +44,6 @@ from module.ui.draggable_list import DragList
 from tasks.home.base import known_player_level
 from tasks.home.farm import seed_icons
 from tasks.home.keywords import HomeSeed, HomeShopGoods
-from tasks.home.labour import labour_day
 from tasks.home.scene import SCENE_PLANE, HomeBuild
 from tasks.home.seed_shop import (
     OCR_PACK_COST,
@@ -652,10 +652,10 @@ def crop_names():
 def dialog_crop(text):
     """
     Returns:
-        str: The crop of 「是否确认铲除派派？」, '' if the text is no such dialog
+        str: The crop of 「是否确认铲除派派？」, JP 「ペペを取り除きますか？」, '' if the text is no such dialog
     """
-    res = re.search(r'铲除(.+?)[?？]', text.replace(' ', ''))
-    return res.group(1) if res else ''
+    res = re.search(r'铲除(.+?)[?？]|^(.+?)を取り除', text.replace(' ', ''))
+    return (res.group(1) or res.group(2)) if res else ''
 
 
 def tree_named(text):
@@ -1052,7 +1052,7 @@ class HomeFruitTree(FruitShop, HomeBuild, WorldInteract):
         level = known_player_level(self.config)
         if record.complete(level):
             return 0
-        today = labour_day()
+        today = server_day()
         if record.day == today and not record.held():
             return 0
         logger.hr('Fruit trees', level=1)

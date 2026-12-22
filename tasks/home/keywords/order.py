@@ -16,6 +16,7 @@ HomeOrder_1000001 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200002, 7),),
     reward=(('currency', 103, 7000),),
+    player_levels=(45, 999),
 )
 # 风铜征集
 HomeOrder_1101001 = HomeOrder(
@@ -28,6 +29,7 @@ HomeOrder_1101001 = HomeOrder(
     faction=10,
     needs=(('common_item', 303000, 100),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 尘石征集
 HomeOrder_1101002 = HomeOrder(
@@ -40,6 +42,7 @@ HomeOrder_1101002 = HomeOrder(
     faction=10,
     needs=(('common_item', 301000, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 软木征集
 HomeOrder_1101003 = HomeOrder(
@@ -52,6 +55,7 @@ HomeOrder_1101003 = HomeOrder(
     faction=10,
     needs=(('common_item', 300000, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 纤维征集
 HomeOrder_1101004 = HomeOrder(
@@ -64,6 +68,7 @@ HomeOrder_1101004 = HomeOrder(
     faction=10,
     needs=(('common_item', 317001, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 斑红菇征集
 HomeOrder_1101005 = HomeOrder(
@@ -76,6 +81,7 @@ HomeOrder_1101005 = HomeOrder(
     faction=10,
     needs=(('common_item', 306006, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 红果征集
 HomeOrder_1101006 = HomeOrder(
@@ -88,6 +94,7 @@ HomeOrder_1101006 = HomeOrder(
     faction=10,
     needs=(('common_item', 306000, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 清月果征集
 HomeOrder_1101007 = HomeOrder(
@@ -100,6 +107,7 @@ HomeOrder_1101007 = HomeOrder(
     faction=10,
     needs=(('common_item', 306001, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 苦阳果征集
 HomeOrder_1101008 = HomeOrder(
@@ -112,6 +120,7 @@ HomeOrder_1101008 = HomeOrder(
     faction=10,
     needs=(('common_item', 306002, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 桃荔子征集
 HomeOrder_1101009 = HomeOrder(
@@ -124,6 +133,7 @@ HomeOrder_1101009 = HomeOrder(
     faction=10,
     needs=(('common_item', 306003, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 汁石征集
 HomeOrder_1101010 = HomeOrder(
@@ -136,6 +146,7 @@ HomeOrder_1101010 = HomeOrder(
     faction=10,
     needs=(('common_item', 306004, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 新鲜的蛋征集
 HomeOrder_1101011 = HomeOrder(
@@ -148,6 +159,7 @@ HomeOrder_1101011 = HomeOrder(
     faction=10,
     needs=(('common_item', 308009, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 醇厚的奶征集
 HomeOrder_1101012 = HomeOrder(
@@ -160,6 +172,7 @@ HomeOrder_1101012 = HomeOrder(
     faction=10,
     needs=(('common_item', 308010, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 蜜汁征集
 HomeOrder_1101013 = HomeOrder(
@@ -172,6 +185,7 @@ HomeOrder_1101013 = HomeOrder(
     faction=10,
     needs=(('common_item', 360005, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 软木板供应
 HomeOrder_1101036 = HomeOrder(
@@ -184,6 +198,7 @@ HomeOrder_1101036 = HomeOrder(
     faction=10,
     needs=(('common_item', 350000, 70),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 尘石砖供应
 HomeOrder_1101037 = HomeOrder(
@@ -196,6 +211,7 @@ HomeOrder_1101037 = HomeOrder(
     faction=10,
     needs=(('common_item', 351000, 70),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 风铜锭供应
 HomeOrder_1101038 = HomeOrder(
@@ -208,6 +224,7 @@ HomeOrder_1101038 = HomeOrder(
     faction=10,
     needs=(('common_item', 353000, 32),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 木炭供应
 HomeOrder_1101039 = HomeOrder(
@@ -220,6 +237,7 @@ HomeOrder_1101039 = HomeOrder(
     faction=10,
     needs=(('common_item', 350006, 350),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 苗鸡木雕委托
 HomeOrder_1101040 = HomeOrder(
@@ -232,6 +250,7 @@ HomeOrder_1101040 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200001, 7),),
     reward=(('currency', 103, 40000),),
+    player_levels=(10, 19),
 )
 # 迷你狼神石俑委托
 HomeOrder_1101041 = HomeOrder(
@@ -244,6 +263,7 @@ HomeOrder_1101041 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200002, 7),),
     reward=(('currency', 103, 40000),),
+    player_levels=(10, 19),
 )
 # 浮音风铃委托
 HomeOrder_1101042 = HomeOrder(
@@ -256,6 +276,7 @@ HomeOrder_1101042 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200017, 5),),
     reward=(('currency', 103, 40000),),
+    player_levels=(10, 19),
 )
 # 风铜收购
 HomeOrder_1102001 = HomeOrder(
@@ -268,6 +289,7 @@ HomeOrder_1102001 = HomeOrder(
     faction=10,
     needs=(('common_item', 303000, 150),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 闪锡收购
 HomeOrder_1102002 = HomeOrder(
@@ -280,6 +302,7 @@ HomeOrder_1102002 = HomeOrder(
     faction=10,
     needs=(('common_item', 303001, 100),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 尘石收购
 HomeOrder_1102003 = HomeOrder(
@@ -292,6 +315,7 @@ HomeOrder_1102003 = HomeOrder(
     faction=10,
     needs=(('common_item', 301000, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 黄玉收购
 HomeOrder_1102004 = HomeOrder(
@@ -304,6 +328,7 @@ HomeOrder_1102004 = HomeOrder(
     faction=10,
     needs=(('common_item', 353007, 8),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 软木收购
 HomeOrder_1102005 = HomeOrder(
@@ -316,6 +341,7 @@ HomeOrder_1102005 = HomeOrder(
     faction=10,
     needs=(('common_item', 300000, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 纤维收购
 HomeOrder_1102006 = HomeOrder(
@@ -328,6 +354,7 @@ HomeOrder_1102006 = HomeOrder(
     faction=10,
     needs=(('common_item', 317001, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 斑红菇收购
 HomeOrder_1102007 = HomeOrder(
@@ -340,6 +367,7 @@ HomeOrder_1102007 = HomeOrder(
     faction=10,
     needs=(('common_item', 306006, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 红果收购
 HomeOrder_1102008 = HomeOrder(
@@ -352,6 +380,7 @@ HomeOrder_1102008 = HomeOrder(
     faction=10,
     needs=(('common_item', 306000, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 清月果收购
 HomeOrder_1102009 = HomeOrder(
@@ -364,6 +393,7 @@ HomeOrder_1102009 = HomeOrder(
     faction=10,
     needs=(('common_item', 306001, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 苦阳果收购
 HomeOrder_1102010 = HomeOrder(
@@ -376,6 +406,7 @@ HomeOrder_1102010 = HomeOrder(
     faction=10,
     needs=(('common_item', 306002, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 桃荔子收购
 HomeOrder_1102011 = HomeOrder(
@@ -388,6 +419,7 @@ HomeOrder_1102011 = HomeOrder(
     faction=10,
     needs=(('common_item', 306003, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 汁石收购
 HomeOrder_1102012 = HomeOrder(
@@ -400,6 +432,7 @@ HomeOrder_1102012 = HomeOrder(
     faction=10,
     needs=(('common_item', 306004, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 兽肉收购
 HomeOrder_1102013 = HomeOrder(
@@ -412,6 +445,7 @@ HomeOrder_1102013 = HomeOrder(
     faction=10,
     needs=(('common_item', 308000, 60),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 禽肉收购
 HomeOrder_1102014 = HomeOrder(
@@ -424,6 +458,7 @@ HomeOrder_1102014 = HomeOrder(
     faction=10,
     needs=(('common_item', 308003, 60),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 破碎的兽皮收购
 HomeOrder_1102015 = HomeOrder(
@@ -436,6 +471,7 @@ HomeOrder_1102015 = HomeOrder(
     faction=10,
     needs=(('common_item', 302001, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 新鲜的蛋收购
 HomeOrder_1102016 = HomeOrder(
@@ -448,6 +484,7 @@ HomeOrder_1102016 = HomeOrder(
     faction=10,
     needs=(('common_item', 308009, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 醇厚的奶收购
 HomeOrder_1102017 = HomeOrder(
@@ -460,6 +497,7 @@ HomeOrder_1102017 = HomeOrder(
     faction=10,
     needs=(('common_item', 308010, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 蜜汁收购
 HomeOrder_1102018 = HomeOrder(
@@ -472,6 +510,7 @@ HomeOrder_1102018 = HomeOrder(
     faction=10,
     needs=(('common_item', 360005, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 月麻收购
 HomeOrder_1102037 = HomeOrder(
@@ -484,6 +523,7 @@ HomeOrder_1102037 = HomeOrder(
     faction=10,
     needs=(('common_item', 305901, 50),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 软木板订单
 HomeOrder_1102042 = HomeOrder(
@@ -496,6 +536,7 @@ HomeOrder_1102042 = HomeOrder(
     faction=10,
     needs=(('common_item', 350000, 90),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 尘石砖订单
 HomeOrder_1102043 = HomeOrder(
@@ -508,6 +549,7 @@ HomeOrder_1102043 = HomeOrder(
     faction=10,
     needs=(('common_item', 351000, 90),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 风铜锭订单
 HomeOrder_1102044 = HomeOrder(
@@ -520,6 +562,7 @@ HomeOrder_1102044 = HomeOrder(
     faction=10,
     needs=(('common_item', 353000, 41),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 青铜锭订单
 HomeOrder_1102045 = HomeOrder(
@@ -532,6 +575,7 @@ HomeOrder_1102045 = HomeOrder(
     faction=10,
     needs=(('common_item', 353016, 35),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 月麻布订单
 HomeOrder_1102046 = HomeOrder(
@@ -544,6 +588,7 @@ HomeOrder_1102046 = HomeOrder(
     faction=10,
     needs=(('common_item', 313013, 17),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 粗糙皮革订单
 HomeOrder_1102047 = HomeOrder(
@@ -556,6 +601,7 @@ HomeOrder_1102047 = HomeOrder(
     faction=10,
     needs=(('common_item', 313001, 90),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 木炭订单
 HomeOrder_1102048 = HomeOrder(
@@ -568,6 +614,7 @@ HomeOrder_1102048 = HomeOrder(
     faction=10,
     needs=(('common_item', 350006, 450),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 苗鸡木雕批量委托
 HomeOrder_1102049 = HomeOrder(
@@ -580,6 +627,7 @@ HomeOrder_1102049 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200001, 20),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 狼神石俑批量委托
 HomeOrder_1102050 = HomeOrder(
@@ -592,6 +640,7 @@ HomeOrder_1102050 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200002, 20),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 浮音风铃批量委托
 HomeOrder_1102051 = HomeOrder(
@@ -604,6 +653,7 @@ HomeOrder_1102051 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200017, 15),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 轻羽冠批量委托
 HomeOrder_1102052 = HomeOrder(
@@ -616,6 +666,7 @@ HomeOrder_1102052 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200025, 8),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 首饰盒批量委托
 HomeOrder_1102053 = HomeOrder(
@@ -628,6 +679,7 @@ HomeOrder_1102053 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200022, 9),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 森镜木鼓批量委托
 HomeOrder_1102054 = HomeOrder(
@@ -640,6 +692,7 @@ HomeOrder_1102054 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200015, 9),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 风铜大批收购
 HomeOrder_1103001 = HomeOrder(
@@ -652,6 +705,7 @@ HomeOrder_1103001 = HomeOrder(
     faction=10,
     needs=(('common_item', 303000, 200),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 闪锡大批收购
 HomeOrder_1103002 = HomeOrder(
@@ -664,6 +718,7 @@ HomeOrder_1103002 = HomeOrder(
     faction=10,
     needs=(('common_item', 303001, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 镜铁大批收购
 HomeOrder_1103003 = HomeOrder(
@@ -676,6 +731,7 @@ HomeOrder_1103003 = HomeOrder(
     faction=10,
     needs=(('common_item', 303004, 100),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 尘石大批收购
 HomeOrder_1103004 = HomeOrder(
@@ -688,6 +744,7 @@ HomeOrder_1103004 = HomeOrder(
     faction=10,
     needs=(('common_item', 301000, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 坚岩大批收购
 HomeOrder_1103005 = HomeOrder(
@@ -700,6 +757,7 @@ HomeOrder_1103005 = HomeOrder(
     faction=10,
     needs=(('common_item', 301001, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 黄玉大批收购
 HomeOrder_1103006 = HomeOrder(
@@ -712,6 +770,7 @@ HomeOrder_1103006 = HomeOrder(
     faction=10,
     needs=(('common_item', 353007, 10),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 蓝晶大批收购
 HomeOrder_1103007 = HomeOrder(
@@ -724,6 +783,7 @@ HomeOrder_1103007 = HomeOrder(
     faction=10,
     needs=(('common_item', 353012, 5),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 软木大批收购
 HomeOrder_1103008 = HomeOrder(
@@ -736,6 +796,7 @@ HomeOrder_1103008 = HomeOrder(
     faction=10,
     needs=(('common_item', 300000, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 硬木大批收购
 HomeOrder_1103009 = HomeOrder(
@@ -748,6 +809,7 @@ HomeOrder_1103009 = HomeOrder(
     faction=10,
     needs=(('common_item', 300001, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 纤维大批收购
 HomeOrder_1103010 = HomeOrder(
@@ -760,6 +822,7 @@ HomeOrder_1103010 = HomeOrder(
     faction=10,
     needs=(('common_item', 317001, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 斑红菇大批收购
 HomeOrder_1103011 = HomeOrder(
@@ -772,6 +835,7 @@ HomeOrder_1103011 = HomeOrder(
     faction=10,
     needs=(('common_item', 306006, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 红果大批收购
 HomeOrder_1103012 = HomeOrder(
@@ -784,6 +848,7 @@ HomeOrder_1103012 = HomeOrder(
     faction=10,
     needs=(('common_item', 306000, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 清月果大批收购
 HomeOrder_1103013 = HomeOrder(
@@ -796,6 +861,7 @@ HomeOrder_1103013 = HomeOrder(
     faction=10,
     needs=(('common_item', 306001, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 苦阳果大批收购
 HomeOrder_1103014 = HomeOrder(
@@ -808,6 +874,7 @@ HomeOrder_1103014 = HomeOrder(
     faction=10,
     needs=(('common_item', 306002, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 桃荔子大批收购
 HomeOrder_1103015 = HomeOrder(
@@ -820,6 +887,7 @@ HomeOrder_1103015 = HomeOrder(
     faction=10,
     needs=(('common_item', 306003, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 汁石大批收购
 HomeOrder_1103016 = HomeOrder(
@@ -832,6 +900,7 @@ HomeOrder_1103016 = HomeOrder(
     faction=10,
     needs=(('common_item', 306004, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 兽肉大批收购
 HomeOrder_1103017 = HomeOrder(
@@ -844,6 +913,7 @@ HomeOrder_1103017 = HomeOrder(
     faction=10,
     needs=(('common_item', 308000, 80),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 禽肉大批收购
 HomeOrder_1103018 = HomeOrder(
@@ -856,6 +926,7 @@ HomeOrder_1103018 = HomeOrder(
     faction=10,
     needs=(('common_item', 308003, 80),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 破碎兽皮大批收购
 HomeOrder_1103019 = HomeOrder(
@@ -868,6 +939,7 @@ HomeOrder_1103019 = HomeOrder(
     faction=10,
     needs=(('common_item', 302001, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 完整兽皮大批收购
 HomeOrder_1103020 = HomeOrder(
@@ -880,6 +952,7 @@ HomeOrder_1103020 = HomeOrder(
     faction=10,
     needs=(('common_item', 302002, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 新鲜的蛋大批收购
 HomeOrder_1103021 = HomeOrder(
@@ -892,6 +965,7 @@ HomeOrder_1103021 = HomeOrder(
     faction=10,
     needs=(('common_item', 308009, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 醇厚的奶大批收购
 HomeOrder_1103022 = HomeOrder(
@@ -904,6 +978,7 @@ HomeOrder_1103022 = HomeOrder(
     faction=10,
     needs=(('common_item', 308010, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 蜜汁大批收购
 HomeOrder_1103023 = HomeOrder(
@@ -916,6 +991,7 @@ HomeOrder_1103023 = HomeOrder(
     faction=10,
     needs=(('common_item', 360005, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 星质原液大批收购
 HomeOrder_1103024 = HomeOrder(
@@ -928,6 +1004,7 @@ HomeOrder_1103024 = HomeOrder(
     faction=10,
     needs=(('common_item', 302011, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 细密软绒大批收购
 HomeOrder_1103025 = HomeOrder(
@@ -940,6 +1017,7 @@ HomeOrder_1103025 = HomeOrder(
     faction=10,
     needs=(('common_item', 302012, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 斑斓飞羽大批收购
 HomeOrder_1103026 = HomeOrder(
@@ -952,6 +1030,7 @@ HomeOrder_1103026 = HomeOrder(
     faction=10,
     needs=(('common_item', 302013, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 幽光鳞片大批收购
 HomeOrder_1103027 = HomeOrder(
@@ -964,6 +1043,7 @@ HomeOrder_1103027 = HomeOrder(
     faction=10,
     needs=(('common_item', 302014, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 移形软壳大批收购
 HomeOrder_1103028 = HomeOrder(
@@ -976,6 +1056,7 @@ HomeOrder_1103028 = HomeOrder(
     faction=10,
     needs=(('common_item', 302015, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 苔覆土壤大批收购
 HomeOrder_1103029 = HomeOrder(
@@ -988,6 +1069,7 @@ HomeOrder_1103029 = HomeOrder(
     faction=10,
     needs=(('common_item', 302016, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 磨损部件大批收购
 HomeOrder_1103030 = HomeOrder(
@@ -1000,6 +1082,7 @@ HomeOrder_1103030 = HomeOrder(
     faction=10,
     needs=(('common_item', 302017, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 密文轮盘大批收购
 HomeOrder_1103031 = HomeOrder(
@@ -1012,6 +1095,7 @@ HomeOrder_1103031 = HomeOrder(
     faction=10,
     needs=(('common_item', 302025, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 元素凝质大批收购
 HomeOrder_1103032 = HomeOrder(
@@ -1024,6 +1108,7 @@ HomeOrder_1103032 = HomeOrder(
     faction=10,
     needs=(('common_item', 302026, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 顺滑凝脂大批收购
 HomeOrder_1103033 = HomeOrder(
@@ -1036,6 +1121,7 @@ HomeOrder_1103033 = HomeOrder(
     faction=10,
     needs=(('common_item', 302018, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 兽灵之角大批收购
 HomeOrder_1103034 = HomeOrder(
@@ -1048,6 +1134,7 @@ HomeOrder_1103034 = HomeOrder(
     faction=10,
     needs=(('common_item', 302019, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 锋锐利喙大批收购
 HomeOrder_1103035 = HomeOrder(
@@ -1060,6 +1147,7 @@ HomeOrder_1103035 = HomeOrder(
     faction=10,
     needs=(('common_item', 302020, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 鳞光薄膜大批收购
 HomeOrder_1103036 = HomeOrder(
@@ -1072,6 +1160,7 @@ HomeOrder_1103036 = HomeOrder(
     faction=10,
     needs=(('common_item', 302021, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 遗落旧蜕大批收购
 HomeOrder_1103037 = HomeOrder(
@@ -1084,6 +1173,7 @@ HomeOrder_1103037 = HomeOrder(
     faction=10,
     needs=(('common_item', 302022, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 本质之砂大批收购
 HomeOrder_1103038 = HomeOrder(
@@ -1096,6 +1186,7 @@ HomeOrder_1103038 = HomeOrder(
     faction=10,
     needs=(('common_item', 302023, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 凝形晶核大批收购
 HomeOrder_1103039 = HomeOrder(
@@ -1108,6 +1199,7 @@ HomeOrder_1103039 = HomeOrder(
     faction=10,
     needs=(('common_item', 302024, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 恒定核心大批收购
 HomeOrder_1103040 = HomeOrder(
@@ -1120,6 +1212,7 @@ HomeOrder_1103040 = HomeOrder(
     faction=10,
     needs=(('common_item', 302028, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 空脉叶片大批收购
 HomeOrder_1103041 = HomeOrder(
@@ -1132,6 +1225,7 @@ HomeOrder_1103041 = HomeOrder(
     faction=10,
     needs=(('common_item', 302027, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 月麻大批收购
 HomeOrder_1103042 = HomeOrder(
@@ -1144,6 +1238,7 @@ HomeOrder_1103042 = HomeOrder(
     faction=10,
     needs=(('common_item', 305901, 67),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 软木板大量供应
 HomeOrder_1103047 = HomeOrder(
@@ -1156,6 +1251,7 @@ HomeOrder_1103047 = HomeOrder(
     faction=10,
     needs=(('common_item', 350000, 160),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 硬木板大量供应
 HomeOrder_1103048 = HomeOrder(
@@ -1168,6 +1264,7 @@ HomeOrder_1103048 = HomeOrder(
     faction=10,
     needs=(('common_item', 350001, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 尘石砖大量供应
 HomeOrder_1103049 = HomeOrder(
@@ -1180,6 +1277,7 @@ HomeOrder_1103049 = HomeOrder(
     faction=10,
     needs=(('common_item', 351000, 160),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 坚岩砖大量供应
 HomeOrder_1103050 = HomeOrder(
@@ -1192,6 +1290,7 @@ HomeOrder_1103050 = HomeOrder(
     faction=10,
     needs=(('common_item', 351001, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 风铜锭大量供应
 HomeOrder_1103051 = HomeOrder(
@@ -1204,6 +1303,7 @@ HomeOrder_1103051 = HomeOrder(
     faction=10,
     needs=(('common_item', 353000, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 青铜锭大量供应
 HomeOrder_1103052 = HomeOrder(
@@ -1216,6 +1316,7 @@ HomeOrder_1103052 = HomeOrder(
     faction=10,
     needs=(('common_item', 353016, 62),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 镜铁锭大量供应
 HomeOrder_1103053 = HomeOrder(
@@ -1228,6 +1329,7 @@ HomeOrder_1103053 = HomeOrder(
     faction=10,
     needs=(('common_item', 353002, 50),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 月麻布大量供应
 HomeOrder_1103054 = HomeOrder(
@@ -1240,6 +1342,7 @@ HomeOrder_1103054 = HomeOrder(
     faction=10,
     needs=(('common_item', 313013, 30),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 粗糙皮革大量供应
 HomeOrder_1103055 = HomeOrder(
@@ -1252,6 +1355,7 @@ HomeOrder_1103055 = HomeOrder(
     faction=10,
     needs=(('common_item', 313001, 160),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 精鞣皮革大量供应
 HomeOrder_1103056 = HomeOrder(
@@ -1264,6 +1368,7 @@ HomeOrder_1103056 = HomeOrder(
     faction=10,
     needs=(('common_item', 313002, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 木炭大量供应
 HomeOrder_1103057 = HomeOrder(
@@ -1276,6 +1381,7 @@ HomeOrder_1103057 = HomeOrder(
     faction=10,
     needs=(('common_item', 350006, 800),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 高级木制工艺品
 HomeOrder_1103058 = HomeOrder(
@@ -1288,6 +1394,7 @@ HomeOrder_1103058 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200020, 21),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 轻羽冠大量委托
 HomeOrder_1103059 = HomeOrder(
@@ -1300,6 +1407,7 @@ HomeOrder_1103059 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200025, 28),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 高级镜铁工艺品
 HomeOrder_1103060 = HomeOrder(
@@ -1312,6 +1420,7 @@ HomeOrder_1103060 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200019, 15),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 高级皮革工艺品
 HomeOrder_1103061 = HomeOrder(
@@ -1324,6 +1433,7 @@ HomeOrder_1103061 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200007, 35),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 古力炉大量委托
 HomeOrder_1103062 = HomeOrder(
@@ -1336,6 +1446,7 @@ HomeOrder_1103062 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200016, 21),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 首饰盒大量委托
 HomeOrder_1103063 = HomeOrder(
@@ -1348,6 +1459,7 @@ HomeOrder_1103063 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200022, 29),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 森镜木鼓大量委托
 HomeOrder_1103064 = HomeOrder(
@@ -1360,6 +1472,7 @@ HomeOrder_1103064 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200015, 29),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1103065 = HomeOrder(
@@ -1372,6 +1485,7 @@ HomeOrder_1103065 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1103066 = HomeOrder(
@@ -1384,6 +1498,7 @@ HomeOrder_1103066 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1103067 = HomeOrder(
@@ -1396,6 +1511,7 @@ HomeOrder_1103067 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1103068 = HomeOrder(
@@ -1408,6 +1524,7 @@ HomeOrder_1103068 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1103069 = HomeOrder(
@@ -1420,6 +1537,7 @@ HomeOrder_1103069 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1103070 = HomeOrder(
@@ -1432,6 +1550,7 @@ HomeOrder_1103070 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 风铜海量收购
 HomeOrder_1104001 = HomeOrder(
@@ -1444,6 +1563,7 @@ HomeOrder_1104001 = HomeOrder(
     faction=10,
     needs=(('common_item', 303000, 250),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 闪锡海量收购
 HomeOrder_1104002 = HomeOrder(
@@ -1456,6 +1576,7 @@ HomeOrder_1104002 = HomeOrder(
     faction=10,
     needs=(('common_item', 303001, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 镜铁海量收购
 HomeOrder_1104003 = HomeOrder(
@@ -1468,6 +1589,7 @@ HomeOrder_1104003 = HomeOrder(
     faction=10,
     needs=(('common_item', 303004, 125),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 空铁海量收购
 HomeOrder_1104004 = HomeOrder(
@@ -1480,6 +1602,7 @@ HomeOrder_1104004 = HomeOrder(
     faction=10,
     needs=(('common_item', 303007, 100),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 尘石海量收购
 HomeOrder_1104005 = HomeOrder(
@@ -1492,6 +1615,7 @@ HomeOrder_1104005 = HomeOrder(
     faction=10,
     needs=(('common_item', 301000, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 坚岩海量收购
 HomeOrder_1104006 = HomeOrder(
@@ -1504,6 +1628,7 @@ HomeOrder_1104006 = HomeOrder(
     faction=10,
     needs=(('common_item', 301001, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 黄玉海量收购
 HomeOrder_1104007 = HomeOrder(
@@ -1516,6 +1641,7 @@ HomeOrder_1104007 = HomeOrder(
     faction=10,
     needs=(('common_item', 353007, 13),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 蓝晶海量收购
 HomeOrder_1104008 = HomeOrder(
@@ -1528,6 +1654,7 @@ HomeOrder_1104008 = HomeOrder(
     faction=10,
     needs=(('common_item', 353012, 6),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 软木海量收购
 HomeOrder_1104009 = HomeOrder(
@@ -1540,6 +1667,7 @@ HomeOrder_1104009 = HomeOrder(
     faction=10,
     needs=(('common_item', 300000, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 硬木海量收购
 HomeOrder_1104010 = HomeOrder(
@@ -1552,6 +1680,7 @@ HomeOrder_1104010 = HomeOrder(
     faction=10,
     needs=(('common_item', 300001, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 纤维海量收购
 HomeOrder_1104011 = HomeOrder(
@@ -1564,6 +1693,7 @@ HomeOrder_1104011 = HomeOrder(
     faction=10,
     needs=(('common_item', 317001, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 斑红菇海量收购
 HomeOrder_1104012 = HomeOrder(
@@ -1576,6 +1706,7 @@ HomeOrder_1104012 = HomeOrder(
     faction=10,
     needs=(('common_item', 306006, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 红果海量收购
 HomeOrder_1104013 = HomeOrder(
@@ -1588,6 +1719,7 @@ HomeOrder_1104013 = HomeOrder(
     faction=10,
     needs=(('common_item', 306000, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 清月果海量收购
 HomeOrder_1104014 = HomeOrder(
@@ -1600,6 +1732,7 @@ HomeOrder_1104014 = HomeOrder(
     faction=10,
     needs=(('common_item', 306001, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 苦阳果海量收购
 HomeOrder_1104015 = HomeOrder(
@@ -1612,6 +1745,7 @@ HomeOrder_1104015 = HomeOrder(
     faction=10,
     needs=(('common_item', 306002, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 桃荔子海量收购
 HomeOrder_1104016 = HomeOrder(
@@ -1624,6 +1758,7 @@ HomeOrder_1104016 = HomeOrder(
     faction=10,
     needs=(('common_item', 306003, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 汁石海量收购
 HomeOrder_1104017 = HomeOrder(
@@ -1636,6 +1771,7 @@ HomeOrder_1104017 = HomeOrder(
     faction=10,
     needs=(('common_item', 306004, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 兽肉海量收购
 HomeOrder_1104018 = HomeOrder(
@@ -1648,6 +1784,7 @@ HomeOrder_1104018 = HomeOrder(
     faction=10,
     needs=(('common_item', 308000, 100),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 禽肉海量收购
 HomeOrder_1104019 = HomeOrder(
@@ -1660,6 +1797,7 @@ HomeOrder_1104019 = HomeOrder(
     faction=10,
     needs=(('common_item', 308003, 100),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 破碎兽皮海量收购
 HomeOrder_1104020 = HomeOrder(
@@ -1672,6 +1810,7 @@ HomeOrder_1104020 = HomeOrder(
     faction=10,
     needs=(('common_item', 302001, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 完整兽皮海量收购
 HomeOrder_1104021 = HomeOrder(
@@ -1684,6 +1823,7 @@ HomeOrder_1104021 = HomeOrder(
     faction=10,
     needs=(('common_item', 302002, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 新鲜的蛋海量收购
 HomeOrder_1104022 = HomeOrder(
@@ -1696,6 +1836,7 @@ HomeOrder_1104022 = HomeOrder(
     faction=10,
     needs=(('common_item', 308009, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 醇厚的奶海量收购
 HomeOrder_1104023 = HomeOrder(
@@ -1708,6 +1849,7 @@ HomeOrder_1104023 = HomeOrder(
     faction=10,
     needs=(('common_item', 308010, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 蜜汁海量收购
 HomeOrder_1104024 = HomeOrder(
@@ -1720,6 +1862,7 @@ HomeOrder_1104024 = HomeOrder(
     faction=10,
     needs=(('common_item', 360005, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 星质原液海量收购
 HomeOrder_1104025 = HomeOrder(
@@ -1732,6 +1875,7 @@ HomeOrder_1104025 = HomeOrder(
     faction=10,
     needs=(('common_item', 302011, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 细密软绒海量收购
 HomeOrder_1104026 = HomeOrder(
@@ -1744,6 +1888,7 @@ HomeOrder_1104026 = HomeOrder(
     faction=10,
     needs=(('common_item', 302012, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 斑斓飞羽海量收购
 HomeOrder_1104027 = HomeOrder(
@@ -1756,6 +1901,7 @@ HomeOrder_1104027 = HomeOrder(
     faction=10,
     needs=(('common_item', 302013, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 幽光鳞片海量收购
 HomeOrder_1104028 = HomeOrder(
@@ -1768,6 +1914,7 @@ HomeOrder_1104028 = HomeOrder(
     faction=10,
     needs=(('common_item', 302014, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 移形软壳海量收购
 HomeOrder_1104029 = HomeOrder(
@@ -1780,6 +1927,7 @@ HomeOrder_1104029 = HomeOrder(
     faction=10,
     needs=(('common_item', 302015, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 苔覆土壤海量收购
 HomeOrder_1104030 = HomeOrder(
@@ -1792,6 +1940,7 @@ HomeOrder_1104030 = HomeOrder(
     faction=10,
     needs=(('common_item', 302016, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 磨损部件海量收购
 HomeOrder_1104031 = HomeOrder(
@@ -1804,6 +1953,7 @@ HomeOrder_1104031 = HomeOrder(
     faction=10,
     needs=(('common_item', 302017, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 密文轮盘海量收购
 HomeOrder_1104032 = HomeOrder(
@@ -1816,6 +1966,7 @@ HomeOrder_1104032 = HomeOrder(
     faction=10,
     needs=(('common_item', 302025, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 元素凝质海量收购
 HomeOrder_1104033 = HomeOrder(
@@ -1828,6 +1979,7 @@ HomeOrder_1104033 = HomeOrder(
     faction=10,
     needs=(('common_item', 302026, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 顺滑凝脂海量收购
 HomeOrder_1104034 = HomeOrder(
@@ -1840,6 +1992,7 @@ HomeOrder_1104034 = HomeOrder(
     faction=10,
     needs=(('common_item', 302018, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 兽灵之角海量收购
 HomeOrder_1104035 = HomeOrder(
@@ -1852,6 +2005,7 @@ HomeOrder_1104035 = HomeOrder(
     faction=10,
     needs=(('common_item', 302019, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 锋锐利喙海量收购
 HomeOrder_1104036 = HomeOrder(
@@ -1864,6 +2018,7 @@ HomeOrder_1104036 = HomeOrder(
     faction=10,
     needs=(('common_item', 302020, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 鳞光薄膜海量收购
 HomeOrder_1104037 = HomeOrder(
@@ -1876,6 +2031,7 @@ HomeOrder_1104037 = HomeOrder(
     faction=10,
     needs=(('common_item', 302021, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 遗落旧蜕海量收购
 HomeOrder_1104038 = HomeOrder(
@@ -1888,6 +2044,7 @@ HomeOrder_1104038 = HomeOrder(
     faction=10,
     needs=(('common_item', 302022, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 本质之砂海量收购
 HomeOrder_1104039 = HomeOrder(
@@ -1900,6 +2057,7 @@ HomeOrder_1104039 = HomeOrder(
     faction=10,
     needs=(('common_item', 302023, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 凝形晶核海量收购
 HomeOrder_1104040 = HomeOrder(
@@ -1912,6 +2070,7 @@ HomeOrder_1104040 = HomeOrder(
     faction=10,
     needs=(('common_item', 302024, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 恒定核心海量收购
 HomeOrder_1104041 = HomeOrder(
@@ -1924,6 +2083,7 @@ HomeOrder_1104041 = HomeOrder(
     faction=10,
     needs=(('common_item', 302028, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 空脉叶片海量收购
 HomeOrder_1104042 = HomeOrder(
@@ -1936,6 +2096,7 @@ HomeOrder_1104042 = HomeOrder(
     faction=10,
     needs=(('common_item', 302027, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 月麻海量收购
 HomeOrder_1104043 = HomeOrder(
@@ -1948,6 +2109,7 @@ HomeOrder_1104043 = HomeOrder(
     faction=10,
     needs=(('common_item', 305901, 83),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 云棉海量收购
 HomeOrder_1104044 = HomeOrder(
@@ -1960,6 +2122,7 @@ HomeOrder_1104044 = HomeOrder(
     faction=10,
     needs=(('common_item', 305902, 63),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1104045 = HomeOrder(
@@ -1972,6 +2135,7 @@ HomeOrder_1104045 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1104046 = HomeOrder(
@@ -1984,6 +2148,7 @@ HomeOrder_1104046 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1104047 = HomeOrder(
@@ -1996,6 +2161,7 @@ HomeOrder_1104047 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1104048 = HomeOrder(
@@ -2008,6 +2174,7 @@ HomeOrder_1104048 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 软木板海量供应
 HomeOrder_1104049 = HomeOrder(
@@ -2020,6 +2187,7 @@ HomeOrder_1104049 = HomeOrder(
     faction=10,
     needs=(('common_item', 350000, 280),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 硬木板海量供应
 HomeOrder_1104050 = HomeOrder(
@@ -2032,6 +2200,7 @@ HomeOrder_1104050 = HomeOrder(
     faction=10,
     needs=(('common_item', 350001, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 尘石砖海量供应
 HomeOrder_1104051 = HomeOrder(
@@ -2044,6 +2213,7 @@ HomeOrder_1104051 = HomeOrder(
     faction=10,
     needs=(('common_item', 351000, 280),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 坚岩砖海量供应
 HomeOrder_1104052 = HomeOrder(
@@ -2056,6 +2226,7 @@ HomeOrder_1104052 = HomeOrder(
     faction=10,
     needs=(('common_item', 351001, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 风铜锭海量供应
 HomeOrder_1104053 = HomeOrder(
@@ -2068,6 +2239,7 @@ HomeOrder_1104053 = HomeOrder(
     faction=10,
     needs=(('common_item', 353000, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 青铜锭海量供应
 HomeOrder_1104054 = HomeOrder(
@@ -2080,6 +2252,7 @@ HomeOrder_1104054 = HomeOrder(
     faction=10,
     needs=(('common_item', 353016, 108),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 镜铁锭海量供应
 HomeOrder_1104055 = HomeOrder(
@@ -2092,6 +2265,7 @@ HomeOrder_1104055 = HomeOrder(
     faction=10,
     needs=(('common_item', 353002, 88),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 空铁锭海量供应
 HomeOrder_1104056 = HomeOrder(
@@ -2104,6 +2278,7 @@ HomeOrder_1104056 = HomeOrder(
     faction=10,
     needs=(('common_item', 353005, 78),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 月麻布海量供应
 HomeOrder_1104057 = HomeOrder(
@@ -2116,6 +2291,7 @@ HomeOrder_1104057 = HomeOrder(
     faction=10,
     needs=(('common_item', 313013, 52),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 云棉布海量供应
 HomeOrder_1104058 = HomeOrder(
@@ -2128,6 +2304,7 @@ HomeOrder_1104058 = HomeOrder(
     faction=10,
     needs=(('common_item', 313011, 48),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 粗糙皮革海量供应
 HomeOrder_1104059 = HomeOrder(
@@ -2140,6 +2317,7 @@ HomeOrder_1104059 = HomeOrder(
     faction=10,
     needs=(('common_item', 313001, 280),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 精鞣皮革海量供应
 HomeOrder_1104060 = HomeOrder(
@@ -2152,6 +2330,7 @@ HomeOrder_1104060 = HomeOrder(
     faction=10,
     needs=(('common_item', 313002, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 空铁工艺特级委托
 HomeOrder_1104061 = HomeOrder(
@@ -2164,6 +2343,7 @@ HomeOrder_1104061 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200008, 38),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 镜铁工艺特级委托
 HomeOrder_1104062 = HomeOrder(
@@ -2176,6 +2356,7 @@ HomeOrder_1104062 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200019, 60),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 石矿特级委托
 HomeOrder_1104063 = HomeOrder(
@@ -2188,6 +2369,7 @@ HomeOrder_1104063 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200021, 23),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 木矿特级委托
 HomeOrder_1104064 = HomeOrder(
@@ -2200,6 +2382,7 @@ HomeOrder_1104064 = HomeOrder(
     faction=10,
     needs=(('common_item', 1200005, 23),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1104070 = HomeOrder(
@@ -2212,6 +2395,7 @@ HomeOrder_1104070 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1104071 = HomeOrder(
@@ -2224,6 +2408,7 @@ HomeOrder_1104071 = HomeOrder(
     faction=10,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 风铜征集
 HomeOrder_1111001 = HomeOrder(
@@ -2236,6 +2421,7 @@ HomeOrder_1111001 = HomeOrder(
     faction=11,
     needs=(('common_item', 303000, 100),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 尘石征集
 HomeOrder_1111002 = HomeOrder(
@@ -2248,6 +2434,7 @@ HomeOrder_1111002 = HomeOrder(
     faction=11,
     needs=(('common_item', 301000, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 软木征集
 HomeOrder_1111003 = HomeOrder(
@@ -2260,6 +2447,7 @@ HomeOrder_1111003 = HomeOrder(
     faction=11,
     needs=(('common_item', 300000, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 纤维征集
 HomeOrder_1111004 = HomeOrder(
@@ -2272,6 +2460,7 @@ HomeOrder_1111004 = HomeOrder(
     faction=11,
     needs=(('common_item', 317001, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 斑红菇征集
 HomeOrder_1111005 = HomeOrder(
@@ -2284,6 +2473,7 @@ HomeOrder_1111005 = HomeOrder(
     faction=11,
     needs=(('common_item', 306006, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 红果征集
 HomeOrder_1111006 = HomeOrder(
@@ -2296,6 +2486,7 @@ HomeOrder_1111006 = HomeOrder(
     faction=11,
     needs=(('common_item', 306000, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 清月果征集
 HomeOrder_1111007 = HomeOrder(
@@ -2308,6 +2499,7 @@ HomeOrder_1111007 = HomeOrder(
     faction=11,
     needs=(('common_item', 306001, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 苦阳果征集
 HomeOrder_1111008 = HomeOrder(
@@ -2320,6 +2512,7 @@ HomeOrder_1111008 = HomeOrder(
     faction=11,
     needs=(('common_item', 306002, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 桃荔子征集
 HomeOrder_1111009 = HomeOrder(
@@ -2332,6 +2525,7 @@ HomeOrder_1111009 = HomeOrder(
     faction=11,
     needs=(('common_item', 306003, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 汁石征集
 HomeOrder_1111010 = HomeOrder(
@@ -2344,6 +2538,7 @@ HomeOrder_1111010 = HomeOrder(
     faction=11,
     needs=(('common_item', 306004, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 新鲜的蛋征集
 HomeOrder_1111011 = HomeOrder(
@@ -2356,6 +2551,7 @@ HomeOrder_1111011 = HomeOrder(
     faction=11,
     needs=(('common_item', 308009, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 醇厚的奶征集
 HomeOrder_1111012 = HomeOrder(
@@ -2368,6 +2564,7 @@ HomeOrder_1111012 = HomeOrder(
     faction=11,
     needs=(('common_item', 308010, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 蜜汁征集
 HomeOrder_1111013 = HomeOrder(
@@ -2380,6 +2577,7 @@ HomeOrder_1111013 = HomeOrder(
     faction=11,
     needs=(('common_item', 360005, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 软木板供应
 HomeOrder_1111036 = HomeOrder(
@@ -2392,6 +2590,7 @@ HomeOrder_1111036 = HomeOrder(
     faction=11,
     needs=(('common_item', 350000, 70),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 尘石砖供应
 HomeOrder_1111037 = HomeOrder(
@@ -2404,6 +2603,7 @@ HomeOrder_1111037 = HomeOrder(
     faction=11,
     needs=(('common_item', 351000, 70),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 风铜锭供应
 HomeOrder_1111038 = HomeOrder(
@@ -2416,6 +2616,7 @@ HomeOrder_1111038 = HomeOrder(
     faction=11,
     needs=(('common_item', 353000, 32),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 木炭供应
 HomeOrder_1111039 = HomeOrder(
@@ -2428,6 +2629,7 @@ HomeOrder_1111039 = HomeOrder(
     faction=11,
     needs=(('common_item', 350006, 350),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 苗鸡木雕委托
 HomeOrder_1111040 = HomeOrder(
@@ -2440,6 +2642,7 @@ HomeOrder_1111040 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200001, 7),),
     reward=(('currency', 103, 40000),),
+    player_levels=(10, 19),
 )
 # 迷你狼神石俑委托
 HomeOrder_1111041 = HomeOrder(
@@ -2452,6 +2655,7 @@ HomeOrder_1111041 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200002, 7),),
     reward=(('currency', 103, 40000),),
+    player_levels=(10, 19),
 )
 # 浮音风铃委托
 HomeOrder_1111042 = HomeOrder(
@@ -2464,6 +2668,7 @@ HomeOrder_1111042 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200017, 5),),
     reward=(('currency', 103, 40000),),
+    player_levels=(10, 19),
 )
 # 风铜收购
 HomeOrder_1112001 = HomeOrder(
@@ -2476,6 +2681,7 @@ HomeOrder_1112001 = HomeOrder(
     faction=11,
     needs=(('common_item', 303000, 150),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 闪锡收购
 HomeOrder_1112002 = HomeOrder(
@@ -2488,6 +2694,7 @@ HomeOrder_1112002 = HomeOrder(
     faction=11,
     needs=(('common_item', 303001, 100),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 尘石收购
 HomeOrder_1112003 = HomeOrder(
@@ -2500,6 +2707,7 @@ HomeOrder_1112003 = HomeOrder(
     faction=11,
     needs=(('common_item', 301000, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 黄玉收购
 HomeOrder_1112004 = HomeOrder(
@@ -2512,6 +2720,7 @@ HomeOrder_1112004 = HomeOrder(
     faction=11,
     needs=(('common_item', 353007, 8),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 软木收购
 HomeOrder_1112005 = HomeOrder(
@@ -2524,6 +2733,7 @@ HomeOrder_1112005 = HomeOrder(
     faction=11,
     needs=(('common_item', 300000, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 纤维收购
 HomeOrder_1112006 = HomeOrder(
@@ -2536,6 +2746,7 @@ HomeOrder_1112006 = HomeOrder(
     faction=11,
     needs=(('common_item', 317001, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 斑红菇收购
 HomeOrder_1112007 = HomeOrder(
@@ -2548,6 +2759,7 @@ HomeOrder_1112007 = HomeOrder(
     faction=11,
     needs=(('common_item', 306006, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 红果收购
 HomeOrder_1112008 = HomeOrder(
@@ -2560,6 +2772,7 @@ HomeOrder_1112008 = HomeOrder(
     faction=11,
     needs=(('common_item', 306000, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 清月果收购
 HomeOrder_1112009 = HomeOrder(
@@ -2572,6 +2785,7 @@ HomeOrder_1112009 = HomeOrder(
     faction=11,
     needs=(('common_item', 306001, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 苦阳果收购
 HomeOrder_1112010 = HomeOrder(
@@ -2584,6 +2798,7 @@ HomeOrder_1112010 = HomeOrder(
     faction=11,
     needs=(('common_item', 306002, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 桃荔子收购
 HomeOrder_1112011 = HomeOrder(
@@ -2596,6 +2811,7 @@ HomeOrder_1112011 = HomeOrder(
     faction=11,
     needs=(('common_item', 306003, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 汁石收购
 HomeOrder_1112012 = HomeOrder(
@@ -2608,6 +2824,7 @@ HomeOrder_1112012 = HomeOrder(
     faction=11,
     needs=(('common_item', 306004, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 兽肉收购
 HomeOrder_1112013 = HomeOrder(
@@ -2620,6 +2837,7 @@ HomeOrder_1112013 = HomeOrder(
     faction=11,
     needs=(('common_item', 308000, 60),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 禽肉收购
 HomeOrder_1112014 = HomeOrder(
@@ -2632,6 +2850,7 @@ HomeOrder_1112014 = HomeOrder(
     faction=11,
     needs=(('common_item', 308003, 60),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 破碎的兽皮收购
 HomeOrder_1112015 = HomeOrder(
@@ -2644,6 +2863,7 @@ HomeOrder_1112015 = HomeOrder(
     faction=11,
     needs=(('common_item', 302001, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 新鲜的蛋收购
 HomeOrder_1112016 = HomeOrder(
@@ -2656,6 +2876,7 @@ HomeOrder_1112016 = HomeOrder(
     faction=11,
     needs=(('common_item', 308009, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 醇厚的奶收购
 HomeOrder_1112017 = HomeOrder(
@@ -2668,6 +2889,7 @@ HomeOrder_1112017 = HomeOrder(
     faction=11,
     needs=(('common_item', 308010, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 蜜汁收购
 HomeOrder_1112018 = HomeOrder(
@@ -2680,6 +2902,7 @@ HomeOrder_1112018 = HomeOrder(
     faction=11,
     needs=(('common_item', 360005, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 月麻收购
 HomeOrder_1112037 = HomeOrder(
@@ -2692,6 +2915,7 @@ HomeOrder_1112037 = HomeOrder(
     faction=11,
     needs=(('common_item', 305901, 50),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 软木板订单
 HomeOrder_1112042 = HomeOrder(
@@ -2704,6 +2928,7 @@ HomeOrder_1112042 = HomeOrder(
     faction=11,
     needs=(('common_item', 350000, 90),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 尘石砖订单
 HomeOrder_1112043 = HomeOrder(
@@ -2716,6 +2941,7 @@ HomeOrder_1112043 = HomeOrder(
     faction=11,
     needs=(('common_item', 351000, 90),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 风铜锭订单
 HomeOrder_1112044 = HomeOrder(
@@ -2728,6 +2954,7 @@ HomeOrder_1112044 = HomeOrder(
     faction=11,
     needs=(('common_item', 353000, 41),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 青铜锭订单
 HomeOrder_1112045 = HomeOrder(
@@ -2740,6 +2967,7 @@ HomeOrder_1112045 = HomeOrder(
     faction=11,
     needs=(('common_item', 353016, 35),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 月麻布订单
 HomeOrder_1112046 = HomeOrder(
@@ -2752,6 +2980,7 @@ HomeOrder_1112046 = HomeOrder(
     faction=11,
     needs=(('common_item', 313013, 17),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 粗糙皮革订单
 HomeOrder_1112047 = HomeOrder(
@@ -2764,6 +2993,7 @@ HomeOrder_1112047 = HomeOrder(
     faction=11,
     needs=(('common_item', 313001, 90),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 木炭订单
 HomeOrder_1112048 = HomeOrder(
@@ -2776,6 +3006,7 @@ HomeOrder_1112048 = HomeOrder(
     faction=11,
     needs=(('common_item', 350006, 450),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 苗鸡木雕批量委托
 HomeOrder_1112049 = HomeOrder(
@@ -2788,6 +3019,7 @@ HomeOrder_1112049 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200001, 20),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 狼神石俑批量委托
 HomeOrder_1112050 = HomeOrder(
@@ -2800,6 +3032,7 @@ HomeOrder_1112050 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200002, 20),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 浮音风铃批量委托
 HomeOrder_1112051 = HomeOrder(
@@ -2812,6 +3045,7 @@ HomeOrder_1112051 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200017, 15),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 轻羽冠批量委托
 HomeOrder_1112052 = HomeOrder(
@@ -2824,6 +3058,7 @@ HomeOrder_1112052 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200025, 8),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 首饰盒批量委托
 HomeOrder_1112053 = HomeOrder(
@@ -2836,6 +3071,7 @@ HomeOrder_1112053 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200022, 9),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 森镜木鼓批量委托
 HomeOrder_1112054 = HomeOrder(
@@ -2848,6 +3084,7 @@ HomeOrder_1112054 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200015, 9),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 风铜大批收购
 HomeOrder_1113001 = HomeOrder(
@@ -2860,6 +3097,7 @@ HomeOrder_1113001 = HomeOrder(
     faction=11,
     needs=(('common_item', 303000, 200),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 闪锡大批收购
 HomeOrder_1113002 = HomeOrder(
@@ -2872,6 +3110,7 @@ HomeOrder_1113002 = HomeOrder(
     faction=11,
     needs=(('common_item', 303001, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 镜铁大批收购
 HomeOrder_1113003 = HomeOrder(
@@ -2884,6 +3123,7 @@ HomeOrder_1113003 = HomeOrder(
     faction=11,
     needs=(('common_item', 303004, 100),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 尘石大批收购
 HomeOrder_1113004 = HomeOrder(
@@ -2896,6 +3136,7 @@ HomeOrder_1113004 = HomeOrder(
     faction=11,
     needs=(('common_item', 301000, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 坚岩大批收购
 HomeOrder_1113005 = HomeOrder(
@@ -2908,6 +3149,7 @@ HomeOrder_1113005 = HomeOrder(
     faction=11,
     needs=(('common_item', 301001, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 黄玉大批收购
 HomeOrder_1113006 = HomeOrder(
@@ -2920,6 +3162,7 @@ HomeOrder_1113006 = HomeOrder(
     faction=11,
     needs=(('common_item', 353007, 10),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 蓝晶大批收购
 HomeOrder_1113007 = HomeOrder(
@@ -2932,6 +3175,7 @@ HomeOrder_1113007 = HomeOrder(
     faction=11,
     needs=(('common_item', 353012, 5),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 软木大批收购
 HomeOrder_1113008 = HomeOrder(
@@ -2944,6 +3188,7 @@ HomeOrder_1113008 = HomeOrder(
     faction=11,
     needs=(('common_item', 300000, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 硬木大批收购
 HomeOrder_1113009 = HomeOrder(
@@ -2956,6 +3201,7 @@ HomeOrder_1113009 = HomeOrder(
     faction=11,
     needs=(('common_item', 300001, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 纤维大批收购
 HomeOrder_1113010 = HomeOrder(
@@ -2968,6 +3214,7 @@ HomeOrder_1113010 = HomeOrder(
     faction=11,
     needs=(('common_item', 317001, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 斑红菇大批收购
 HomeOrder_1113011 = HomeOrder(
@@ -2980,6 +3227,7 @@ HomeOrder_1113011 = HomeOrder(
     faction=11,
     needs=(('common_item', 306006, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 红果大批收购
 HomeOrder_1113012 = HomeOrder(
@@ -2992,6 +3240,7 @@ HomeOrder_1113012 = HomeOrder(
     faction=11,
     needs=(('common_item', 306000, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 清月果大批收购
 HomeOrder_1113013 = HomeOrder(
@@ -3004,6 +3253,7 @@ HomeOrder_1113013 = HomeOrder(
     faction=11,
     needs=(('common_item', 306001, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 苦阳果大批收购
 HomeOrder_1113014 = HomeOrder(
@@ -3016,6 +3266,7 @@ HomeOrder_1113014 = HomeOrder(
     faction=11,
     needs=(('common_item', 306002, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 桃荔子大批收购
 HomeOrder_1113015 = HomeOrder(
@@ -3028,6 +3279,7 @@ HomeOrder_1113015 = HomeOrder(
     faction=11,
     needs=(('common_item', 306003, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 汁石大批收购
 HomeOrder_1113016 = HomeOrder(
@@ -3040,6 +3292,7 @@ HomeOrder_1113016 = HomeOrder(
     faction=11,
     needs=(('common_item', 306004, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 兽肉大批收购
 HomeOrder_1113017 = HomeOrder(
@@ -3052,6 +3305,7 @@ HomeOrder_1113017 = HomeOrder(
     faction=11,
     needs=(('common_item', 308000, 80),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 禽肉大批收购
 HomeOrder_1113018 = HomeOrder(
@@ -3064,6 +3318,7 @@ HomeOrder_1113018 = HomeOrder(
     faction=11,
     needs=(('common_item', 308003, 80),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 破碎兽皮大批收购
 HomeOrder_1113019 = HomeOrder(
@@ -3076,6 +3331,7 @@ HomeOrder_1113019 = HomeOrder(
     faction=11,
     needs=(('common_item', 302001, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 完整兽皮大批收购
 HomeOrder_1113020 = HomeOrder(
@@ -3088,6 +3344,7 @@ HomeOrder_1113020 = HomeOrder(
     faction=11,
     needs=(('common_item', 302002, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 新鲜的蛋大批收购
 HomeOrder_1113021 = HomeOrder(
@@ -3100,6 +3357,7 @@ HomeOrder_1113021 = HomeOrder(
     faction=11,
     needs=(('common_item', 308009, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 醇厚的奶大批收购
 HomeOrder_1113022 = HomeOrder(
@@ -3112,6 +3370,7 @@ HomeOrder_1113022 = HomeOrder(
     faction=11,
     needs=(('common_item', 308010, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 蜜汁大批收购
 HomeOrder_1113023 = HomeOrder(
@@ -3124,6 +3383,7 @@ HomeOrder_1113023 = HomeOrder(
     faction=11,
     needs=(('common_item', 360005, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 星质原液大批收购
 HomeOrder_1113024 = HomeOrder(
@@ -3136,6 +3396,7 @@ HomeOrder_1113024 = HomeOrder(
     faction=11,
     needs=(('common_item', 302011, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 细密软绒大批收购
 HomeOrder_1113025 = HomeOrder(
@@ -3148,6 +3409,7 @@ HomeOrder_1113025 = HomeOrder(
     faction=11,
     needs=(('common_item', 302012, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 斑斓飞羽大批收购
 HomeOrder_1113026 = HomeOrder(
@@ -3160,6 +3422,7 @@ HomeOrder_1113026 = HomeOrder(
     faction=11,
     needs=(('common_item', 302013, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 幽光鳞片大批收购
 HomeOrder_1113027 = HomeOrder(
@@ -3172,6 +3435,7 @@ HomeOrder_1113027 = HomeOrder(
     faction=11,
     needs=(('common_item', 302014, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 移形软壳大批收购
 HomeOrder_1113028 = HomeOrder(
@@ -3184,6 +3448,7 @@ HomeOrder_1113028 = HomeOrder(
     faction=11,
     needs=(('common_item', 302015, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 苔覆土壤大批收购
 HomeOrder_1113029 = HomeOrder(
@@ -3196,6 +3461,7 @@ HomeOrder_1113029 = HomeOrder(
     faction=11,
     needs=(('common_item', 302016, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 磨损部件大批收购
 HomeOrder_1113030 = HomeOrder(
@@ -3208,6 +3474,7 @@ HomeOrder_1113030 = HomeOrder(
     faction=11,
     needs=(('common_item', 302017, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 密文轮盘大批收购
 HomeOrder_1113031 = HomeOrder(
@@ -3220,6 +3487,7 @@ HomeOrder_1113031 = HomeOrder(
     faction=11,
     needs=(('common_item', 302025, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 元素凝质大批收购
 HomeOrder_1113032 = HomeOrder(
@@ -3232,6 +3500,7 @@ HomeOrder_1113032 = HomeOrder(
     faction=11,
     needs=(('common_item', 302026, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 顺滑凝脂大批收购
 HomeOrder_1113033 = HomeOrder(
@@ -3244,6 +3513,7 @@ HomeOrder_1113033 = HomeOrder(
     faction=11,
     needs=(('common_item', 302018, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 兽灵之角大批收购
 HomeOrder_1113034 = HomeOrder(
@@ -3256,6 +3526,7 @@ HomeOrder_1113034 = HomeOrder(
     faction=11,
     needs=(('common_item', 302019, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 锋锐利喙大批收购
 HomeOrder_1113035 = HomeOrder(
@@ -3268,6 +3539,7 @@ HomeOrder_1113035 = HomeOrder(
     faction=11,
     needs=(('common_item', 302020, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 鳞光薄膜大批收购
 HomeOrder_1113036 = HomeOrder(
@@ -3280,6 +3552,7 @@ HomeOrder_1113036 = HomeOrder(
     faction=11,
     needs=(('common_item', 302021, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 遗落旧蜕大批收购
 HomeOrder_1113037 = HomeOrder(
@@ -3292,6 +3565,7 @@ HomeOrder_1113037 = HomeOrder(
     faction=11,
     needs=(('common_item', 302022, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 本质之砂大批收购
 HomeOrder_1113038 = HomeOrder(
@@ -3304,6 +3578,7 @@ HomeOrder_1113038 = HomeOrder(
     faction=11,
     needs=(('common_item', 302023, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 凝形晶核大批收购
 HomeOrder_1113039 = HomeOrder(
@@ -3316,6 +3591,7 @@ HomeOrder_1113039 = HomeOrder(
     faction=11,
     needs=(('common_item', 302024, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 恒定核心大批收购
 HomeOrder_1113040 = HomeOrder(
@@ -3328,6 +3604,7 @@ HomeOrder_1113040 = HomeOrder(
     faction=11,
     needs=(('common_item', 302028, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 空脉叶片大批收购
 HomeOrder_1113041 = HomeOrder(
@@ -3340,6 +3617,7 @@ HomeOrder_1113041 = HomeOrder(
     faction=11,
     needs=(('common_item', 302027, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 月麻大批收购
 HomeOrder_1113042 = HomeOrder(
@@ -3352,6 +3630,7 @@ HomeOrder_1113042 = HomeOrder(
     faction=11,
     needs=(('common_item', 305901, 67),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 软木板大量供应
 HomeOrder_1113047 = HomeOrder(
@@ -3364,6 +3643,7 @@ HomeOrder_1113047 = HomeOrder(
     faction=11,
     needs=(('common_item', 350000, 160),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 硬木板大量供应
 HomeOrder_1113048 = HomeOrder(
@@ -3376,6 +3656,7 @@ HomeOrder_1113048 = HomeOrder(
     faction=11,
     needs=(('common_item', 350001, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 尘石砖大量供应
 HomeOrder_1113049 = HomeOrder(
@@ -3388,6 +3669,7 @@ HomeOrder_1113049 = HomeOrder(
     faction=11,
     needs=(('common_item', 351000, 160),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 坚岩砖大量供应
 HomeOrder_1113050 = HomeOrder(
@@ -3400,6 +3682,7 @@ HomeOrder_1113050 = HomeOrder(
     faction=11,
     needs=(('common_item', 351001, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 风铜锭大量供应
 HomeOrder_1113051 = HomeOrder(
@@ -3412,6 +3695,7 @@ HomeOrder_1113051 = HomeOrder(
     faction=11,
     needs=(('common_item', 353000, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 青铜锭大量供应
 HomeOrder_1113052 = HomeOrder(
@@ -3424,6 +3708,7 @@ HomeOrder_1113052 = HomeOrder(
     faction=11,
     needs=(('common_item', 353016, 62),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 镜铁锭大量供应
 HomeOrder_1113053 = HomeOrder(
@@ -3436,6 +3721,7 @@ HomeOrder_1113053 = HomeOrder(
     faction=11,
     needs=(('common_item', 353002, 50),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 月麻布大量供应
 HomeOrder_1113054 = HomeOrder(
@@ -3448,6 +3734,7 @@ HomeOrder_1113054 = HomeOrder(
     faction=11,
     needs=(('common_item', 313013, 30),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 粗糙皮革大量供应
 HomeOrder_1113055 = HomeOrder(
@@ -3460,6 +3747,7 @@ HomeOrder_1113055 = HomeOrder(
     faction=11,
     needs=(('common_item', 313001, 160),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 精鞣皮革大量供应
 HomeOrder_1113056 = HomeOrder(
@@ -3472,6 +3760,7 @@ HomeOrder_1113056 = HomeOrder(
     faction=11,
     needs=(('common_item', 313002, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 木炭大量供应
 HomeOrder_1113057 = HomeOrder(
@@ -3484,6 +3773,7 @@ HomeOrder_1113057 = HomeOrder(
     faction=11,
     needs=(('common_item', 350006, 800),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 高级木制工艺品
 HomeOrder_1113058 = HomeOrder(
@@ -3496,6 +3786,7 @@ HomeOrder_1113058 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200020, 21),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 轻羽冠大量委托
 HomeOrder_1113059 = HomeOrder(
@@ -3508,6 +3799,7 @@ HomeOrder_1113059 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200025, 28),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 高级镜铁工艺品
 HomeOrder_1113060 = HomeOrder(
@@ -3520,6 +3812,7 @@ HomeOrder_1113060 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200019, 15),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 高级皮革工艺品
 HomeOrder_1113061 = HomeOrder(
@@ -3532,6 +3825,7 @@ HomeOrder_1113061 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200007, 35),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 古力炉大量委托
 HomeOrder_1113062 = HomeOrder(
@@ -3544,6 +3838,7 @@ HomeOrder_1113062 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200016, 21),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 首饰盒大量委托
 HomeOrder_1113063 = HomeOrder(
@@ -3556,6 +3851,7 @@ HomeOrder_1113063 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200022, 29),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 森镜木鼓大量委托
 HomeOrder_1113064 = HomeOrder(
@@ -3568,6 +3864,7 @@ HomeOrder_1113064 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200015, 29),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1113065 = HomeOrder(
@@ -3580,6 +3877,7 @@ HomeOrder_1113065 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1113066 = HomeOrder(
@@ -3592,6 +3890,7 @@ HomeOrder_1113066 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1113067 = HomeOrder(
@@ -3604,6 +3903,7 @@ HomeOrder_1113067 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1113068 = HomeOrder(
@@ -3616,6 +3916,7 @@ HomeOrder_1113068 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1113069 = HomeOrder(
@@ -3628,6 +3929,7 @@ HomeOrder_1113069 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1113070 = HomeOrder(
@@ -3640,6 +3942,7 @@ HomeOrder_1113070 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 风铜海量收购
 HomeOrder_1114001 = HomeOrder(
@@ -3652,6 +3955,7 @@ HomeOrder_1114001 = HomeOrder(
     faction=11,
     needs=(('common_item', 303000, 250),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 闪锡海量收购
 HomeOrder_1114002 = HomeOrder(
@@ -3664,6 +3968,7 @@ HomeOrder_1114002 = HomeOrder(
     faction=11,
     needs=(('common_item', 303001, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 镜铁海量收购
 HomeOrder_1114003 = HomeOrder(
@@ -3676,6 +3981,7 @@ HomeOrder_1114003 = HomeOrder(
     faction=11,
     needs=(('common_item', 303004, 125),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 空铁海量收购
 HomeOrder_1114004 = HomeOrder(
@@ -3688,6 +3994,7 @@ HomeOrder_1114004 = HomeOrder(
     faction=11,
     needs=(('common_item', 303007, 100),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 尘石海量收购
 HomeOrder_1114005 = HomeOrder(
@@ -3700,6 +4007,7 @@ HomeOrder_1114005 = HomeOrder(
     faction=11,
     needs=(('common_item', 301000, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 坚岩海量收购
 HomeOrder_1114006 = HomeOrder(
@@ -3712,6 +4020,7 @@ HomeOrder_1114006 = HomeOrder(
     faction=11,
     needs=(('common_item', 301001, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 黄玉海量收购
 HomeOrder_1114007 = HomeOrder(
@@ -3724,6 +4033,7 @@ HomeOrder_1114007 = HomeOrder(
     faction=11,
     needs=(('common_item', 353007, 13),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 蓝晶海量收购
 HomeOrder_1114008 = HomeOrder(
@@ -3736,6 +4046,7 @@ HomeOrder_1114008 = HomeOrder(
     faction=11,
     needs=(('common_item', 353012, 6),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 软木海量收购
 HomeOrder_1114009 = HomeOrder(
@@ -3748,6 +4059,7 @@ HomeOrder_1114009 = HomeOrder(
     faction=11,
     needs=(('common_item', 300000, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 硬木海量收购
 HomeOrder_1114010 = HomeOrder(
@@ -3760,6 +4072,7 @@ HomeOrder_1114010 = HomeOrder(
     faction=11,
     needs=(('common_item', 300001, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 纤维海量收购
 HomeOrder_1114011 = HomeOrder(
@@ -3772,6 +4085,7 @@ HomeOrder_1114011 = HomeOrder(
     faction=11,
     needs=(('common_item', 317001, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 斑红菇海量收购
 HomeOrder_1114012 = HomeOrder(
@@ -3784,6 +4098,7 @@ HomeOrder_1114012 = HomeOrder(
     faction=11,
     needs=(('common_item', 306006, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 红果海量收购
 HomeOrder_1114013 = HomeOrder(
@@ -3796,6 +4111,7 @@ HomeOrder_1114013 = HomeOrder(
     faction=11,
     needs=(('common_item', 306000, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 清月果海量收购
 HomeOrder_1114014 = HomeOrder(
@@ -3808,6 +4124,7 @@ HomeOrder_1114014 = HomeOrder(
     faction=11,
     needs=(('common_item', 306001, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 苦阳果海量收购
 HomeOrder_1114015 = HomeOrder(
@@ -3820,6 +4137,7 @@ HomeOrder_1114015 = HomeOrder(
     faction=11,
     needs=(('common_item', 306002, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 桃荔子海量收购
 HomeOrder_1114016 = HomeOrder(
@@ -3832,6 +4150,7 @@ HomeOrder_1114016 = HomeOrder(
     faction=11,
     needs=(('common_item', 306003, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 汁石海量收购
 HomeOrder_1114017 = HomeOrder(
@@ -3844,6 +4163,7 @@ HomeOrder_1114017 = HomeOrder(
     faction=11,
     needs=(('common_item', 306004, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 兽肉海量收购
 HomeOrder_1114018 = HomeOrder(
@@ -3856,6 +4176,7 @@ HomeOrder_1114018 = HomeOrder(
     faction=11,
     needs=(('common_item', 308000, 100),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 禽肉海量收购
 HomeOrder_1114019 = HomeOrder(
@@ -3868,6 +4189,7 @@ HomeOrder_1114019 = HomeOrder(
     faction=11,
     needs=(('common_item', 308003, 100),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 破碎兽皮海量收购
 HomeOrder_1114020 = HomeOrder(
@@ -3880,6 +4202,7 @@ HomeOrder_1114020 = HomeOrder(
     faction=11,
     needs=(('common_item', 302001, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 完整兽皮海量收购
 HomeOrder_1114021 = HomeOrder(
@@ -3892,6 +4215,7 @@ HomeOrder_1114021 = HomeOrder(
     faction=11,
     needs=(('common_item', 302002, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 新鲜的蛋海量收购
 HomeOrder_1114022 = HomeOrder(
@@ -3904,6 +4228,7 @@ HomeOrder_1114022 = HomeOrder(
     faction=11,
     needs=(('common_item', 308009, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 醇厚的奶海量收购
 HomeOrder_1114023 = HomeOrder(
@@ -3916,6 +4241,7 @@ HomeOrder_1114023 = HomeOrder(
     faction=11,
     needs=(('common_item', 308010, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 蜜汁海量收购
 HomeOrder_1114024 = HomeOrder(
@@ -3928,6 +4254,7 @@ HomeOrder_1114024 = HomeOrder(
     faction=11,
     needs=(('common_item', 360005, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 星质原液海量收购
 HomeOrder_1114025 = HomeOrder(
@@ -3940,6 +4267,7 @@ HomeOrder_1114025 = HomeOrder(
     faction=11,
     needs=(('common_item', 302011, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 细密软绒海量收购
 HomeOrder_1114026 = HomeOrder(
@@ -3952,6 +4280,7 @@ HomeOrder_1114026 = HomeOrder(
     faction=11,
     needs=(('common_item', 302012, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 斑斓飞羽海量收购
 HomeOrder_1114027 = HomeOrder(
@@ -3964,6 +4293,7 @@ HomeOrder_1114027 = HomeOrder(
     faction=11,
     needs=(('common_item', 302013, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 幽光鳞片海量收购
 HomeOrder_1114028 = HomeOrder(
@@ -3976,6 +4306,7 @@ HomeOrder_1114028 = HomeOrder(
     faction=11,
     needs=(('common_item', 302014, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 移形软壳海量收购
 HomeOrder_1114029 = HomeOrder(
@@ -3988,6 +4319,7 @@ HomeOrder_1114029 = HomeOrder(
     faction=11,
     needs=(('common_item', 302015, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 苔覆土壤海量收购
 HomeOrder_1114030 = HomeOrder(
@@ -4000,6 +4332,7 @@ HomeOrder_1114030 = HomeOrder(
     faction=11,
     needs=(('common_item', 302016, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 磨损部件海量收购
 HomeOrder_1114031 = HomeOrder(
@@ -4012,6 +4345,7 @@ HomeOrder_1114031 = HomeOrder(
     faction=11,
     needs=(('common_item', 302017, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 密文轮盘海量收购
 HomeOrder_1114032 = HomeOrder(
@@ -4024,6 +4358,7 @@ HomeOrder_1114032 = HomeOrder(
     faction=11,
     needs=(('common_item', 302025, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 元素凝质海量收购
 HomeOrder_1114033 = HomeOrder(
@@ -4036,6 +4371,7 @@ HomeOrder_1114033 = HomeOrder(
     faction=11,
     needs=(('common_item', 302026, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 顺滑凝脂海量收购
 HomeOrder_1114034 = HomeOrder(
@@ -4048,6 +4384,7 @@ HomeOrder_1114034 = HomeOrder(
     faction=11,
     needs=(('common_item', 302018, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 兽灵之角海量收购
 HomeOrder_1114035 = HomeOrder(
@@ -4060,6 +4397,7 @@ HomeOrder_1114035 = HomeOrder(
     faction=11,
     needs=(('common_item', 302019, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 锋锐利喙海量收购
 HomeOrder_1114036 = HomeOrder(
@@ -4072,6 +4410,7 @@ HomeOrder_1114036 = HomeOrder(
     faction=11,
     needs=(('common_item', 302020, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 鳞光薄膜海量收购
 HomeOrder_1114037 = HomeOrder(
@@ -4084,6 +4423,7 @@ HomeOrder_1114037 = HomeOrder(
     faction=11,
     needs=(('common_item', 302021, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 遗落旧蜕海量收购
 HomeOrder_1114038 = HomeOrder(
@@ -4096,6 +4436,7 @@ HomeOrder_1114038 = HomeOrder(
     faction=11,
     needs=(('common_item', 302022, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 本质之砂海量收购
 HomeOrder_1114039 = HomeOrder(
@@ -4108,6 +4449,7 @@ HomeOrder_1114039 = HomeOrder(
     faction=11,
     needs=(('common_item', 302023, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 凝形晶核海量收购
 HomeOrder_1114040 = HomeOrder(
@@ -4120,6 +4462,7 @@ HomeOrder_1114040 = HomeOrder(
     faction=11,
     needs=(('common_item', 302024, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 恒定核心海量收购
 HomeOrder_1114041 = HomeOrder(
@@ -4132,6 +4475,7 @@ HomeOrder_1114041 = HomeOrder(
     faction=11,
     needs=(('common_item', 302028, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 空脉叶片海量收购
 HomeOrder_1114042 = HomeOrder(
@@ -4144,6 +4488,7 @@ HomeOrder_1114042 = HomeOrder(
     faction=11,
     needs=(('common_item', 302027, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 月麻海量收购
 HomeOrder_1114043 = HomeOrder(
@@ -4156,6 +4501,7 @@ HomeOrder_1114043 = HomeOrder(
     faction=11,
     needs=(('common_item', 305901, 83),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 云棉海量收购
 HomeOrder_1114044 = HomeOrder(
@@ -4168,6 +4514,7 @@ HomeOrder_1114044 = HomeOrder(
     faction=11,
     needs=(('common_item', 305902, 63),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1114045 = HomeOrder(
@@ -4180,6 +4527,7 @@ HomeOrder_1114045 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1114046 = HomeOrder(
@@ -4192,6 +4540,7 @@ HomeOrder_1114046 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1114047 = HomeOrder(
@@ -4204,6 +4553,7 @@ HomeOrder_1114047 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1114048 = HomeOrder(
@@ -4216,6 +4566,7 @@ HomeOrder_1114048 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 软木板海量供应
 HomeOrder_1114049 = HomeOrder(
@@ -4228,6 +4579,7 @@ HomeOrder_1114049 = HomeOrder(
     faction=11,
     needs=(('common_item', 350000, 280),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 硬木板海量供应
 HomeOrder_1114050 = HomeOrder(
@@ -4240,6 +4592,7 @@ HomeOrder_1114050 = HomeOrder(
     faction=11,
     needs=(('common_item', 350001, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 尘石砖海量供应
 HomeOrder_1114051 = HomeOrder(
@@ -4252,6 +4605,7 @@ HomeOrder_1114051 = HomeOrder(
     faction=11,
     needs=(('common_item', 351000, 280),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 坚岩砖海量供应
 HomeOrder_1114052 = HomeOrder(
@@ -4264,6 +4618,7 @@ HomeOrder_1114052 = HomeOrder(
     faction=11,
     needs=(('common_item', 351001, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 风铜锭海量供应
 HomeOrder_1114053 = HomeOrder(
@@ -4276,6 +4631,7 @@ HomeOrder_1114053 = HomeOrder(
     faction=11,
     needs=(('common_item', 353000, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 青铜锭海量供应
 HomeOrder_1114054 = HomeOrder(
@@ -4288,6 +4644,7 @@ HomeOrder_1114054 = HomeOrder(
     faction=11,
     needs=(('common_item', 353016, 108),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 镜铁锭海量供应
 HomeOrder_1114055 = HomeOrder(
@@ -4300,6 +4657,7 @@ HomeOrder_1114055 = HomeOrder(
     faction=11,
     needs=(('common_item', 353002, 88),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 空铁锭海量供应
 HomeOrder_1114056 = HomeOrder(
@@ -4312,6 +4670,7 @@ HomeOrder_1114056 = HomeOrder(
     faction=11,
     needs=(('common_item', 353005, 78),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 月麻布海量供应
 HomeOrder_1114057 = HomeOrder(
@@ -4324,6 +4683,7 @@ HomeOrder_1114057 = HomeOrder(
     faction=11,
     needs=(('common_item', 313013, 52),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 云棉布海量供应
 HomeOrder_1114058 = HomeOrder(
@@ -4336,6 +4696,7 @@ HomeOrder_1114058 = HomeOrder(
     faction=11,
     needs=(('common_item', 313011, 48),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 粗糙皮革海量供应
 HomeOrder_1114059 = HomeOrder(
@@ -4348,6 +4709,7 @@ HomeOrder_1114059 = HomeOrder(
     faction=11,
     needs=(('common_item', 313001, 280),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 精鞣皮革海量供应
 HomeOrder_1114060 = HomeOrder(
@@ -4360,6 +4722,7 @@ HomeOrder_1114060 = HomeOrder(
     faction=11,
     needs=(('common_item', 313002, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 空铁工艺特级委托
 HomeOrder_1114061 = HomeOrder(
@@ -4372,6 +4735,7 @@ HomeOrder_1114061 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200008, 38),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 镜铁工艺特级委托
 HomeOrder_1114062 = HomeOrder(
@@ -4384,6 +4748,7 @@ HomeOrder_1114062 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200019, 60),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 石矿特级委托
 HomeOrder_1114063 = HomeOrder(
@@ -4396,6 +4761,7 @@ HomeOrder_1114063 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200021, 23),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 木矿特级委托
 HomeOrder_1114064 = HomeOrder(
@@ -4408,6 +4774,7 @@ HomeOrder_1114064 = HomeOrder(
     faction=11,
     needs=(('common_item', 1200005, 23),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1114070 = HomeOrder(
@@ -4420,6 +4787,7 @@ HomeOrder_1114070 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1114071 = HomeOrder(
@@ -4432,6 +4800,7 @@ HomeOrder_1114071 = HomeOrder(
     faction=11,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 风铜征集
 HomeOrder_1121001 = HomeOrder(
@@ -4444,6 +4813,7 @@ HomeOrder_1121001 = HomeOrder(
     faction=12,
     needs=(('common_item', 303000, 100),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 尘石征集
 HomeOrder_1121002 = HomeOrder(
@@ -4456,6 +4826,7 @@ HomeOrder_1121002 = HomeOrder(
     faction=12,
     needs=(('common_item', 301000, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 软木征集
 HomeOrder_1121003 = HomeOrder(
@@ -4468,6 +4839,7 @@ HomeOrder_1121003 = HomeOrder(
     faction=12,
     needs=(('common_item', 300000, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 纤维征集
 HomeOrder_1121004 = HomeOrder(
@@ -4480,6 +4852,7 @@ HomeOrder_1121004 = HomeOrder(
     faction=12,
     needs=(('common_item', 317001, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 斑红菇征集
 HomeOrder_1121005 = HomeOrder(
@@ -4492,6 +4865,7 @@ HomeOrder_1121005 = HomeOrder(
     faction=12,
     needs=(('common_item', 306006, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 红果征集
 HomeOrder_1121006 = HomeOrder(
@@ -4504,6 +4878,7 @@ HomeOrder_1121006 = HomeOrder(
     faction=12,
     needs=(('common_item', 306000, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 清月果征集
 HomeOrder_1121007 = HomeOrder(
@@ -4516,6 +4891,7 @@ HomeOrder_1121007 = HomeOrder(
     faction=12,
     needs=(('common_item', 306001, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 苦阳果征集
 HomeOrder_1121008 = HomeOrder(
@@ -4528,6 +4904,7 @@ HomeOrder_1121008 = HomeOrder(
     faction=12,
     needs=(('common_item', 306002, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 桃荔子征集
 HomeOrder_1121009 = HomeOrder(
@@ -4540,6 +4917,7 @@ HomeOrder_1121009 = HomeOrder(
     faction=12,
     needs=(('common_item', 306003, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 汁石征集
 HomeOrder_1121010 = HomeOrder(
@@ -4552,6 +4930,7 @@ HomeOrder_1121010 = HomeOrder(
     faction=12,
     needs=(('common_item', 306004, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 新鲜的蛋征集
 HomeOrder_1121011 = HomeOrder(
@@ -4564,6 +4943,7 @@ HomeOrder_1121011 = HomeOrder(
     faction=12,
     needs=(('common_item', 308009, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 醇厚的奶征集
 HomeOrder_1121012 = HomeOrder(
@@ -4576,6 +4956,7 @@ HomeOrder_1121012 = HomeOrder(
     faction=12,
     needs=(('common_item', 308010, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 蜜汁征集
 HomeOrder_1121013 = HomeOrder(
@@ -4588,6 +4969,7 @@ HomeOrder_1121013 = HomeOrder(
     faction=12,
     needs=(('common_item', 360005, 200),),
     reward=(('currency', 103, 8000),),
+    player_levels=(10, 19),
 )
 # 软木板供应
 HomeOrder_1121036 = HomeOrder(
@@ -4600,6 +4982,7 @@ HomeOrder_1121036 = HomeOrder(
     faction=12,
     needs=(('common_item', 350000, 70),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 尘石砖供应
 HomeOrder_1121037 = HomeOrder(
@@ -4612,6 +4995,7 @@ HomeOrder_1121037 = HomeOrder(
     faction=12,
     needs=(('common_item', 351000, 70),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 风铜锭供应
 HomeOrder_1121038 = HomeOrder(
@@ -4624,6 +5008,7 @@ HomeOrder_1121038 = HomeOrder(
     faction=12,
     needs=(('common_item', 353000, 32),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 木炭供应
 HomeOrder_1121039 = HomeOrder(
@@ -4636,6 +5021,7 @@ HomeOrder_1121039 = HomeOrder(
     faction=12,
     needs=(('common_item', 350006, 350),),
     reward=(('currency', 103, 16000),),
+    player_levels=(10, 19),
 )
 # 苗鸡木雕委托
 HomeOrder_1121040 = HomeOrder(
@@ -4648,6 +5034,7 @@ HomeOrder_1121040 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200001, 7),),
     reward=(('currency', 103, 40000),),
+    player_levels=(10, 19),
 )
 # 迷你狼神石俑委托
 HomeOrder_1121041 = HomeOrder(
@@ -4660,6 +5047,7 @@ HomeOrder_1121041 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200002, 7),),
     reward=(('currency', 103, 40000),),
+    player_levels=(10, 19),
 )
 # 浮音风铃委托
 HomeOrder_1121042 = HomeOrder(
@@ -4672,6 +5060,7 @@ HomeOrder_1121042 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200017, 5),),
     reward=(('currency', 103, 40000),),
+    player_levels=(10, 19),
 )
 # 风铜收购
 HomeOrder_1122001 = HomeOrder(
@@ -4684,6 +5073,7 @@ HomeOrder_1122001 = HomeOrder(
     faction=12,
     needs=(('common_item', 303000, 150),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 闪锡收购
 HomeOrder_1122002 = HomeOrder(
@@ -4696,6 +5086,7 @@ HomeOrder_1122002 = HomeOrder(
     faction=12,
     needs=(('common_item', 303001, 100),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 尘石收购
 HomeOrder_1122003 = HomeOrder(
@@ -4708,6 +5099,7 @@ HomeOrder_1122003 = HomeOrder(
     faction=12,
     needs=(('common_item', 301000, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 黄玉收购
 HomeOrder_1122004 = HomeOrder(
@@ -4720,6 +5112,7 @@ HomeOrder_1122004 = HomeOrder(
     faction=12,
     needs=(('common_item', 353007, 8),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 软木收购
 HomeOrder_1122005 = HomeOrder(
@@ -4732,6 +5125,7 @@ HomeOrder_1122005 = HomeOrder(
     faction=12,
     needs=(('common_item', 300000, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 纤维收购
 HomeOrder_1122006 = HomeOrder(
@@ -4744,6 +5138,7 @@ HomeOrder_1122006 = HomeOrder(
     faction=12,
     needs=(('common_item', 317001, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 斑红菇收购
 HomeOrder_1122007 = HomeOrder(
@@ -4756,6 +5151,7 @@ HomeOrder_1122007 = HomeOrder(
     faction=12,
     needs=(('common_item', 306006, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 红果收购
 HomeOrder_1122008 = HomeOrder(
@@ -4768,6 +5164,7 @@ HomeOrder_1122008 = HomeOrder(
     faction=12,
     needs=(('common_item', 306000, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 清月果收购
 HomeOrder_1122009 = HomeOrder(
@@ -4780,6 +5177,7 @@ HomeOrder_1122009 = HomeOrder(
     faction=12,
     needs=(('common_item', 306001, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 苦阳果收购
 HomeOrder_1122010 = HomeOrder(
@@ -4792,6 +5190,7 @@ HomeOrder_1122010 = HomeOrder(
     faction=12,
     needs=(('common_item', 306002, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 桃荔子收购
 HomeOrder_1122011 = HomeOrder(
@@ -4804,6 +5203,7 @@ HomeOrder_1122011 = HomeOrder(
     faction=12,
     needs=(('common_item', 306003, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 汁石收购
 HomeOrder_1122012 = HomeOrder(
@@ -4816,6 +5216,7 @@ HomeOrder_1122012 = HomeOrder(
     faction=12,
     needs=(('common_item', 306004, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 兽肉收购
 HomeOrder_1122013 = HomeOrder(
@@ -4828,6 +5229,7 @@ HomeOrder_1122013 = HomeOrder(
     faction=12,
     needs=(('common_item', 308000, 60),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 禽肉收购
 HomeOrder_1122014 = HomeOrder(
@@ -4840,6 +5242,7 @@ HomeOrder_1122014 = HomeOrder(
     faction=12,
     needs=(('common_item', 308003, 60),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 破碎的兽皮收购
 HomeOrder_1122015 = HomeOrder(
@@ -4852,6 +5255,7 @@ HomeOrder_1122015 = HomeOrder(
     faction=12,
     needs=(('common_item', 302001, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 新鲜的蛋收购
 HomeOrder_1122016 = HomeOrder(
@@ -4864,6 +5268,7 @@ HomeOrder_1122016 = HomeOrder(
     faction=12,
     needs=(('common_item', 308009, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 醇厚的奶收购
 HomeOrder_1122017 = HomeOrder(
@@ -4876,6 +5281,7 @@ HomeOrder_1122017 = HomeOrder(
     faction=12,
     needs=(('common_item', 308010, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 蜜汁收购
 HomeOrder_1122018 = HomeOrder(
@@ -4888,6 +5294,7 @@ HomeOrder_1122018 = HomeOrder(
     faction=12,
     needs=(('common_item', 360005, 300),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 月麻收购
 HomeOrder_1122037 = HomeOrder(
@@ -4900,6 +5307,7 @@ HomeOrder_1122037 = HomeOrder(
     faction=12,
     needs=(('common_item', 305901, 50),),
     reward=(('currency', 103, 10000),),
+    player_levels=(20, 29),
 )
 # 软木板订单
 HomeOrder_1122042 = HomeOrder(
@@ -4912,6 +5320,7 @@ HomeOrder_1122042 = HomeOrder(
     faction=12,
     needs=(('common_item', 350000, 90),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 尘石砖订单
 HomeOrder_1122043 = HomeOrder(
@@ -4924,6 +5333,7 @@ HomeOrder_1122043 = HomeOrder(
     faction=12,
     needs=(('common_item', 351000, 90),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 风铜锭订单
 HomeOrder_1122044 = HomeOrder(
@@ -4936,6 +5346,7 @@ HomeOrder_1122044 = HomeOrder(
     faction=12,
     needs=(('common_item', 353000, 41),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 青铜锭订单
 HomeOrder_1122045 = HomeOrder(
@@ -4948,6 +5359,7 @@ HomeOrder_1122045 = HomeOrder(
     faction=12,
     needs=(('common_item', 353016, 35),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 月麻布订单
 HomeOrder_1122046 = HomeOrder(
@@ -4960,6 +5372,7 @@ HomeOrder_1122046 = HomeOrder(
     faction=12,
     needs=(('common_item', 313013, 17),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 粗糙皮革订单
 HomeOrder_1122047 = HomeOrder(
@@ -4972,6 +5385,7 @@ HomeOrder_1122047 = HomeOrder(
     faction=12,
     needs=(('common_item', 313001, 90),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 木炭订单
 HomeOrder_1122048 = HomeOrder(
@@ -4984,6 +5398,7 @@ HomeOrder_1122048 = HomeOrder(
     faction=12,
     needs=(('common_item', 350006, 450),),
     reward=(('currency', 103, 22000),),
+    player_levels=(20, 29),
 )
 # 苗鸡木雕批量委托
 HomeOrder_1122049 = HomeOrder(
@@ -4996,6 +5411,7 @@ HomeOrder_1122049 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200001, 20),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 狼神石俑批量委托
 HomeOrder_1122050 = HomeOrder(
@@ -5008,6 +5424,7 @@ HomeOrder_1122050 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200002, 20),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 浮音风铃批量委托
 HomeOrder_1122051 = HomeOrder(
@@ -5020,6 +5437,7 @@ HomeOrder_1122051 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200017, 15),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 轻羽冠批量委托
 HomeOrder_1122052 = HomeOrder(
@@ -5032,6 +5450,7 @@ HomeOrder_1122052 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200025, 8),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 首饰盒批量委托
 HomeOrder_1122053 = HomeOrder(
@@ -5044,6 +5463,7 @@ HomeOrder_1122053 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200022, 9),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 森镜木鼓批量委托
 HomeOrder_1122054 = HomeOrder(
@@ -5056,6 +5476,7 @@ HomeOrder_1122054 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200015, 9),),
     reward=(('currency', 103, 66000),),
+    player_levels=(20, 29),
 )
 # 风铜大批收购
 HomeOrder_1123001 = HomeOrder(
@@ -5068,6 +5489,7 @@ HomeOrder_1123001 = HomeOrder(
     faction=12,
     needs=(('common_item', 303000, 200),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 闪锡大批收购
 HomeOrder_1123002 = HomeOrder(
@@ -5080,6 +5502,7 @@ HomeOrder_1123002 = HomeOrder(
     faction=12,
     needs=(('common_item', 303001, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 镜铁大批收购
 HomeOrder_1123003 = HomeOrder(
@@ -5092,6 +5515,7 @@ HomeOrder_1123003 = HomeOrder(
     faction=12,
     needs=(('common_item', 303004, 100),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 尘石大批收购
 HomeOrder_1123004 = HomeOrder(
@@ -5104,6 +5528,7 @@ HomeOrder_1123004 = HomeOrder(
     faction=12,
     needs=(('common_item', 301000, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 坚岩大批收购
 HomeOrder_1123005 = HomeOrder(
@@ -5116,6 +5541,7 @@ HomeOrder_1123005 = HomeOrder(
     faction=12,
     needs=(('common_item', 301001, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 黄玉大批收购
 HomeOrder_1123006 = HomeOrder(
@@ -5128,6 +5554,7 @@ HomeOrder_1123006 = HomeOrder(
     faction=12,
     needs=(('common_item', 353007, 10),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 蓝晶大批收购
 HomeOrder_1123007 = HomeOrder(
@@ -5140,6 +5567,7 @@ HomeOrder_1123007 = HomeOrder(
     faction=12,
     needs=(('common_item', 353012, 5),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 软木大批收购
 HomeOrder_1123008 = HomeOrder(
@@ -5152,6 +5580,7 @@ HomeOrder_1123008 = HomeOrder(
     faction=12,
     needs=(('common_item', 300000, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 硬木大批收购
 HomeOrder_1123009 = HomeOrder(
@@ -5164,6 +5593,7 @@ HomeOrder_1123009 = HomeOrder(
     faction=12,
     needs=(('common_item', 300001, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 纤维大批收购
 HomeOrder_1123010 = HomeOrder(
@@ -5176,6 +5606,7 @@ HomeOrder_1123010 = HomeOrder(
     faction=12,
     needs=(('common_item', 317001, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 斑红菇大批收购
 HomeOrder_1123011 = HomeOrder(
@@ -5188,6 +5619,7 @@ HomeOrder_1123011 = HomeOrder(
     faction=12,
     needs=(('common_item', 306006, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 红果大批收购
 HomeOrder_1123012 = HomeOrder(
@@ -5200,6 +5632,7 @@ HomeOrder_1123012 = HomeOrder(
     faction=12,
     needs=(('common_item', 306000, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 清月果大批收购
 HomeOrder_1123013 = HomeOrder(
@@ -5212,6 +5645,7 @@ HomeOrder_1123013 = HomeOrder(
     faction=12,
     needs=(('common_item', 306001, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 苦阳果大批收购
 HomeOrder_1123014 = HomeOrder(
@@ -5224,6 +5658,7 @@ HomeOrder_1123014 = HomeOrder(
     faction=12,
     needs=(('common_item', 306002, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 桃荔子大批收购
 HomeOrder_1123015 = HomeOrder(
@@ -5236,6 +5671,7 @@ HomeOrder_1123015 = HomeOrder(
     faction=12,
     needs=(('common_item', 306003, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 汁石大批收购
 HomeOrder_1123016 = HomeOrder(
@@ -5248,6 +5684,7 @@ HomeOrder_1123016 = HomeOrder(
     faction=12,
     needs=(('common_item', 306004, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 兽肉大批收购
 HomeOrder_1123017 = HomeOrder(
@@ -5260,6 +5697,7 @@ HomeOrder_1123017 = HomeOrder(
     faction=12,
     needs=(('common_item', 308000, 80),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 禽肉大批收购
 HomeOrder_1123018 = HomeOrder(
@@ -5272,6 +5710,7 @@ HomeOrder_1123018 = HomeOrder(
     faction=12,
     needs=(('common_item', 308003, 80),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 破碎兽皮大批收购
 HomeOrder_1123019 = HomeOrder(
@@ -5284,6 +5723,7 @@ HomeOrder_1123019 = HomeOrder(
     faction=12,
     needs=(('common_item', 302001, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 完整兽皮大批收购
 HomeOrder_1123020 = HomeOrder(
@@ -5296,6 +5736,7 @@ HomeOrder_1123020 = HomeOrder(
     faction=12,
     needs=(('common_item', 302002, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 新鲜的蛋大批收购
 HomeOrder_1123021 = HomeOrder(
@@ -5308,6 +5749,7 @@ HomeOrder_1123021 = HomeOrder(
     faction=12,
     needs=(('common_item', 308009, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 醇厚的奶大批收购
 HomeOrder_1123022 = HomeOrder(
@@ -5320,6 +5762,7 @@ HomeOrder_1123022 = HomeOrder(
     faction=12,
     needs=(('common_item', 308010, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 蜜汁大批收购
 HomeOrder_1123023 = HomeOrder(
@@ -5332,6 +5775,7 @@ HomeOrder_1123023 = HomeOrder(
     faction=12,
     needs=(('common_item', 360005, 400),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 星质原液大批收购
 HomeOrder_1123024 = HomeOrder(
@@ -5344,6 +5788,7 @@ HomeOrder_1123024 = HomeOrder(
     faction=12,
     needs=(('common_item', 302011, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 细密软绒大批收购
 HomeOrder_1123025 = HomeOrder(
@@ -5356,6 +5801,7 @@ HomeOrder_1123025 = HomeOrder(
     faction=12,
     needs=(('common_item', 302012, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 斑斓飞羽大批收购
 HomeOrder_1123026 = HomeOrder(
@@ -5368,6 +5814,7 @@ HomeOrder_1123026 = HomeOrder(
     faction=12,
     needs=(('common_item', 302013, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 幽光鳞片大批收购
 HomeOrder_1123027 = HomeOrder(
@@ -5380,6 +5827,7 @@ HomeOrder_1123027 = HomeOrder(
     faction=12,
     needs=(('common_item', 302014, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 移形软壳大批收购
 HomeOrder_1123028 = HomeOrder(
@@ -5392,6 +5840,7 @@ HomeOrder_1123028 = HomeOrder(
     faction=12,
     needs=(('common_item', 302015, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 苔覆土壤大批收购
 HomeOrder_1123029 = HomeOrder(
@@ -5404,6 +5853,7 @@ HomeOrder_1123029 = HomeOrder(
     faction=12,
     needs=(('common_item', 302016, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 磨损部件大批收购
 HomeOrder_1123030 = HomeOrder(
@@ -5416,6 +5866,7 @@ HomeOrder_1123030 = HomeOrder(
     faction=12,
     needs=(('common_item', 302017, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 密文轮盘大批收购
 HomeOrder_1123031 = HomeOrder(
@@ -5428,6 +5879,7 @@ HomeOrder_1123031 = HomeOrder(
     faction=12,
     needs=(('common_item', 302025, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 元素凝质大批收购
 HomeOrder_1123032 = HomeOrder(
@@ -5440,6 +5892,7 @@ HomeOrder_1123032 = HomeOrder(
     faction=12,
     needs=(('common_item', 302026, 133),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 顺滑凝脂大批收购
 HomeOrder_1123033 = HomeOrder(
@@ -5452,6 +5905,7 @@ HomeOrder_1123033 = HomeOrder(
     faction=12,
     needs=(('common_item', 302018, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 兽灵之角大批收购
 HomeOrder_1123034 = HomeOrder(
@@ -5464,6 +5918,7 @@ HomeOrder_1123034 = HomeOrder(
     faction=12,
     needs=(('common_item', 302019, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 锋锐利喙大批收购
 HomeOrder_1123035 = HomeOrder(
@@ -5476,6 +5931,7 @@ HomeOrder_1123035 = HomeOrder(
     faction=12,
     needs=(('common_item', 302020, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 鳞光薄膜大批收购
 HomeOrder_1123036 = HomeOrder(
@@ -5488,6 +5944,7 @@ HomeOrder_1123036 = HomeOrder(
     faction=12,
     needs=(('common_item', 302021, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 遗落旧蜕大批收购
 HomeOrder_1123037 = HomeOrder(
@@ -5500,6 +5957,7 @@ HomeOrder_1123037 = HomeOrder(
     faction=12,
     needs=(('common_item', 302022, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 本质之砂大批收购
 HomeOrder_1123038 = HomeOrder(
@@ -5512,6 +5970,7 @@ HomeOrder_1123038 = HomeOrder(
     faction=12,
     needs=(('common_item', 302023, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 凝形晶核大批收购
 HomeOrder_1123039 = HomeOrder(
@@ -5524,6 +5983,7 @@ HomeOrder_1123039 = HomeOrder(
     faction=12,
     needs=(('common_item', 302024, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 恒定核心大批收购
 HomeOrder_1123040 = HomeOrder(
@@ -5536,6 +5996,7 @@ HomeOrder_1123040 = HomeOrder(
     faction=12,
     needs=(('common_item', 302028, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 空脉叶片大批收购
 HomeOrder_1123041 = HomeOrder(
@@ -5548,6 +6009,7 @@ HomeOrder_1123041 = HomeOrder(
     faction=12,
     needs=(('common_item', 302027, 40),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 月麻大批收购
 HomeOrder_1123042 = HomeOrder(
@@ -5560,6 +6022,7 @@ HomeOrder_1123042 = HomeOrder(
     faction=12,
     needs=(('common_item', 305901, 67),),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 软木板大量供应
 HomeOrder_1123047 = HomeOrder(
@@ -5572,6 +6035,7 @@ HomeOrder_1123047 = HomeOrder(
     faction=12,
     needs=(('common_item', 350000, 160),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 硬木板大量供应
 HomeOrder_1123048 = HomeOrder(
@@ -5584,6 +6048,7 @@ HomeOrder_1123048 = HomeOrder(
     faction=12,
     needs=(('common_item', 350001, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 尘石砖大量供应
 HomeOrder_1123049 = HomeOrder(
@@ -5596,6 +6061,7 @@ HomeOrder_1123049 = HomeOrder(
     faction=12,
     needs=(('common_item', 351000, 160),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 坚岩砖大量供应
 HomeOrder_1123050 = HomeOrder(
@@ -5608,6 +6074,7 @@ HomeOrder_1123050 = HomeOrder(
     faction=12,
     needs=(('common_item', 351001, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 风铜锭大量供应
 HomeOrder_1123051 = HomeOrder(
@@ -5620,6 +6087,7 @@ HomeOrder_1123051 = HomeOrder(
     faction=12,
     needs=(('common_item', 353000, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 青铜锭大量供应
 HomeOrder_1123052 = HomeOrder(
@@ -5632,6 +6100,7 @@ HomeOrder_1123052 = HomeOrder(
     faction=12,
     needs=(('common_item', 353016, 62),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 镜铁锭大量供应
 HomeOrder_1123053 = HomeOrder(
@@ -5644,6 +6113,7 @@ HomeOrder_1123053 = HomeOrder(
     faction=12,
     needs=(('common_item', 353002, 50),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 月麻布大量供应
 HomeOrder_1123054 = HomeOrder(
@@ -5656,6 +6126,7 @@ HomeOrder_1123054 = HomeOrder(
     faction=12,
     needs=(('common_item', 313013, 30),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 粗糙皮革大量供应
 HomeOrder_1123055 = HomeOrder(
@@ -5668,6 +6139,7 @@ HomeOrder_1123055 = HomeOrder(
     faction=12,
     needs=(('common_item', 313001, 160),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 精鞣皮革大量供应
 HomeOrder_1123056 = HomeOrder(
@@ -5680,6 +6152,7 @@ HomeOrder_1123056 = HomeOrder(
     faction=12,
     needs=(('common_item', 313002, 73),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 木炭大量供应
 HomeOrder_1123057 = HomeOrder(
@@ -5692,6 +6165,7 @@ HomeOrder_1123057 = HomeOrder(
     faction=12,
     needs=(('common_item', 350006, 800),),
     reward=(('currency', 103, 25000),),
+    player_levels=(30, 44),
 )
 # 高级木制工艺品
 HomeOrder_1123058 = HomeOrder(
@@ -5704,6 +6178,7 @@ HomeOrder_1123058 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200020, 21),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 轻羽冠大量委托
 HomeOrder_1123059 = HomeOrder(
@@ -5716,6 +6191,7 @@ HomeOrder_1123059 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200025, 28),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 高级镜铁工艺品
 HomeOrder_1123060 = HomeOrder(
@@ -5728,6 +6204,7 @@ HomeOrder_1123060 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200019, 15),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 高级皮革工艺品
 HomeOrder_1123061 = HomeOrder(
@@ -5740,6 +6217,7 @@ HomeOrder_1123061 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200007, 35),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 古力炉大量委托
 HomeOrder_1123062 = HomeOrder(
@@ -5752,6 +6230,7 @@ HomeOrder_1123062 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200016, 21),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 首饰盒大量委托
 HomeOrder_1123063 = HomeOrder(
@@ -5764,6 +6243,7 @@ HomeOrder_1123063 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200022, 29),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 森镜木鼓大量委托
 HomeOrder_1123064 = HomeOrder(
@@ -5776,6 +6256,7 @@ HomeOrder_1123064 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200015, 29),),
     reward=(('currency', 103, 160000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1123065 = HomeOrder(
@@ -5788,6 +6269,7 @@ HomeOrder_1123065 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1123066 = HomeOrder(
@@ -5800,6 +6282,7 @@ HomeOrder_1123066 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1123067 = HomeOrder(
@@ -5812,6 +6295,7 @@ HomeOrder_1123067 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1123068 = HomeOrder(
@@ -5824,6 +6308,7 @@ HomeOrder_1123068 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1123069 = HomeOrder(
@@ -5836,6 +6321,7 @@ HomeOrder_1123069 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 烟花工坊大采购
 HomeOrder_1123070 = HomeOrder(
@@ -5848,6 +6334,7 @@ HomeOrder_1123070 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 20), ('common_item', 303005, 67)),
     reward=(('currency', 103, 15000),),
+    player_levels=(30, 44),
 )
 # 风铜海量收购
 HomeOrder_1124001 = HomeOrder(
@@ -5860,6 +6347,7 @@ HomeOrder_1124001 = HomeOrder(
     faction=12,
     needs=(('common_item', 303000, 250),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 闪锡海量收购
 HomeOrder_1124002 = HomeOrder(
@@ -5872,6 +6360,7 @@ HomeOrder_1124002 = HomeOrder(
     faction=12,
     needs=(('common_item', 303001, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 镜铁海量收购
 HomeOrder_1124003 = HomeOrder(
@@ -5884,6 +6373,7 @@ HomeOrder_1124003 = HomeOrder(
     faction=12,
     needs=(('common_item', 303004, 125),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 空铁海量收购
 HomeOrder_1124004 = HomeOrder(
@@ -5896,6 +6386,7 @@ HomeOrder_1124004 = HomeOrder(
     faction=12,
     needs=(('common_item', 303007, 100),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 尘石海量收购
 HomeOrder_1124005 = HomeOrder(
@@ -5908,6 +6399,7 @@ HomeOrder_1124005 = HomeOrder(
     faction=12,
     needs=(('common_item', 301000, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 坚岩海量收购
 HomeOrder_1124006 = HomeOrder(
@@ -5920,6 +6412,7 @@ HomeOrder_1124006 = HomeOrder(
     faction=12,
     needs=(('common_item', 301001, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 黄玉海量收购
 HomeOrder_1124007 = HomeOrder(
@@ -5932,6 +6425,7 @@ HomeOrder_1124007 = HomeOrder(
     faction=12,
     needs=(('common_item', 353007, 13),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 蓝晶海量收购
 HomeOrder_1124008 = HomeOrder(
@@ -5944,6 +6438,7 @@ HomeOrder_1124008 = HomeOrder(
     faction=12,
     needs=(('common_item', 353012, 6),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 软木海量收购
 HomeOrder_1124009 = HomeOrder(
@@ -5956,6 +6451,7 @@ HomeOrder_1124009 = HomeOrder(
     faction=12,
     needs=(('common_item', 300000, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 硬木海量收购
 HomeOrder_1124010 = HomeOrder(
@@ -5968,6 +6464,7 @@ HomeOrder_1124010 = HomeOrder(
     faction=12,
     needs=(('common_item', 300001, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 纤维海量收购
 HomeOrder_1124011 = HomeOrder(
@@ -5980,6 +6477,7 @@ HomeOrder_1124011 = HomeOrder(
     faction=12,
     needs=(('common_item', 317001, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 斑红菇海量收购
 HomeOrder_1124012 = HomeOrder(
@@ -5992,6 +6490,7 @@ HomeOrder_1124012 = HomeOrder(
     faction=12,
     needs=(('common_item', 306006, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 红果海量收购
 HomeOrder_1124013 = HomeOrder(
@@ -6004,6 +6503,7 @@ HomeOrder_1124013 = HomeOrder(
     faction=12,
     needs=(('common_item', 306000, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 清月果海量收购
 HomeOrder_1124014 = HomeOrder(
@@ -6016,6 +6516,7 @@ HomeOrder_1124014 = HomeOrder(
     faction=12,
     needs=(('common_item', 306001, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 苦阳果海量收购
 HomeOrder_1124015 = HomeOrder(
@@ -6028,6 +6529,7 @@ HomeOrder_1124015 = HomeOrder(
     faction=12,
     needs=(('common_item', 306002, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 桃荔子海量收购
 HomeOrder_1124016 = HomeOrder(
@@ -6040,6 +6542,7 @@ HomeOrder_1124016 = HomeOrder(
     faction=12,
     needs=(('common_item', 306003, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 汁石海量收购
 HomeOrder_1124017 = HomeOrder(
@@ -6052,6 +6555,7 @@ HomeOrder_1124017 = HomeOrder(
     faction=12,
     needs=(('common_item', 306004, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 兽肉海量收购
 HomeOrder_1124018 = HomeOrder(
@@ -6064,6 +6568,7 @@ HomeOrder_1124018 = HomeOrder(
     faction=12,
     needs=(('common_item', 308000, 100),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 禽肉海量收购
 HomeOrder_1124019 = HomeOrder(
@@ -6076,6 +6581,7 @@ HomeOrder_1124019 = HomeOrder(
     faction=12,
     needs=(('common_item', 308003, 100),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 破碎兽皮海量收购
 HomeOrder_1124020 = HomeOrder(
@@ -6088,6 +6594,7 @@ HomeOrder_1124020 = HomeOrder(
     faction=12,
     needs=(('common_item', 302001, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 完整兽皮海量收购
 HomeOrder_1124021 = HomeOrder(
@@ -6100,6 +6607,7 @@ HomeOrder_1124021 = HomeOrder(
     faction=12,
     needs=(('common_item', 302002, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 新鲜的蛋海量收购
 HomeOrder_1124022 = HomeOrder(
@@ -6112,6 +6620,7 @@ HomeOrder_1124022 = HomeOrder(
     faction=12,
     needs=(('common_item', 308009, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 醇厚的奶海量收购
 HomeOrder_1124023 = HomeOrder(
@@ -6124,6 +6633,7 @@ HomeOrder_1124023 = HomeOrder(
     faction=12,
     needs=(('common_item', 308010, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 蜜汁海量收购
 HomeOrder_1124024 = HomeOrder(
@@ -6136,6 +6646,7 @@ HomeOrder_1124024 = HomeOrder(
     faction=12,
     needs=(('common_item', 360005, 500),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 星质原液海量收购
 HomeOrder_1124025 = HomeOrder(
@@ -6148,6 +6659,7 @@ HomeOrder_1124025 = HomeOrder(
     faction=12,
     needs=(('common_item', 302011, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 细密软绒海量收购
 HomeOrder_1124026 = HomeOrder(
@@ -6160,6 +6672,7 @@ HomeOrder_1124026 = HomeOrder(
     faction=12,
     needs=(('common_item', 302012, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 斑斓飞羽海量收购
 HomeOrder_1124027 = HomeOrder(
@@ -6172,6 +6685,7 @@ HomeOrder_1124027 = HomeOrder(
     faction=12,
     needs=(('common_item', 302013, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 幽光鳞片海量收购
 HomeOrder_1124028 = HomeOrder(
@@ -6184,6 +6698,7 @@ HomeOrder_1124028 = HomeOrder(
     faction=12,
     needs=(('common_item', 302014, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 移形软壳海量收购
 HomeOrder_1124029 = HomeOrder(
@@ -6196,6 +6711,7 @@ HomeOrder_1124029 = HomeOrder(
     faction=12,
     needs=(('common_item', 302015, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 苔覆土壤海量收购
 HomeOrder_1124030 = HomeOrder(
@@ -6208,6 +6724,7 @@ HomeOrder_1124030 = HomeOrder(
     faction=12,
     needs=(('common_item', 302016, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 磨损部件海量收购
 HomeOrder_1124031 = HomeOrder(
@@ -6220,6 +6737,7 @@ HomeOrder_1124031 = HomeOrder(
     faction=12,
     needs=(('common_item', 302017, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 密文轮盘海量收购
 HomeOrder_1124032 = HomeOrder(
@@ -6232,6 +6750,7 @@ HomeOrder_1124032 = HomeOrder(
     faction=12,
     needs=(('common_item', 302025, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 元素凝质海量收购
 HomeOrder_1124033 = HomeOrder(
@@ -6244,6 +6763,7 @@ HomeOrder_1124033 = HomeOrder(
     faction=12,
     needs=(('common_item', 302026, 167),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 顺滑凝脂海量收购
 HomeOrder_1124034 = HomeOrder(
@@ -6256,6 +6776,7 @@ HomeOrder_1124034 = HomeOrder(
     faction=12,
     needs=(('common_item', 302018, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 兽灵之角海量收购
 HomeOrder_1124035 = HomeOrder(
@@ -6268,6 +6789,7 @@ HomeOrder_1124035 = HomeOrder(
     faction=12,
     needs=(('common_item', 302019, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 锋锐利喙海量收购
 HomeOrder_1124036 = HomeOrder(
@@ -6280,6 +6802,7 @@ HomeOrder_1124036 = HomeOrder(
     faction=12,
     needs=(('common_item', 302020, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 鳞光薄膜海量收购
 HomeOrder_1124037 = HomeOrder(
@@ -6292,6 +6815,7 @@ HomeOrder_1124037 = HomeOrder(
     faction=12,
     needs=(('common_item', 302021, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 遗落旧蜕海量收购
 HomeOrder_1124038 = HomeOrder(
@@ -6304,6 +6828,7 @@ HomeOrder_1124038 = HomeOrder(
     faction=12,
     needs=(('common_item', 302022, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 本质之砂海量收购
 HomeOrder_1124039 = HomeOrder(
@@ -6316,6 +6841,7 @@ HomeOrder_1124039 = HomeOrder(
     faction=12,
     needs=(('common_item', 302023, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 凝形晶核海量收购
 HomeOrder_1124040 = HomeOrder(
@@ -6328,6 +6854,7 @@ HomeOrder_1124040 = HomeOrder(
     faction=12,
     needs=(('common_item', 302024, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 恒定核心海量收购
 HomeOrder_1124041 = HomeOrder(
@@ -6340,6 +6867,7 @@ HomeOrder_1124041 = HomeOrder(
     faction=12,
     needs=(('common_item', 302028, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 空脉叶片海量收购
 HomeOrder_1124042 = HomeOrder(
@@ -6352,6 +6880,7 @@ HomeOrder_1124042 = HomeOrder(
     faction=12,
     needs=(('common_item', 302027, 50),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 月麻海量收购
 HomeOrder_1124043 = HomeOrder(
@@ -6364,6 +6893,7 @@ HomeOrder_1124043 = HomeOrder(
     faction=12,
     needs=(('common_item', 305901, 83),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 云棉海量收购
 HomeOrder_1124044 = HomeOrder(
@@ -6376,6 +6906,7 @@ HomeOrder_1124044 = HomeOrder(
     faction=12,
     needs=(('common_item', 305902, 63),),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1124045 = HomeOrder(
@@ -6388,6 +6919,7 @@ HomeOrder_1124045 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1124046 = HomeOrder(
@@ -6400,6 +6932,7 @@ HomeOrder_1124046 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1124047 = HomeOrder(
@@ -6412,6 +6945,7 @@ HomeOrder_1124047 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1124048 = HomeOrder(
@@ -6424,6 +6958,7 @@ HomeOrder_1124048 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 软木板海量供应
 HomeOrder_1124049 = HomeOrder(
@@ -6436,6 +6971,7 @@ HomeOrder_1124049 = HomeOrder(
     faction=12,
     needs=(('common_item', 350000, 280),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 硬木板海量供应
 HomeOrder_1124050 = HomeOrder(
@@ -6448,6 +6984,7 @@ HomeOrder_1124050 = HomeOrder(
     faction=12,
     needs=(('common_item', 350001, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 尘石砖海量供应
 HomeOrder_1124051 = HomeOrder(
@@ -6460,6 +6997,7 @@ HomeOrder_1124051 = HomeOrder(
     faction=12,
     needs=(('common_item', 351000, 280),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 坚岩砖海量供应
 HomeOrder_1124052 = HomeOrder(
@@ -6472,6 +7010,7 @@ HomeOrder_1124052 = HomeOrder(
     faction=12,
     needs=(('common_item', 351001, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 风铜锭海量供应
 HomeOrder_1124053 = HomeOrder(
@@ -6484,6 +7023,7 @@ HomeOrder_1124053 = HomeOrder(
     faction=12,
     needs=(('common_item', 353000, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 青铜锭海量供应
 HomeOrder_1124054 = HomeOrder(
@@ -6496,6 +7036,7 @@ HomeOrder_1124054 = HomeOrder(
     faction=12,
     needs=(('common_item', 353016, 108),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 镜铁锭海量供应
 HomeOrder_1124055 = HomeOrder(
@@ -6508,6 +7049,7 @@ HomeOrder_1124055 = HomeOrder(
     faction=12,
     needs=(('common_item', 353002, 88),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 空铁锭海量供应
 HomeOrder_1124056 = HomeOrder(
@@ -6520,6 +7062,7 @@ HomeOrder_1124056 = HomeOrder(
     faction=12,
     needs=(('common_item', 353005, 78),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 月麻布海量供应
 HomeOrder_1124057 = HomeOrder(
@@ -6532,6 +7075,7 @@ HomeOrder_1124057 = HomeOrder(
     faction=12,
     needs=(('common_item', 313013, 52),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 云棉布海量供应
 HomeOrder_1124058 = HomeOrder(
@@ -6544,6 +7088,7 @@ HomeOrder_1124058 = HomeOrder(
     faction=12,
     needs=(('common_item', 313011, 48),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 粗糙皮革海量供应
 HomeOrder_1124059 = HomeOrder(
@@ -6556,6 +7101,7 @@ HomeOrder_1124059 = HomeOrder(
     faction=12,
     needs=(('common_item', 313001, 280),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 精鞣皮革海量供应
 HomeOrder_1124060 = HomeOrder(
@@ -6568,6 +7114,7 @@ HomeOrder_1124060 = HomeOrder(
     faction=12,
     needs=(('common_item', 313002, 127),),
     reward=(('currency', 103, 30000),),
+    player_levels=(45, 999),
 )
 # 空铁工艺特级委托
 HomeOrder_1124061 = HomeOrder(
@@ -6580,6 +7127,7 @@ HomeOrder_1124061 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200008, 38),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 镜铁工艺特级委托
 HomeOrder_1124062 = HomeOrder(
@@ -6592,6 +7140,7 @@ HomeOrder_1124062 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200019, 60),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 石矿特级委托
 HomeOrder_1124063 = HomeOrder(
@@ -6604,6 +7153,7 @@ HomeOrder_1124063 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200021, 23),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 木矿特级委托
 HomeOrder_1124064 = HomeOrder(
@@ -6616,6 +7166,7 @@ HomeOrder_1124064 = HomeOrder(
     faction=12,
     needs=(('common_item', 1200005, 23),),
     reward=(('currency', 103, 260000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1124070 = HomeOrder(
@@ -6628,6 +7179,7 @@ HomeOrder_1124070 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )
 # 烟花工坊大采购
 HomeOrder_1124071 = HomeOrder(
@@ -6640,4 +7192,5 @@ HomeOrder_1124071 = HomeOrder(
     faction=12,
     needs=(('common_item', 303008, 25), ('common_item', 303005, 83)),
     reward=(('currency', 103, 18000),),
+    player_levels=(45, 999),
 )

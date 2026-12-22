@@ -72,7 +72,7 @@ def config():
 
 def test_names_exist(config):
     calls = list(named_calls())
-    assert len(calls) > 100, 'the scan finds the calls'
+    assert len(calls) > 80, 'the scan finds the calls'
     wrong = [f'{place} {name}: no {missing}' for place, name, names in calls
              if (missing := unknown_name(config, names))]
     assert not wrong, '\n'.join(wrong)

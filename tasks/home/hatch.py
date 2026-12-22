@@ -20,6 +20,7 @@ from tasks.home.building import BUILDING_LIST, HomeBuildingList
 from tasks.home.keywords import HomeBuilding
 from tasks.kibo.card import CARDS
 from tasks.kibo.keywords import KiboEgg, KiboSpecies
+from tasks.kibo.shiny import ShinyRecord, is_shiny_name
 from tasks.kibo.stock import CardStockRecord
 
 # 孵化桩. A 高级孵化桩 has a name that ends the same
@@ -146,12 +147,15 @@ class HomeHatch(HomeBuildingList):
     def hatch_showcase_note(self):
         """
         The showcase of a hatched kibo: put its species into the codex record, the codex shows it now
-        (a new one says 该奇波图鉴已解锁).
+        (a new one says 该奇波图鉴已解锁). A special one (异色 / 闪光 / 星彩, about one egg in 130) is recorded and
+        announced.
 
         Returns:
             KiboSpecies | None:
         """
         name = OCR_SHOWCASE_NAME.ocr_single_line(self.device.image)
+        if is_shiny_name(name):
+            self.hatch_special(name)
         species = KiboSpecies.find_ocr(name, candidates=[e.species_keyword for e in CodexEntry.instances.values()])
         if species is None:
             return None
@@ -161,6 +165,22 @@ class HomeHatch(HomeBuildingList):
             record.save()
             self.config.KiboCodex.set(len(record.collected), len(CodexEntry.instances))
         return species
+
+    def hatch_special(self, name):
+        """
+        A special kibo came out of an egg: kept in the record of the special kibo, on the dashboard, sent as a push.
+
+        Args:
+            name (str): Its name as read, 异色火花雀
+        """
+        from module.notify import notify_shiny
+        from tasks.combat.boss_catch import mask_and_save_boss_screenshot
+        screenshot = mask_and_save_boss_screenshot(self.device.image, prefix='shiny_hatched')
+        record = ShinyRecord.for_config(self.config)
+        record.add('hatched', name, screenshot=screenshot)
+        record.save()
+        self.config.KiboShinyCaught.add()
+        notify_shiny(self.config, label=name, plane='孵化桩', action='已孵出并放入奇波小屋', screenshot=screenshot)
 
     def hatch_tiles(self):
         """

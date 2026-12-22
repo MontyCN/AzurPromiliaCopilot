@@ -58,7 +58,7 @@
         "arg": "Filter",
         "dt": "filter-order",
         "value": ["gacha", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs"],
-        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home"],
+        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home", "training"],
         "layout": "vert"
       }
     }
@@ -79,7 +79,7 @@
         "arg": "Filter",
         "dt": "filter-order",
         "value": ["gacha", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs"],
-        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home"],
+        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home", "training"],
         "layout": "vert"
       }
     }
@@ -100,7 +100,7 @@
         "arg": "Filter",
         "dt": "filter-order",
         "value": ["gacha", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs"],
-        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home"],
+        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home", "training"],
         "layout": "vert"
       }
     }
@@ -121,7 +121,7 @@
         "arg": "Filter",
         "dt": "filter-order",
         "value": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "eggs", "cards"],
-        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home"],
+        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home", "training"],
         "layout": "vert"
       },
       "WeeklySpend": {
@@ -173,7 +173,7 @@
         "arg": "Filter",
         "dt": "filter-order",
         "value": ["gacha", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs"],
-        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home"],
+        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home", "training"],
         "layout": "vert"
       },
       "ShellReserve": {
@@ -216,7 +216,7 @@
         "arg": "Filter",
         "dt": "filter-order",
         "value": ["gacha", "runes", "kibo", "materials", "home", "exp", "cards"],
-        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home"],
+        "option": ["gacha", "stamina", "permanent", "runes", "gear", "kibo", "materials", "exp", "cards", "eggs", "evolution", "gifts", "buildings", "books", "currency", "home", "training"],
         "layout": "vert"
       },
       "UniReserve": {

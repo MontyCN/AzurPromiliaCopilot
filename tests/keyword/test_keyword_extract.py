@@ -91,6 +91,7 @@ def make_projection(folder):
                         'harvest': [{'id': '400101', 'min': 4}], 'grow_seconds': 900, 'need_water': 60}],
         'home_foods': [],
         'home_orders': [{'id': '1101042', 'name': zh('浮音风铃委托'), 'level': 3, 'faction': 10,
+                         'unlock': '2004#45|2004#999',
                          'needs': [ref('common_item', 400101, 5)], 'reward': [ref('currency', 3, 1)]}],
         # The homestead economy
         'home_production_buildings': [{'id': '10000', 'production_group': 1, 'queues': 4, 'job': 4001,

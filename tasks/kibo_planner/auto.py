@@ -422,9 +422,10 @@ def synthesize_plan(
     """
     kp_group = getattr(config, 'KiboPlanner', None)
     mode = getattr(kp_group, 'Mode', 'auto') if kp_group is not None else 'auto'
-    codex_limit = int(getattr(kp_group, 'MaxCodexGoals', DEFAULT_CODEX_LIMIT) or DEFAULT_CODEX_LIMIT)
-    labour_limit = int(getattr(kp_group, 'MaxLabourGoals', DEFAULT_LABOUR_LIMIT) or DEFAULT_LABOUR_LIMIT)
-    train_attempts = int(getattr(kp_group, 'DefaultTrainAttempts', 1) or 0)
+    # 0 is a choice: no goals of that pillar
+    codex_limit = int(getattr(kp_group, 'MaxCodexGoals', DEFAULT_CODEX_LIMIT))
+    labour_limit = int(getattr(kp_group, 'MaxLabourGoals', DEFAULT_LABOUR_LIMIT))
+    train_attempts = int(getattr(kp_group, 'DefaultTrainAttempts', 0) or 0)
     target_potential = int(getattr(kp_group, 'DefaultPotentialLevel', 5) or 0)
 
     planner_data = plan_load(config) or Plan()

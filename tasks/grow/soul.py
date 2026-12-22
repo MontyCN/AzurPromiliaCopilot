@@ -6,6 +6,7 @@ from assets.grow.soul.asset import (
     SOUL_ADD, SOUL_CHECK, SOUL_CLOSE, SOUL_CONFIRM, SOUL_ENHANCE, SOUL_MINUS, SOUL_PICKER_CHECK,
     SOUL_REPLACE_BACK, SOUL_REPLACE_CHECK)
 from module.base.button import ClickButton
+from module.base.words import has_any_word
 from module.ocr.ocr import DigitCounter, Ocr
 from tasks.base.page import SOUL_PICKER_CLOSE
 from tasks.grow.cells import SOUL_CELLS
@@ -153,7 +154,8 @@ class GrowSoul(GrowCharacter):
         capped = 0 < cap <= level
         if not capped and not self.appear(SOUL_CHECK):
             lock_txt = OCR_SOUL_CAP_LOCK.ocr_single_line(self.device.image)
-            if '需达到' in lock_txt or '等级' in lock_txt:
+            # 星识等级需达到40级, JP 必要星識レベル 40
+            if has_any_word(lock_txt, '需达到', '等级'):
                 logger.info(f'Soul breakthrough gated: {lock_txt}')
                 capped = True
         logger.attr('Soul', f'Lv{level}/{cap} {exp}/{total} uni={uni} capped={capped}')

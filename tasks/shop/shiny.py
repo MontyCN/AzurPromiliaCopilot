@@ -107,7 +107,7 @@ class ShinyShop(ShopClerk):
         """
         logger.hr('Shop 闪亮奇珍', level=2)
         self.shiny_goto()
-        balance = SHINY_BALANCE.ocr_single_line(self.device.image)
+        balance = self.shop_balance(lambda: SHINY_BALANCE.ocr_single_line(self.device.image))
         if balance < 0:
             logger.warning('闪亮奇珍: balance not read, buy nothing')
             return []
@@ -128,7 +128,6 @@ class ShinyShop(ShopClerk):
         if capped:
             week.add(capped)
         if bought:
-            self.device.screenshot()
-            after = SHINY_BALANCE.ocr_single_line(self.device.image)
+            after = self.shop_balance(lambda: SHINY_BALANCE.ocr_single_line(self.device.image))
             logger.attr('Balance', f'{balance} -> {after}, spent {spent(bought)}, {capped} of the week')
         return bought

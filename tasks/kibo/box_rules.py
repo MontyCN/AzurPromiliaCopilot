@@ -107,6 +107,11 @@ class KiboRecord:
     genes: List[str] = field(default_factory=list)
     level: int = 1
     slot_index: int = 0
+    # A factor chip in gold, known by its colour even when its name was not read
+    has_gold_factor: bool = False
+    # Parts of the panel that were not read ('name', 'grades', 'factors' ...). A kibo with any is never released:
+    # what was not seen may be the best of it
+    unread: Tuple[str, ...] = ()
 
 
 @dataclass
@@ -116,7 +121,8 @@ class BoxReleasePolicy:
 
     Unbreakable hard-lock invariants (`is_shiny`, `is_starlight`, `is_rare`, `has_crown`, `is_locked`,
     `is_in_team`, `is_working`, any gold-tier gene, `6SSS`, and `protect_last_of_species` when enabled)
-    ALWAYS take precedence over every release rule below.
+    ALWAYS take precedence over every release rule below. So do an unread panel and `min_purple_genes`, which keep a
+    kibo without locking it in the game.
     """
     protect_last_of_species: bool = True
     min_sss_count: int = 3
@@ -136,6 +142,8 @@ class KeepDecision:
     keep: bool
     lock: bool
     reasons: Tuple[str, ...] = ()
+    # Kept without a lock, but no cap on copies may release it either
+    never_release: bool = False
 
 
 def _dna_grade(rarity: int, dna_type: int, grade_score: int) -> Tuple[str, bool, bool]:
@@ -557,6 +565,8 @@ def _hard_lock_reasons(
     gold_genes = [g.name for g in parsed_genes if g.is_gold]
     if gold_genes:
         reasons.append(f'hard_lock:gold_gene:{",".join(dict.fromkeys(gold_genes))}')
+    elif kibo.has_gold_factor:
+        reasons.append('hard_lock:gold_factor')
 
     sss_count = stat_counts.get('SSS', 0)
     if sss_count >= 6:
@@ -599,7 +609,17 @@ def evaluate_kibo(
     if hard:
         return KeepDecision(keep=True, lock=True, reasons=tuple(hard))
 
-    # 2. Negative white trait culling (only applies to non-hard-locked specimens)
+    # 2. Nothing is judged by a panel that was not read
+    if kibo.unread:
+        return KeepDecision(keep=True, lock=False, reasons=(f'unread:{",".join(kibo.unread)}',), never_release=True)
+
+    # 3. Purple factors stay whatever else the kibo carries (KiboBox.KeepPurpleGenes)
+    purple_count = sum(1 for g in parsed_genes if g.grade == 'purple')
+    if policy.min_purple_genes > 0 and purple_count >= policy.min_purple_genes:
+        return KeepDecision(keep=True, lock=False, never_release=True,
+                            reasons=(f'policy:purple_genes:{purple_count}>={policy.min_purple_genes}',))
+
+    # 4. Negative white trait culling (only applies to non-hard-locked specimens)
     neg_genes = [g.name for g in parsed_genes if g.is_negative]
     if policy.cull_negative_traits and neg_genes:
         return KeepDecision(
@@ -608,7 +628,7 @@ def evaluate_kibo(
             reasons=(f'cull:negative_trait:{",".join(dict.fromkeys(neg_genes))}',),
         )
 
-    # 3. Soft user keep rules (keep=True, lock=False)
+    # 5. Soft user keep rules (keep=True, lock=False)
     soft_reasons: List[str] = []
     if policy.keep_species_ids and (
         kibo.species_id in policy.keep_species_ids or _species_key(kibo) in policy.keep_species_ids
@@ -620,10 +640,6 @@ def evaluate_kibo(
     ss_plus = stat_counts.get('SSS', 0) + stat_counts.get('SS', 0)
     if policy.min_ss_plus_count > 0 and ss_plus >= policy.min_ss_plus_count:
         soft_reasons.append(f'policy:ss_plus:{ss_plus}>={policy.min_ss_plus_count}')
-
-    purple_count = sum(1 for g in parsed_genes if g.grade == 'purple')
-    if policy.min_purple_genes > 0 and purple_count >= policy.min_purple_genes:
-        soft_reasons.append(f'policy:purple_genes:{purple_count}>={policy.min_purple_genes}')
 
     if policy.keep_work_traits:
         work_names = [g.name for g in parsed_genes if g.category == 'work']
@@ -653,7 +669,8 @@ def plan_box_cleanup(
     Partition a batch of Kibo specimens into `(to_keep, to_release)`.
 
     Safety guarantees:
-    - Every specimen matching any unbreakable hard-lock invariant is ALWAYS in `to_keep`.
+    - Every specimen matching any unbreakable hard-lock invariant is ALWAYS in `to_keep`, and so is one whose panel
+      was not read or that `never_release` covers.
     - No species is EVER dropped below `effective_reserve = max(reserve_per_species,
       1 if policy.protect_last_of_species else 0)` even when all duplicates fail soft thresholds;
       the highest-quality specimen(s) of that species are automatically promoted into `to_keep`.
@@ -690,7 +707,7 @@ def plan_box_cleanup(
         decisions.append(dec)
         if dec.keep:
             kept_set.add(idx)
-        if dec.lock:
+        if dec.lock or dec.never_release:
             hard_locked_set.add(idx)
 
     effective_reserve = max(int(reserve_per_species), 1 if policy.protect_last_of_species else 0)

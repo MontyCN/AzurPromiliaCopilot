@@ -783,31 +783,31 @@
     "AutoLockPrecious": {
       "zh-CN": {
         "name": "自动加锁稀有奇波",
-        "help": "发现未加锁的异色、星彩、珍迹、皇冠、金词条或满资质奇波时自动点击锁标保护（绝不主动解锁）。"
+        "help": "发现未加锁的异色、星彩、珍迹、金色或彩色皇冠、金词条或满资质奇波时自动点击锁标保护（绝不主动解锁）。"
       },
       "en-US": {
         "name": "Auto-Lock Precious Kibos",
-        "help": "Automatically locks unlocked shiny, starlight, rare, crown, gold-gene, or max-aptitude kibos (never unlocks)."
+        "help": "Automatically locks unlocked shiny, starlight, rare, gold or rainbow crown, gold-gene, or max-aptitude kibos (never unlocks)."
       }
     },
     "AutoRelease": {
       "zh-CN": {
         "name": "自动放生多余普通奇波",
-        "help": "默认关闭：只清点和加锁，不进入放生界面。开启后仅放生超出每物种保留数、且通过三重安全核验（无锁/无稀有词条/非出战/非家园/非特殊）的普通重复奇波。"
+        "help": "默认关闭：只清点和加锁，不进入放生界面。开启后仅放生超出每物种保留数、且通过三重安全核验（无锁/无稀有词条/非出战/非家园/非特殊）的普通重复奇波。只处理「巡检箱数」以内的小屋；名字、资质或因子没有看全（包括因子超过 4 个、被改过名）的奇波一律保留。"
       },
       "en-US": {
         "name": "Auto-Release Excess Common Kibos",
-        "help": "Off by default: count and lock only, the release screen is never opened. When enabled, releases excess plain duplicates only after triple safety checks."
+        "help": "Off by default: count and lock only, the release screen is never opened. When enabled, releases excess plain duplicates only after triple safety checks, and only from the boxes within Box Pages to Scan. A kibo whose name, grades or genes were not fully read (more than 4 genes, a name you gave it) always stays."
       }
     },
     "KeepPurpleGenes": {
       "zh-CN": {
         "name": "保留全部紫色词条",
-        "help": "携带任意紫色优良因子的奇波一律保留并保护，绝不放生。"
+        "help": "携带任意紫色优良因子的奇波，APC 一律不放生，即使同时带有负面因子（只是不放生，不会因此在游戏里加锁）。"
       },
       "en-US": {
         "name": "Keep All Purple Genes",
-        "help": "Always protect any kibo carrying a purple-tier DNA gene."
+        "help": "APC never releases a kibo with a purple gene, even if it also has a negative one (it is only kept, not locked in the game for this)."
       }
     },
     "ReservePerSpecies": {
@@ -823,11 +823,11 @@
     "BoxPages": {
       "zh-CN": {
         "name": "巡检箱数",
-        "help": "每天从第 1 个小屋起依次检查加锁的小屋数量（清点数量总是看全部小屋）。"
+        "help": "每天从第 1 个小屋起依次检查加锁的小屋数量（清点数量总是看全部小屋）。小屋满了时每周一次把全部小屋检查加锁，但自动放生始终只在这个数量以内进行。"
       },
       "en-US": {
         "name": "Box Pages to Scan",
-        "help": "Boxes checked for precious kibo each day from Box 01 (the count always covers every box)."
+        "help": "Boxes checked for precious kibo each day from Box 01 (the count always covers every box). When the boxes are full, all of them are checked once a week, but auto-release stays within this number."
       }
     }
   },

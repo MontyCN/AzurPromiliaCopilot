@@ -195,14 +195,14 @@ class MallShop(ShopClerk):
         """
         logger.hr(f'Shop {shop.cn}', level=2)
         self.mall_goto(shop)
-        balance = self.mall_balance(shop)
+        balance = self.shop_balance(lambda: self.mall_balance(shop))
         if balance < 0:
             logger.warning(f'{shop.cn}: balance not read, buy nothing')
             return []
         bought = self.shop_trade(MALL_GRID, MALL_DIALOG, shop.goods, balance, filter_text=conf.Filter,
                                  record=self.shop_codex, labour=self.shop_labour)
         if bought:
-            after = self.mall_balance(shop)
+            after = self.shop_balance(lambda: self.mall_balance(shop))
             logger.attr('Balance', f'{balance} -> {after}, spent {spent(bought)}')
             if after >= 0 and balance - after != spent(bought):
                 logger.warning(f'{shop.cn}: the balance went down by {balance - after}, not {spent(bought)}')
