@@ -41,6 +41,9 @@ DRAG = 1.47
 DRAG_START, DRAG_SECONDS = .2, 1.1
 # Degrees beside the middle of the view up to which a Dulu is on the screen
 VIEW = 31.
+# Metres from the pen beyond which a Dulu is left to walk home (from its home, if that is further), that she keeps from it then, and seconds. The round is
+# lost for whoever goes 60 m away.
+FAR, OFF, REST = 32., 10., 9.
 
 
 @dataclass
@@ -52,6 +55,8 @@ class Dulu:
     spawn: tuple = None
     # A place read once far from the expected one
     doubt: tuple = None
+    # Left alone until then
+    rests: float = 0.
 
 
 @dataclass
@@ -60,6 +65,12 @@ class Marker:
     y: float
     distance: int
     side: str = ''
+
+    @property
+    def rim(self):
+        """Degrees beside the view a Dulu has to be at least for a marker held at the side."""
+        ray = math.atan2(420. * RIM, 600.)
+        return math.degrees(ray + math.asin(min(1., 5.25 * math.sin(ray) / max(self.distance, 1))))
 
     @property
     def offset(self):
@@ -150,8 +161,10 @@ def follow(herd, markers, here, camera):
         dulu = min(free, key=misfit)
         free.remove(dulu)
         off = angle_diff(bearing(here, dulu.position), camera - 4.)
-        if off * sign <= 0 and abs(off) <= 150 or abs(off) < 25:
+        if off * sign <= 0 and abs(off) <= 150:
             off = sign * 90.
+        elif abs(off) < m.rim:
+            off = sign * m.rim
         heading = math.radians(camera - 4. + off)
         dulu.position = (here[0] + m.distance * math.sin(heading), here[1] + m.distance * math.cos(heading))
         dulu.missed = 0
@@ -200,6 +213,7 @@ class HerdRound:
         self.ui, self.spec, self.pen, self.driver = ui, spec, pen, driver
         self.herd = [Dulu(tuple(a[:2]), spawn=tuple(a[:2])) for a in animals]
         self.total = len(animals)
+        self.far = max(FAR, max(math.dist(a[:2], pen[:2]) for a in animals) + 5.)
         self.count = 0
         self.left = float(duration)
         self.clock = Timer(duration + 20.).start()
@@ -343,8 +357,15 @@ class HerdRound:
 
     def choose(self):
         """The Dulu that takes the least time, once chosen it stays until it is in or can't be found."""
+        if self.target in self.herd and math.dist(self.target.position, self.pen[:2]) > self.far:
+            # Nothing brings it back from there but its own way home
+            logger.info(f'T26 pl={self.spec.id}: the Dulu is {math.dist(self.target.position, self.pen[:2]):.0f} m '
+                        'from the pen, let it go home')
+            self.target.rests = self.now + REST
+            self.target = None
         if self.target not in self.herd:
-            self.target = min(self.herd, key=lambda d: self.driver.cost(self.here, d.position) + 4. * min(d.missed, 5))
+            self.target = min(self.herd, key=lambda d: self.driver.cost(self.here, d.position) + 4. * min(d.missed, 5)
+                              + 40. * (d.rests > self.now))
             self.driver.new()
             self.sweeps = 0
             logger.info(f'T26 pl={self.spec.id}: next Dulu at ({self.target.position[0]:.0f}, '
@@ -364,7 +385,12 @@ class HerdRound:
             if self.driver.ground.line(self.here, reached):
                 ahead = reached
         others = [d.position for d in self.herd if d is not target]
-        heading, push, place_ = self.driver.decide(ahead, target.position, others, self.now)
+        if target.rests > self.now:
+            # The only one left: out of its reach, on the side of the pen
+            push, place_ = False, self.here
+            heading = bearing(target.position, self.here) if math.dist(self.here, target.position) < OFF else None
+        else:
+            heading, push, place_ = self.driver.decide(ahead, target.position, others, self.now)
         off = angle_diff(bearing(self.here, target.position), view)
         if push and target.missed > UNSEEN:
             # Never blind: stand, look where it should be, then all round
@@ -435,8 +461,8 @@ class HerdRound:
     def result(self, why):
         # The last one in ends the round at once, 3/3 is seen on few rounds. A round over with time on its clock and the
         # last Dulu sent into the pen is won; one over at 00:00 is not (20113, 12-21 22:20: 2/3, logged as won).
-        won = why == 'won' or (why == 'hud' and self.count == self.total - 1 and self.left > 6.
-                               and bool(self.herd) and self._close())
+        won = why == 'won' or (why == 'hud' and self.left > 6.
+                               and all(math.dist(d.position, self.pen[:2]) <= FLEE + 2. for d in self.herd))
         logger.info(f'T26 pl={self.spec.id}: round over ({why}), {self.count}/{self.total}, {self.left:.0f}s left, '
                     f'{"won" if won else "not won"}')
         return won

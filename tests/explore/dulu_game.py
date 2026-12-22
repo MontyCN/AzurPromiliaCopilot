@@ -1,4 +1,4 @@
-"""嘟噜回巢 as the client plays it, for the real HerdRound: its behaviour trees for the Dulu, and eyes and hands with the
+"""嘟噜回巢 as the client plays it, for the real HerdRound: its behaviour trees, and eyes and hands with the
 errors measured on our recorded rounds.
 
 A Dulu (bevtree_puzzle_herd_dulu, .._escape, .._idle): with the player within 8 m it stops for 0.35 s, then every 0.3 s
@@ -17,7 +17,6 @@ from tasks.explore.minigames.dulu_field import Ground
 from tasks.explore.minigames.dulu_herd import HerdRound, Marker, prepare
 from tasks.explore.minigames.dulu_pens import PENS
 from tasks.map.control.waypoint import GotoController
-from tasks.map.resource.resource import angle_diff
 
 TICK = .05
 
