@@ -1094,6 +1094,23 @@ def _face_guagua(ui: WorldMinigames, spec: MinigameSpec, npc) -> bool:
     return False
 
 
+def _straight_to(ui, npc, metres=15.) -> bool:
+    """
+    The last metres on foot without the nav mesh. 12-22 21:58:14 20111: landed 10.08 m from Guagua on a piece of the
+    mesh that is cut off by a prop, the route was refused and the round never started; 3 h earlier she walked it.
+    """
+    from tasks.map.control.waypoint import MotionModel, Waypoint
+
+    here = ui.minimap.position
+    if here is None or math.dist(here, npc[:2]) > metres or not ui.is_in_main():
+        return False
+    logger.info(f'T26: straight to Guagua, {math.dist(here, npc[:2]):.1f} m')
+    ui._goto(Waypoint(tuple(npc[:2]), threshold=2.6, speed='run', timeout=8., precise=True), end=True,
+             motion=MotionModel)
+    here = ui.minimap.position
+    return here is not None and math.dist(here, npc[:2]) <= 6.
+
+
 def _talk_round(ui: WorldMinigames, spec: MinigameSpec, npc) -> bool:
     """
     Walk round Guagua until 对话 is offered (prompt.open_prompt).
@@ -1240,6 +1257,12 @@ def dulu_herding(ui: WorldMinigames, spec: MinigameSpec) -> str:
         # Guagua approach (0.18-0.4 m) refused. The tick before is only logged: the entries that need the exact
         # arrival pose (12040's Guagua approach, the 20111 / 20112 stops) read it in place, never walk for it.
         log_marker_tick(ui, spec, 'before', back=True, walk=spec.id not in (12040, 20111, 20112))
+    driver = None
+    if HERD_PLAN:
+        from tasks.explore.minigames.dulu_herd import prepare
+
+        # Some seconds of planning, before the clock runs
+        driver = prepare(ui, spec, points['trigger'], animals)
     approach = pen_flank(ui, spec)
     entered = None
     if spec.id == 12040 and game_lang() == 'cn' and ui._has_nav_context():
@@ -1256,7 +1279,8 @@ def dulu_herding(ui: WorldMinigames, spec: MinigameSpec) -> str:
         if approach:
             if not ui._mg_sprint_batch(spec.plane, approach, timeout=14.):
                 return FAILED
-        elif not ui._mg_move_to(spec.plane, points['npc'], threshold=2.6, allow_fly=False, timeout=15.0):
+        elif (not ui._mg_move_to(spec.plane, points['npc'], threshold=2.6, allow_fly=False, timeout=15.0)
+                and not _straight_to(ui, points['npc'])):
             return FAILED
         if spec.id in (20111, 20112) and game_lang() == 'cn':
             from tasks.explore.minigames.dulu_fris_entry import fris_dialogue
@@ -1277,12 +1301,6 @@ def dulu_herding(ui: WorldMinigames, spec: MinigameSpec) -> str:
         elif not trigger or trigger == 'overlay':
             return FAILED
     total = len(animals)
-    driver = None
-    if HERD_PLAN:
-        from tasks.explore.minigames.dulu_herd import prepare
-
-        # Some seconds of planning, before the clock runs
-        driver = prepare(ui, spec, points['trigger'], animals)
     if not _start_herd(ui, spec, total):
         return FAILED
     if spec.id != 12054:

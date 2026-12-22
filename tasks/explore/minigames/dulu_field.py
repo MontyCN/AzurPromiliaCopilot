@@ -99,7 +99,8 @@ class Ground:
 
     def block(self, point, radius):
         """Something stands there that is not in the data."""
-        self.free &= np.hypot(self.x + self.centre[0] - point[0], self.z + self.centre[1] - point[1]) > radius
+        gap = np.hypot(self.x + self.centre[0] - point[0], self.z + self.centre[1] - point[1])
+        self.free = self.free & (gap > radius)
         self._link()
 
     def cell(self, points):
