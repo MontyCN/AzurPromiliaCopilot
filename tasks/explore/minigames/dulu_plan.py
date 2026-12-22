@@ -202,7 +202,10 @@ class Drive:
         high = np.maximum(here, dulu) - ground.centre + 14. + HALF
         i0, j0 = np.clip(low / CELL, 0, ground.n).astype(int)
         i1, j1 = np.clip(high / CELL, 0, ground.n).astype(int)
-        return ground.spread(start, weight, np.s_[j0:j1, i0:i1])
+        field = ground.spread(start, weight, np.s_[j0:j1, i0:i1])
+        if np.isfinite(ground.at(field, [ground.nearest(here)])[0]):
+            return field
+        return ground.spread(start, weight)
 
     def pushing(self, players, dulu):
         """Seconds needed if the player runs straight at the Dulu from there."""
@@ -223,8 +226,9 @@ class Drive:
         """Whether to push from here: once the best side is reached, then until another one is clearly better."""
         if math.dist(here, dulu) > 11.:
             return False
-        now = float(self.pushing(np.array([here], float), np.array([dulu], float))[0])
-        return now <= float(self.ground.at(field, [here])[0]) / RUN_SPEED + (1.5 if pushing else .25)
+        place = self.ground.nearest(here)
+        now = float(self.pushing(np.array([place], float), np.array([dulu], float))[0])
+        return now < NEVER and now <= float(self.ground.at(field, [place])[0]) / RUN_SPEED + (1.5 if pushing else .25)
 
 
 class Driver:
@@ -271,7 +275,7 @@ class Driver:
 
     def _decide(self, here, dulu, others):
         if (self.field is None or math.dist(self.target, dulu) > 1.2
-                or not self.pushing and not np.isfinite(self.ground.at(self.field, [self.ground.nearest(here)])[0])):
+                or not np.isfinite(self.ground.at(self.field, [self.ground.nearest(here)])[0])):
             self.field = self.drive.stand(here, dulu, others, None if self.pushing else self.keep)
             self.target = dulu
         self.pushing = self.drive.ready(self.field, here, dulu, self.pushing)
