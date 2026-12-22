@@ -333,6 +333,32 @@ class TestKits:
         assert game.left_full == 0
 
     @image('combat/hud_xiaoyu.webp')
+    def test_member_rotation(self, main: Combat, clock, monkeypatch):
+        # 源千代 by tasks/combat/rotations/104001.yaml: a heavy attack held right after her skill, her chain, never a
+        # switch between the two
+        game = FakeGame(main, clock, monkeypatch, {1: 104001, 2: 101014, 3: 199001})
+        actions = []
+        for _ in range(200):
+            actions += [(game.active, action) for action in game.run(0.25)]
+        assert main.control_summary()['member_rotations'] == ['源千代 业火']
+        hers = [action for slot, action in actions if slot == 1]
+        casts = [i for i, action in enumerate(hers[:-12]) if action == 'skill']
+        assert len(casts) >= 3
+        for i in casts:
+            follow = hers[i + 1:i + 12]
+            assert 'heavy' in follow[:3] or 'hold' in follow[:3], follow
+            first = next(k for k, action in enumerate(follow) if action in ('heavy', 'hold'))
+            assert 'switch' not in follow[:first]
+        # The others keep the order of the controller
+        assert not [a for slot, a in actions if slot != 1 and a in ('heavy', 'hold')]
+
+    @image('combat/hud_xiaoyu.webp')
+    def test_member_rotation_off(self, main: Combat, clock, monkeypatch):
+        main.control_member_rotations = False
+        game = FakeGame(main, clock, monkeypatch, {1: 104001, 2: 101014, 3: 199001})
+        assert 'HOLD' not in game.run(30) and 'HOLD' not in game.taps
+
+    @image('combat/hud_xiaoyu.webp')
     def test_a_team_of_supports_has_a_dealer(self, main: Combat, clock, monkeypatch):
         # 兰香子 209 %, the avatar 202 %, 莉莉 245 %: all give buffs, 莉莉 keeps the field
         game = FakeGame(main, clock, monkeypatch, {1: 101014, 2: 199001, 3: 102001})

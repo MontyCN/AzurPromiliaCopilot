@@ -41,11 +41,13 @@ from module.ocr.ocr import Digit, Ocr
 from tasks.combat.identity import TeamLearner, skill_icons
 from tasks.combat.profile import CharacterProfile, character_profile
 from tasks.combat.rotation import (
+    MemberRotation,
     RotationProfile,
     RotationRunner,
     RotationState,
     get_builtin_rotation,
     load_rotation_yaml,
+    member_rotation,
 )
 
 # Seconds between two looks, the screenshot of this device takes ~0.2 s
@@ -481,6 +483,8 @@ class Member:
     state_until: float = 0.
     # Its ultimate ring on its last look on the field (0 to 1)
     fill: float = 0.
+    # Its own order of inputs (tasks/combat/rotations), None: the order of control_step()
+    rotation: MemberRotation = None
 
     def bench_full(self, now):
         """
@@ -560,6 +564,8 @@ class CombatController:
     # True to read CombatClock / CombatWave / CombatDamage into ControlRecord during control_step() (off by default:
     # 3 OCR reads/s stall the controller loop on open-world and timed fights alike)
     control_record_ocr = False
+    # The rotations of single characters (tasks/combat/rotations), False: every member by the order of control_step()
+    control_member_rotations = True
     # Optional declarative YAML/JSON rotation profile (None keeps the default kit/generic controller 100% unchanged)
     control_rotation = None
     # True to dodge an enemy's attack at its wind-up ring / cross (technique.wind_up, a 完美闪避 when sent at once,
@@ -811,7 +817,7 @@ class CombatController:
                     self._manual_locked = False
                 self._control_transit = now + SWITCH_ACK
                 return 'switch'
-        if kind == 'hold_attack':
+        if kind in ('hold_attack', 'heavy'):
             self.control_hold()
             return 'hold'
         if kind == 'wait':
@@ -986,6 +992,8 @@ class CombatController:
             'generic': self._control_generic,
             'hp_locked': self._control_hp_locked,
             'rotation': self.control_rotation.name if isinstance(self.control_rotation, RotationProfile) else None,
+            'member_rotations': [m.rotation.profile.name for _, m in sorted((self._control_members or {}).items())
+                                 if m.rotation is not None],
         }
 
     """
@@ -1250,7 +1258,10 @@ class CombatController:
         member.entered = now
         member.cast_here = None
         profile = member.profile
-        if profile.swap == 'entry' and now - member.entry >= profile.swap_cd:
+        entry = profile.swap == 'entry' and now - member.entry >= profile.swap_cd
+        if member.rotation is not None:
+            member.rotation.arrive(entry)
+        if entry:
             member.entry = now
             if profile.swap_followup:
                 # Attacks right after the entry derive its follow-up
@@ -1268,7 +1279,11 @@ class CombatController:
             profile = character_profile(hero)
             if profile.supported != 'kit':
                 continue
-            self._control_members[slot] = Member(slot=slot, hero=hero, profile=profile)
+            rotation = member_rotation(hero) if self.control_member_rotations else None
+            self._control_members[slot] = Member(slot=slot, hero=hero, profile=profile,
+                                                 rotation=MemberRotation(rotation) if rotation else None)
+            if rotation:
+                logger.info(f'Rotation of slot {slot}: {rotation.name}')
             if slot == self._control_slot:
                 self._control_members[slot].entered = self._control_arrived
         if not self._control_resolved and len(self._control_members) >= self._control_size:
@@ -1338,6 +1353,8 @@ class CombatController:
                 member.cast(pending.issued)
                 member.cast_here = pending.issued
                 member.misses = 0
+                if member.rotation is not None:
+                    member.rotation.took('skill', now)
                 record.count(record.acks, 'skill')
                 del self._control_pending['skill']
             elif now - pending.issued >= (ACK_TIMEOUT if reading is not None else SKILL_ACK_HIDDEN):
@@ -1754,6 +1771,8 @@ class CombatController:
             # The animation of the ultimate
             self._control_stay = now + ULTIMATE_STAY
             self._control_ultimate = (self._control_slot, now)
+            if member is not None and member.rotation is not None:
+                member.rotation.took('ultimate', now)
         self._control_state(member)
         reading = None
         if member is not None and ultimate_fill is not None:
@@ -1767,14 +1786,24 @@ class CombatController:
         else:
             skill = (not throttle and not hp_locked and self._field_skill.reached()
                      and now - self._control_arrived >= IDENTIFY_WAIT and now >= self._control_transit)
+        # The order of the member on the field, not while weakening a boss
+        rotation = member.rotation if member is not None and not throttle and not approach else None
+        if rotation is not None and hp is None:
+            # An animation over the HUD takes no input: no tap of its chain, the quick heavy attack comes after it
+            rotation.hidden(now)
+            rotation = None
         plan = self.control_plan(member, now, ultimate=ultimate and not suppress_burst) if (
             not approach and not throttle) else None
+        if plan is not None and rotation is not None and 'switch' not in self._control_pending and rotation.busy(now):
+            # Its chain or the heavy attack after it first
+            plan = None
         main_slot = (self._control_main_slot(now)
                      if (burst_window or self._control_rotation_runner is not None) else None)
         # A held attack: the empowered attacks of a state (涂山小玉 与君结缘), a heavy attack derived after a skill
         state_hold = self.control_state_hold and member is not None and member.profile.state_hold \
             and now < member.state_until - STATE_MARGIN
         hold = (not throttle) and (
+            (rotation is not None and rotation.holding(now)) or
             self.control_attack == 'hold' or state_hold
             or (now < self._control_followup and self._control_followup_hold)
         )
@@ -1855,6 +1884,15 @@ class CombatController:
                 self._manual_locked = False
             self._control_transit = now + SWITCH_ACK
             action = 'switch'
+        elif (rotation is not None and plan is None and now >= self._control_followup
+              and (self._manual_locked or not bars)):
+            step = rotation.next_action(
+                now, hp_locked=hp_locked, skill_ready=skill,
+                ult_ready=not suppress_burst and self._control_wants('ultimate', ultimate, now),
+                kibo_ready=not suppress_burst and self._control_wants('kibo', kibo, now))
+            action = self._control_exec_rotation(
+                step, member, reading, hp, ultimate, kibo, skill, suppress_burst, hp_locked, now)
+            rotation.sent(step, now)
         elif burst_window and self._control_wants('ultimate', ultimate, now):
             # Burst window (broken boss or primed elemental mark): Ultimate -> Resonance Skill -> Kibo -> Main DPS
             self.control_tap(FIGHT_ULTIMATE)
@@ -1921,6 +1959,8 @@ class CombatController:
                 action = 'hold'
             else:
                 self.control_tap(FIGHT_ATTACK)
+        if rotation is not None and action in ('evade', 'counter', 'joint', 'switch'):
+            rotation.interrupted()
         self._control_last_action = action
         record.count(record.actions, action)
         self.device.stuck_record_clear()

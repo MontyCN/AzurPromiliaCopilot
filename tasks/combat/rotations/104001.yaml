@@ -1,0 +1,20 @@
+# 源千代. How a file is written: the top of tasks/combat/rotation.py
+name: 源千代 业火
+character: 104001
+source: >-
+  Skill texts 10400101 / 10400112 / 10400113 / 10400121 of the game data (业火 up to 6: 二段重击 +3, 星鸣技 +3, 星决技 +4,
+  entry +2; chain hit 3 spends up to 4, hits 4 and 5 one each; the 重击 after hit 5, 星鸣技 or 星决技 charges faster and
+  takes 80 % less damage). Order: player guides of 2026-12-18, kibo -> 星决技 -> 重击 -> chain -> 星鸣技 -> 重击 -> chain.
+resource:
+  name: 业火
+  max: 6
+  gain: {entry: 2, heavy: 3, skill: 3, ultimate: 4}
+# Hit 3 takes up to 4 taps
+chain: [0, 0, 1, 1, 1, 1, 1, 1]
+quick_heavy_after: [skill, ultimate, chain]
+steps:
+  - {action: kibo_skill, when: [kibo_ready, chain_idle]}
+  - {action: ultimate, when: [ult_ready, chain_idle]}
+  - {action: heavy, when: quick_heavy, duration: 0.9}
+  - {action: skill, when: [skill_ready, chain_idle, room]}
+  - {action: attack}
