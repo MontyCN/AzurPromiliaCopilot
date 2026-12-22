@@ -479,6 +479,9 @@ class UI(RescueHandler):
             return True
         if self.handle_guide_card():
             return True
+        # before the roulette of its guide would be dismissed
+        if self.handle_guide_spot():
+            return True
         if self.handle_duel_leftover():
             return True
         if self.handle_world_revive():

@@ -87,6 +87,19 @@ GUIDE_CARD_CLOSE = Asset(
         ),
     )
 )
+# The star that ties the bubble of a forced guide (点击 / 长按 ...) to the one place the game takes a touch on
+GUIDE_SPOT = Asset(
+    path=_path_, name='GUIDE_SPOT',
+    search=(0, 0, 1280, 720),
+    similarity=0.92,
+    match=Template.match_template_luma,
+    template=lambda: (
+        Template(
+            area=(114, 556, 137, 579), color=(183, 191, 184)
+            # source='~mount_roulette_guide.webp'
+        ),
+    )
+)
 # 确定 of the input box of Android over the game (the number keyboard): a box left open is closed with BACK
 IME_CHECK = Asset(
     path=_path_, name='IME_CHECK',

@@ -101,6 +101,8 @@ POPUP_OCR_ALLOWLIST = frozenset({
     'OCR_MINIGAME_REWARD',
     'OCR_MINIGAME_START',
     'OCR_EXPLORE_SECRET',
+    # The text of a forced guide, one of 200: read only once its star and its bubble were found by template
+    'OCR_GUIDE_SPOT',
     'OCR_PUZZLE_GRID',
     'OCR_PUZZLE_GRID_EDITOR',
 })
