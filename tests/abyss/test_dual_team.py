@@ -123,7 +123,7 @@ def _prepare_stub(stub, monkeypatch):
     for group in (stub.config.AbyssLossesToday, stub.config.AbyssRetriesToday):
         monkeypatch.setattr(type(group), 'update', lambda self: None)
     monkeypatch.setattr(stub.config, 'task_delay', lambda **kwargs: None)
-    monkeypatch.setattr(abyss_module, 'game_day', lambda now=None: '2026-12-05')
+    monkeypatch.setattr(abyss_module, 'server_day', lambda now=None: '2026-12-05')
     stub.config.Abyss.Misses = ''
     stub.config.Abyss.Preset = 1
     stub.config.Abyss.SecondPreset = 2

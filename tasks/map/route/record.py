@@ -25,19 +25,18 @@ it was taken, '6|<s>' monsters <s> seconds after the fight. Without a rule an ob
 puzzles, 星律), except wild kibo, which the game refreshes at 04:00 (pet.petDailyRefreshProb).
 """
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from alasio.logger import logger
 
+from module.base.server_day import RESET_HOUR, SERVER_TZ
 from module.config.config_file import ConfigFile
 from tasks.explore.solver_versions import FIGHT_TYPES, solver_version
 
-SERVER_TZ = timezone(timedelta(hours=8))
-DAILY_RESET_HOUR = 4
 # Server cycle of the 1501/1502 wild nests. 12/17 before 04:00 was the 12/16 game day. Seen on CN only, JP is assumed
 # to have the same phase: if not, its nests are visited up to two days after their refill.
 WILD_EGG_CYCLE = 'wild_egg_cycle'
-WILD_EGG_RESET = datetime(2026, 12, 16, DAILY_RESET_HOUR, tzinfo=SERVER_TZ).timestamp()
+WILD_EGG_RESET = datetime(2026, 12, 16, RESET_HOUR, tzinfo=SERVER_TZ).timestamp()
 WILD_EGG_CYCLE_SECONDS = 3 * 86400
 # A failed target is tried again after this many seconds; after MAX_FAILS failures in a row it waits until it
 # would have respawned
@@ -68,7 +67,7 @@ def next_daily_reset(after):
         float: Unix time of the first daily reset (04:00 UTC+8) after `after`
     """
     moment = datetime.fromtimestamp(after, SERVER_TZ)
-    reset = moment.replace(hour=DAILY_RESET_HOUR, minute=0, second=0, microsecond=0)
+    reset = moment.replace(hour=RESET_HOUR, minute=0, second=0, microsecond=0)
     if reset <= moment:
         reset += timedelta(days=1)
     return reset.timestamp()
@@ -79,7 +78,7 @@ def server_day(moment):
     Returns:
         int: Day number of the server, from one daily reset (04:00 UTC+8) to the next
     """
-    return int((moment + (8 - DAILY_RESET_HOUR) * 3600) // 86400)
+    return int((moment + (8 - RESET_HOUR) * 3600) // 86400)
 
 
 def plane_data(plane):

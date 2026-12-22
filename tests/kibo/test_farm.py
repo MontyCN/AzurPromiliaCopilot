@@ -19,13 +19,12 @@ from tasks.kibo.farm import (
     resolve_farm_spots,
     resolve_species,
     select_next_farm_spot,
-    server_date_key,
     species_family,
 )
 from tasks.kibo.kibo import KiboCatch
 from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.stock import CardStockRecord
-from tasks.map.route.record import SERVER_TZ
+from module.base.server_day import SERVER_TZ, server_day
 from tasks.world.keywords import WorldBoss
 
 pytestmark = pytest.mark.usefixtures('activity_unread')
@@ -321,8 +320,8 @@ class TestKiboFarmLoop:
     def test_boss_daily_record_0400_reset_and_persistence(self, tmp_path):
         before_reset = datetime(2026, 12, 5, 3, 59, 59, tzinfo=SERVER_TZ).timestamp()
         at_reset = datetime(2026, 12, 5, 4, 0, 0, tzinfo=SERVER_TZ).timestamp()
-        assert server_date_key(before_reset) == '2026-12-04'
-        assert server_date_key(at_reset) == '2026-12-05'
+        assert server_day(before_reset) == '2026-12-04'
+        assert server_day(at_reset) == '2026-12-05'
 
         rec = BossDailyRecord.for_config('daily_test', folder=str(tmp_path), now=before_reset)
         for _ in range(BOSS_DAILY_LIMIT):

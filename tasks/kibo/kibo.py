@@ -15,11 +15,12 @@ comes back 4 hours later when the day's share is not caught yet.
 import math
 import time
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from alasio.base.scheduler.task_entry import alasio_task
 from alasio.logger import logger
 
+from module.base.server_day import server_date
 from tasks.codex.record import CodexRecord
 from tasks.combat.boss_catch import BossCatchMixin
 from tasks.combat.enemy import enemy_bars
@@ -34,7 +35,7 @@ from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.stock import CardStockRecord
 from tasks.kibo.target import KIBO_PLANES, SPOT_PRIOR, KiboSpotLog, kibo_spots, target_species
 from tasks.map.route.planner import plan_route
-from tasks.map.route.record import DAILY_RESET_HOUR, SERVER_TZ, RouteRecord
+from tasks.map.route.record import RouteRecord
 from tasks.map.route.target import RouteTarget
 from tasks.map.world.world import DONE, FAILED, World
 from tasks.trial.level import MapLevel, map_level_species
@@ -85,8 +86,7 @@ def week_days_left(now=None):
     Returns:
         int: Server days left in the week, today included: 7 on Monday after 04:00, 1 on Sunday (until Monday 04:00)
     """
-    moment = datetime.fromtimestamp(time.time() if now is None else now, SERVER_TZ) - timedelta(hours=DAILY_RESET_HOUR)
-    return 7 - moment.weekday()
+    return 7 - server_date(now).weekday()
 
 
 class KiboHuntOver(Exception):

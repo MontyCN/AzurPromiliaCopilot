@@ -25,8 +25,8 @@ from assets.kibo_skill.asset import CODEX_DETAIL_CHECK, KIBO_SLOT_EMPTY
 from assets.team.asset import SQUAD_LIST_CHECK
 from module.base.button import ClickButton, get_button
 from module.base.lang import game_lang
+from module.base.server_day import server_day
 from module.ocr.ocr import Ocr
-from tasks.abyss.abyss import game_day
 from tasks.base.page import MENU_CLOSE, page_codex, page_dungeon_daily, page_menu
 from tasks.codex.codex import CARDS_PER_PAGE, KiboCodexUI, card_origin
 from tasks.codex.keywords import CodexEntry
@@ -640,7 +640,7 @@ class KiboSkill(Dungeon, TeamSet, CodexReward, KiboCodexUI):
     def run(self):
         conf = self.config.KiboSkill
         record = SkillRecord.for_config(self.config.config_name)
-        day = game_day()
+        day = server_day()
         spent = record.spent(day)
         budget = int(conf.TimeLimit) * 60 - spent
         start = time.time()

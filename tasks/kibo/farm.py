@@ -11,12 +11,12 @@ Supports:
   automatic `HomeProduce` trigger when cards dip below reserve, and strict shiny/special boss abort guard.
 """
 from dataclasses import dataclass
-from datetime import datetime
 import math
 import time
 
 from alasio.base.timer import Timer
 from alasio.logger import logger
+from module.base.server_day import server_day
 from module.config.config_file import ConfigFile
 
 from tasks.combat.boss_catch import boss_card_choice, is_boss_catchable
@@ -24,7 +24,6 @@ from tasks.kibo.hunt import HUNT_PLANES, fogged_regions, route_metres, spots, us
 from tasks.kibo.keywords import KiboSource, KiboSpecies
 from tasks.kibo.target import SPOT_LINK, group_spots, spot_target
 from tasks.map.keywords import MapRegion, Teleport
-from tasks.map.route.record import DAILY_RESET_HOUR, SERVER_TZ
 from tasks.map.route.target import RouteTarget, select_targets
 from tasks.world.keywords import WorldBoss
 
@@ -189,15 +188,6 @@ FLYING_SPECIES = PLATELESS_SPECIES | frozenset({500043, 500044, 500045})
 FLYING_CARD = 'blue'
 
 
-def server_date_key(now=None):
-    """
-    CN server date key (`'YYYY-MM-DD'`), resetting daily at 04:00 UTC+8.
-    """
-    ts = time.time() if now is None else float(now)
-    shifted = datetime.fromtimestamp(ts - DAILY_RESET_HOUR * 3600, SERVER_TZ)
-    return shifted.strftime('%Y-%m-%d')
-
-
 class BossDailyRecord:
     """
     Persistent per-config daily WorldBoss clear/catch counter (`config/<name>.boss_daily.json`),
@@ -223,7 +213,7 @@ class BossDailyRecord:
         return cls(ConfigFile(config, 'boss_daily', folder=folder), readonly=readonly, now=now)
 
     def _sync_day(self, now=None):
-        today = server_date_key(now)
+        today = server_day(now)
         if self.date != today:
             self.date = today
             self.counts = {}
@@ -862,9 +852,9 @@ class FarmState:
         self.learned = {k: [int(v[0]), int(v[1])] for k, v in (data.get('learned') or {}).items()}
         self.synced = 0.
         self.date = str(data.get('date') or '')
-        if self.date != server_date_key(now):
+        if self.date != server_day(now):
             # The 04:00 reset respawns everything
-            self.date = server_date_key(now)
+            self.date = server_day(now)
             self.ready, self.cleared, self.resync, self.absent = {}, {}, {}, {}
             self.caught_today = 0
 

@@ -22,10 +22,11 @@ from assets.training.asset import (
     TRAINING_CARD_CLEAR, TRAINING_GO, TRAINING_HERO_CLEAR, TRAINING_START, TRAINING_TAB_BATTLE, TRAINING_TAB_HERO)
 from module.base.button import ClickButton, get_button
 from module.base.lang import game_lang
+from module.base.server_day import server_day
 from module.ocr.keyword import normalize
 from module.ocr.ocr import Ocr
 from module.ui.draggable_list import DragList
-from tasks.abyss.abyss import game_day, gold_pixels
+from tasks.abyss.abyss import gold_pixels
 from tasks.base.page import page_training
 from tasks.combat.combat import Combat
 from tasks.combat.objective import ObjectiveFight
@@ -390,7 +391,7 @@ class Training(TrainingFight):
         self.combat_leftover()
         self.ui_ensure(page_training)
         fails = parse_fails(self.config.Training.Fails)
-        today = game_day()
+        today = server_day()
         for group in TRAINING_GROUPS:
             self.training_group(group, fails, today)
         self.config.task_delay(server_update=True)

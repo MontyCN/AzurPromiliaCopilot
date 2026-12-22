@@ -297,12 +297,12 @@ def test_resume_prompt_of_a_lost_stage_is_given_up(main: Abyss, clock, monkeypat
 @image('abyss/resume_prompt_lost_today.webp')
 def test_give_up_is_off_until_seen_live(main: Abyss, clock, monkeypatch):
     """放弃挑战 is not clicked: a stage lost on an earlier day goes on, one lost today waits for tomorrow"""
-    from tasks.abyss.abyss import game_day
+    from module.base.server_day import server_day
     monkeypatch.setattr(Abyss, 'abyss_tries_left', lambda self: 3)
     main.config.Abyss.Misses = '20007:1:76:2026-12-19'
     assert main.handle_abyss_resume() is True
     assert [str(b) for b in main.device.clicks] == ['ABYSS_SAVE_EXIT']
-    main.config.Abyss.Misses = f'20007:2:76:{game_day()}'
+    main.config.Abyss.Misses = f'20007:2:76:{server_day()}'
     main.interval_clear(ABYSS_SAVE_EXIT)
     with pytest.raises(AbyssOverToday):
         main.handle_abyss_resume()

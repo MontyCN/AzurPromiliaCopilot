@@ -14,8 +14,8 @@ from module.config.config import Config
 from module.config.config_file import ConfigFile
 from tasks.combat.team import SIDE_PORTRAITS
 from tasks.map.keywords import MapPlane
-from tasks.map.route.record import SERVER_TZ
-from tasks.stroll.census import Census, hours_since_daily_reset, server_date
+from module.base.server_day import SERVER_TZ, server_day
+from tasks.stroll.census import Census, hours_since_daily_reset
 from tasks.stroll.progress import StrollProgress
 from tasks.stroll.stroll import KIBO_FRESH, Stroll
 from tests.sim import SimDevice
@@ -87,9 +87,9 @@ def _make_stroll(tmp_path) -> Stroll:
 
 class TestFirstWaveDetection:
     def test_server_date_boundary_at_0400_utc8(self):
-        assert server_date(_ts(2026, 12, 6, 3, 59, 59)) == '2026-12-05'
-        assert server_date(_ts(2026, 12, 6, 4, 0, 0)) == '2026-12-06'
-        assert server_date(_ts(2026, 12, 6, 23, 59, 59)) == '2026-12-06'
+        assert server_day(_ts(2026, 12, 6, 3, 59, 59)) == '2026-12-05'
+        assert server_day(_ts(2026, 12, 6, 4, 0, 0)) == '2026-12-06'
+        assert server_day(_ts(2026, 12, 6, 23, 59, 59)) == '2026-12-06'
         assert hours_since_daily_reset(_ts(2026, 12, 6, 4, 30, 0)) == pytest.approx(0.5, abs=1e-4)
         assert hours_since_daily_reset(_ts(2026, 12, 6, 3, 30, 0)) == pytest.approx(23.5, abs=1e-4)
 

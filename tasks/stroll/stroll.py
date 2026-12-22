@@ -37,6 +37,7 @@ from alasio.logger import logger
 
 from assets.stroll.asset import STROLL_SCAN
 from module.base.frames import save_frame
+from module.base.server_day import server_day
 from module.config.config_file import ConfigFile
 from tasks.chest.indicator import chest_indicators, indicator_position
 from tasks.combat.field import FieldCombat, FieldWorldGuard
@@ -50,7 +51,7 @@ from tasks.map.route.planner import RouteStop, route_points
 from tasks.map.world.world import World
 from tasks.stroll.census import (
     CENSUS_MERGE, CENSUS_SNAP, KIBO_KINDS, NOTIFY_KINDS, PROTECTED_KINDS, PROTECTED_M, Census,
-    hours_since_daily_reset, server_date,
+    hours_since_daily_reset,
 )
 from tasks.stroll.draw import draw_plan, save_image
 from tasks.stroll.ground import (
@@ -361,7 +362,7 @@ class Stroll(FieldWorldGuard, FieldCombat, World):
         payload = {
             'version': 1,
             'updated_at': ts,
-            'server_date': server_date(ts),
+            'server_date': server_day(ts),
             'first_wave': {
                 'is_first_wave': bool(self.stroll_is_first_wave(now=ts)),
                 'completed': bool(census.first_wave_done(now=ts)),
