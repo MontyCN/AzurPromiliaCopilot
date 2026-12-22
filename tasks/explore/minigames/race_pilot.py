@@ -63,7 +63,7 @@ OCR_SPEED = Digit((538, 514, 600, 540), name='OCR_T02_SPEED')
 CRUISE = 8.5
 # Fly along the view and turn the view onto the seed, release to turn or climb in place (Pilot._follow). Off until it
 # was flown live
-FOLLOW = True
+FOLLOW = False
 
 
 @dataclass(frozen=True)
