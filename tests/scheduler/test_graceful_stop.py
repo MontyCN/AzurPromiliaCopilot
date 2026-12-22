@@ -75,7 +75,7 @@ def quiet(main):
 
 
 def leg(name='leg'):
-    return SimpleNamespace(teleport=SimpleNamespace(cn=name), targets=[], stops=[])
+    return SimpleNamespace(teleport=SimpleNamespace(cn=name, landing=(0., 0.)), targets=[], stops=[])
 
 
 def plan(plane, legs=3):
@@ -370,6 +370,45 @@ def test_kibo_farm_wait_ends(tmp_path, stopping):
 
     assert main.kibo_farm('森彩灵蝶', count=3, method='boss_only', now_fn=lambda: main.now[0], sleep_fn=sleep) == 1
     assert len(slept) == 1 and len(main.boss_calls) == 1
+
+
+def test_particle_stop_before_the_first_camp(stopping):
+    """A stop while the big map is looked at: no leg, and no reading of the amounts that did not change"""
+    main = particle(Work(stopping, stop_at=None), pytest.MonkeyPatch(), None)
+    main.config.turn = Turn('ParticleFarm')
+    main.particle_scan_fresh = lambda plane, points: stopping.set()
+    main.route_run = lambda *args, **kwargs: pytest.fail('a leg after the stop')
+    main.run()
+    assert len(main.reads) == 1 and main.squads == [True, False]
+
+
+def test_particle_stop_before_the_squad(stopping):
+    main = particle(Work(stopping, stop_at=None), pytest.MonkeyPatch(), None)
+    main.config.turn = Turn('ParticleFarm')
+    main.particle_sweep = lambda deadline: pytest.fail('the farm after the stop')
+    read = main.particle_read
+    main.particle_read = lambda: (stopping.set(), read())[1]
+    main.run()
+    assert True not in main.squads
+
+
+@pytest.mark.parametrize('stop_at, calls', [(None, 2), (1, 0)])
+def test_explore_panel_after_a_stop(stopping, monkeypatch, stop_at, calls):
+    """Reading and claiming the 探索度 of a map takes minutes, not after a stop"""
+    from tasks.explore import panel
+    main = explore(Work(stopping, stop_at=stop_at), monkeypatch, None)
+    main.config.turn = Turn('WorldExplore')
+    main._run_options = lambda: ([100000], ('chest',), 30)
+    main._auto_calibrate_enabled = lambda: True
+    main.collectible_targets = lambda *args, **kwargs: [1]
+    main.bigmap_plane_set = lambda plane: True
+    done = []
+    monkeypatch.setattr(panel, 'plane_needs_live_calibration', lambda *args, **kwargs: False)
+    monkeypatch.setattr(panel, 'audit_plane_explore_panel', lambda wc, plane: done.append('read') or [])
+    monkeypatch.setattr(panel, 'reconcile_route_record', lambda *args, **kwargs: {})
+    monkeypatch.setattr(panel, 'claim_explore_rewards', lambda wc, plane: done.append('claim'))
+    main.run()
+    assert len(done) == calls
 
 
 def test_particle_wait_ends(stopping):

@@ -81,7 +81,8 @@ class FakeStroll(Stroll):
         self.captures = []
         return self
 
-    def bigmap_scan(self, plane, kinds=None):
+    def bigmap_scan(self, plane, kinds=None, wanted=None, areas=None):
+        assert {kind.id for kind in wanted} == {92, 97, 99}
         self.scanned.append(plane.id)
         return list(self.markers)
 
