@@ -117,16 +117,20 @@ class ShinyShop(ShopClerk):
         reserve = conf.CoinReserve
         logger.attr('ShinyBudget', f'{budget} of {conf.WeeklySpend} this week, keep {reserve}')
         guide = home_coin_guide(self.config)
+
+        def book(goods, count):
+            if goods_class(goods) != GACHA:
+                week.add(goods.price * count)
+
         # the cards are told apart among every goods of the page, the guide only narrows what is bought
         candidates = [g for shop in SHINY_SHOPS for g in shop.goods]
         schedule = ('gacha', 'stamina', 'runes', 'materials', 'exp') if guide else conf.Filter
         bought = self.shop_trade(SHINY_GRID, SHINY_DIALOG, candidates, balance, filter_text=schedule,
                                  buyable=guide_shiny_goods() if guide else None,
                                  sections=tuple(s.id for s in SHINY_SHOPS), reserve=reserve, budget=budget,
-                                 record=self.shop_codex, labour=self.shop_labour, expensive=guide)
+                                 record=self.shop_codex, labour=self.shop_labour, expensive=guide, book=book,
+                                 counter='shiny')
         capped = spent([(g, n) for g, n in bought if goods_class(g) != GACHA])
-        if capped:
-            week.add(capped)
         if bought:
             after = self.shop_balance(lambda: SHINY_BALANCE.ocr_single_line(self.device.image))
             logger.attr('Balance', f'{balance} -> {after}, spent {spent(bought)}, {capped} of the week')
