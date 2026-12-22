@@ -6,6 +6,9 @@
 # Empty group to create group._info, the title and help of the card
 DeviceCheck:
 
+# 生成反馈包, the same
+FeedbackPack:
+
 # 游戏设置一键校准: sets 画质=性能, 自适应画质=关闭, 野外BOSS登场演出=关闭, 小地图锁定模式=锁定方向
 GameSettings:
   args:

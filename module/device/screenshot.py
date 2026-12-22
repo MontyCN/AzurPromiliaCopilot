@@ -9,7 +9,7 @@ from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from module.device.connection import Connection
-from module.exception import RequestHumanTakeover
+from module.exception import NeedPlayerError
 
 # The resolution every asset of APC is made on
 SCREEN_SIZE = (1280, 720)
@@ -204,9 +204,8 @@ class Screenshot(Connection):
             time.sleep(1)
             self.get_orientation()
             return False
-        logger.critical(f'Resolution not supported: {width}x{height}')
-        logger.critical('Please set emulator resolution to 1280x720')
-        raise RequestHumanTakeover
+        raise NeedPlayerError(
+            'resolution', f'Resolution not supported: {width}x{height}, please set emulator resolution to 1280x720')
 
     def check_screen_black(self, image):
         if self._screen_black_checked:

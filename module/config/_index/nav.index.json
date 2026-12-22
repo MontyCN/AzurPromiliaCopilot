@@ -42,6 +42,19 @@
         "en-US": "Taking Turns"
       }
     },
+    "card-Notify-Notify": {
+      "i18n": {
+        "zh-CN": "通知",
+        "en-US": "Notifications"
+      }
+    },
+    "card-DailyReport-DailyReport": {
+      "scheduler": true,
+      "i18n": {
+        "zh-CN": "今日收获",
+        "en-US": "Daily Report"
+      }
+    },
     "card-RestartGameDisplay-RestartGame": {
       "scheduler": true,
       "i18n": {
@@ -602,6 +615,12 @@
       "i18n": {
         "zh-CN": "设备检查",
         "en-US": "Device check"
+      }
+    },
+    "card-FeedbackPack-FeedbackPack": {
+      "i18n": {
+        "zh-CN": "生成反馈包",
+        "en-US": "Feedback Pack"
       }
     },
     "card-GameSettings-GameSettings": {

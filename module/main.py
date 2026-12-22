@@ -4,17 +4,21 @@ from alasio.backend.worker.bridge import BackendBridge
 from alasio.base.scheduler import scheduler as upstream
 from alasio.base.scheduler.configwatcher import ConfigWatcher
 from alasio.base.scheduler.scheduler import SchedulerError, SchedulerStop
-from alasio.base.scheduler.task_record import TaskRecord
+from alasio.base.scheduler.task_record import TaskRecord, TaskRecordError
 from alasio.base.state import TaskState
 from alasio.base.timer import getnow
 from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
+from module import notify
 from module.config._index.task_entry import TaskEntryGenerated
+from module.config.texts import task_name
 from module.exception import (
     BrowserInUseError, EmulatorNotRunningError, GameBugError, GameNotRunningError, GamePageUnknownError, GameStuckError,
     GameTooManyClickError, RequestHumanTakeover, ScriptError, TaskStop)
-from module.pause import RESET, RESTART_TASKS, WAIT_MINUTES, FailureStreak, PauseRecord, apc_version
+from module.explain import LANGS, explain
+from module.history import DayHistory
+from module.pause import RESET, RESTART_TASKS, STOP_FAILURES, WAIT_MINUTES, FailureStreak, PauseRecord, apc_version
 from module.turns import OPEN_ENDED, SHORT_SLICE_DELAY, SHORT_SLICE_SECONDS, Turn, TurnRecord
 
 # Areas blacked out on the screenshots of error logs, (x1, y1, x2, y2) at 1280x720.
@@ -75,7 +79,7 @@ class Scheduler(TaskEntryGenerated):
 
     # Tools that never touch the game device and must work even before an emulator
     # or CloudWeb session is connected.
-    NO_DEVICE_TASKS = frozenset({'CloudLogin', 'PresetApply'})
+    NO_DEVICE_TASKS = frozenset({'CloudLogin', 'PresetApply', 'Notify', 'DailyReport', 'FeedbackPack'})
 
     def CloudLogin(self):
         """Run CloudLogin without instantiating the ADB/Cloud game device first."""
@@ -86,6 +90,18 @@ class Scheduler(TaskEntryGenerated):
         """Run PresetApply without instantiating the ADB/Cloud game device."""
         from tasks.tool.preset import PresetApply
         PresetApply(config=self.config).run()
+
+    def Notify(self):
+        from tasks.tool.notify import Notify
+        Notify(config=self.config).run()
+
+    def DailyReport(self):
+        from tasks.tool.daily_report import DailyReport
+        DailyReport(config=self.config).run()
+
+    def FeedbackPack(self):
+        from tasks.tool.feedback import FeedbackPack
+        FeedbackPack(config=self.config).run()
 
     def ExploreReset(self):
         """Run ExploreReset offline when Action == 'reset_offline', or with device for live panel audit."""
@@ -228,7 +244,9 @@ class Scheduler(TaskEntryGenerated):
                 if restart:
                     raise _RestartCalled(restart)
         elif counted:
-            self._task_result(task, success, seconds=time.perf_counter() - start)
+            seconds = time.perf_counter() - start
+            self._history_done(task, success, self._task_error, seconds)
+            self._task_result(task, success, seconds=seconds)
         return success
 
     def _turn_result(self, task, success, seconds):
@@ -303,6 +321,37 @@ class Scheduler(TaskEntryGenerated):
             # The game may be anywhere: the next task starts from a fresh one
             self.config.task_call('RestartGame')
             return False
+
+    @cached_property
+    def history(self):
+        return DayHistory(self.config)
+
+    def _history_done(self, task, success, error, seconds=0.):
+        """
+        Keep the run for the daily report, and tell the player what waits for them. Never a reason to stop
+        """
+        try:
+            row = self.history.task_done(task, success, error, seconds)
+            box = row['level'].get('box')
+            if box and len(box) == 2 and box[0] >= box[1]:
+                self.history.tell('kibo_box_full', lambda: self._send_explained('need_you', explain('kibo_box_full')))
+        except Exception as e:
+            logger.exception(e)
+
+    def _send_explained(self, event, reason, title='', extra=()):
+        """
+        Args:
+            event (str): Key of module.notify.EVENTS
+            reason (Explanation):
+            title (str): Before the title of the reason, e.g. what stopped
+            extra (tuple[str]): Lines after the reason
+
+        Returns:
+            bool: If sent
+        """
+        lang = notify.notify_lang(self.config)
+        step = f'{notify.text(lang, "怎么办：", "What to do: ")}{reason.step(lang)}'
+        return notify.send(self.config, event, f'{title}{reason.title(lang)}', [reason.cause(lang), step, *extra])
 
     """
     Pause of failing tasks, module/pause.py
@@ -500,7 +549,23 @@ class Scheduler(TaskEntryGenerated):
         Args:
             entry (PauseEntry):
         """
-        logger.info(f'Paused: {entry}')
+        reason = explain(entry.reason)
+        logger.warning(f'{task_name(entry.task)}：{reason.title()}。{reason.cause()}。{reason.step()}')
+        if entry.pauses > 1:
+            # Told at the first pause, the daily report has the rest
+            return
+        lang = notify.notify_lang(self.config)
+        clock = entry.until.astimezone().strftime('%H:%M')
+        if entry.task in RESTART_TASKS:
+            title = notify.text(lang, '游戏进不去：', 'The game can not be entered: ')
+            later = notify.text(lang, f'{clock} 再试，好了会告诉你',
+                                f'Tried again at {clock}, you are told when it is back')
+        else:
+            name = task_name(entry.task, lang)
+            title = notify.text(lang, f'「{name}」暂停：', f'{name} paused: ')
+            later = notify.text(lang, f'其他任务照常运行，{clock} 再试这个任务',
+                                f'The other tasks go on, this one is tried again at {clock}')
+        self._send_explained('pause', reason, title=title, extra=(later,))
 
     def notify_resume(self, entry):
         """
@@ -510,6 +575,11 @@ class Scheduler(TaskEntryGenerated):
             entry (PauseEntry): As it was while the task rested
         """
         logger.info(f'Resumed: {entry}')
+        if entry.task not in RESTART_TASKS:
+            return
+        lang = notify.notify_lang(self.config)
+        notify.send(self.config, 'pause', notify.text(lang, '游戏恢复了', 'The game is back'),
+                    [notify.text(lang, 'APC 已经继续运行', 'APC goes on')])
 
     def _save_error_log(self):
         """
@@ -525,19 +595,44 @@ class Scheduler(TaskEntryGenerated):
         self._pause_ended_by_update()
         try:
             return super()._task_loop()
-        except SchedulerError:
+        except SchedulerError as e:
             # The scheduler is going to stop and wait for the user, tell them
-            self.notify_error()
+            self.notify_error(e.__cause__ or e.__context__)
             raise
 
-    def notify_error(self):
+    def _stop_reason(self, error):
+        """
+        Args:
+            error (BaseException | None): What the SchedulerError was raised from
+
+        Returns:
+            Explanation:
+        """
+        if isinstance(error, TaskRecordError):
+            # Upstream counted the failures of a task, the last one says why
+            error = None
+        if error is None and len(self.failure_streak.tasks) >= STOP_FAILURES:
+            return explain('nothing_works')
+        return explain(error or getattr(self, '_task_error', None))
+
+    def notify_error(self, error=None):
+        """
+        The scheduler stops: say so in the log and to the player's phone.
+
+        Args:
+            error (BaseException | None): The reason
+        """
         try:
-            from module.notify import handle_notify
-            task = self.config.task or 'Scheduler'
-            handle_notify(
-                self.config.Error.OnePushConfig,
-                title=f'APC <{self.config_name}> crashed',
-                content=f'<{self.config_name}> stopped at task {task}, please check the log',
-            )
+            reason = self._stop_reason(error)
+            task = self.config.task
+            for lang in LANGS:
+                logger.critical(f'{reason.title(lang)} | {reason.cause(lang)} | {reason.step(lang)}')
+            if error is not None and task and not isinstance(error, TaskRecordError):
+                self._history_done(task, False, error)
+            lang = notify.notify_lang(self.config)
+            where = task_name(task, lang) if task else ''
+            self._send_explained(
+                'stop', reason, title=notify.text(lang, 'APC 停了：', 'APC stopped: '),
+                extra=(notify.text(lang, f'停在：{where}', f'Stopped at: {where}'),) if where else ())
         except Exception as e:
             logger.exception(e)

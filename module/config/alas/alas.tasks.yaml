@@ -12,6 +12,21 @@ Alas:
     - [{ task: Device, group: Optimization }]
     - TaskTurns
 
+Notify:
+  tool: true
+  groups:
+    Notify:
+  displays:
+    - [ Notify ]
+
+DailyReport:
+  tool: true
+  groups:
+    Scheduler: SchedulerEnable
+    DailyReport:
+  displays:
+    - [ DailyReport, Scheduler ]
+
 RestartGameDisplay:
   displays:
     - [{ info: RestartGame }, { task: RestartGame, group: Scheduler }]

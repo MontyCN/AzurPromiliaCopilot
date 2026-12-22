@@ -179,6 +179,110 @@
       }
     }
   },
+  "card-Notify-Notify": {
+    "_info": {"group": "Notify", "arg": "_info", "card": "card-Notify-Notify", "tool": "Notify"},
+    "Notify": {
+      "Channel": {
+        "task": "Notify",
+        "group": "Notify",
+        "arg": "Channel",
+        "dt": "select",
+        "value": "onepush",
+        "option": ["onepush", "bark", "serverchan", "pushplus", "wechatwork", "dingtalk", "lark", "telegram", "discord", "ntfy"]
+      },
+      "Key": {
+        "task": "Notify",
+        "group": "Notify",
+        "arg": "Key",
+        "dt": "input",
+        "value": ""
+      },
+      "Target": {
+        "task": "Notify",
+        "group": "Notify",
+        "arg": "Target",
+        "dt": "input",
+        "value": ""
+      },
+      "Language": {
+        "task": "Notify",
+        "group": "Notify",
+        "arg": "Language",
+        "dt": "select",
+        "value": "zh-CN",
+        "option": ["zh-CN", "en-US"]
+      },
+      "Stop": {
+        "task": "Notify",
+        "group": "Notify",
+        "arg": "Stop",
+        "dt": "checkbox",
+        "value": true
+      },
+      "Pause": {
+        "task": "Notify",
+        "group": "Notify",
+        "arg": "Pause",
+        "dt": "checkbox",
+        "value": true
+      },
+      "NeedYou": {
+        "task": "Notify",
+        "group": "Notify",
+        "arg": "NeedYou",
+        "dt": "checkbox",
+        "value": true
+      },
+      "SpecialKibo": {
+        "task": "Notify",
+        "group": "Notify",
+        "arg": "SpecialKibo",
+        "dt": "checkbox",
+        "value": true
+      },
+      "Report": {
+        "task": "Notify",
+        "group": "Notify",
+        "arg": "Report",
+        "dt": "checkbox",
+        "value": true
+      }
+    }
+  },
+  "card-DailyReport-DailyReport": {
+    "_info": {"group": "DailyReport", "arg": "_info", "card": "card-DailyReport-DailyReport", "tool": "DailyReport"},
+    "DailyReport": {
+      "Hour": {
+        "task": "DailyReport",
+        "group": "DailyReport",
+        "arg": "Hour",
+        "dt": "input-int",
+        "value": 22,
+        "ge": 0,
+        "le": 23
+      }
+    },
+    "Scheduler": {
+      "Enable": {
+        "task": "DailyReport",
+        "group": "Scheduler",
+        "arg": "Enable",
+        "cls": "SchedulerEnable",
+        "i18ngroup": "SchedulerEnable",
+        "dt": "enable",
+        "value": true,
+        "option": ["true", "false"]
+      },
+      "NextRun": {
+        "task": "DailyReport",
+        "group": "Scheduler",
+        "arg": "NextRun",
+        "cls": "SchedulerEnable",
+        "dt": "datetime",
+        "value": "2020-01-01T00:00:00Z"
+      }
+    }
+  },
   "card-RestartGameDisplay-RestartGame": {
     "_info": {"group": "RestartGame", "arg": "_info", "card": "card-RestartGameDisplay-RestartGame"},
     "Scheduler": {

@@ -8,9 +8,6 @@ modified.
 """
 from __future__ import annotations
 
-import functools
-import json
-from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from alasio.base.scheduler.task_entry import alasio_task
@@ -19,38 +16,7 @@ from alasio.logger import logger
 from module.base.base import ModuleBase
 from module.config.config import Config
 from module.config.presets import GROW_HINT, KEEP_SPECIES, PRESETS, apply_preset, preset_farms
-
-CONFIG_DIR = Path(__file__).resolve().parents[2] / 'module/config'
-
-
-@functools.lru_cache(maxsize=None)
-def _task_names() -> Dict[str, Any]:
-    """The names the task queue of the GUI shows, {task: {lang: name}}"""
-    return json.loads((CONFIG_DIR / '_index/queue.index.json').read_text(encoding='utf-8'))
-
-
-@functools.lru_cache(maxsize=None)
-def _setting_texts() -> Dict[str, Any]:
-    """The texts of the setting cards, {group: {arg: {lang: {'name', 'help', 'option_i18n'}}}}"""
-    texts = {}
-    for file in sorted(CONFIG_DIR.glob('*/*_i18n.json')):
-        texts.update(json.loads(file.read_text(encoding='utf-8')))
-    return texts
-
-
-def _task_label(task: str) -> str:
-    return _task_names().get(task, {}).get('zh-CN') or task
-
-
-def _setting_text(group: str, arg: str) -> Dict[str, Any]:
-    return _setting_texts().get(group, {}).get(arg, {}).get('zh-CN', {})
-
-
-def _format_value(value: Any, group: str = '', arg: str = '') -> str:
-    if isinstance(value, bool):
-        return '开启' if value else '关闭'
-    return str(_setting_text(group, arg).get('option_i18n', {}).get(value, value))
-
+from module.config.texts import option_name, setting_name, task_name
 
 def _format_change(key: str, entry: Dict[str, Any]) -> str:
     """
@@ -58,10 +24,10 @@ def _format_change(key: str, entry: Dict[str, Any]) -> str:
     星结奇波 · 运行模式：图鉴补漏 -> 定点刷种（KiboCatch.KiboCatch.Mode）
     """
     task, group, arg = key.split('.')
-    title = _task_label(task)
+    title = task_name(task)
     if (group, arg) != ('Scheduler', 'Enable'):
-        title = f'{title} · {_setting_text(group, arg).get("name") or arg}'
-    old, new = (_format_value(entry[k], group, arg) for k in ('old', 'new'))
+        title = f'{title} · {setting_name(group, arg)}'
+    old, new = (option_name(group, arg, entry[k]) for k in ('old', 'new'))
     return f'{title}：{old} -> {new}（{key}）'
 
 
@@ -72,7 +38,7 @@ def _log_farm(config: Any, species: str) -> None:
     if species == KEEP_SPECIES:
         species = config.cross_get('KiboCatch', 'KiboCatch', 'FarmSpecies')
     logger.hr('刷种目标 / Farm', level=2)
-    logger.info(f'刷种目标：{_format_value(species, "KiboCatch", "FarmSpecies")}。'
+    logger.info(f'刷种目标：{option_name("KiboCatch", "FarmSpecies", species)}。'
                 '要刷别的奇波，在本卡片「刷种目标奇波」或「奇波系统 → 星结奇波」里改。')
     stock = CardStockRecord.for_config(config)
     reserve = config.cross_get('KiboCatch', 'KiboCatch', 'CardReserve')

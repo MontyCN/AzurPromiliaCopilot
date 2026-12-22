@@ -10,6 +10,11 @@ DeviceCheck:
   displays:
     - [ { info: DeviceCheck } ]
 
+FeedbackPack:
+  tool: true
+  displays:
+    - [ { info: FeedbackPack } ]
+
 GameSettings:
   tool: true
   groups:

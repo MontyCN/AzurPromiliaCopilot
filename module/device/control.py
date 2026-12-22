@@ -10,7 +10,7 @@ from alasio.logger import logger
 
 from module.base.button import get_button
 from module.device.connection import ADB_RETRY_ERRORS, Connection
-from module.exception import RequestHumanTakeover
+from module.exception import NeedPlayerError
 
 MAATOUCH_LOCAL = 'bin/MaaTouch/maatouch'
 MAATOUCH_REMOTE = '/data/local/tmp/maatouch'
@@ -257,8 +257,7 @@ class Control(Connection):
                 self._maatouch_stream = None
                 self.adb_reconnect()
         else:
-            logger.critical('MaaTouch is not available on this device')
-            raise RequestHumanTakeover
+            raise NeedPlayerError('no_touch', 'MaaTouch is not available on this device')
         # MaaTouch executes the waits on the device, sleep the same time here
         time.sleep(delay / 1000 + 0.01)
 

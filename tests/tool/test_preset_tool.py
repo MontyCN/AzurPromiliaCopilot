@@ -21,9 +21,10 @@ from module.config.presets import (
     SHINY_HUNTER_TASKS,
     validate_preset_change,
 )
+from module.config.texts import task_name
 from module.config.tool import tool_model
 from module.main import Scheduler
-from tasks.tool.preset import PresetApply, _task_label, apply_and_log_preset
+from tasks.tool.preset import PresetApply, apply_and_log_preset
 
 
 @pytest.fixture
@@ -212,7 +213,7 @@ class TestPresetApplyTool:
 
     def test_every_preset_task_has_a_chinese_name(self):
         for task in SHINY_HUNTER_TASKS:
-            assert _task_label(task) != task
+            assert task_name(task) != task
 
 
 class TestPresetConfigGeneration:

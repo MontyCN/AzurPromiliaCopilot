@@ -35,6 +35,13 @@ class ConfigGenerated(AlasioConfigBase):
     CloudGame: "alas.CloudGame"
     TaskTurns: "alas.TaskTurns"
 
+    # ----- Notify -----
+    Notify: "alas.Notify"
+
+    # ----- DailyReport -----
+    # Scheduler: "alasio.SchedulerEnable"
+    DailyReport: "alas.DailyReport"
+
     # ----- DataUpdate -----
     # Scheduler: "alasio.SchedulerEnableU04"
 

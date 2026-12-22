@@ -28,6 +28,19 @@
     },
     "config": {"task": ["Alas"], "group": []}
   },
+  "Notify": {
+    "group": {
+      "Notify": {"file": "alas/alas_model.py", "cls": "Notify", "task": "Notify"}
+    },
+    "config": {"task": ["Notify"], "group": []}
+  },
+  "DailyReport": {
+    "group": {
+      "Scheduler": {"file": "alasio/alasio_model.py", "cls": "SchedulerEnable", "task": "DailyReport"},
+      "DailyReport": {"file": "alas/alas_model.py", "cls": "DailyReport", "task": "DailyReport"}
+    },
+    "config": {"task": ["DailyReport"], "group": []}
+  },
   "DataUpdate": {
     "group": {
       "Scheduler": {"file": "alasio/alasio_model.py", "cls": "SchedulerEnableU04", "task": "DataUpdate"}
@@ -464,6 +477,10 @@
     "config": {"task": ["Stroll"], "group": []}
   },
   "DeviceCheck": {
+    "group": {},
+    "config": {"task": [], "group": []}
+  },
+  "FeedbackPack": {
     "group": {},
     "config": {"task": [], "group": []}
   },

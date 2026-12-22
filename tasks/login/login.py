@@ -8,7 +8,7 @@ from assets.login.asset import (
     LOGIN_AGE_RATING, LOGIN_DOWNLOAD_FAILED, LOGIN_DOWNLOAD_RETRY, LOGIN_START, LOGIN_UPDATE_CHECK,
     LOGIN_UPDATE_CONFIRM)
 from module.base.button import ClickButton
-from module.exception import GameNotRunningError, RequestHumanTakeover
+from module.exception import GameNotRunningError, NeedPlayerError
 from module.ocr.ocr import Ocr
 from tasks.base.ui import UI
 
@@ -101,8 +101,7 @@ class Login(UI):
         if any(bad in joined for bad in SDK_FORBIDDEN_WORDS):
             return False
         if any(rn in joined for rn in SDK_REALNAME_WORDS):
-            logger.critical('Channel SDK requested real-name verification; waiting for user manual completion')
-            raise RequestHumanTakeover
+            raise NeedPlayerError('real_name', 'Channel SDK requested real-name verification')
 
         # 1. User Agreement & Privacy Policy modal (authorized by project rules)
         if ('协议' in joined and ('隐私' in joined or '重新阅读' in joined)) or '隐私政策' in joined:
@@ -170,10 +169,7 @@ class Login(UI):
             misses = getattr(self, '_sdk_unauth_frames', 0) + 1
             self._sdk_unauth_frames = misses
             if misses >= 4:
-                logger.critical(
-                    'Channel SDK requires initial account sign-in; please sign into your Bilibili/channel account once'
-                )
-                raise RequestHumanTakeover
+                raise NeedPlayerError('game_login', 'Channel SDK requires initial account sign-in')
             return False
 
         self._sdk_unauth_frames = 0
@@ -254,14 +250,14 @@ class Login(UI):
         # 1. Free cloud trial duration exhausted -> never purchase paid time or VIP!
         if any(w_out in joined for w_out in BILI_CLOUD_OUT_OF_TIME_WORDS):
             logger.critical('B站云游戏免费试玩时长已用完，APC 绝不自动充值或购买时长，已安全停止')
-            raise RequestHumanTakeover('B站云游戏试玩时长已用完')
+            raise NeedPlayerError('cloud_time', 'B站云游戏试玩时长已用完')
 
         # 2. Bilibili App not logged in on cloud trial gate
         if ('请先登录' in joined or '登录后即可' in joined or '登录哔哩哔哩' in joined) and not any(
             k in joined for k in (*TITLE_START_WORDS, '切换账号', '欢迎回来')
         ):
             logger.critical('哔哩哔哩客户端尚未登录账号，请先在哔哩哔哩 App 中完成登录后再启动')
-            raise RequestHumanTakeover('请先在哔哩哔哩 App 中登录账号')
+            raise NeedPlayerError('bilibili_login', '请先在哔哩哔哩 App 中登录账号')
 
         # 3. Cloud queue / cloud VM allocation progress -> keep stuck detector alive
         if any(qw in joined for qw in BILI_CLOUD_QUEUE_WORDS):

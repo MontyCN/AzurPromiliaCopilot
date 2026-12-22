@@ -45,7 +45,7 @@ from module.device.cloud_patch import (
 from module.device.control import TouchBuilder, ensure_int, ensure_time, insert_swipe, point2str
 from module.device.device import StuckAndClickMixin
 from module.device.screenshot import SCREEN_SIZE, limit_in
-from module.exception import BrowserInUseError, GameNotRunningError, RequestHumanTakeover, session_terminated
+from module.exception import BrowserInUseError, GameNotRunningError, NeedPlayerError, session_terminated
 
 # HTTP response headers that must be stripped when fulfilling a modified Fetch response body
 _STRIP_RESPONSE_HEADERS = frozenset({
@@ -529,7 +529,7 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
             body = st.get('bodyText', '')
             if st.get('sessionTerminateCode') == 401:
                 self._sync_session_meta(st)
-                raise RequestHumanTakeover('云游戏登录凭证已过期，请在 APC 的「云游戏登录」中重新登录')
+                raise NeedPlayerError('cloud_login', '云游戏登录凭证已过期，请在 APC 的「云游戏登录」中重新登录')
             if st.get('hasVideo') or any(lbl in body for lbl in _LOBBY_START_LABELS):
                 break
             if (
@@ -538,14 +538,14 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
                 and not self._check_provider_cookie_auth()[0]
             ):
                 self._sync_session_meta(st)
-                raise RequestHumanTakeover('云游戏尚未登录，请在 APC 的「云游戏登录」中完成登录后再启动')
+                raise NeedPlayerError('cloud_login', '云游戏尚未登录，请在 APC 的「云游戏登录」中完成登录后再启动')
 
         cookie_authed, _ = self._check_provider_cookie_auth()
         if not isinstance(st, dict) or (
             not st.get('hasToken') and not cookie_authed and not st.get('hasVideo')
         ):
             self._sync_session_meta(st)
-            raise RequestHumanTakeover('云游戏尚未登录或登录已过期，请在 APC 的「云游戏登录」中完成登录')
+            raise NeedPlayerError('cloud_login', '云游戏尚未登录或登录已过期，请在 APC 的「云游戏登录」中完成登录')
 
         # Persist user summary metadata and apply quality/fps preferences before launching stream
         meta = self._sync_session_meta(st)
@@ -588,7 +588,7 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
                 continue
             if st.get('sessionTerminateCode') == 401:
                 self._sync_session_meta(st)
-                raise RequestHumanTakeover('云游戏登录凭证已过期，请在 APC 的「云游戏登录」中重新登录')
+                raise NeedPlayerError('cloud_login', '云游戏登录凭证已过期，请在 APC 的「云游戏登录」中重新登录')
             if st.get('sessionTerminated') or st.get('fatalError'):
                 msg = st.get('sessionTerminateMsg') or st.get('fatalError') or 'session terminated'
                 raise session_terminated('CloudWeb session terminated', msg)
@@ -739,7 +739,7 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
             if isinstance(st, dict):
                 if st.get('sessionTerminateCode') == 401:
                     self._sync_session_meta(st)
-                    raise RequestHumanTakeover('云游戏登录凭证已过期或账号在别处登录，请重新登录')
+                    raise NeedPlayerError('cloud_login', '云游戏登录凭证已过期或账号在别处登录，请重新登录')
                 if st.get('sessionTerminated') or st.get('fatalError'):
                     msg = st.get('sessionTerminateMsg') or st.get('fatalError') or 'session terminated'
                     raise session_terminated('CloudWeb session terminated', msg)
@@ -821,7 +821,7 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
             logger.warning(f'CloudWeb transient placeholder frame ({width}x{height}), retrying screenshot')
             return False
         logger.critical(f'CloudWeb resolution mismatch: {width}x{height}, expected {SCREEN_SIZE[0]}x{SCREEN_SIZE[1]}')
-        raise RequestHumanTakeover(f'CloudWeb resolution mismatch: {width}x{height}')
+        raise NeedPlayerError('resolution', f'CloudWeb resolution mismatch: {width}x{height}')
 
     def check_screen_black(self, image) -> bool:
         if self._screen_black_checked:

@@ -22,7 +22,7 @@ import psutil
 from alasio.ext import env
 from alasio.logger import logger
 
-from module.exception import BrowserInUseError, RequestHumanTakeover
+from module.exception import BrowserInUseError, NeedPlayerError
 
 SESSION_META_FILE = 'session_meta.json'
 BROWSER_PID_FILE = 'apc_browser.pid'
@@ -257,7 +257,7 @@ def resolve_browser_candidates(configured: str = 'auto') -> list[str]:
         if which:
             return [os.path.normpath(which)]
         logger.critical(f'Configured CloudGame.BrowserPath does not exist: {raw}')
-        raise RequestHumanTakeover(f'Browser executable not found: {raw}')
+        raise NeedPlayerError('no_browser', f'Browser executable not found: {raw}')
 
     found = candidate_browsers()
     if found:
@@ -267,7 +267,7 @@ def resolve_browser_candidates(configured: str = 'auto') -> list[str]:
         'No Chromium-based browser (Chrome / Edge / Chromium) found for Web Cloud Game. '
         'Install Chrome or Edge, or set CloudGame.BrowserPath to the browser executable.'
     )
-    raise RequestHumanTakeover('No Chromium-based browser found for Web Cloud Game')
+    raise NeedPlayerError('no_browser', 'No Chromium-based browser found for Web Cloud Game')
 
 
 def find_chromium(configured: str = 'auto') -> str:

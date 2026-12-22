@@ -1,0 +1,244 @@
+"""
+The daily report in words, 今日收获: what a game day brought and what stayed undone, with the reason. From the rows of
+module/history.py and the records the tasks keep, it looks at nothing on the screen.
+"""
+from datetime import datetime, timedelta
+
+from alasio.base.timer import getnow
+
+from module.base.server_day import server_day
+from module.config.config_file import ConfigFile
+from module.config.texts import task_name
+from module.explain import explain
+from module.history import DayHistory, day_start
+from module.notify import text
+from module.pause import RESTART_TASKS, PauseRecord
+
+# Hours after the reset in which the report is still about the day before
+MORNING = 8
+# Counter of module.history.COUNTERS -> how the report says it
+GAIN_TEXT = {
+    'dungeon': ('日常委托 {} 次', '{} commissions'),
+    'crisis': ('危机讨伐 {} 次', '{} crisis fights'),
+    'boss': ('野外头目 {} 只', '{} field elites'),
+    'order': ('家园订单 {} 笔', '{} home orders'),
+    'forge': ('打造装备 {} 件', '{} pieces forged'),
+    'kibo': ('收服奇波 {} 只', '{} kibo caught'),
+    'duel': ('奇波对决 {} 场', '{} kibo duels'),
+    'particle': ('元素微粒 {}', '{} particles'),
+    'ticket': ('抽卡券 {} 张', '{} gacha tickets'),
+    'egg': ('奇波蛋 {} 个', '{} kibo eggs'),
+    'shiny_seen': ('遇到异色 {} 只', '{} shinies met'),
+    'shiny_caught': ('收服异色 {} 只', '{} shinies caught'),
+    'potion': ('用掉体力药 {} 瓶', '{} stamina potions used'),
+}
+AMOUNT_TEXT = {'uni': ('尤尼', 'Uni'), 'coin': ('闪亮的硬币', 'Shiny coins'), 'crystal': ('秘虹晶', 'Crystals')}
+# Why a station of the homestead stood still, config/<config>.home_loop.json
+STATION_TEXT = {
+    'food': ('缺饲料', 'no food'), 'seed': ('缺种子', 'no seeds'), 'worker': ('缺人手', 'no worker'),
+    'material': ('缺材料', 'no material'), 'row': ('没有空位', 'no free row'), 'order': ('没有订单', 'no order'),
+    'not_visited': ('没来得及去收', 'not visited in time'),
+}
+STATIONS = 3
+
+
+def _level(row, name):
+    """
+    Returns:
+        str: '100/100', '' if the day never read it
+    """
+    value = row['level'].get(name)
+    return '/'.join(str(v) for v in value) if value else ''
+
+
+def _side_file(config, name, folder=None):
+    file = ConfigFile(config, name, folder=folder)
+    return file.load() if file.exists() else {}
+
+
+def _clock(when):
+    return when.astimezone().strftime('%m-%d %H:%M')
+
+
+def undone(config, row, lang, current=True, folder=None, now=None):
+    """
+    What the day did not finish, each with its reason.
+
+    Args:
+        config (Config):
+        row (dict): A day of DayHistory
+        lang (str):
+        current (bool): If the day is still running, tasks may wait for their turn then
+        folder (str): Where the configs are
+
+    Returns:
+        list[str]:
+    """
+    now = now or getnow()
+    out = []
+    # The points, and the quests behind them
+    sunday = day_start(row['day']).weekday() == 6
+    for tab, zh, en in (('daily', '日常活跃', 'Daily activity'), ('weekly', '周常活跃', 'Weekly activity')):
+        points = row['level'].get(tab)
+        if tab == 'weekly' and not sunday:
+            continue
+        if points is None:
+            if tab == 'daily':
+                out.append(text(lang, '日常活跃：还没有读到（「每日活跃」没有跑完）',
+                                'Daily activity: not read yet (the task Daily Activity did not finish)'))
+            continue
+        if points[0] < 100:
+            quests = '、'.join(f'{title} {cur}/{total}' for title, cur, total in row['quests'].get(tab, [])[:6])
+            left = text(lang, f'，还差：{quests}', f', left: {quests}') if quests else ''
+            out.append(text(lang, f'{zh} {points[0]}/100{left}', f'{en} {points[0]}/100{left}'))
+    remnant = row['level'].get('remnant')
+    if sunday and remnant and remnant[0] > 0:
+        out.append(text(lang, f'往厄残影这周还有 {remnant[0]} 次没打',
+                        f'{remnant[0]} weekly boss rewards of this week left'))
+
+    # Tasks that failed, and rest or wait for the next try
+    paused = {e.task: e for e in PauseRecord(config, folder=folder).active(now)}
+    for task, entry in paused.items():
+        reason = explain(entry.reason).title(lang)
+        out.append(text(lang, f'{task_name(task)}：{reason}，{_clock(entry.until)} 再试',
+                        f'{task_name(task, lang)}: {reason}, tried again at {_clock(entry.until)}'))
+    for task, entry in row['tasks'].items():
+        if entry['error'] and task not in paused and task not in RESTART_TASKS:
+            reason = explain(entry['error']).title(lang)
+            out.append(f'{task_name(task, lang)}{text(lang, "：", ": ")}{reason}')
+    if current:
+        waiting = [task_name(task, lang) for task in config.get_all_tasks()
+                   if task not in paused and task not in RESTART_TASKS and task not in row['tasks']
+                   and _due(config, task, now)]
+        if waiting:
+            names = text(lang, '、', ', ').join(waiting)
+            out.append(text(lang, f'今天还没轮到：{names}', f'Not run yet today: {names}'))
+
+    # What waits for the player
+    box = row['level'].get('box')
+    if box and len(box) == 2 and box[0] >= box[1]:
+        full = explain('kibo_box_full')
+        out.append(f'{full.title(lang)}{text(lang, "：", ": ")}{full.step(lang)}')
+    blocked = [str(name) for name in _side_file(config, 'duel', folder).get('blocked') or []]
+    if blocked:
+        names = text(lang, '、', ', ').join(blocked)
+        out.append(text(lang, f'奇波对决打不过：{names}，手动打赢后才能继续提升',
+                        f'Kibo duel lost against {names}, beat them by hand to go on'))
+    out += _stations(_side_file(config, 'home_loop', folder), row['day'], lang)
+    return out
+
+
+def _due(config, task, now):
+    if task == 'DailyReport' or config.cross_get(task, 'Scheduler', 'Enable') is not True:
+        return False
+    next_run = config.cross_get(task, 'Scheduler', 'NextRun')
+    return next_run is not None and next_run <= now
+
+
+def _stations(data, day, lang):
+    """
+    The stations of the homestead that stood still longest that day
+    """
+    stations = ((data.get('days') or {}).get(day) or {}).get('stations') or {}
+    rows = []
+    for station in stations.values():
+        hours = station.get('stopped_h') or 0
+        if hours < 1:
+            continue
+        name = station.get('name') or ''
+        if isinstance(name, dict):
+            name = name.get(lang) or name.get('zh-CN') or ''
+        causes = station.get('causes') or {}
+        cause = max(causes, key=causes.get) if causes else ''
+        rows.append((hours, name, text(lang, *STATION_TEXT.get(cause, (cause, cause)))))
+    rows.sort(reverse=True)
+    return [text(lang, f'{name}停工 {hours:.1f} 小时：{cause}', f'{name} stood still for {hours:.1f} h: {cause}')
+            for hours, name, cause in rows[:STATIONS] if name]
+
+
+def report(config, row, lang='zh-CN', current=True, folder=None, now=None):
+    """
+    Args:
+        config (Config):
+        row (dict): A day of DayHistory
+        lang (str): 'zh-CN' or 'en-US'
+        current (bool): If the day is still running
+
+    Returns:
+        tuple[str, list[str]]: Title and lines
+    """
+    date = datetime.strptime(row['day'], '%Y-%m-%d').strftime('%m-%d')
+    daily, weekly = _level(row, 'daily'), _level(row, 'weekly')
+    title = text(lang, f'APC 日报 {date}', f'APC report {date}')
+    if daily:
+        title = text(lang, f'{title}：日常 {daily}', f'{title}: daily {daily}')
+
+    lines = []
+    parts = []
+    if daily:
+        parts.append(text(lang, f'日常活跃 {daily}', f'Daily activity {daily}'))
+    if weekly:
+        parts.append(text(lang, f'周常活跃 {weekly}', f'Weekly activity {weekly}'))
+    if _level(row, 'battle_pass'):
+        level = row['level']['battle_pass'][0]
+        parts.append(text(lang, f'游记 {level} 级', f'Battle pass level {level}'))
+    if current and row['level'].get('stamina'):
+        stamina = row['level']['stamina'][0]
+        parts.append(text(lang, f'体力剩 {stamina}', f'{stamina} stamina left'))
+    if parts:
+        lines.append(' · '.join(parts))
+
+    done = [text(lang, *GAIN_TEXT[name]).format(f'{row["gain"][name]:,}')
+            for name in GAIN_TEXT if row['gain'].get(name)]
+    if done:
+        lines.append(text(lang, '完成：', 'Done: ') + text(lang, '、', ', ').join(done))
+    owned = []
+    for name, names in AMOUNT_TEXT.items():
+        first, last = row['amount'].get(name, (0, 0))
+        if last:
+            owned.append(f'{text(lang, *names)} {last - first:+,}{text(lang, "（现有 ", " (now ")}{last:,}'
+                         f'{text(lang, "）", ")")}')
+    if owned:
+        lines.append(text(lang, '收支：', 'Balance: ') + text(lang, '、', ', ').join(owned))
+    income = ((_side_file(config, 'home_loop', folder).get('days') or {}).get(row['day']) or {}).get('income')
+    if income:
+        lines.append(text(lang, f'家园收入：{income:,} 硬币', f'Homestead income: {income:,} coins'))
+
+    left = undone(config, row, lang, current=current, folder=folder, now=now)
+    if left:
+        lines.append(text(lang, '没做完：', 'Not done:'))
+        lines += [f'- {line}' for line in left]
+    else:
+        lines.append(text(lang, '没有落下的。', 'Nothing was left undone.'))
+
+    runs = sum(entry['runs'] for entry in row['tasks'].values())
+    minutes = sum(entry['seconds'] for entry in row['tasks'].values()) // 60
+    lines.append(text(lang, f'共运行 {runs} 次任务，{minutes // 60} 小时 {minutes % 60} 分钟',
+                      f'{runs} task runs, {minutes // 60} h {minutes % 60} min'))
+    return title, lines
+
+
+def report_of(config, when=None, lang='zh-CN', folder=None, now=None):
+    """
+    Args:
+        config (Config):
+        when (datetime): The time the report was due, default now: a report APC was not running for is about the day
+            it was due in. The first MORNING hours of a game day belong to the day before
+        lang (str): 'zh-CN' or 'en-US'
+
+    Returns:
+        tuple[str, list[str]]: Title and lines
+    """
+    now = now or getnow()
+    when = when or now
+    day = server_day(when)
+    if when - day_start(day) < timedelta(hours=MORNING):
+        day = server_day(day_start(day) - timedelta(hours=1))
+    history = DayHistory(config, folder=folder)
+    # Closes a row of an earlier day
+    today = history.today(now)
+    if day != today['day']:
+        for row in history.days():
+            if row['day'] == day:
+                return report(config, row, lang, current=False, folder=folder, now=now)
+    return report(config, today, lang, folder=folder, now=now)

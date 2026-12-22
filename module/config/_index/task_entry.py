@@ -65,6 +65,10 @@ class TaskEntryGenerated(AlasioScheduler):
         from tasks.daily.daily_quest import DailyQuest
         DailyQuest(config=self.config, device=self.device).run()
 
+    def DailyReport(self):
+        from tasks.tool.daily_report import DailyReport
+        DailyReport(config=self.config, device=self.device).run()
+
     def DataUpdate(self):
         from tasks.data_update.data_update import DataUpdate
         DataUpdate(config=self.config, device=self.device).run()
@@ -84,6 +88,10 @@ class TaskEntryGenerated(AlasioScheduler):
     def ExploreReset(self):
         from tasks.explore.reset import ExploreReset
         ExploreReset(config=self.config, device=self.device).run()
+
+    def FeedbackPack(self):
+        from tasks.tool.feedback import FeedbackPack
+        FeedbackPack(config=self.config, device=self.device).run()
 
     def Freebies(self):
         from tasks.freebies.freebies import Freebies
@@ -152,6 +160,10 @@ class TaskEntryGenerated(AlasioScheduler):
     def MainQuestClear(self):
         from tasks.dungeon.main_quest_clear import MainQuestClear
         MainQuestClear(config=self.config, device=self.device).run()
+
+    def Notify(self):
+        from tasks.tool.notify import Notify
+        Notify(config=self.config, device=self.device).run()
 
     def Oculus(self):
         from tasks.oculus.oculus import Oculus

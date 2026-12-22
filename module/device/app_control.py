@@ -15,7 +15,7 @@ from module.config.server import (
     is_promilia_package,
 )
 from module.device.connection import Connection
-from module.exception import RequestHumanTakeover
+from module.exception import NeedPlayerError
 
 # package: server_id across Official, Bilibili (B服), and all registered Android channels
 VALID_PACKAGE = all_valid_packages()
@@ -41,10 +41,7 @@ class AppControl(Connection):
         for pkg in BILIBILI_CLOUD_HOST_PACKAGES:
             if pkg in installed:
                 return pkg
-        logger.critical(
-            '未在模拟器/手机上检测到哔哩哔哩客户端（tv.danmaku.bili），请先安装哔哩哔哩 App 或切换为网页云游戏'
-        )
-        raise RequestHumanTakeover('Bilibili App (tv.danmaku.bili) is not installed on this device')
+        raise NeedPlayerError('no_bilibili', 'Bilibili App (tv.danmaku.bili) is not installed on this device')
 
     @cached_property
     def package(self):
@@ -101,8 +98,8 @@ class AppControl(Connection):
                 spec = detect_server_from_package(custom)
                 logger.attr('ChannelServer', spec.name if spec else f'自定义渠道 ({custom})')
                 return custom
-            logger.critical('Game.PackageName is set to custom, but Game.CustomPackage is empty')
-            raise RequestHumanTakeover
+            raise NeedPlayerError(
+                'no_custom_package', 'Game.PackageName is set to custom, but Game.CustomPackage is empty')
         if package == 'cn_bilibili_cloud' or is_bilibili_cloud_host_package(package):
             self._is_bilibili_cloud = True
             host_pkg = (
@@ -141,10 +138,9 @@ class AppControl(Connection):
                 if spec is not None:
                     logger.attr('ChannelServer', spec.name)
                 return fg
-            logger.critical(
-                f'Multiple game packages found: {found}, please select your channel in Game.PackageName'
-            )
-            raise RequestHumanTakeover
+            raise NeedPlayerError(
+                'several_clients',
+                f'Multiple game packages found: {found}, please select your channel in Game.PackageName')
         # Fallback: when no native 30GB game client is installed, check if Bilibili App is installed for B站云试玩!
         bili_hosts = [p for p in BILIBILI_CLOUD_HOST_PACKAGES if p in installed]
         if bili_hosts:
@@ -156,8 +152,7 @@ class AppControl(Connection):
             if spec is not None:
                 logger.attr('ChannelServer', f'{spec.name} [{chosen}]')
             return chosen
-        logger.critical('Azur Promilia is not installed on this device')
-        raise RequestHumanTakeover
+        raise NeedPlayerError('no_client', 'Azur Promilia is not installed on this device')
 
     def app_current(self):
         """
@@ -228,8 +223,7 @@ class AppControl(Connection):
             f'cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {pkg}')
         res = re.search(r'^([\w.]+/[\w.$]+)\s*$', output, re.MULTILINE)
         if not res:
-            logger.critical(f'Cannot find the launcher activity of {pkg}')
-            raise RequestHumanTakeover
+            raise NeedPlayerError('no_client', f'Cannot find the launcher activity of {pkg}')
         self.adb_shell(f'am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {res.group(1)}')
 
     def app_stop(self):

@@ -5,7 +5,7 @@ from alasio.logger import logger
 
 from module.device.browser import read_session_meta, resolve_browser_candidates
 from module.device.cloud_login import CloudLoginSession
-from module.exception import RequestHumanTakeover
+from module.exception import NeedPlayerError
 
 
 class CloudLogin:
@@ -90,8 +90,8 @@ class CloudLogin:
                     logger.info('Cloud game login credentials saved persistently')
                     return
                 if snap['state'] in ('closed', 'error'):
-                    raise RequestHumanTakeover(f'Cloud login did not complete: {snap.get("message")}')
+                    raise NeedPlayerError('cloud_login', f'Cloud login did not complete: {snap.get("message")}')
                 time.sleep(1.0)
-            raise RequestHumanTakeover('Cloud login timed out after 5 minutes')
+            raise NeedPlayerError('cloud_login', 'Cloud login timed out after 5 minutes')
         finally:
             sess.close()

@@ -20,7 +20,7 @@ from alasio.device.base import DeviceBase
 from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
-from module.exception import EmulatorNotRunningError, RequestHumanTakeover
+from module.exception import EmulatorNotRunningError, NeedPlayerError, RequestHumanTakeover
 
 RETRY_TRIES = 5
 # Errors that a reconnect may fix
@@ -147,10 +147,9 @@ class Connection(DeviceBase):
         serial = revise_serial(serial)
         if serial and serial != 'auto':
             if not re.fullmatch(r'[^:\s]+:\d{1,5}', serial):
-                logger.critical(
-                    f'Serial "{serial}" is not supported, APC connects to the device over TCP, '
-                    f'please use "host:port", e.g. "127.0.0.1:16384"')
-                raise RequestHumanTakeover
+                raise NeedPlayerError(
+                    'bad_serial', f'Serial "{serial}" is not supported, APC connects to the device over TCP, '
+                                  f'please use "host:port", e.g. "127.0.0.1:16384"')
             return serial
 
         logger.info('Serial is "auto", searching local devices')
@@ -175,10 +174,9 @@ class Connection(DeviceBase):
             self.config.Emulator_Serial = serial
             return serial
         if not found:
-            logger.critical('No device found, please start your emulator and set Emulator.Serial')
-        else:
-            logger.critical(f'Multiple devices found: {found}, please set Emulator.Serial to one of them')
-        raise RequestHumanTakeover
+            raise NeedPlayerError('no_device', 'No device found, please start your emulator and set Emulator.Serial')
+        raise NeedPlayerError(
+            'several_devices', f'Multiple devices found: {found}, please set Emulator.Serial to one of them')
 
     @cached_property
     def host_port(self):
@@ -206,10 +204,9 @@ class Connection(DeviceBase):
                 return True
             except (AdbAuthRejected, AdbAuthKeyMissing, AdbAuthKeyInvalid) as e:
                 logger.error(e)
-                logger.critical(
-                    f'Device {self.serial} rejected the adb key, '
-                    f'please allow USB debugging of this computer on the device')
-                raise RequestHumanTakeover
+                raise NeedPlayerError(
+                    'adb_rejected', f'Device {self.serial} rejected the adb key, '
+                                    f'please allow USB debugging of this computer on the device')
             except ADB_RETRY_ERRORS + (OSError,) as e:
                 logger.warning(f'Failed to connect {self.serial}: {type(e).__name__}: {e}')
                 time.sleep(1 + trial)

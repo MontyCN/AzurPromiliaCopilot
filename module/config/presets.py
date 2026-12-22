@@ -68,6 +68,9 @@ FORBIDDEN_TASKS = frozenset({
     'DeviceCheck',
     'CloudLogin',
     'PresetApply',
+    'Notify',
+    'DailyReport',
+    'FeedbackPack',
     'ExploreReset',
     'SpecialExchange',
     'Redeem',
@@ -88,6 +91,8 @@ FORBIDDEN_GROUPS = frozenset({
     'SpecialExchange',
     'Redeem',
     'PresetApply',
+    'Notify',
+    'DailyReport',
     'ExploreReset',
 })
 

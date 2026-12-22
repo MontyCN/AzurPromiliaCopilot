@@ -11,6 +11,18 @@
       }
     }
   },
+  "FeedbackPack": {
+    "_info": {
+      "zh-CN": {
+        "name": "生成反馈包",
+        "help": "遇到问题时点启动：把版本、改过的设置、最近的出错记录和今天的日志打成一个 zip，放在 log/feedback 文件夹，并给出填好一部分的反馈链接。UID、密钥和登录信息会去掉，不会上传任何东西"
+      },
+      "en-US": {
+        "name": "Feedback Pack",
+        "help": "Start it when something went wrong: packs the version, your changed settings, the latest errors and the log of today into one zip under log/feedback, and gives the link of a partly filled issue form. UID, keys and logins are removed, nothing is uploaded"
+      }
+    }
+  },
   "GameSettings": {
     "_info": {
       "zh-CN": {

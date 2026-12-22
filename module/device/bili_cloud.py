@@ -50,7 +50,7 @@ from module.device.cloud_patch import mask_uid
 from module.device.control import TouchBuilder, ensure_int, ensure_time, insert_swipe, point2str
 from module.device.device import StuckAndClickMixin
 from module.device.screenshot import SCREEN_SIZE, limit_in
-from module.exception import GameNotRunningError, RequestHumanTakeover, session_terminated
+from module.exception import GameNotRunningError, NeedPlayerError, RequestHumanTakeover, session_terminated
 
 # ---------------------------------------------------------------------------
 # Protocol constants (from Bilibili Android client & Haima HMCP SaaS SDK)
@@ -757,7 +757,7 @@ class BiliCloudApiClient:
     def get_balance(self, game_base_id: int = BILI_GAME_BASE_ID) -> dict:
         res = self.post('v2/user/balance', {'user_id': self.mid, 'game_base_id': game_base_id})
         if res.get('code') == -101:
-            raise RequestHumanTakeover('B站云游戏登录已过期，请重新扫码登录')
+            raise NeedPlayerError('cloud_login', 'B站云游戏登录已过期，请重新扫码登录')
         if res.get('code') != 0:
             raise RuntimeError(f'Bilibili balance error: code={res.get("code")} msg={res.get("message")}')
         return res.get('data') or {}
@@ -781,7 +781,7 @@ class BiliCloudApiClient:
         )
         code = res.get('code')
         if code == -101:
-            raise RequestHumanTakeover('B站云游戏登录已过期，请重新扫码登录')
+            raise NeedPlayerError('cloud_login', 'B站云游戏登录已过期，请重新扫码登录')
         if code != 0:
             raise RuntimeError(f'Bilibili acquire failed: code={code} msg={res.get("message")}')
         return res.get('data') or {}
@@ -1776,7 +1776,8 @@ class BilibiliCloudDevice(StuckAndClickMixin, DeviceBase):
 
         tok = load_bili_token(self.config.config_name)
         if tok is None:
-            raise RequestHumanTakeover('未找到 B 站云游戏登录凭证，请先在「云游戏」页面使用哔哩哔哩 App 扫码登录')
+            raise NeedPlayerError(
+                'cloud_login', '未找到 B 站云游戏登录凭证，请先在「云游戏」页面使用哔哩哔哩 App 扫码登录')
 
         api = BiliCloudApiClient(tok['mid'], tok['access_token'])
         # Check balance & VIP status to pick the right channel priority (1 for 畅玩卡, 0 for normal)
@@ -2366,7 +2367,7 @@ class BilibiliCloudDevice(StuckAndClickMixin, DeviceBase):
         logger.critical(
             f'Bilibili Cloud resolution mismatch: {width}x{height}, expected {SCREEN_SIZE[0]}x{SCREEN_SIZE[1]}'
         )
-        raise RequestHumanTakeover(f'Bilibili Cloud resolution mismatch: {width}x{height}')
+        raise NeedPlayerError('resolution', f'Bilibili Cloud resolution mismatch: {width}x{height}')
 
     def check_screen_black(self, image) -> bool:
         if self._screen_black_checked:

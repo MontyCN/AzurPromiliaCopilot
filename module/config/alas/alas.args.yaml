@@ -46,3 +46,35 @@ TaskTurns:
 ErrorHandling:
 
 DataUpdate:
+
+# 通知: where and about what a message is sent (module/notify.py). No channel, no message
+Notify:
+  args:
+    # onepush: the YAML of Error.OnePushConfig, `provider: null` in a new config
+    Channel:
+      value: onepush
+      option: [ onepush, bark, serverchan, pushplus, wechatwork, dingtalk, lark, telegram, discord, ntfy ]
+    # Key of the channel, and what else it needs. Never logged, exported or packed
+    Key:
+      dt: input
+      value: ""
+    Target:
+      dt: input
+      value: ""
+    Language:
+      value: zh-CN
+      option: [ zh-CN, en-US ]
+    # The events, module.notify.EVENTS
+    Stop: true
+    Pause: true
+    NeedYou: true
+    SpecialKibo: true
+    Report: true
+
+# 今日收获: the report of the game day (module/report.py), logged at this hour of the computer's clock and sent if
+# Notify.Report is on. In the first 8 hours after the reset it is about the day before
+DailyReport:
+  args:
+    Hour:
+      value: 22
+      range: 0~23

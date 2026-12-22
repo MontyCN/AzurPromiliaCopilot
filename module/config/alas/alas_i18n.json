@@ -222,5 +222,161 @@
         "help": "Once a day, read what the overview dashboard shows: crystals and Uni in the bag, stamina, weekly remnant claims and crisis keys"
       }
     }
+  },
+  "Notify": {
+    "_info": {
+      "zh-CN": {
+        "name": "通知",
+        "help": "出问题或者有收获时给手机发消息。没有选推送方式就什么都不发。填好后点启动按钮，会发一条测试消息"
+      },
+      "en-US": {
+        "name": "Notifications",
+        "help": "Messages to your phone when something goes wrong or a day is done. Nothing is sent until you choose a channel. The start button sends a test message"
+      }
+    },
+    "Channel": {
+      "zh-CN": {
+        "name": "推送方式",
+        "help": "选一个你在用的，然后填写下面的密钥。列表里没有的（邮件、企业微信应用、gotify 等）用第一项，在「调试设置」里按 OnePush 的写法填写",
+        "option_i18n": {
+          "onepush": "不推送（或用调试设置里的 OnePush 配置）",
+          "bark": "Bark（苹果手机）",
+          "serverchan": "Server 酱（微信）",
+          "pushplus": "PushPlus（微信）",
+          "wechatwork": "企业微信群机器人",
+          "dingtalk": "钉钉群机器人",
+          "lark": "飞书群机器人",
+          "telegram": "Telegram 机器人",
+          "discord": "Discord 频道",
+          "ntfy": "ntfy（安卓 / 苹果）"
+        }
+      },
+      "en-US": {
+        "name": "Channel",
+        "help": "Choose the one you use, then fill in the key below. For others (mail, gotify ...) keep the first option and write the OnePush config under Debug Settings",
+        "option_i18n": {
+          "onepush": "None (or the OnePush config under Debug Settings)",
+          "bark": "Bark (iPhone)",
+          "serverchan": "ServerChan (WeChat)",
+          "pushplus": "PushPlus (WeChat)",
+          "wechatwork": "WeCom group bot",
+          "dingtalk": "DingTalk group bot",
+          "lark": "Lark group bot",
+          "telegram": "Telegram bot",
+          "discord": "Discord channel",
+          "ntfy": "ntfy app (Android / iOS)"
+        }
+      }
+    },
+    "Key": {
+      "zh-CN": {
+        "name": "密钥",
+        "help": "Bark 填设备 key，Server 酱填 SendKey，PushPlus 填 token，企业微信填地址里 key= 后面的部分，钉钉填 access_token，飞书和 Discord 填整个 webhook 地址，Telegram 填机器人 token，ntfy 填主题名。只保存在这台电脑上，不会写进日志、导出文件和反馈包"
+      },
+      "en-US": {
+        "name": "Key",
+        "help": "Bark: device key. ServerChan: SendKey. PushPlus: token. WeCom: the part after key= in the address. DingTalk: access_token. Lark and Discord: the whole webhook address. Telegram: bot token. ntfy: topic. Kept on this computer only, never in logs, exports or the feedback pack"
+      }
+    },
+    "Target": {
+      "zh-CN": {
+        "name": "附加参数",
+        "help": "大多数方式留空。Telegram 必填：你的 chat id。可选：钉钉的加签密钥、飞书的关键词、自己搭建的 Bark 或 ntfy 服务器地址"
+      },
+      "en-US": {
+        "name": "Extra",
+        "help": "Empty for most channels. Telegram needs your chat id. Optional: the signing secret of DingTalk, the keyword of Lark, the address of your own Bark or ntfy server"
+      }
+    },
+    "Language": {
+      "zh-CN": {
+        "name": "消息语言",
+        "help": "推送消息和日报用的语言",
+        "option_i18n": {
+          "zh-CN": "简体中文",
+          "en-US": "英文"
+        }
+      },
+      "en-US": {
+        "name": "Message Language",
+        "help": "Language of the messages and the daily report",
+        "option_i18n": {
+          "zh-CN": "Simplified Chinese",
+          "en-US": "English"
+        }
+      }
+    },
+    "Stop": {
+      "zh-CN": {
+        "name": "APC 停了",
+        "help": "遇到自己解决不了的问题停下来时告诉你原因和怎么办，例如云游戏登录过期、没找到模拟器"
+      },
+      "en-US": {
+        "name": "APC Stopped",
+        "help": "When APC stops because it can not go on, with the cause and what to do, e.g. an expired cloud login or no emulator"
+      }
+    },
+    "Pause": {
+      "zh-CN": {
+        "name": "任务暂停 / 游戏维护",
+        "help": "某个任务连续失败被暂停时（其他任务照常运行），以及维护、掉线等进不去游戏和恢复时"
+      },
+      "en-US": {
+        "name": "Task Paused / Maintenance",
+        "help": "When a task keeps failing and is paused (the others go on), and when the game can not be entered, e.g. for maintenance, and is back"
+      }
+    },
+    "NeedYou": {
+      "zh-CN": {
+        "name": "需要你处理",
+        "help": "APC 照常运行，但有件事只有你能做，例如奇波小屋满了。同一件事每天最多一条"
+      },
+      "en-US": {
+        "name": "Needs You",
+        "help": "APC goes on, but there is something only you can do, e.g. a full kibo box. At most once a day for the same thing"
+      }
+    },
+    "SpecialKibo": {
+      "zh-CN": {
+        "name": "异色 / 星彩 / 珍迹奇波",
+        "help": "发现时立刻发一条，带地图和位置；收服或离开后再发一条结果"
+      },
+      "en-US": {
+        "name": "Special Kibo",
+        "help": "At once when one is found, with the map and the place, and again with the result"
+      }
+    },
+    "Report": {
+      "zh-CN": {
+        "name": "日报",
+        "help": "每天一条今日收获：完成了什么、收支多少、什么没做完和原因。时间在下面的「今日收获」里设置"
+      },
+      "en-US": {
+        "name": "Daily Report",
+        "help": "One message a day: what was done, earned and spent, what was not finished and why. The hour is set on the card Daily Report below"
+      }
+    }
+  },
+  "DailyReport": {
+    "_info": {
+      "zh-CN": {
+        "name": "今日收获",
+        "help": "每天到点把这一天的收获写进日志：日常和周常活跃、打了几次、收支、没做完的和原因。点启动按钮马上看今天到现在的。要发到手机，在「通知」里选推送方式并打开「日报」"
+      },
+      "en-US": {
+        "name": "Daily Report",
+        "help": "Writes the day into the log at the chosen hour: activity points, fights, balance, what was not finished and why. The start button shows today so far. To get it on your phone, choose a channel under Notifications and keep Daily Report on"
+      }
+    },
+    "Hour": {
+      "zh-CN": {
+        "name": "几点生成",
+        "help": "按这台电脑的时间，0 ~ 23 点。选早上（换日后 8 小时内）时，日报说的是前一天；当时有任务在跑就等它跑完"
+      },
+      "en-US": {
+        "name": "Hour",
+        "help": "By the clock of this computer, 0 to 23. In the first 8 hours after the daily reset the report is about the day before; a running task is finished first"
+      }
+    }
   }
 }
