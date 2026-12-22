@@ -1,3 +1,5 @@
+from datetime import date
+
 import numpy as np
 import pytest
 from alasio.testing.screenshot import image
@@ -124,8 +126,8 @@ class StubCrisis(Crisis):
 @pytest.fixture
 def day(monkeypatch):
     state = {'day': '2026-12-22'}  # a Tuesday: 6 days left in the week
-    monkeypatch.setattr('tasks.crisis.crisis.game_day', lambda: state['day'])
-    monkeypatch.setattr(tiers, 'game_day', lambda: state['day'])
+    monkeypatch.setattr('tasks.crisis.crisis.server_date', lambda: date.fromisoformat(state['day']))
+    monkeypatch.setattr(tiers, 'server_day', lambda: state['day'])
     monkeypatch.setattr(type(Config('template', task='Crisis').CrisisRunsToday), 'update', lambda self: None)
     return state
 

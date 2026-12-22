@@ -1,6 +1,5 @@
 import re
 import unicodedata
-from datetime import date
 
 from alasio.base.scheduler.task_entry import alasio_task
 from alasio.base.timer import Timer
@@ -8,10 +7,11 @@ from alasio.logger import logger
 
 from assets.crisis.page.asset import CRISIS_TIER_SELECTED
 from module.base.button import ClickButton, get_button
+from module.base.server_day import server_date
 from module.ocr.ocr import DigitCounter, Ocr
 from tasks.base.page import page_crisis
 from tasks.combat.combat import Combat
-from tasks.combat.tiers import TierMemory, game_day
+from tasks.combat.tiers import TierMemory
 from tasks.crisis.keywords import CrisisStage
 
 # The tier column at the left, it scrolls
@@ -233,7 +233,7 @@ class Crisis(Combat):
         Returns:
             int: Runs to do today
         """
-        days = 7 - date.fromisoformat(game_day()).weekday()
+        days = 7 - server_date().weekday()
         runs = max(keys - (days - 1), 0)
         if not runs and keys and not self.config.CrisisRunsToday.Value:
             runs = 1

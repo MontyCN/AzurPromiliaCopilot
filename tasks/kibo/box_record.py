@@ -61,7 +61,8 @@ class BoxKibo:
             'score', 'species_id', 'name', 'level', 'stats', 'genes', 'shiny', 'starlight', 'rare'))
 
     def text(self) -> str:
-        return f'{self.house:02d}号小屋 {self.row + 1}排{self.col + 1}列 {self.name} Lv.{self.level}: {"，".join(self.reasons)}'
+        where = f'{self.house:02d}号小屋 {self.row + 1}排{self.col + 1}列'
+        return f'{where} {self.name} Lv.{self.level}: {"，".join(self.reasons)}'
 
 
 class BoxRecord:

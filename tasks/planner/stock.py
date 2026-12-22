@@ -26,8 +26,8 @@ BAG_GRID = ClickButton((100, 130, 900, 666), name='BAG_GRID')
 # Wait two consecutive non-moving drags (~1.5s+) before deciding the bag grid is at the bottom
 BAG_LIST = DragList('BAG_LIST', area=(105, 138, 895, 660), direction='down', drag_vector=(0.65, 0.78))
 
-# common_item.type of what kibo growth takes, all on the material sub tab: potential fruits, 源脉果, factor fruits, 源金果,
-# 潜能训练补给, evolution items, 回响
+# common_item.type of what kibo growth takes, all on the material sub tab: potential fruits, 源脉果, factor fruits,
+# 源金果, 潜能训练补给, evolution items, 回响
 KIBO_ITEM_TYPES = frozenset({320, 321, 322, 330, 411, 499, 503})
 
 BAG_SUB_TAB = Switch('BagSubTab', is_selector=True)
@@ -128,8 +128,8 @@ def stock_of(counts, crystal_reserve=0, fruit_reserve=0):
 
 def kibo_scan_items(config):
     """
-    The materials of the last kibo plan (KiboPlanner: 源脉果, 回响, potential fruits, evolution items, 潜能训练补给) that
-    lie on the material sub tab, so that its next bill knows what is owned.
+    The materials of the last kibo plan (KiboPlanner: 源脉果, 回响, potential fruits, evolution items, 潜能训练补给)
+    that lie on the material sub tab, so that its next bill knows what is owned.
 
     Returns:
         list[Item]:

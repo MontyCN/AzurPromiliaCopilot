@@ -17,7 +17,6 @@ tasks/base/popup.py::is_minigame_reward_header::达成条件
 tasks/base/popup.py::is_minigame_start_label::开启
 tasks/base/popup.py::is_minigame_start_label::开始
 tasks/base/popup.py::is_minigame_start_label::挑战
-tasks/battle_pass/battle_pass.py::BattlePass.handle_weekly_cap::游记
 tasks/battle_pass/progress.py::BattlePassProgress.battle_pass_task_cards::已领
 tasks/battle_pass/progress.py::BattlePassProgress.battle_pass_task_cards::领取
 tasks/battle_pass/soul.py::SoulChoice.soul_box_open::特别记忆礼盒

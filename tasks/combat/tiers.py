@@ -1,18 +1,22 @@
 """
 Difficulties that were lost, so that a fight the team cannot win is not tried again every day (日常委托, 往厄残影,
 危机讨伐), and the limits of every loop that fights. config/<config>.tiers.json:
-{"tiers": {key: {"won": highest one won, "lost": {tier: row}}}, "fights": {group: {"day", "calls", "unpaid"}}}.
+{"tiers": {key: {"won": highest one won, "lost": {tier: row}, "reached": row}},
+"fights": {group: {"day", "calls", "unpaid"}}}.
 
 - lost (the enemy won): a tier never won before is given up after one loss, one that was won after two in a row; it and
   those above it wait until the team is stronger, or RETRY_DAYS.
 - stalled (left without damage for a while, nobody won), or won by hand without reaching the chest: they count for the
   rest of the game day only, the cause may be the fight and not the team.
 A win at the difficulty forgets its losses.
+- reached: where the limit of fights ended a run, before the losses told which tier the team wins. The next days go on
+  from there, also with a difficulty the player chose, until the team is stronger or RETRY_DAYS.
 """
-from datetime import date, datetime, timedelta, timezone
+from datetime import date
 
 from alasio.logger import logger
 
+from module.base.server_day import server_day
 from module.config.config_file import ConfigFile
 
 # What the strength must grow by before a lost difficulty is tried again: about one character raised by a level cap,
@@ -26,20 +30,6 @@ LOSSES_WON = 2
 # and those that claimed nothing. No rule needs that many, they end a loop whose rule is wrong.
 FIGHTS_RUN, FIGHTS_DAY = 40, 120
 UNPAID_RUN, UNPAID_DAY = 10, 20
-# Every server of the game runs on this clock, JP included; the game day starts at 04:00
-SERVER_TZ = timezone(timedelta(hours=8))
-
-
-def game_day(now=None):
-    """
-    Args:
-        now (datetime): An aware datetime, None for the present
-
-    Returns:
-        str: The game day, 'YYYY-MM-DD', whatever the clock and time zone of the computer
-    """
-    now = datetime.now(SERVER_TZ) if now is None else now.astimezone(SERVER_TZ)
-    return (now - timedelta(hours=4)).date().isoformat()
 
 
 def team_strength(config):
@@ -100,7 +90,7 @@ class TierMemory:
         """
         if not row['losses']:
             return False
-        if (date.fromisoformat(game_day()) - date.fromisoformat(row['lost_day'])).days >= RETRY_DAYS:
+        if (date.fromisoformat(server_day()) - date.fromisoformat(row['lost_day'])).days >= RETRY_DAYS:
             return False
         strength, by = team_strength(self.config)
         return by == row['by'] and strength < row['strength'] + STRENGTH_STEP
@@ -122,9 +112,12 @@ class TierMemory:
         for tier, row in entry['lost'].items():
             tier = int(tier)
             need = max(losses, LOSSES_WON if tier <= entry['won'] else 1)
-            if row['day'] == game_day() and row['today'] >= need \
+            if row['day'] == server_day() and row['today'] >= need \
                     or not today and row['losses'] >= need and self.counts(row):
                 given_up.append(tier)
+        reached = entry.get('reached')
+        if reached and self.counts(reached):
+            given_up.append(reached['tier'] + 1)
         return min(given_up) - 1 if given_up else None
 
     def lost(self, key, tier, result='lost'):
@@ -134,7 +127,7 @@ class TierMemory:
             tier (int): Difficulty fought, 1 is I
             result (str): 'lost', or 'stalled' for a fight that did not tell if the team can win
         """
-        day = game_day()
+        day = server_day()
         lost = self.entry(key)['lost']
         row = lost.setdefault(
             str(tier), {'losses': 0, 'lost_day': day, 'strength': 0, 'by': '', 'day': day, 'today': 0})
@@ -167,19 +160,23 @@ class TierMemory:
         for lost in [t for t in entry['lost'] if int(t) <= tier]:
             logger.info(f'Tier memory: {key} {tier} won, the losses at {lost} are forgotten')
             del entry['lost'][lost]
+        if tier >= entry.get('reached', {'tier': tier + 1})['tier']:
+            del entry['reached']
         entry['won'] = max(entry['won'], tier)
         self.save()
 
     def result(self, key, tier, main):
         """
         Remember how the last combat() ended and count it for fights_left(). Every loop that fights calls it once
-        after each combat().
+        after each combat(). Without a fight (the stamina was short) there is nothing to remember.
 
         Args:
             key (str):
             tier (int): Difficulty fought, 1 is I
             main (Combat):
         """
+        if main.combat_result is None:
+            return
         paid = main.combat_claimed > 0
         if paid or main.combat_result == 'won' and not main.combat_defeated:
             self.won(key, tier)
@@ -191,13 +188,18 @@ class TierMemory:
         group = key.split(':')[0]
         run = self.run.setdefault(group, [0, 0])
         row = self.fights.get(group)
-        if row is None or row['day'] != game_day():
-            row = self.fights[group] = {'day': game_day(), 'calls': 0, 'unpaid': 0}
+        if row is None or row['day'] != server_day():
+            row = self.fights[group] = {'day': server_day(), 'calls': 0, 'unpaid': 0}
         run[0] += 1
         row['calls'] += 1
         if not paid:
             run[1] += 1
             row['unpaid'] += 1
+            if main.combat_defeated and (run[1] >= UNPAID_RUN or row['unpaid'] >= UNPAID_DAY):
+                strength, by = team_strength(self.config)
+                self.entry(key)['reached'] = {
+                    'tier': tier, 'losses': 1, 'lost_day': server_day(), 'strength': strength, 'by': by}
+                logger.info(f'Tier memory: {key} goes on from {tier} the next day')
         self.save()
 
     """
@@ -212,7 +214,7 @@ class TierMemory:
         """
         calls, unpaid = self.run.get(group, (0, 0))
         row = self.fights.get(group)
-        if row is None or row['day'] != game_day():
+        if row is None or row['day'] != server_day():
             row = {'calls': 0, 'unpaid': 0}
         if calls < FIGHTS_RUN and row['calls'] < FIGHTS_DAY and unpaid < UNPAID_RUN and row['unpaid'] < UNPAID_DAY:
             return True

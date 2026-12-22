@@ -1,28 +1,20 @@
 """The difficulties a team lost (tasks/combat/tiers.py)"""
-from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
 
 from tasks.combat import tiers
-from tasks.combat.tiers import SERVER_TZ, UNPAID_DAY, UNPAID_RUN, TierMemory, game_day
+from tasks.combat.tiers import UNPAID_DAY, UNPAID_RUN, TierMemory
 
 
 @pytest.fixture
 def world(monkeypatch, tmp_path):
     state = SimpleNamespace(day='2026-12-22', strength=(500, 'plan a'))
-    monkeypatch.setattr(tiers, 'game_day', lambda now=None: state.day)
+    monkeypatch.setattr(tiers, 'server_day', lambda now=None: state.day)
     monkeypatch.setattr(tiers, 'team_strength', lambda config: state.strength)
     config = SimpleNamespace(config_name='test', is_template_config=False)
     state.open = lambda: TierMemory(config, folder=str(tmp_path))
     return state
-
-
-def test_game_day():
-    assert game_day(datetime(2026, 12, 22, 3, 59, tzinfo=SERVER_TZ)) == '2026-12-21'
-    assert game_day(datetime(2026, 12, 22, 4, 0, tzinfo=SERVER_TZ)) == '2026-12-22'
-    # Monday 10:00 on the server is still Sunday in Los Angeles
-    assert game_day(datetime(2026, 12, 20, 18, 0, tzinfo=timezone(timedelta(hours=-8)))) == '2026-12-21'
 
 
 class TestMemory:
@@ -179,3 +171,34 @@ class TestResult:
         assert not world.open().fights_left('dungeon')
         world.day = '2026-12-23'
         assert world.open().fights_left('dungeon')
+
+    def test_nothing_fought(self, world):
+        # combat() without the stamina for a run is no fight, however often it is tried
+        for _ in range(UNPAID_DAY + 1):
+            world.open().result('dungeon:101', 1, fight(None))
+        assert world.open().fights_left('dungeon')
+        assert world.open().cap('dungeon:101') is None
+
+    def test_the_next_day_goes_on(self, world):
+        """A chosen VI, three losses a tier: the limit ended every day at III, a team that wins II never got there"""
+
+        def play():
+            memory = world.open()
+            fought = []
+            while memory.fights_left('dungeon'):
+                cap = memory.cap('dungeon:101', losses=3, today=True)
+                fought.append(6 if cap is None else cap)
+                won = fought[-1] <= 2
+                memory.result('dungeon:101', fought[-1], fight('won', 1) if won else fight('lost', defeated=True))
+                if won:
+                    break
+            return fought
+
+        assert play() == [6, 6, 6, 5, 5, 5, 4, 4, 4, 3]
+        world.day = '2026-12-23'
+        assert play() == [3, 3, 3, 2]
+        world.day = '2026-12-24'
+        assert play() == [3, 3, 3, 2]
+        # A stronger team starts at the chosen one again
+        world.day, world.strength = '2026-12-25', (600, 'plan a')
+        assert play()[0] == 6
