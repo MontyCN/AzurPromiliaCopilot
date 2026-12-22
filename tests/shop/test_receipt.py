@@ -293,6 +293,9 @@ class Page:
     # Misread once
     ([5, None, 3], 5, 2, 2),
     ([5, 5, 0, 3], 5, 2, 2),
+    # More than was bought is a misread, also twice on a still picture
+    ([5, 5, 0], 5, 2, UNTOLD),
+    (['popup', 0], 5, 2, 2),
     # All there was, and the card is gone
     ([None], 2, 2, 2),
     # Some should be left: where is the card?
@@ -429,6 +432,15 @@ def test_the_whole_grid(goods, left, count, after, shown, result):
     cards = {} if after is None else {goods: ShopCard(goods=goods, button=None, left=after, price=0)}
     note = {'id': goods.id, 'count': count, 'left': left, 'time': 0}
     assert ShopClerk.shop_told(note, cards, [goods], shown) == result
+
+
+def test_sold_out_by_a_missing_card_is_assumed(shop):
+    shop.receipt.open(ShopCard(goods=PERMANENT, button=None, left=1, price=0), 1)
+    note, = shop.receipt.pending()
+    settle = shop.clerk.shop_settle_receipt
+    assert settle(note, {}, [PERMANENT], True) == (1, True, True)
+    sold = ShopCard(goods=PERMANENT, button=None, left=0, price=0)
+    assert settle(note, {PERMANENT: sold}, [PERMANENT], True) == (1, False, True)
 
 
 def test_unmoved_before_a_refresh(shop, monkeypatch):

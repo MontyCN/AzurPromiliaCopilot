@@ -399,7 +399,8 @@ class ShopClerk(ShopUI):
 
         Returns:
             int | None: What was bought as this view of the page says, 0 if the limit did not go down, None if it does
-                not tell: no limit on the card, an equal twin, or the card is gone with some left to buy
+                not tell: no limit on the card, an equal twin, the card is gone with some left to buy, or its limit
+                went down by more than was bought, a misread
         """
         goods = card.goods
         if card.left < 0 or has_twin(goods, candidates):
@@ -409,7 +410,7 @@ class ShopClerk(ShopUI):
         if after is None:
             # All there was: the card leaves its place
             return quantity if card.left <= quantity else None
-        if after.left < 0:
+        if after.left < 0 or card.left - after.left > quantity:
             return None
         return max(card.left - after.left, 0)
 
@@ -587,7 +588,8 @@ class ShopClerk(ShopUI):
                            f'Nothing proves it, it is assumed to be made and counted, none is bought now')
             return count, True, False
         logger.info(f'{goods.cn}: a purchase of x{count} was cut off, bought x{max(told, 0)}')
-        return max(told, 0), False, True
+        # Sold out by a card that is missing, the scan may have missed it
+        return max(told, 0), told > 0 and goods not in cards, True
 
     def _kibo_planner_shop_hints(self):
         from tasks.kibo_planner.model import kibo_plan_hints
