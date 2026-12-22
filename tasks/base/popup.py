@@ -1,3 +1,5 @@
+import cv2
+import numpy as np
 from alasio.base.timer import Timer
 from alasio.ext.cache import cached_property
 from alasio.logger import logger
@@ -10,6 +12,7 @@ from assets.base.popup.asset import (
     GUIDE_BUBBLE_NEXT,
     GUIDE_CARD_CHECK,
     GUIDE_CARD_CLOSE,
+    GUIDE_SPOT,
     IME_CHECK,
     ITEM_DETAIL_CLOSE,
     KIBO_EXCHANGE_CHECK,
@@ -31,7 +34,7 @@ from assets.story.asset import (
 from module.base.base import ModuleBase
 from module.base.button import ClickButton, get_button
 from module.base.lang import game_lang
-from module.base.words import has_word, new_kanji
+from module.base.words import has_any_word, has_word, new_kanji
 from module.ocr.ocr import Ocr
 
 # Sign-in page 来自星海的礼赠: x centres of the day tiles 01..07
@@ -109,6 +112,55 @@ PUZZLE_GRID_CLOSE = ClickButton((1100, 160, 1180, 220), name='PUZZLE_GRID_CLOSE'
 PUZZLE_GRID_EDITOR_CLOSE = ClickButton((1224, 6, 1264, 46), name='PUZZLE_GRID_EDITOR_CLOSE')
 # 坐骑轮盘 overlay (opened by long-pressing MOUNT_BUTTON): empty upper-right scenery away from all HUD icons
 MOUNT_ROULETTE_DISMISS = ClickButton((880, 160, 960, 220), name='MOUNT_ROULETTE_DISMISS')
+
+# Forced guides that are answered, by a word of their bubble (guide_words of the client): the four steps of the mount
+# roulette, the duelist to select and to let go on the duel map, the snack bag, the explored share of the map.
+# The guides of the other pages stay for the player, a touch they ask for may spend something.
+GUIDE_SPOT_WORDS = ('坐骑轮盘', '进行骑乘', '这位对决者', '坐骑零食袋', '区域探索度')
+# From the star of a bubble to the button it points at, the ring of the smallest one (the mount button) is 35 px
+GUIDE_SPOT_REACH = 57
+# Mean brightness of a frame, no more than this under a guide (40 and 50 seen, a bright day in the world 110 to 150)
+GUIDE_SPOT_DIMMED = 90
+
+
+def guide_spot(image, star):
+    """
+    A forced guide dims the screen but for one button. A white bubble says what to do with it, and the star
+    (GUIDE_SPOT) sits on the side of the bubble that faces the button.
+
+    Args:
+        image (np.ndarray):
+        star (tuple[int, int, int, int]): Area of the star
+
+    Returns:
+        tuple[tuple, tuple] | None: Area of the bubble, area to touch; None if no bubble hangs on the star
+    """
+    x, y = (star[0] + star[2]) // 2, (star[1] + star[3]) // 2
+    left, top = max(x - 420, 0), max(y - 160, 0)
+    white = (image[top:y + 160, left:x + 420].min(axis=2) > 200).astype(np.uint8)
+    count, _, stats, _ = cv2.connectedComponentsWithStats(white, connectivity=4)
+    best = None
+    for x1, y1, width, height, size in stats[1:count].tolist():
+        if width < 120 or not 45 <= height <= 200 or size < width * height * 0.6:
+            continue
+        area = (left + x1, top + y1, left + x1 + width, top + y1 + height)
+        # Distance of the star to the four sides, and where the button is from there
+        sides = [
+            (abs(x - area[0]), area[1] <= y <= area[3], (-1, 0)),
+            (abs(x - area[2]), area[1] <= y <= area[3], (1, 0)),
+            (abs(y - area[1]), area[0] <= x <= area[2], (0, -1)),
+            (abs(y - area[3]), area[0] <= x <= area[2], (0, 1)),
+        ]
+        near = [(distance, way) for distance, beside, way in sides if beside and distance <= 24]
+        if near and (best is None or min(near)[0] < best[0]):
+            best = (*min(near), area)
+    if best is None:
+        return None
+    _, (dx, dy), area = best
+    tx, ty = x + dx * GUIDE_SPOT_REACH, y + dy * GUIDE_SPOT_REACH
+    if not (8 <= tx < 1272 and 8 <= ty < 712):
+        return None
+    return area, (tx - 6, ty - 6, tx + 6, ty + 6)
 
 
 class PopupHandler(ModuleBase):
@@ -377,6 +429,48 @@ class PopupHandler(ModuleBase):
         """
         if self.appear_then_click(GUIDE_BUBBLE_NEXT, interval=interval):
             logger.info('Guide bubble: next')
+            return True
+        return False
+
+    @cached_property
+    def guide_spot_timer(self):
+        return Timer(1)
+
+    def handle_guide_spot(self, interval=2.5):
+        """
+        The forced guide of a first visit: the screen is dimmed, the game takes nothing but the touch its bubble asks
+        for (12-22 a new player: 长按打开坐骑轮盘 at the first mount of a walk, GameStuckError; 请取消选择这位对决者 on
+        the duel map, GameTooManyClickError).
+
+        Returns:
+            bool: If touched
+        """
+        if not self.guide_spot_timer.reached():
+            return False
+        self.guide_spot_timer.reset()
+        image = self.device.image
+        # The search over the whole frame takes 50 ms, only a dimmed screen is worth it
+        if image is None or float(image[::16, ::16].mean()) > GUIDE_SPOT_DIMMED or not self.appear(GUIDE_SPOT):
+            return False
+        for star in self.match_multi(GUIDE_SPOT, search=None):
+            spot = guide_spot(image, star.area)
+            if spot is None:
+                continue
+            bubble, target = spot
+            text = ''.join(row.ocr_text for row in Ocr(bubble, name='OCR_GUIDE_SPOT').detect_and_ocr(image))
+            text = text.replace(' ', '')
+            if not has_any_word(text, *GUIDE_SPOT_WORDS):
+                logger.warning(f'A guide of the game waits for the player: {text}')
+                return False
+            button = ClickButton(target, name='GUIDE_SPOT_TARGET')
+            if not self.interval_is_reached(button, interval=interval):
+                return False
+            logger.info(f'Guide of the first visit: {text}')
+            if has_word(text, '长按'):
+                self.device.long_click(button)
+            else:
+                self.device.click(button)
+            self.interval_reset(button, interval=interval)
             return True
         return False
 
