@@ -36,6 +36,9 @@ LAG = .3
 UNSEEN = 2
 # Metres a marker may be off its Dulu's expected place before a second look has to confirm it
 DOUBT = 3.5
+# The camera turns by more than a drag asks for (9 drags of 12-22: 1.34 to 1.69), from .2 s after its start on, for 1.1 s
+DRAG = 1.47
+DRAG_START, DRAG_SECONDS = .2, 1.1
 # Degrees beside the middle of the view up to which a Dulu is on the screen
 VIEW = 31.
 
@@ -207,8 +210,9 @@ class HerdRound:
         self.now = self.seen = time.monotonic()
         # (bearing seen from the camera, time) of the run going on
         self.run = None
+        # (camera before, degrees, start) of the last turn
         self.turned = None
-        self.sweeps = self.gone = self.looks = 0
+        self.sweeps = self.gone = 0
 
     # ---- reading ----
     def look(self):
@@ -246,6 +250,10 @@ class HerdRound:
         for d in self.herd:
             if d.spawn and math.dist(here, d.spawn) < FLEE + 2.:
                 d.spawn = None
+        if self.turning():
+            # What is on the screen moves: the Dulu are where they flee to, the camera where the drag takes it
+            ui.map_camera = (self.camera(LAG) + GotoController.CONE_OFFSET) % 360
+            return True
         self.track.cone(fix.camera)
         landmark = landmark_camera(markers, here, self.herd)
         if landmark is not None:
@@ -255,10 +263,7 @@ class HerdRound:
                 and math.dist(last, here) > .8):
             # She faces where the stick points, seen from the camera
             self.track.witness(facing - self.run[0] - GotoController.CONE_OFFSET, 1.)
-        self.looks += 1
-        if not self.track.settled and self.looks < 5:
-            return False
-        camera = self.track.read()
+        camera = self.camera()
         if camera is None:
             return False
         ui.map_camera = (camera + GotoController.CONE_OFFSET) % 360
@@ -316,14 +321,25 @@ class HerdRound:
         self.ui.joystick.release()
         self.run = None
 
-    def turn(self, view):
-        """Turn the view, she stands until the cone shows the new one."""
-        self.stand()
-        logger.info(f'T26 pl={self.spec.id}: look to {view % 360:.0f}°')
-        self.ui.camera_set(view % 360, threshold=10, trials=0)
-        self.track.turned((view - GotoController.CONE_OFFSET) % 360)
-        self.looks = 0
-        self.turned = self.now
+    def turning(self):
+        return self.turned is not None and self.now - self.turned[2] < DRAG_START + DRAG_SECONDS
+
+    def camera(self, ahead=0.):
+        """Where the camera points, some seconds ahead while it turns."""
+        if not self.turning():
+            return self.track.read()
+        start, degrees, since = self.turned
+        return start + degrees * min(1., max(0., (self.now + ahead - since - DRAG_START) / DRAG_SECONDS))
+
+    def turn(self, off):
+        """Turn the view by some degrees, she runs on meanwhile."""
+        camera = self.track.read()
+        logger.info(f'T26 pl={self.spec.id}: turn the view by {off:.0f}°')
+        self.turned = camera, off, time.monotonic()
+        self.ui.joystick.camera_turn(off / DRAG)
+        self.track.turned((camera + off) % 360)
+        if self.run:
+            self.run = self.run[0], self.turned[2] + DRAG_START + DRAG_SECONDS
 
     def choose(self):
         """The Dulu that takes the least time, once chosen it stays until it is in or can't be found."""
@@ -339,7 +355,7 @@ class HerdRound:
         """What to do after one look: run on, stand, or turn the view."""
         ui = self.ui
         target = self.choose()
-        view = self.track.read() - 4.
+        view = self.camera() - 4.
         ahead = self.here
         if self.run:
             # Where she will be when the new direction counts
@@ -350,45 +366,45 @@ class HerdRound:
         others = [d.position for d in self.herd if d is not target]
         heading, push, place_ = self.driver.decide(ahead, target.position, others, self.now)
         off = angle_diff(bearing(self.here, target.position), view)
+        if push and target.missed > UNSEEN:
+            # Never blind: stand, look where it should be, then all round
+            self.search(off)
+            return
         if push:
-            if target.missed > UNSEEN:
-                # Never blind: stand, look where it should be, then all round
-                self.search(off, view)
-                return
             self.sweeps = 0
+        if heading is None:
+            self.stand()
+        else:
+            ui.joystick.camera = ui.map_camera
+            ui.joystick.steer(heading, run=True)
+            stick = (heading - ui.map_camera) % 360
+            if self.run is None or abs(angle_diff(stick, self.run[0])) > 8.:
+                logger.info(f'T26 pl={self.spec.id}: {"push" if push else "walk"} {heading:.0f}° from '
+                            f'({self.here[0]:.1f}, {self.here[1]:.1f}), Dulu ({target.position[0]:.1f}, '
+                            f'{target.position[1]:.1f}){f" unseen {target.missed}" if target.missed else ""}, '
+                            f'view {view % 360:.0f}°')
+                self.run = stick, self.now
+        if self.turning():
+            return
+        if push or heading is None:
             if abs(off) > VIEW:
-                self.turn(view + off)
-                return
+                self.turn(off)
         elif math.dist(self.here, place_) > 5.:
             # Look early to where the Dulu will be once she arrives, one turn instead of three
             later = angle_diff(bearing(place_, target.position), view)
-            if abs(later) > VIEW and (self.turned is None or self.now - self.turned > 6.):
-                self.turn(view + later)
-                return
-        if heading is None:
-            self.stand()
-            if abs(off) > VIEW:
-                self.turn(view + off)
-            return
-        ui.joystick.camera = ui.map_camera
-        ui.joystick.steer(heading, run=True)
-        stick = (heading - ui.map_camera) % 360
-        if self.run is None or abs(angle_diff(stick, self.run[0])) > 8.:
-            logger.info(f'T26 pl={self.spec.id}: {"push" if push else "walk"} {heading:.0f}° from ({self.here[0]:.1f}, '
-                        f'{self.here[1]:.1f}), Dulu ({target.position[0]:.1f}, {target.position[1]:.1f})'
-                        f'{f" unseen {target.missed}" if target.missed else ""}, view {view % 360:.0f}°')
-            self.run = stick, self.now
+            if abs(later) > VIEW and (self.turned is None or self.now - self.turned[2] > 5.):
+                self.turn(later)
 
-    def search(self, off, view):
+    def search(self, off):
         """The marker of the target is not read: look where it should be, then all round, then take another one."""
         self.stand()
-        if self.track.settled and self.looks < 3:
+        if self.turning() or self.target.missed <= UNSEEN + 2 * self.sweeps:
             return
         self.sweeps += 1
         if self.sweeps == 1 and abs(off) > VIEW / 2:
-            self.turn(view + off)
+            self.turn(off)
         elif self.sweeps <= 5:
-            self.turn(view + 75.)
+            self.turn(75.)
         else:
             self.target.missed += 5
             self.target = None

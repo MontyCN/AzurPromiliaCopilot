@@ -42,9 +42,9 @@ class Errors:
     # Seconds from a look to the character's answer
     hand: float = .35
     # A drag turns the camera by more than was asked, some of them by much less, and takes this long to arrive
-    turn: float = 1.3
-    turn_spread: float = .12
-    turn_seconds: float = 1.
+    turn: float = 1.47
+    turn_spread: float = .1
+    turn_seconds: float = 1.1
 
 
 def parts(spec):
@@ -112,7 +112,8 @@ class Game:
         self.trace = []
         self.device = SimpleNamespace(image=None)
         self.minimap = SimpleNamespace(update=self.fix, position=None)
-        self.joystick = SimpleNamespace(camera=None, steer=self.steer, release=lambda: self.order(None))
+        self.joystick = SimpleNamespace(camera=None, steer=self.steer, release=lambda: self.order(None),
+                                        camera_turn=self.camera_turn)
         game = self
 
         class Clock:
@@ -179,16 +180,9 @@ class Game:
     def order(self, stick):
         self.orders.append((self.now + max(.1, self.rng.gauss(self.errors.hand, .08)), stick))
 
-    def camera_set(self, target, **kwargs):
-        self.run(self.errors.period)
-        seen = self.fix().camera
-        if seen is None:
-            return
-        off = angle_diff(target, seen)
-        if abs(off) > 10.:
-            asked = off * .7 * max(.2, self.rng.gauss(self.errors.turn, self.errors.turn_spread))
-            self.turning = self.view, asked, self.now + .2
-            self.run(.5)
+    def camera_turn(self, degrees):
+        self.turning = self.view, degrees * self.rng.gauss(self.errors.turn, self.errors.turn_spread), self.now + .2
+        self.run(.25)
 
     # ---- eyes ----
     def loop(self, **kwargs):
