@@ -382,6 +382,26 @@ class ParticleFarm(FieldWorldGuard, FieldCombat, World, ParticleUI):
         return bool(estimate) and particles_reached(estimate, self.particle_caps or {}, self.particle_target,
                                                     self.particle_chosen)
 
+    def particle_elite_look(self):
+        """
+        A fight hides the marker of a special kibo: look once more where an elite fell, before the route leads away,
+        and react as the player set it (SpecialKibo).
+
+        Returns:
+            bool: If none is near, or it is caught or gone
+
+        Pages:
+            in: page_main, at the elite
+            out: page_main
+        """
+        if self.special_after_fight() is None:
+            return True
+        self.control_release()
+        if self.handle_special_marker():
+            return True
+        logger.warning('A special kibo stays near this elite, the route goes on without another fight here')
+        return False
+
     def particle_stop(self, stop):
         """
         Route handler at a camp: provoke it and fight it out.
@@ -421,6 +441,7 @@ class ParticleFarm(FieldWorldGuard, FieldCombat, World, ParticleUI):
                 boss = elite_boss(target)
                 logger.attr('EliteToday', f'{boss.cn} {record.add(boss.id)}/{BOSS_DAILY_LIMIT}')
                 record.save()
+                self.particle_elite_look()
             logger.attr('ParticleFarmCleared', f'{self.particle_gain.cleared}, about {self.particle_gain.total} '
                                                f'particles')
             return DONE
