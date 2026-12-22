@@ -362,6 +362,16 @@ class Driver:
             heading, place = self._decide(here, dulu, others, push)
         return heading, self.pushing, place
 
+    def _way_out(self, here):
+        """The nearest place with a way to the Dulu, None if she stands on one: Guagua's stones leave none (12039)."""
+        ground = self.ground
+        if np.isfinite(ground.at(self.field, [ground.nearest(here)])[0]) or not np.isfinite(self.field).any():
+            return None
+        x, z = ground.x + ground.centre[0], ground.z + ground.centre[1]
+        gap = np.where(np.isfinite(self.field), np.hypot(x - here[0], z - here[1]), np.inf)
+        j, i = np.unravel_index(int(np.argmin(gap)), gap.shape)
+        return float(x[j, i]), float(z[j, i])
+
     def cornered(self, dulu, now):
         """Whether pushing does not move the Dulu any more."""
         return (self.held is not None and now - self.held[0] > HELD_SECONDS
@@ -372,6 +382,10 @@ class Driver:
                 or not np.isfinite(self.ground.at(self.field, [self.ground.nearest(here)])[0])):
             self.field = self.drive.stand(here, dulu, others, None if self.pushing else self.keep)
             self.target = dulu
+        way_out = self._way_out(here)
+        if way_out is not None:
+            self.pushing = False
+            return math.degrees(math.atan2(way_out[0] - here[0], way_out[1] - here[1])) % 360, way_out
         to, place = self.ground.down(self.field, here)
         heading, cost = self.drive.heading(here, dulu)
         self.pushing = push and self.drive.ready(self.field, here, dulu, cost, self.keep and place, self.pushing)

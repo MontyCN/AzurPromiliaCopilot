@@ -44,10 +44,10 @@ class Errors:
     pause: float = 1.4
     # Seconds from a look to the character's answer
     hand: float = .35
-    # A drag turns the camera by more than was asked, two of 16 by much less, and takes this long to arrive
-    turn: float = 1.46
-    turn_spread: float = .09
-    turn_weak: float = .12
+    # A drag turns the camera further than was asked, 3 of 39 much less, and takes this long to arrive
+    turn: float = 1.4
+    turn_spread: float = .075
+    turn_weak: float = .08
     turn_seconds: float = 1.1
 
 
