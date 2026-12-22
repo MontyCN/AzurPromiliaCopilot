@@ -4,9 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from module.base.server_day import server_day
 from module.config.config import Config
 from module.exception import GameStuckError
-from module.history import DayHistory, day_start, game_day, week_start
+from module.history import DayHistory, day_start, week_start
 from module.pause import PauseRecord
 from module.report import report, report_of
 from tasks.daily.daily_quest import DailyQuest
@@ -44,11 +45,11 @@ def account(tmp_path, monkeypatch):
     return Account(tmp_path)
 
 
-def test_game_day():
-    assert game_day(NOON) == '2026-12-22'
-    assert game_day(datetime(2026, 12, 23, 3, 59, tzinfo=CN)) == '2026-12-22'
+def test_days():
+    assert server_day(NOON) == '2026-12-22'
+    assert server_day(datetime(2026, 12, 23, 3, 59, tzinfo=CN)) == '2026-12-22'
     # 20:00 UTC is 04:00 of the next day on the server
-    assert game_day(datetime(2026, 12, 22, 20, tzinfo=timezone.utc)) == '2026-12-23'
+    assert server_day(datetime(2026, 12, 22, 20, tzinfo=timezone.utc)) == '2026-12-23'
     assert day_start('2026-12-22') == datetime(2026, 12, 22, 4, tzinfo=CN)
     assert week_start('2026-12-27') == week_start('2026-12-21') == datetime(2026, 12, 21, 4, tzinfo=CN)
 

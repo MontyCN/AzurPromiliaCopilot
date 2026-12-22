@@ -147,5 +147,6 @@ APC 会自己更新：启动时和每天 03:50 例行重启时更新到最新版
 - **macOS 提示“已损坏”或“无法验证开发者”**：在终端执行 `xattr -dr com.apple.quarantine ~/APC/AzurPromiliaCopilot`（路径按实际修改），再打开。`.app` 要留在文件夹里，不要拖进“应用程序”。
 - **Linux 报 `SUID sandbox helper` 或 `Running as root without --no-sandbox`**：用 `./AzurPromiliaCopilot --no-sandbox` 启动。没有图形界面的机器用网页模式。
 - **一直停在“正在启动后端”**：端口 22467 被占用了，多半是另一个 APC 还开着。关掉它，或者改 `config/deploy.yaml` 的 `Backend.Port`。原因看 `log/<日期>_gui.txt`。
-- **运行出错**：任务日志在 `log/<日期>_apc.txt`，出错时的 log 和截图打包在 `log/error/` 下的 zip 里，反馈时一起附上。截图里有 UID，记得遮。
+- **运行出错**：任务日志在 `log/<日期>_apc.txt`，出错时的 log 和截图打包在 `log/error/` 下的 zip 里。反馈时用 **实用工具 → 生成反馈包**：它把需要的内容打包到 `log/feedback/`，去掉 UID、密钥和登录信息，并在日志里给出填好的 issue 链接。APC 不会上传，发出前请自己看一眼。
+- **想在手机上收到通知**：在 **APC 设置 → 通知** 选渠道、填密钥，点启动发一条测试消息；没收到时原因写在日志里。
 - **卸载**：删掉整个文件夹即可。窗口位置等界面缓存在用户目录的 `AzurPromiliaCopilot` 文件夹里，也可以一起删。

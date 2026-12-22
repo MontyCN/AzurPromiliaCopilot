@@ -705,6 +705,15 @@ owner：「我目前看来家园这一块你确实农的不够」。生产日志
 - 名称跟随界面语言（zh-CN / en-US，国服和日服玩家都用这两种界面语言）：`module/base/steps.py` 的 `STEPS`（标题 → 中文、英文，`{}` 是 f-string 的值）和 `VALUES`（页面、收取篮等值的名称），`python -m module.config.gen` 写成 `module/config/_index/step.index.json`，Alasio 补丁 `deploy/patches/0024-frontend-now-running-card.patch`（排在 PR #56 的 0022 日志虚拟化、0023 跟随修复之后，「步骤」筛选是虚拟列表的又一个筛选） 的 `StepI18n` 话题按界面语言发给前端；标题大小写不敏感（日志里是大写），没有名称的标题按日志原样显示。`tests/base/test_steps.py` 扫描全部 `logger.hr()` 标题，缺名称就失败。
 - 补丁 0024 自带测试：`tests/backend/topic/test_log.py`（保留行）、`tests/backend/topic/test_step_i18n.py`（按语言取名称）、前端 vitest `nowRunning.test.ts`、`NowRunningDisplay.svelte.test.ts`、`LogDisplay.svelte.test.ts`（步骤筛选，含满 500 行时虚拟窗口跟随最新步骤）。
 
+## 通知、今日收获与反馈包（12-22）
+
+- 停止和暂停的原因：`NeedPlayerError.key`、`module/pause.py` 的 `REASONS` 都在 `module/explain.py` 有中英文标题、原因、下一步，日志、推送和报告共用；`tests/test_explain.py` 检查没有漏的 key。
+- 推送：`module/notify.py`，五类消息各有开关（停止、暂停 / 恢复、需要你、特殊奇波、每日报告），没有渠道就不发。服务返回的错误算发送失败，日志只写一行、不含密钥，20 秒超时。
+- 日报：`module/history.py` 在每个任务后读仪表盘已有的计数（不加 OCR），04:00 换日，写 `config/<配置>.history.jsonl`；`module/report.py` 另读对决的 `blocked`、家园的 `home_loop.json`（文件还没有时跳过）和暂停记录，列出没做完的事和原因。
+- 反馈包：`tasks/tool/feedback.py`，只在本机写 zip，不上传。
+- 还没做：概览页「当前运行」卡片显示停止原因（要改 Alasio 前端补丁）；Windows 系统通知。
+- 还没验证：各渠道的真实推送；Windows 桌面版自动打开文件夹和 issue 页面。
+
 ## 已知问题（内部记录）
 
 从 README 移来的细节（12-18 README 改写）：README 只留玩家会遇到的问题和绕过办法，实测数据、进度和限制写在这里。

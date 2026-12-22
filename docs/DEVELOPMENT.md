@@ -80,6 +80,8 @@ class Mail(UI):
 - 函数命名：`handle_*` 做一件事并返回是否点击了；`is_*` 只判断；`ui_*` 负责导航。文档字符串写清 `Pages: in / out`。
 - 日志：`logger.hr(title, level=1..3)` 分段，`logger.attr(name, value)` 记录读到的值，`logger.info` 说明为什么点。
 - 配置读取是 `self.config.Group.Arg`；写入直接赋值即保存，多个写入用 `with self.config.batch_set():`。
+- 需要玩家动手才能继续时抛 `NeedPlayerError(key, detail)`（`module/exception.py`），并在 `module/explain.py` 的 `EXPLAIN` 里给这个 key 写中英文的标题、原因和下一步；调度器停止，日志、通知和报告都用这段文字。
+- 要告诉玩家的事走 `module/notify.py` 的 `send(config, event, title, lines)`，`event` 是 `EVENTS` 里有开关的一类；发现特殊奇波用 `notify_special_kibo(...)`（自带去重）。没有选渠道时什么都不发。
 
 ## 通用部件
 
