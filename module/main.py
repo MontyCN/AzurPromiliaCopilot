@@ -2,6 +2,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
+import numpy as np
 from alasio.backend.worker.bridge import BackendBridge
 from alasio.base.scheduler import scheduler as upstream
 from alasio.base.scheduler.configwatcher import ConfigWatcher
@@ -319,7 +320,15 @@ class Scheduler(TaskEntryGenerated):
             self._task_error = e
             logger.error(e)
             self._stop_on_client_check()
+            black = task in SPENDING_TASKS and isinstance(self._task_error, GameStuckError) and self._picture_black()
             self._save_error_log()
+            if black:
+                # The connection is gone though the client still runs: a cut, not a failure of the task. Nothing to
+                # rescue on a black picture
+                self._task_error = GameNotRunningError(f'The picture is black: {e}')
+                logger.warning(self._task_error)
+                self.config.task_call('RestartGame')
+                return False
             if not isinstance(self._task_error, (GameBugError, FieldCombatBlockedError, OtherDeviceError)) \
                     and self._rescue_game():
                 return False
@@ -352,6 +361,14 @@ class Scheduler(TaskEntryGenerated):
             # The game may be anywhere: the next task starts from a fresh one
             self.config.task_call('RestartGame')
             return False
+
+    def _picture_black(self):
+        """
+        Returns:
+            bool: If the last screenshots are black. Any page of the game has bright texts and icons
+        """
+        images = [data['image'] for data in self.device.screenshot_deque][-3:] if 'device' in self.__dict__ else []
+        return bool(images) and all(np.percentile(image, 99.5) < 16 for image in images)
 
     def _stop_on_client_check(self, failed=True):
         """

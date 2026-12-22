@@ -7,7 +7,8 @@ daily claims behind it never ran). Here the task that fails rests and the others
 - 1st failure: the task is retried at once, after the restart of the game;
 - 2nd failure in a row: paused for 30 min, then for 2 h, then until the daily reset at 04:00, each time it fails again;
 - a task that spends currency rests until the reset from its first failure. Only when the game went away under it
-  (connection, maintenance) it is run once more: the shop shows what is bought already, see ShopReceipt.
+  (connection, maintenance, a picture that stays black) it is run once more: the shop shows what is
+  bought already, see ShopReceipt.
 
 The pause is the `Scheduler.NextRun` of the task, `Scheduler.Enable` is never touched. What was paused, why and until
 when is in config/<config name>.pause.json, read by the GUI and the notifications:
