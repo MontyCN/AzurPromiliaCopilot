@@ -8,7 +8,7 @@ from alasio.ext.path import PathStr
 
 from module.base import server_day
 from module.exception import GameNotRunningError
-from tasks.shop.clerk import ShopClerk, ShopReceipt, is_refreshed
+from tasks.shop.clerk import UNMOVED, UNTOLD, ShopClerk, ShopReceipt, is_refreshed
 from tasks.shop.keywords import Shop_200022, Shop_200024, Shop_200025, ShopGoods
 from tasks.shop.planner import GACHA, goods_class
 from tasks.shop.ui import ShopCard, same_goods
@@ -205,3 +205,90 @@ def test_caps_shrink_by_what_was_bought(shop, monkeypatch):
     item = tuple(B.item[:2])
     shop.clerk.shop_trade(None, None, [A, B], 10 ** 7, filter_text=f'{B.id}', counter='shiny', caps={item: 10 ** 6})
     assert seen == [{item: 10 ** 6 - int(B.item[2] or 1)}]
+
+
+class Page:
+    """What a card shows on the looks after a purchase, the last one stays: ShopCard, None if it is not in view"""
+
+    def __init__(self, monkeypatch, looks, goods=A):
+        clerk = ShopClerk.__new__(ShopClerk)
+        looks = [None if left is None else ShopCard(goods=goods, button=None, left=left, price=0) for left in looks]
+        monkeypatch.setattr(clerk, 'loop', lambda **kwargs: range(6))
+        monkeypatch.setattr(clerk, 'shop_cards', lambda *args, **kwargs: [
+            card for card in [looks.pop(0) if len(looks) > 1 else looks[0]] if card is not None])
+        self.clerk = clerk
+
+    def bought(self, left, quantity, goods=A, shown=False, candidates=(A, B)):
+        card = ShopCard(goods=goods, button=None, left=left, price=0)
+        return self.clerk.shop_bought(None, card, quantity, candidates, shown=shown)
+
+
+@pytest.mark.parametrize('looks,left,quantity,shown,result', [
+    ([3], 5, 2, False, 2),
+    # The limit goes down a moment after the page is back
+    ([5, 5, 3], 5, 2, False, 2),
+    # The page alone is no proof, nor is the popup against the card
+    ([5], 5, 2, False, UNMOVED),
+    ([5], 5, 2, True, UNMOVED),
+    # Misread once
+    ([None, 3], 5, 2, False, 2),
+    # All there was, and the card is gone
+    ([None], 2, 2, False, 2),
+    # Some should be left: where is the card?
+    ([None], 5, 2, False, UNTOLD),
+    ([None], 5, 2, True, 2),
+    # No limit on the card
+    ([-1], -1, 2, False, UNTOLD),
+    ([-1], -1, 2, True, 2),
+])
+def test_what_tells_a_purchase(monkeypatch, looks, left, quantity, shown, result):
+    assert Page(monkeypatch, looks).bought(left, quantity, shown=shown) == result
+
+
+def test_a_twin_tells_nothing(monkeypatch):
+    goods = next(g for g in GOODS if any(o != g and same_goods(o, g) for o in GOODS))
+    page = Page(monkeypatch, [1], goods=goods)
+    assert page.bought(2, 1, goods=goods, candidates=GOODS) == UNTOLD
+    assert page.bought(2, 1, goods=goods, candidates=GOODS, shown=True) == 1
+
+
+@pytest.mark.parametrize('made', [True, False])
+def test_not_told(shop, monkeypatch, made):
+    """Nothing is booked, nothing else is bought, and the next run looks it up before it buys"""
+    real = shop.buy
+
+    def buy(grid, dialog, card, count, candidates, receipt):
+        receipt.open(card, count)
+        receipt.unmoved()
+        shop.left[card.goods] -= count if made else 0
+        return UNMOVED
+
+    monkeypatch.setattr(shop.clerk, 'shop_buy', buy)
+    assert shop.trade() == []
+    assert shop.booked == [] and shop.receipt.pending()['id'] == B.id
+    monkeypatch.setattr(shop.clerk, 'shop_buy', real)
+    shop.trade()
+    count = {A: 5 - shop.left[A], B: 4 - shop.left[B]}
+    assert {g: sum(n for goods, n in shop.booked if goods == g) for g in (A, B)} == count
+
+
+def test_unmoved_before_a_refresh(shop, monkeypatch):
+    """A daily limit that had not moved and is new today: nothing was bought"""
+    receipt = shop.receipt
+    receipt.open(ShopCard(goods=DAILY, button=None, left=3, price=0), 2)
+    monkeypatch.setattr('tasks.shop.clerk.is_refreshed', lambda goods, since: True)
+    cards = {DAILY: ShopCard(goods=DAILY, button=None, left=3, price=0)}
+    receipt.unmoved()
+    assert shop.clerk.shop_settle_receipt(receipt, cards, [DAILY]) == (DAILY, 0, True)
+    receipt.open(ShopCard(goods=DAILY, button=None, left=3, price=0), 2)
+    assert shop.clerk.shop_settle_receipt(receipt, cards, [DAILY]) == (DAILY, 2, True)
+
+
+def test_the_open_purchase_is_scanned(shop, monkeypatch):
+    """The filter may have changed since: its card is looked for all the same"""
+    shop.receipt.open(ShopCard(goods=B, button=None, left=4, price=0), 2)
+    scanned = []
+    monkeypatch.setattr(
+        shop.clerk, 'shop_scan', lambda grid, candidates, wanted, sections: scanned.extend(wanted) or shop.cards())
+    shop.clerk.shop_trade(None, None, [A, B], 10 ** 7, counter='shiny', filter_text=str(A.id), buyable=[A])
+    assert set(scanned) == {A, B}
