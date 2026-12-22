@@ -1,0 +1,160 @@
+from contextlib import contextmanager
+
+from alasio.base.timer import Timer
+from alasio.logger import logger
+
+from assets.base.page.asset import MENU_BACK, MENU_CLOSE
+from assets.base.popup.asset import POPUP_CANCEL, POPUP_CLOSE
+from assets.kibo.card.asset import CARD_BIG
+from assets.kibo.catch.asset import GET_PET_CHECK, STARLINK_CHECK
+from module.base.frames import save_frame
+from module.ocr.ocr import Ocr
+from tasks.base.popup import PopupHandler
+
+# Seconds without a known page and without a click before the way out is looked for: a page fades in, a teleport loads
+RESCUE_WAIT = 6
+# Seconds between two steps
+RESCUE_INTERVAL = 2
+# BACK is the last step: a loading screen shows nothing else to press either
+RESCUE_BACK_WAIT = 15
+RESCUE_BACK_LIMIT = 3
+RESCUE_BACK_INTERVAL = 4
+# Steps in one go: a page that comes back each time is no way out
+RESCUE_STEP_LIMIT = 8
+# The line that says how to close an overlay, wherever the overlay puts it
+OCR_RESCUE_BLANK = Ocr((440, 600, 840, 715), name='OCR_RESCUE_BLANK')
+# (tap, what happens) of 点击空白处关闭 / 点击任意处继续, JP タップして閉じる / 続ける
+BLANK_TAP = ('点击', 'タップ')
+BLANK_LEAVE = ('关闭', '继续', '返回', '閉', '続')
+
+
+def is_blank_hint(text):
+    """
+    Args:
+        text (str): A line read at the bottom of the screen
+
+    Returns:
+        bool: If it says that a tap closes the overlay
+    """
+    return any(word in text for word in BLANK_TAP) and any(word in text for word in BLANK_LEAVE)
+
+
+class RescueHandler(PopupHandler):
+    """
+    The way out of a screen no page and no handler knows: what every screen of the game offers to leave it. Nothing is
+    ever confirmed and no button with a price or an effect is pressed, only the X, 取消, the return arrow, the line
+    点击空白处关闭 and BACK.
+    """
+    _rescue_off = False
+
+    @contextmanager
+    def rescue_off(self):
+        """
+        No rescue inside, for a screen that must not be left, e.g. while a kibo is caught
+
+        Examples:
+            with self.rescue_off():
+                self.catch()
+        """
+        before = self._rescue_off
+        self._rescue_off = True
+        try:
+            yield
+        finally:
+            self._rescue_off = before
+
+    def rescue_reset(self, wait=RESCUE_WAIT, back_wait=RESCUE_BACK_WAIT):
+        """
+        The screen is known or something was clicked: the time without either starts anew
+
+        Args:
+            wait (int): Seconds before the first step
+            back_wait (int): Seconds before BACK
+        """
+        self._rescue_wait = Timer(wait).start()
+        self._rescue_back_wait = Timer(back_wait).start()
+        self._rescue_step = Timer(RESCUE_INTERVAL)
+        self._rescue_steps = 0
+        self._rescue_backs = 0
+
+    def is_known_screen(self):
+        """
+        Returns:
+            bool: If the screen is a page of the page graph, see UI
+        """
+        return False
+
+    def is_catching(self):
+        """
+        Returns:
+            bool: In the star-link mode or on the showcase of a new kibo, where 一键放生 is one of the buttons: never
+                touched here, tasks/kibo/catch.py knows them
+        """
+        return self.appear(STARLINK_CHECK) or self.appear(CARD_BIG) or self.appear(GET_PET_CHECK)
+
+    def _rescue_blank(self):
+        """
+        Returns:
+            bool: If the hint of an overlay was tapped
+        """
+        for result in OCR_RESCUE_BLANK.detect_and_ocr(self.device.image):
+            if is_blank_hint(result.ocr_text.replace(' ', '')):
+                self.device.click(result.button)
+                return True
+        return False
+
+    def _rescue_click(self):
+        """
+        Returns:
+            str: The step taken, '' if the screen offers none
+        """
+        # A message or a question: its X answers nothing
+        if self.appear_then_click(POPUP_CLOSE, interval=0):
+            return 'X of the dialog'
+        # The label has to be 取消: 继续挑战 of the abyss has 放弃挑战 at this place
+        if self.appear_then_click(POPUP_CANCEL, interval=0):
+            return 'cancel'
+        for button, step in ((MENU_CLOSE, 'X of the page'), (MENU_BACK, 'return arrow')):
+            # Over the 3D scene the background behind the white glyph changes
+            if self.appear(button) or self.match_white(button):
+                self.device.click(button)
+                return step
+        if self._rescue_blank():
+            return 'blank area'
+        if self._rescue_back_wait.reached() and self._rescue_backs < RESCUE_BACK_LIMIT:
+            self._rescue_backs += 1
+            self._rescue_step = Timer(RESCUE_BACK_INTERVAL)
+            self.device.key_back()
+            return 'BACK'
+        return ''
+
+    def ui_rescue(self, known=False):
+        """
+        Call it in a state loop on a screen nothing else handled; `rescue_reset()` before the loop and whenever the
+        screen was known or a click was made.
+
+        Args:
+            known (bool): True to leave the pages of the page graph too
+
+        Returns:
+            bool: If a step was taken
+        """
+        if self._rescue_off or not self._rescue_wait.reached() or not self._rescue_step.reached():
+            return False
+        self._rescue_step.reset()
+        if not known and self.is_known_screen():
+            self.rescue_reset()
+            return False
+        if self._rescue_steps >= RESCUE_STEP_LIMIT or self.is_catching():
+            return False
+        image = self.device.image
+        step = self._rescue_click()
+        if not step:
+            return False
+        self._rescue_steps += 1
+        logger.warning(f'Rescue: {step}')
+        # What was not known is worth knowing
+        if self._rescue_steps == 1:
+            save_frame(image, 'rescue', step.replace(' ', '_'), keep=100)
+        self._rescue_step.reset()
+        return True

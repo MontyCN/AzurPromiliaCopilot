@@ -7,13 +7,13 @@ from assets.home.sale.asset import SALE_REPORT_CLOSE
 from assets.home.scene.asset import DORM_CHECK
 from assets.map.control.asset import MOUNT_ROULETTE_CHECK
 from module.base.button import get_button
-from module.exception import GameNotRunningError, GameStuckError
+from module.exception import FieldCombatBlockedError, GameNotRunningError, GameStuckError
 from module.ocr.ocr import Ocr
 from tasks.base.page import Page, page_commission, page_home, page_main, page_menu
-from tasks.base.popup import PopupHandler
+from tasks.base.rescue import RescueHandler
 
 
-class UI(PopupHandler):
+class UI(RescueHandler):
     ui_current: Page
 
     def ui_page_appear(self, page, interval=0):
@@ -47,6 +47,36 @@ class UI(PopupHandler):
             return False
         return True
 
+    def is_known_screen(self):
+        return any(self.ui_page_appear(page) for page in Page.iter_pages() if page.check_button is not None)
+
+    def ui_rescue_main(self, timeout=15):
+        """
+        After a task got stuck: leave whatever it was stuck on, which saves the restart of the game.
+
+        Returns:
+            bool: If one of the clicks here led to page_main. A game that shows page_main from the start does not
+                count: it may be frozen, only a click that is answered shows that it is not.
+        """
+        from tasks.combat.enemy import enemy_bars
+        logger.hr('UI rescue', level=2)
+        self.rescue_reset(wait=0, back_wait=8)
+        clicked = False
+        for _ in self.loop(skip_first=False, timeout=timeout):
+            if self.is_in_main():
+                if clicked and enemy_bars(self.device.image):
+                    logger.info('Enemies around, the restart ends the fight')
+                    return False
+                if clicked:
+                    logger.info('Back on page_main, no restart needed')
+                return clicked
+            if self.is_catching():
+                break
+            if self.ui_additional() or self.ui_rescue(known=True):
+                clicked = True
+        logger.info('No way out found')
+        return False
+
     def handle_dorm(self):
         """
         A dorm (宿舍) HUD has no menu button and is no page_main: leave it into the open world.
@@ -77,6 +107,7 @@ class UI(PopupHandler):
         logger.info('UI get current page')
         app_checked = False
         timeout = Timer(15, count=30).start()
+        self.rescue_reset(back_wait=10)
         for _ in self.loop(skip_first=skip_first_screenshot and self.device.has_cached_screenshot()):
             # End
             if timeout.reached():
@@ -119,6 +150,9 @@ class UI(PopupHandler):
             if self.handle_dorm():
                 timeout.reset()
                 continue
+            if self.ui_rescue():
+                timeout.reset()
+                continue
 
             if not app_checked:
                 app_checked = True
@@ -147,6 +181,7 @@ class UI(PopupHandler):
         logger.hr(f'UI goto {destination}')
         opening_menu = False
         menu_attempts = 0
+        self.rescue_reset()
         for _ in self.loop(skip_first=skip_first_screenshot):
             # Destination page
             if self.ui_page_appear(destination):
@@ -166,7 +201,7 @@ class UI(PopupHandler):
                         # shut after a fight that looked over (12-22 00:01: the enemies came back off screen)
                         if menu_attempts > 8:
                             Page.clear_connection()
-                            raise GameStuckError(f'Menu entry still blocked on the way to {destination}')
+                            raise FieldCombatBlockedError(f'Menu entry still blocked on the way to {destination}')
                         if menu_attempts in (3, 6):
                             from tasks.combat.field import FieldCombat
 
@@ -175,7 +210,7 @@ class UI(PopupHandler):
                             combat = self if isinstance(self, FieldCombat) else FieldCombat(self.config, self.device)
                             if not combat.field_leave_combat(check_challenge=True, fight=True):
                                 Page.clear_connection()
-                                raise GameStuckError(f'Field combat blocked navigation to {destination}')
+                                raise FieldCombatBlockedError(f'Field combat blocked navigation to {destination}')
                             # Nested navigation (including a revive) resets the shared page graph.
                             Page.init_connection(destination)
                             self.interval_clear(list(Page.iter_check_buttons()))
@@ -199,6 +234,7 @@ class UI(PopupHandler):
                     clicked = True
                     break
             if clicked:
+                self.rescue_reset()
                 continue
 
             # A late tap on the menu icon can open the player card instead. Its X is dark on white.
@@ -210,6 +246,10 @@ class UI(PopupHandler):
 
             # Additional
             if self.ui_additional():
+                self.rescue_reset()
+                continue
+            # No page and no popup anybody knows
+            if self.ui_rescue():
                 continue
 
         # Reset connection

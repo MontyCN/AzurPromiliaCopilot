@@ -117,6 +117,8 @@ page_mail.link(MENU_CLOSE, destination=page_menu)
 任务里只需要 `self.ui_ensure(page_mail)`：先识别当前页面，再沿页面图走到目标。
 任何页面都可能出现的弹窗放进 `UI.ui_additional()`，路由过程会自动处理。
 未知页面只要右上角有通用的 X（`MENU_CLOSE`），路由会逐层关闭直到回到已知页面。
+路由 6 秒没有认出页面、也没有点击时，`tasks/base/rescue.py` 每 2 秒试一步：弹窗的 X、「取消」、页面的 X、返回箭头、「点击…关闭 / 继续」、最后是返回键，
+绝不确认。星结模式和新奇波展示页不碰。不允许离开的画面用 `with self.rescue_off():` 包起来。
 
 ## 素材
 

@@ -12,8 +12,8 @@ from alasio.logger import logger
 
 from module.config._index.task_entry import TaskEntryGenerated
 from module.exception import (
-    BrowserInUseError, EmulatorNotRunningError, GameBugError, GameNotRunningError, GamePageUnknownError, GameStuckError,
-    GameTooManyClickError, RequestHumanTakeover, ScriptError, TaskStop)
+    BrowserInUseError, EmulatorNotRunningError, FieldCombatBlockedError, GameBugError, GameNotRunningError,
+    GamePageUnknownError, GameStuckError, GameTooManyClickError, RequestHumanTakeover, ScriptError, TaskStop)
 from module.pause import RESET, RESTART_TASKS, WAIT_MINUTES, WEEKLY_RESET, FailureStreak, PauseRecord, apc_version
 from module.turns import OPEN_ENDED, SHORT_SLICE_DELAY, SHORT_SLICE_SECONDS, Turn, TurnRecord
 
@@ -279,6 +279,8 @@ class Scheduler(TaskEntryGenerated):
             self._task_error = e
             logger.error(e)
             self._save_error_log()
+            if not isinstance(e, (GameBugError, FieldCombatBlockedError)) and self._rescue_game():
+                return False
             logger.warning('Game stuck, game will be restarted in 10 seconds')
             self.config.task_call('RestartGame')
             upstream.interruptable_sleep(10)
@@ -302,6 +304,27 @@ class Scheduler(TaskEntryGenerated):
                 raise SchedulerError from e
             # The game may be anywhere: the next task starts from a fresh one
             self.config.task_call('RestartGame')
+            return False
+
+    def _rescue_game(self):
+        """
+        A task got stuck: most screens it can be stuck on have an X, a restart takes minutes
+
+        Returns:
+            bool: If the game is on page_main again and answers clicks, it needs no restart
+        """
+        if 'device' not in self.__dict__:
+            return False
+        from tasks.base.ui import UI
+        try:
+            self.device.stuck_record_clear()
+            self.device.click_record_clear()
+            return UI(self.config, self.device).ui_rescue_main()
+        except SchedulerStop:
+            raise
+        except Exception as e:
+            # Whatever goes wrong here, the restart comes next
+            logger.warning(f'Rescue failed: {type(e).__name__}: {e}')
             return False
 
     """

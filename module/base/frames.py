@@ -23,7 +23,7 @@ DEBUG_FRAMES = 'APC_DEBUG_FRAMES'
 KEEP_FILES = 200
 KEEP_DAYS = 30
 # Folders below log/ with one file per fight, plan or problem. log/error is handled by Alasio
-RECORD_FOLDERS = ('bug', 'combat', 'minigames', 'particle', 'story', 'stroll', 'team')
+RECORD_FOLDERS = ('bug', 'combat', 'minigames', 'particle', 'rescue', 'story', 'stroll', 'team')
 RECORD_SUFFIXES = ('.csv', '.png', '.webp')
 # v0.4.7 - v0.4.11 wrote the frames of failed minigames here on every machine, unmasked:
 # <day>/T<type>_pl<id>_<tag>_<time>.png
