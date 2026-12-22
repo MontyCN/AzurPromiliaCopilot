@@ -78,16 +78,29 @@ class Ground:
             dx, dz = self.x - x, self.z - z
             long, wide = np.maximum(np.abs(dx * s + dz * c) - a, 0), np.maximum(np.abs(dx * c - dz * s) - b, 0)
             self.free &= np.hypot(long, wide) > CLEAR
+        self._link()
+
+    def _link(self):
+        # Free cells next to a wall
+        self.edge = self.free & ~np.min([np.roll(self.free, shift, (0, 1)) for shift in SHIFTS], axis=0)
         self.edges = []
         for dj, di in SHIFTS:
             there = np.roll(self.free, (dj, di), (0, 1)) & self.free
             step = np.abs(np.nan_to_num(np.roll(self.height, (dj, di), (0, 1)) - self.height, nan=99.))
             there &= step <= STEP * math.hypot(dj, di)
+            if dj and di:
+                # Not between two corners
+                there &= np.roll(self.free, dj, 0) & np.roll(self.free, di, 1)
             if dj:
                 there[0 if dj > 0 else -1] = False
             if di:
                 there[:, 0 if di > 0 else -1] = False
             self.edges.append(np.where(there, CELL * math.hypot(dj, di), np.inf))
+
+    def block(self, point, radius):
+        """Something stands there that is not in the data."""
+        self.free &= np.hypot(self.x + self.centre[0] - point[0], self.z + self.centre[1] - point[1]) > radius
+        self._link()
 
     def cell(self, points):
         """(row, column) of (n, 2) world points, held inside the grid."""
@@ -97,27 +110,38 @@ class Ground:
     def is_free(self, points):
         return self.free[self.cell(points)]
 
-    def spread(self, start, weight=None):
+    def spread(self, start, weight=None, part=None):
         """
         Least way from every cell to the start cells.
 
         Args:
             start: (n, n) cost the start cells begin with, inf elsewhere
             weight: (n, n) factor on the way through a cell
+            part: Slices of the rows and columns that matter, the whole grid if None
 
         Returns:
             np.ndarray: (n, n) metres, inf where no way leads
         """
-        field = np.where(self.free, start, np.inf)
-        edges = self.edges if weight is None else [e * weight for e in self.edges]
+        part = part or np.s_[:, :]
+        result = np.full(self.free.shape, np.inf)
+        field = np.where(self.free, start, np.inf)[part]
+        edges = []
+        for (dj, di), edge in zip(SHIFTS, self.edges):
+            edge = (edge if weight is None else edge * weight)[part].copy()
+            if dj:
+                edge[0 if dj > 0 else -1] = np.inf
+            if di:
+                edge[:, 0 if di > 0 else -1] = np.inf
+            edges.append(edge)
         for _ in range(4 * self.n):
             new = field
-            for (dj, di), edge in zip(SHIFTS, edges):
-                new = np.minimum(new, np.roll(field, (dj, di), (0, 1)) + edge)
+            for shift, edge in zip(SHIFTS, edges):
+                new = np.minimum(new, np.roll(field, shift, (0, 1)) + edge)
             if np.array_equal(new, field):
                 break
             field = new
-        return field
+        result[part] = field
+        return result
 
     def to_pen(self, radius):
         """Way of a Dulu into the pen. A blocked cell has the value of the nearest ground, so that a read that puts
@@ -132,16 +156,40 @@ class Ground:
         """Field at (n, 2) world points."""
         return field[self.cell(points)]
 
-    def down(self, field, point, metres):
-        """The place this far down the field."""
-        j, i = (int(v) for v in self.cell(point))
-        gone = 0.
-        while gone < metres and field[j, i] > 0:
-            steps = [(field[j - dj, i - di], j - dj, i - di) for (dj, di), e in zip(SHIFTS, self.edges)
-                     if 0 <= j - dj < self.n and 0 <= i - di < self.n and (np.isfinite(e[j, i]) or not self.free[j, i])]
-            best = min(steps, default=(np.inf, j, i))
-            if best[0] >= field[j, i]:
-                break
+    def line(self, a, b):
+        """Whether the straight way between two places is free."""
+        steps = max(2, round(math.dist(a, b) / CELL * 2))
+        share = np.linspace(0., 1., steps + 1)[1:, None]
+        return bool(self.is_free(np.asarray(a, float) * (1 - share) + np.asarray(b, float) * share).all())
+
+    def nearest(self, point):
+        """The free place nearest to one that is in a fence by a misread."""
+        if self.is_free([point])[0]:
+            return tuple(point)
+        gap = np.where(self.free, np.hypot(self.x + self.centre[0] - point[0], self.z + self.centre[1] - point[1]), 99.)
+        j, i = np.unravel_index(int(np.argmin(gap)), gap.shape)
+        return float(self.x[j, i] + self.centre[0]), float(self.z[j, i] + self.centre[1])
+
+    def down(self, field, point, metres=4.):
+        """
+        Down the field from a place.
+
+        Returns:
+            tuple: (the furthest place at most this far on the way that is in a straight line, where the way ends)
+        """
+        start = self.nearest(point)
+        origin = tuple(point) if self.is_free([point])[0] else start
+        j, i = (int(v) for v in self.cell(start))
+        gone, reached, seen, place = 0., start, True, start
+        while True:
+            steps = [(field[j - dj, i - di] + e[j, i], j - dj, i - di) for (dj, di), e in zip(SHIFTS, self.edges)
+                     if np.isfinite(e[j, i])]
+            best = min(steps, default=None)
+            if best is None or field[best[1], best[2]] >= field[j, i]:
+                return reached, place
             gone += CELL * math.hypot(best[1] - j, best[2] - i)
             j, i = best[1:]
-        return float(self.centre[0] + self.x[j, i]), float(self.centre[1] + self.z[j, i])
+            place = float(self.centre[0] + self.x[j, i]), float(self.centre[1] + self.z[j, i])
+            seen = seen and gone <= metres and self.line(origin, place)
+            if seen:
+                reached = place
