@@ -51,7 +51,7 @@ from tasks.particle.plan import (
     particles_reached, sort_legs, target_camp,
 )
 from tasks.particle.ui import ParticleUI
-from tasks.stroll.census import CENSUS_MERGE, KIBO_KINDS, PROTECTED_KINDS, Census
+from tasks.stroll.census import CENSUS_MERGE, KIBO_KINDS, NOTIFY_KINDS, PROTECTED_KINDS, Census
 
 # A fight on the way this close to the camp the route goes to is that camp's (aggro range of a camp)
 CAMP_DOMAIN = 20.
@@ -194,8 +194,8 @@ class ParticleFarm(FieldWorldGuard, FieldCombat, World, ParticleUI):
             if census.near(plane.id, marker.position, (kind,), CENSUS_MERGE, since=since) is None:
                 x, z = marker.position
                 logger.warning(f'发现{KIBO_NAMES[kind]} at ({x:.0f}, {z:.0f}) on {plane.cn}, never attacked')
-                from module.notify import notify_shiny
-                notify_shiny(self.config, label=KIBO_NAMES[kind], plane=plane.cn, position=marker.position,
+                from module.notify import notify_special_kibo
+                notify_special_kibo(self.config, kind=NOTIFY_KINDS[kind], plane=plane.cn, position=marker.position,
                              action='锄大地已避开它附近的奇波营地，零攻击')
             census.add(plane.id, kind, marker.position)
         census.save()

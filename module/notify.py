@@ -108,7 +108,10 @@ def channel_config(config):
     channel = CHANNELS.get(_setting(config, 'Channel', 'onepush'))
     if channel is None:
         # The YAML of the debug settings, `provider: null` in a new config
-        content = getattr(getattr(config, 'Error', None), 'OnePushConfig', '') or ''
+        if hasattr(config, 'cross_get'):
+            content = config.cross_get('Device', 'Error', 'OnePushConfig') or ''
+        else:
+            content = getattr(getattr(config, 'Error', None), 'OnePushConfig', '') or ''
         return content if _load_yaml(content).get('provider') else ''
     provider, key_param, target_param, target_needed = channel
     key = str(_setting(config, 'Key', '') or '').strip()
@@ -128,7 +131,7 @@ def send(config, event, title, lines):
     Send a message of an event, unless its switch is off or there is no channel.
 
     Args:
-        config (Config):
+        config (Config | str): A str is a onepush YAML, with every event on
         event (str): Key of EVENTS
         title (str):
         lines (list[str]):
@@ -181,7 +184,7 @@ def _kibo_seen(config, kind, species, plane, position, result, now):
 
 
 def notify_special_kibo(config, *, kind, species='', plane='', position=None, action='', wait_until=None, result='',
-                        screenshot='', now=None):
+                        screenshot='', name='', now=None):
     """
     Report a special kibo at once, it is never part of the daily report. Whether a kind is reported or caught without a
     word is the caller's policy, the switch SpecialKibo turns all of them off.
@@ -196,6 +199,7 @@ def notify_special_kibo(config, *, kind, species='', plane='', position=None, ac
         wait_until (float | None): Unix time until which APC waits for the player there
         result (str): '' while it is open, then 'caught', 'escaped', 'left', 'timeout'
         screenshot (str): A capture that is masked already
+        name (str): How to call it, default kind and species
         now (float | None): For tests
 
     Returns:
@@ -208,7 +212,7 @@ def notify_special_kibo(config, *, kind, species='', plane='', position=None, ac
         if seen:
             return False
         kind_text = text(lang, *KIBO_KIND_TEXT.get(kind, KIBO_KIND_TEXT['']))
-        name = text(lang, f'{kind_text}{species or "奇波"}', f'{kind_text} {species or "kibo"}')
+        name = name or text(lang, f'{kind_text}{species or "奇波"}', f'{kind_text} {species or "kibo"}')
         place = plane or text(lang, '未知地图', 'unknown map')
         if position is not None:
             place = f'{place} ({float(position[0]):.0f}, {float(position[1]):.0f})'
@@ -260,7 +264,7 @@ def notify_shiny(config, *, label, plane='', position=None, action='', screensho
     kind, species = _split_label(label)
     return notify_special_kibo(
         config, kind=kind, species=species, plane=str(plane or ''), position=position,
-        action=action or '没有攻击它，请尽快上线收服', screenshot=screenshot, now=now)
+        action=action or '没有攻击它，请尽快上线收服', screenshot=screenshot, name=str(label or ''), now=now)
 
 
 def _load_yaml(content):

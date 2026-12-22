@@ -28,6 +28,7 @@ _GROUPS = {
     'SpecialExchange', 'StoryQuest',
     'MainQuestClear', 'WorldTrial', 'ParticleFarm', 'BagBox', 'KiboGrow', 'KiboSkill', 'Affinity',
     'HomeFruitTree', 'HomeRanch', 'HomeTech', 'HomeTotem', 'HomeMill', 'WorldShop',
+    'DailyReport',
 }
 # What a scheduled task shows and an export leaves out, each with its reason. tests/config/test_portable.py fails for
 # a new card or field that is neither portable, nor listed here, nor a record (a group with a Time)
@@ -46,6 +47,8 @@ _LOCAL_ARGS = {
     ('KiboCatch', 'ShinyBossAction'), ('WorldFight', 'ShinyBossAction'),
     # Keeps the kibo that are on the ranch of this account now, once
     ('HomeRanch', 'KeepCurrent'),
+    # Where the messages of this player go; the switches of the events travel
+    ('Notify', 'Channel'), ('Notify', 'Key'), ('Notify', 'Target'),
 }
 # Cards the exports of v0.4.11 and older left out while the switch of their task was in the file. Such a file must
 # not switch the task on: the player set limits there (coin reserves, ...) and would get the defaults without a word
@@ -57,7 +60,7 @@ _LATE_CARDS = {
 }
 _CONTROLS = {'checkbox', 'select', 'secondary-select', 'filter-order', 'input-int'}
 _GRID = ('WorldExplore', 'WorldExplore', 'PuzzleGridOrder')
-_TOOLS = {'GameSettings', 'TeamSet', 'PresetApply'}
+_TOOLS = {'GameSettings', 'TeamSet', 'PresetApply', 'Notify'}
 _TEAM_NAMES = {'Squad1', 'Squad2', 'Squad3', 'Exclude'}
 _RANCH = ('Home', 'HomeRanch', 'Protected')
 # Free text that names things of the game only, checked name by name. One unknown name keeps the whole card local:
@@ -105,6 +108,8 @@ def _schema() -> dict:
     for key, field in declarations.items():
         task, group, arg = key
         if task == group and task in _TOOLS:
+            if (group, arg) in _LOCAL_ARGS:
+                continue
             if field['dt'] in _CONTROLS or (task == 'TeamSet' and arg in _TEAM_NAMES):
                 portable[key] = field
             continue

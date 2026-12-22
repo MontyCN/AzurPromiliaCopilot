@@ -6,14 +6,13 @@ Builds ordered, reserve-safe upgrade plans (`evolve_rank`, `upgrade_starsoul`,
 (`pet_rank`, `pet_starsoul`, `pet_train`, `pet_talent_upgrade` via `tasks.kibo.keywords`),
 and enforces an ironclad DNA mutation guard (`evaluate_mutation_result`) that:
 - Strictly blocks auto-confirming any mutation that would overwrite a gold gene or target gene.
-- Immediately sends a OnePush reminder (`module.notify.handle_notify`) when a desired target gene rolls.
+- Immediately sends a OnePush reminder (`module.notify.send`) when a desired target gene rolls.
 """
 import math
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
-from alasio.logger import logger
 
 import module.notify as apc_notify
 from tasks.kibo.keywords import (
@@ -596,16 +595,6 @@ def _gene_set_keys(genes: Optional[Iterable[GeneInput]]) -> Set[Union[int, str]]
     return {_canonicalize_gene(g)[0] for g in genes}
 
 
-def _extract_onepush_config(notify_config) -> Tuple[str, str]:
-    if not notify_config:
-        return '', ''
-    if isinstance(notify_config, str):
-        return notify_config, ''
-    onepush = getattr(getattr(notify_config, 'Error', None), 'OnePushConfig', '') or ''
-    cfg_name = getattr(notify_config, 'config_name', '') or ''
-    return onepush, cfg_name
-
-
 def evaluate_mutation_result(
     before_genes: Sequence[GeneInput],
     after_genes: Sequence[GeneInput],
@@ -622,7 +611,7 @@ def evaluate_mutation_result(
     1. NEVER auto-confirms a mutation that would overwrite ANY gold gene or target gene
        (`allow_auto_confirm=False`, `blocked=True`, `decision='block_overwrite'`).
     2. When a desired target gene rolls into `after_genes`, triggers an immediate OnePush
-       reminder via `module.notify.handle_notify(...)` and sets `stop_mutation_loop=True`
+       reminder via `module.notify.send(...)` and sets `stop_mutation_loop=True`
        so the player is notified at once and further blind rolling halts.
     3. When `gold_genes` is `None`, automatically protects all `KiboDna` factors with
        `rarity >= 5` (`卓越` / `传说`). Pass an explicit collection to override the gold set.
@@ -668,15 +657,11 @@ def evaluate_mutation_result(
     notified = False
 
     if target_hit:
-        onepush_cfg, cfg_name = _extract_onepush_config(notify_config)
-        if onepush_cfg:
+        if notify_config:
             who = kibo_name or '奇波'
             hit_str = '、'.join(rolled_targets)
             title = f'APC 基因突变命中目标：{who} 出现 {hit_str}'
-            lines = []
-            if cfg_name:
-                lines.append(f'配置：{cfg_name}')
-            lines.append(f'目标奇波：{who}')
+            lines = [f'目标奇波：{who}']
             lines.append(f'命中目标基因：{hit_str}')
             lines.append(f'突变前：{", ".join(d for _, d, _ in before_norm) or "无"}')
             lines.append(f'突变后：{", ".join(d for _, d, _ in after_norm) or "无"}')
@@ -685,11 +670,7 @@ def evaluate_mutation_result(
                 lines.append(f'安全拦截：本次结果将覆盖珍稀/目标基因（{lost_warn}），已禁止自动确认，请人工决定！')
             else:
                 lines.append('安全守护：已停止继续洗练，请尽快确认保留该目标基因。')
-            try:
-                notified = bool(apc_notify.handle_notify(onepush_cfg, title=title, content='\n'.join(lines)))
-            except Exception as e:
-                logger.warning(f'DNA mutation notify error: {e}')
-                notified = False
+            notified = apc_notify.send(notify_config, 'need_you', title, lines)
 
     if blocked:
         parts = []

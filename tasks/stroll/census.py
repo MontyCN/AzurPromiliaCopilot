@@ -29,6 +29,8 @@ CENSUS_SNAP = 10.
 CENSUS_MERGE = 20.
 # Kinds of the census by big-map marker type (MapMarkerType id)
 KIBO_KINDS = {92: 'special_kibo', 99: 'special_kibo', 97: 'rare_kibo'}
+# Their kind for module.notify: one marker stands for 异色, 闪光 and 星彩, the name plate tells which
+NOTIFY_KINDS = {'special_kibo': '', 'rare_kibo': 'rare'}
 # Kinds that are never attacked
 PROTECTED_KINDS = ('special_kibo', 'rare_kibo')
 # Metres around a protected kibo where nothing is fought

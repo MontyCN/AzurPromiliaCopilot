@@ -16,6 +16,8 @@ from module.pause import RESTART_TASKS, PauseRecord
 
 # Hours after the reset in which the report is still about the day before
 MORNING = 8
+# Activity points of a day and of a week
+POINTS = 100
 # Counter of module.history.COUNTERS -> how the report says it
 GAIN_TEXT = {
     'dungeon': ('日常委托 {} 次', '{} commissions'),
@@ -48,7 +50,9 @@ def _level(row, name):
         str: '100/100', '' if the day never read it
     """
     value = row['level'].get(name)
-    return '/'.join(str(v) for v in value) if value else ''
+    if not value:
+        return ''
+    return f'{value[0]}/{POINTS}' if name in ('daily', 'weekly') else '/'.join(str(v) for v in value)
 
 
 def _side_file(config, name, folder=None):
@@ -87,10 +91,10 @@ def undone(config, row, lang, current=True, folder=None, now=None):
                 out.append(text(lang, '日常活跃：还没有读到（「每日活跃」没有跑完）',
                                 'Daily activity: not read yet (the task Daily Activity did not finish)'))
             continue
-        if points[0] < 100:
+        if points[0] < POINTS:
             quests = '、'.join(f'{title} {cur}/{total}' for title, cur, total in row['quests'].get(tab, [])[:6])
             left = text(lang, f'，还差：{quests}', f', left: {quests}') if quests else ''
-            out.append(text(lang, f'{zh} {points[0]}/100{left}', f'{en} {points[0]}/100{left}'))
+            out.append(text(lang, f'{zh} {points[0]}/{POINTS}{left}', f'{en} {points[0]}/{POINTS}{left}'))
     remnant = row['level'].get('remnant')
     if sunday and remnant and remnant[0] > 0:
         out.append(text(lang, f'往厄残影这周还有 {remnant[0]} 次没打',

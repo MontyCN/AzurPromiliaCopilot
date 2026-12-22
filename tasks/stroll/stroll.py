@@ -49,7 +49,7 @@ from tasks.map.route.objects import load_objects
 from tasks.map.route.planner import RouteStop, route_points
 from tasks.map.world.world import World
 from tasks.stroll.census import (
-    CENSUS_MERGE, CENSUS_SNAP, KIBO_KINDS, PROTECTED_KINDS, PROTECTED_M, Census,
+    CENSUS_MERGE, CENSUS_SNAP, KIBO_KINDS, NOTIFY_KINDS, PROTECTED_KINDS, PROTECTED_M, Census,
     hours_since_daily_reset, server_date,
 )
 from tasks.stroll.draw import draw_plan, save_image
@@ -540,10 +540,10 @@ class Stroll(FieldWorldGuard, FieldCombat, World):
                 shot = ''
                 if self.bigmap_goto(marker.position, prior=self.view) is not None:
                     shot = self.stroll_capture(f'{plane.id}_{x:.0f}_{z:.0f}_{kind}') or ''
-                from module.notify import notify_shiny
-                notify_shiny(
+                from module.notify import notify_special_kibo
+                notify_special_kibo(
                     self.config,
-                    label=KIBO_NAMES[kind],
+                    kind=NOTIFY_KINDS[kind],
                     plane=plane.cn,
                     position=marker.position,
                     action='大地图已标定位置并留存打码截图，40 米内零攻击保护',
@@ -564,11 +564,11 @@ class Stroll(FieldWorldGuard, FieldCombat, World):
         self.stroll_kibo_met.add(id(row))
         logger.info(f'Stroll: passing the {KIBO_NAMES[row[0]]} at ({row[1]:.0f}, {row[2]:.0f})')
         shot = self.stroll_capture(f'{self.stroll_plane_id}_{row[1]:.0f}_{row[2]:.0f}_{row[0]}_met') or ''
-        from module.notify import notify_shiny
+        from module.notify import notify_special_kibo
         plane_obj = MapPlane.find(self.stroll_plane_id)
-        notify_shiny(
+        notify_special_kibo(
             self.config,
-            label=KIBO_NAMES[row[0]],
+            kind=NOTIFY_KINDS[row[0]],
             plane=plane_obj.cn if plane_obj is not None else str(self.stroll_plane_id),
             position=(row[1], row[2]),
             action='巡图经过目标附近，已零攻击绕行保护并留存打码截图',

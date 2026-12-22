@@ -140,6 +140,7 @@ def test_local_fields_are_never_transferred_even_in_an_editable_group():
         'Device': {'Emulator': {'Serial': secret}, 'Error': {'OnePushConfig': secret}},
         'CloudLogin': {'CloudLogin': {'Cookie': secret}},
         'TeamSet': {'TeamSet': {'Roster': secret}},
+        'Notify': {'Notify': {'Channel': 'bark', 'Key': secret, 'Target': secret}},
         'Redeem': {'Redeem': {'Codes': secret, 'Record': secret}},
         'Dashboard': {'Stamina': {'Value': 123}},
         'RestartGame': {'Scheduler': {'Enable': True}},
