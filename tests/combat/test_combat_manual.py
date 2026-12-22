@@ -7,6 +7,7 @@ from alasio.testing.screenshot import image
 from alasio.testing.screenshot_device import ScreenshotDevice
 
 from module.config.config import Config
+from tasks.chest.indicator import ChestIndicator
 from tasks.combat import chest_goal
 from tasks.combat.combat import Combat
 
@@ -57,8 +58,10 @@ class Stick:
 
     def __init__(self):
         self.moves = []
+        self.point = None
 
     def steer(self, bearing, run=False, radius=None):
+        self.point = (1, 1)
         self.moves.append(('steer', round(bearing), run))
 
     def hold(self, bearing, seconds, run=False):
@@ -71,6 +74,7 @@ class Stick:
         self.moves.append(('jump',))
 
     def release(self):
+        self.point = None
         self.moves.append(('release',))
 
 
@@ -141,11 +145,55 @@ class TestGoal:
 
 class TestWalk:
     def test_held_on_the_left(self):
-        # "21m", left and a little behind
+        # "21m", out of view on the left: the view turns there, nothing walks by an indicator that is held
         main = fighter(frame('combat/manual_cleared'))
         assert main.combat_chest_step() == 'walk'
-        kind, bearing, run = main.joystick.moves[-1]
-        assert kind == 'steer' and run and -115 < bearing < -85
+        assert main.joystick.moves == [('turn', -60)]
+        assert main.combat_chest_step() == 'walk'
+        assert len(main.joystick.moves) == 1
+
+    def test_held_while_walking(self):
+        # The character stands before the view turns
+        main = fighter(frame('combat/manual_cleared'))
+        main.joystick.steer(0)
+        main.combat_chest_step()
+        assert main.joystick.moves[1:] == [('release',)]
+        main.combat_chest_step()
+        main.combat_chest_step()
+        assert main.joystick.moves[2:] == [('turn', -60)]
+
+    def test_further_away_twice(self, monkeypatch):
+        main = fighter(frame('combat/manual_cleared'))
+        metres = iter([12, 13, 14, 14, 14])
+        monkeypatch.setattr(chest_goal, 'chest_indicators',
+                            lambda main: [ChestIndicator((900, 300), next(metres))])
+        main.joystick.steer(0)
+        moves = []
+        for _ in range(5):
+            assert main.combat_chest_step() == 'walk'
+            moves.append(main.joystick.moves[-1][0])
+        # Stands, waits until the view stands still, turns to the chest
+        assert moves == ['steer', 'steer', 'release', 'release', 'turn']
+
+    def test_the_indicator_keeps_the_goal(self):
+        # The goal line unreadable on the way, the indicator on screen: the fight does not go on
+        main = fighter(frame('combat/manual_cleared'))
+        main.is_combat_chest_goal()
+        assert main.is_combat_chest_goal()
+        main._chest_goal_seen.set(current=100)
+        main.combat_chest_step()
+        assert main._chest_goal_seen.current_time() < 50
+
+    def test_the_indicator_alone_is_not_enough_for_ever(self):
+        # The goal line unread for CHEST_LINE_LOST: the fight goes on although an indicator is on screen
+        main = fighter(frame('combat/manual_cleared'))
+        main.is_combat_chest_goal()
+        assert main.is_combat_chest_goal()
+        main.device.set_image(no_goal())
+        main._chest_goal_seen.set(current=100)
+        main._chest_line.set(current=100)
+        main.combat_chest_step()
+        assert not main.is_combat_chest_goal()
 
     def test_near(self):
         # JP: "4m", drawn over the kibo button, 22 degrees to the right: the view turns first
@@ -180,10 +228,11 @@ class TestWalk:
         assert main.combat_chest_step() == 'walk'
         assert not main.device.clicks
 
-    def test_blocked(self):
+    def test_blocked(self, monkeypatch):
+        monkeypatch.setattr(chest_goal, 'chest_indicators', lambda main: [ChestIndicator((660, 300), 12)])
         main = fighter(frame('combat/manual_cleared'))
         main.combat_chest_step()
-        main._chest_blocked = Timer(0).start()
+        main._chest_walked = 5
         main.combat_chest_step()
         assert ('jump',) in main.joystick.moves
 
