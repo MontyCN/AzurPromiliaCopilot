@@ -30,11 +30,12 @@ from assets.affinity.asset import (
 from assets.base.page.asset import MENU_BACK, MENU_CLOSE
 from assets.grow.character.asset import CHARACTER_CHECK
 from module.base.button import ClickButton
+from module.base.server_day import server_day, server_week
 from module.config.config_file import ConfigFile
 from module.base.words import has_word
 from module.ocr.ocr import Digit, DigitCounter, Ocr
 from tasks.affinity.keywords import GIFTS_PER_CHARACTER, AffinityGift, AffinityHero
-from tasks.affinity.plan import HeroState, badge_exp, game_day, game_week, level_of, plan_buy, plan_gifts
+from tasks.affinity.plan import HeroState, badge_exp, level_of, plan_buy, plan_gifts
 from tasks.base.page import page_main
 from tasks.combat.field import FieldCombat
 from tasks.combat.keywords import CharacterKit
@@ -115,10 +116,10 @@ class AffinityRecord:
         self.refused = bool(data.get('refused', False))
         self.week = data.get('week', '')
         self.bought = {int(k): int(v) for k, v in data.get('bought', {}).items()}
-        if self.week != game_week():
-            self.week = game_week()
+        if self.week != server_week():
+            self.week = server_week()
             self.bought = {}
-        today = game_day()
+        today = server_day()
         if self.day != today:
             self.day = today
             self.given = 0

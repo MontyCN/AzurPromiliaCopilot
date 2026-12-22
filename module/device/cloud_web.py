@@ -30,6 +30,7 @@ from module.base.button import get_button
 from module.device.browser import (
     ChromiumProcess,
     cloud_profile_dir,
+    is_profile_in_use,
     resolve_browser_candidates,
     write_session_meta,
 )
@@ -237,6 +238,10 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
                 self._close_browser_locked()
                 raise GameNotRunningError(f'Cloud game browser does not answer: {type(e).__name__}: {e}') from e
             return self._cdp
+
+    def browser_in_use(self) -> bool:
+        """Whether another running APC still uses the browser of this config, see BrowserInUseError"""
+        return is_profile_in_use(self._profile_dir)
 
     def _setup_cdp_locked(self, cdp: CDPClient) -> None:
         cdp.call('Page.enable')

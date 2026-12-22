@@ -35,5 +35,14 @@ CloudGame:
       option: [ '30', '60' ]
     IdleExit: true
 
-# Empty group to create group._info
+TaskTurns:
+  args:
+    ExploreShare:
+      value: 2
+      range: 1~4
+
+# Empty groups to create group._info
+# The card of Error, a group of Alasio
+ErrorHandling:
+
 DataUpdate:

@@ -4,6 +4,7 @@ Verifies ChromiumProcess + CDPClient end-to-end against real installed Chrome an
 - Headless (`--headless=new`) and visible window launches
 - Switching between Edge and Chrome on the SAME persistent `--user-data-dir`
 - Automatic recovery when a previous APC browser is STILL running and locking `--user-data-dir`
+- The same with the browser of ANOTHER APC process: login window, running game, left behind by a killed worker
 - Clean launch even when Electron/Chromium env vars are inherited from the desktop shell
 """
 import os
@@ -82,6 +83,97 @@ def test_windows_real_browsers_sequential_and_overlap(tmp_path, monkeypatch):
         _smoke_launch(second_browser, profile_dir, headless=False)
     finally:
         holder.stop()
+
+
+# Another APC process with a real browser on the profile. Prints its own pid (python.exe of a venv is only a launcher,
+# Popen.pid is not the pid that owns the browser) and the pid of the browser
+OTHER_APC = """
+import os, sys, time
+from module.device import browser
+proc = browser.ChromiumProcess(browser_path=sys.argv[1], profile_dir=sys.argv[2], headless=True, role=sys.argv[3])
+proc.start(timeout=40.0)
+print('PIDS', os.getpid(), browser._find_profile_owner_pid_windows(sys.argv[2]), flush=True)
+time.sleep(300)
+"""
+
+
+@pytest.fixture
+def other_apc(tmp_path):
+    """
+    Start another APC on a new profile
+
+    Returns:
+        callable: role -> (path of the browser, profile, pid of the APC, pid of its browser)
+    """
+    import subprocess
+    import sys
+
+    import psutil
+
+    path = candidate_browsers()[0]
+    profile_dir = str(tmp_path / 'cloud_profile' / 'apc')
+    procs = []
+    pids = []
+
+    def start(role):
+        proc = subprocess.Popen([sys.executable, '-c', OTHER_APC, path, profile_dir, role], stdout=subprocess.PIPE,
+                                encoding='utf-8', errors='replace')
+        procs.append(proc)
+        for line in proc.stdout:
+            if line.startswith('PIDS '):
+                pids.extend(int(pid) for pid in line.split()[1:])
+                return path, profile_dir, *pids
+        raise AssertionError('The other APC started no browser')
+
+    yield start
+    for pid in pids:
+        if psutil.pid_exists(pid):
+            subprocess.run(['taskkill', '/F', '/T', '/PID', str(pid)], capture_output=True)
+    for proc in procs:
+        proc.kill()
+        proc.wait()
+        proc.stdout.close()
+
+
+def test_windows_login_window_of_another_process_is_taken_over(other_apc):
+    """The GUI holds the login window, the worker starts the game"""
+    import psutil
+
+    path, profile_dir, apc, browser = other_apc('login')
+    _smoke_launch(path, profile_dir, headless=True)
+    assert not psutil.pid_exists(browser)
+    assert psutil.pid_exists(apc)
+
+
+def test_windows_game_of_another_process_is_left_alone(other_apc):
+    import psutil
+
+    from module.exception import BrowserInUseError
+
+    path, profile_dir, apc, browser = other_apc('game')
+    with pytest.raises(BrowserInUseError, match=str(apc)):
+        ChromiumProcess(browser_path=path, profile_dir=profile_dir).start(timeout=25.0)
+    assert psutil.pid_exists(browser)
+    assert psutil.pid_exists(apc)
+
+
+@pytest.mark.parametrize('hidden', [False, True])
+def test_windows_browser_left_behind_is_closed(other_apc, monkeypatch, hidden):
+    """hidden: Windows does not show the command line of the browser, only its message window names the profile"""
+    import psutil
+
+    path, profile_dir, apc, browser = other_apc('game')
+    owner = psutil.Process(apc)
+    owner.kill()
+    owner.wait(timeout=10)
+    assert psutil.pid_exists(browser), 'the browser must outlive its APC, or this tests nothing'
+    if hidden:
+        def denied(self):
+            raise psutil.AccessDenied(self.pid)
+
+        monkeypatch.setattr(psutil.Process, 'cmdline', denied)
+    _smoke_launch(path, profile_dir, headless=True)
+    assert not psutil.pid_exists(browser)
 
 
 def test_windows_cloud_login_session_lifecycle(tmp_path, monkeypatch):

@@ -1,10 +1,15 @@
+import os
+
 import numpy as np
 import pytest
+from alasio.base.image.imfile import image_load
 
-from module.base.base import ModuleBase
+from module.base.base import ModuleBase, match_image
 from module.config.config import Config
-from module.ui.draggable_list import DragList
-from tests.sim import SimList
+from module.ui.draggable_list import DragList, is_still
+from tests.sim import SimDevice, SimList
+
+COLLECTION = os.path.join(os.path.dirname(__file__), '..', '..', 'collection')
 
 VIEW = (600, 120, 1000, 560)
 
@@ -113,3 +118,53 @@ class TestInsight:
         assert device.row_in_view(1, margin=10)
         rows.drag_to_start(main)
         assert device.offset == 0
+
+
+def under_changing_light(image, phase):
+    """The 3D scene behind a translucent panel: broad light that moves over the whole list"""
+    height, width = image.shape[:2]
+    y, x = np.mgrid[0:height, 0:width]
+    light = 35 * np.sin(x / 70 + phase) + 35 * np.cos(y / 60 + phase * 1.3)
+    return np.clip(image + light[..., None], 0, 255).astype(np.uint8)
+
+
+class TestStill:
+    @pytest.fixture(params=['home/building.webp', 'shop/shiny_cards.webp'])
+    def view(self, request):
+        """(screenshot, area of the list on it)"""
+        from tasks.home.building import BUILDING_LIST_DRAG
+        area = BUILDING_LIST_DRAG.area if request.param.startswith('home') else (195, 120, 1215, 690)
+        return image_load(os.path.join(COLLECTION, request.param)), area
+
+    def test_light_is_no_movement(self, view):
+        image, (x1, y1, x2, y2) = view
+        rows = image[y1:y2, x1:x2]
+        assert not match_image(under_changing_light(rows, 2), under_changing_light(rows, 0))
+        assert is_still(under_changing_light(rows, 2), under_changing_light(rows, 0))
+
+    @pytest.mark.parametrize('pixels', [2, 4, 8, 20, 60, 200])
+    def test_movement(self, view, pixels):
+        image, (x1, y1, x2, y2) = view
+        # Fewer rows, so that the moved view is still inside of the list
+        y2 -= 200
+        assert not is_still(image[y1 + pixels:y2 + pixels, x1:x2], image[y1:y2, x1:x2])
+
+    def test_empty_list(self):
+        blank = np.full((400, 400, 3), 40, dtype=np.uint8)
+        assert is_still(blank, blank) == match_image(blank, blank)
+
+    def test_wait_ends_under_changing_light(self, view, clock):
+        """12-18 .. 12-22: 2161 of 3512 waits for the building list ran into the time limit"""
+        image, area = view
+
+        class Device(SimDevice):
+            def render(self):
+                return under_changing_light(image, self.clock.now * 3)
+
+        rows = DragList('LIST', area=area)
+        main = module(Device(clock))
+        start = clock.now
+        rows.wait_still(main)
+        assert clock.now - start < 1
+        # A drag at the end of the list: only the light changed
+        assert not rows.drag(main)

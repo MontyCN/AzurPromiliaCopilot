@@ -5,7 +5,6 @@ from datetime import datetime
 import numpy as np
 import pytest
 from alasio.base.image.imfile import image_decode
-from alasio.base.scheduler.scheduler import SchedulerError
 from alasio.device.base import DeviceBase
 from alasio.ext import env
 from alasio.ext.path import PathStr
@@ -65,11 +64,8 @@ def run_error(tmp_path, monkeypatch, task):
     monkeypatch.setattr('alasio.base.scheduler.scheduler.interruptable_sleep', lambda second: True)
     scheduler = CrashScheduler('template')
     scheduler.__dict__['device'] = ErrorDevice([white_screenshot(), white_screenshot()])
-    if task == 'Crash':
-        with pytest.raises(SchedulerError):
-            scheduler._run_task(task)
-    else:
-        assert scheduler._run_task(task) is False
+    # Neither ends the scheduler, see test_pause.py
+    assert scheduler._run_task(task) is False
 
     files = list(tmp_path.joinpath('log', 'error').glob('*_template.zip'))
     assert len(files) == 1

@@ -1,9 +1,21 @@
-from alasio.base.scheduler.scheduler import SchedulerError
+import time
+
+from alasio.backend.worker.bridge import BackendBridge
+from alasio.base.scheduler import scheduler as upstream
+from alasio.base.scheduler.configwatcher import ConfigWatcher
+from alasio.base.scheduler.scheduler import SchedulerError, SchedulerStop
+from alasio.base.scheduler.task_record import TaskRecord
 from alasio.base.state import TaskState
 from alasio.base.timer import getnow
+from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
 from module.config._index.task_entry import TaskEntryGenerated
+from module.exception import (
+    BrowserInUseError, EmulatorNotRunningError, GameBugError, GameNotRunningError, GamePageUnknownError, GameStuckError,
+    GameTooManyClickError, RequestHumanTakeover, ScriptError, TaskStop)
+from module.pause import RESET, RESTART_TASKS, WAIT_MINUTES, FailureStreak, PauseRecord, apc_version
+from module.turns import OPEN_ENDED, SHORT_SLICE_DELAY, SHORT_SLICE_SECONDS, Turn, TurnRecord
 
 # Areas blacked out on the screenshots of error logs, (x1, y1, x2, y2) at 1280x720.
 # Users attach log/error/<time>_<config>.zip to bug reports, the screenshots must not tell who the player is.
@@ -23,6 +35,9 @@ PRIVACY_AREAS = (
     (0, 108, 160, 142),
     (170, 8, 330, 36),
 )
+
+# Restarts of the game before one wait because the WhenTaskQueueEmpty task failed
+IDLE_RETRY = 2
 
 
 def privacy_mask(image):
@@ -187,12 +202,314 @@ class Scheduler(TaskEntryGenerated):
             self._waiting = False
 
     def _run_task(self, task):
-        success = super()._run_task(task)
-        if not success and getattr(self, '_waiting', False):
-            restart = self._restart_due()
-            if restart:
-                raise _RestartCalled(restart)
+        """
+        Differences from upstream: a task that fails is paused while the others go on, see module/pause.py; upstream
+        stops the scheduler at the third failure in a row, and at the first exception that is no game error.
+        """
+        waiting = getattr(self, '_waiting', False)
+        counted = not waiting and not getattr(self.config, 'single_task', False)
+        if counted:
+            self._pause_ended_by_player(task)
+        self._task_error = None
+        start = time.perf_counter()
+        self.config.turn = Turn(task) if task in OPEN_ENDED else None
+        try:
+            success = self._run_task_once(task)
+        finally:
+            self.config.turn = None
+        if counted and task in OPEN_ENDED:
+            self._turn_result(task, success, seconds=time.perf_counter() - start)
+        if waiting:
+            self._idle_failures = 0 if success else getattr(self, '_idle_failures', 0) + 1
+            if self._idle_failures > IDLE_RETRY:
+                logger.warning(f'{task} failed {self._idle_failures} times in a row, wait where the game is')
+            elif not success:
+                restart = self._restart_due()
+                if restart:
+                    raise _RestartCalled(restart)
+        elif counted:
+            self._task_result(task, success, seconds=time.perf_counter() - start)
         return success
+
+    def _turn_result(self, task, success, seconds):
+        """
+        The time an open-ended task had, for the turns between them
+        """
+        TurnRecord(self.config).add(task, seconds)
+        if success and seconds < SHORT_SLICE_SECONDS:
+            next_run = self.config.cross_get(task, 'Scheduler', 'NextRun')
+            if next_run is not None and next_run <= getnow():
+                logger.info(f'{task} wants to go on after {seconds:.0f} s, give others a chance first')
+                self.config.task_delay(minute=SHORT_SLICE_DELAY, task=task)
+
+    def _run_task_once(self, task):
+        """
+        Upstream AlasioScheduler._run_task() that keeps the exception in `self._task_error`, and returns False instead
+        of raising SchedulerError where the task alone is to blame.
+
+        Args:
+            task (str):
+
+        Returns:
+            bool: If run success
+        """
+        try:
+            func = self.__getattribute__(task)
+        except AttributeError:
+            logger.critical(f'Task function not defined: "{task}"')
+            raise SchedulerError from None
+        self._task_stopped = False
+        try:
+            func()
+            return True
+        except TaskStop:
+            self._task_stopped = True
+            return True
+        except GameNotRunningError as e:
+            self._task_error = e
+            logger.warning(e)
+            self.config.task_call('RestartGame')
+            return False
+        except EmulatorNotRunningError as e:
+            self._task_error = e
+            logger.warning(e)
+            self.config.task_call('RestartDevice')
+            return False
+        except (GameStuckError, GameTooManyClickError, GameBugError) as e:
+            self._task_error = e
+            logger.error(e)
+            self._save_error_log()
+            logger.warning('Game stuck, game will be restarted in 10 seconds')
+            self.config.task_call('RestartGame')
+            upstream.interruptable_sleep(10)
+            return False
+        except RequestHumanTakeover as e:
+            logger.critical(e)
+            raise SchedulerError from e
+        except (SchedulerStop, SchedulerError):
+            raise
+        except Exception as e:
+            self._task_error = e
+            if isinstance(e, GamePageUnknownError):
+                logger.error(e)
+            else:
+                logger.exception(e)
+            if isinstance(e, ScriptError):
+                logger.critical('This is likely to be a mistake of developers, but sometimes just random issues')
+            else:
+                self._save_error_log()
+            if not self._pause_failed_tasks():
+                raise SchedulerError from e
+            # The game may be anywhere: the next task starts from a fresh one
+            self.config.task_call('RestartGame')
+            return False
+
+    """
+    Pause of failing tasks, module/pause.py
+    """
+
+    @cached_property
+    def pause_record(self):
+        return PauseRecord(self.config_name)
+
+    @cached_property
+    def failure_streak(self):
+        return FailureStreak()
+
+    def _pause_failed_tasks(self):
+        """
+        Returns:
+            bool: The setting 启用异常处理 (off: stop at the first error); a task run on its own has no scheduler to
+                protect
+        """
+        return not getattr(self.config, 'single_task', False) and self.config.Error.HandleError
+
+    def _pause_ended_by_player(self, task):
+        """
+        A paused task that starts before its time was started by the player (task_call() of other tasks leaves paused
+        tasks alone, see Config.task_call): its record starts anew.
+        """
+        if task in RESTART_TASKS:
+            return
+        entry = self.pause_record.get(task)
+        if entry is not None and entry.is_active():
+            logger.info(f'Task `{task}` was paused until {entry.until.astimezone()}, run by the player')
+            self.pause_record.clear(task)
+            self._notify(self.notify_resume, entry)
+
+    def _pause_ended_by_update(self):
+        """
+        Another version of APC may have fixed what failed: paused tasks are due again, once per start
+        """
+        if getattr(self, '_pause_version_checked', False):
+            return
+        self._pause_version_checked = True
+        version = apc_version()
+        if not version:
+            return
+        for task, entry in self.pause_record.load().items():
+            if entry.version == version or task in RESTART_TASKS:
+                continue
+            logger.info(f'Task `{task}` failed with APC {entry.version}, now {version}: its record is cleared')
+            self.pause_record.clear(task)
+            if entry.is_active():
+                next_run = self.config.cross_get(task, 'Scheduler', 'NextRun')
+                # Moved by the player meanwhile: leave it there
+                if next_run is not None and abs((next_run - entry.until).total_seconds()) < 1:
+                    self.config.cross_set(task, 'Scheduler', 'NextRun', getnow())
+                self._notify(self.notify_resume, entry)
+
+    def _task_result(self, task, success, seconds):
+        """
+        Args:
+            task (str):
+            success (bool):
+            seconds (float): How long the task ran
+
+        Raises:
+            SchedulerError: If the scheduler has to stop
+        """
+        if self._task_stopped and (task in RESTART_TASKS or BackendBridge().scheduler_stopping.is_set()):
+            # Stopped by the player half way (e.g. in the queue of the cloud game): that says nothing about the task
+            self._restarted = False
+            return
+        restarted, self._restarted = getattr(self, '_restarted', False), success and task in RESTART_TASKS
+        if success:
+            self._task_success(task)
+            return
+        if not self._pause_failed_tasks():
+            return
+        # The failures are counted here, upstream must not reach its limit
+        TaskRecord().clear_failure(task)
+        error = self._task_error
+        if task in RESTART_TASKS:
+            self._restart_failed(task, error)
+            return
+        if isinstance(error, (GameNotRunningError, EmulatorNotRunningError)) and seconds < 10 and not restarted:
+            # The game was not running when the task started, that is no failure of the task
+            return
+        reset = self.config.servertime.get_next_update(RESET)
+        entry = self.pause_record.fail(task, error, reset=reset)
+        if entry.until is not None:
+            logger.warning(f'Task `{task}` failed {entry.failures} times in a row ({entry.reason}), '
+                           f'paused until {entry.until.astimezone()}, the other tasks go on')
+            self.config.task_delay(target=entry.until, task=task)
+            self._notify(self.notify_pause, entry)
+        if self.failure_streak.add(task):
+            logger.critical(f'Nothing works any more, failed in a row: {self.failure_streak.tasks}')
+            logger.critical('Request human takeover')
+            raise SchedulerError
+
+    def _task_success(self, task):
+        if task not in RESTART_TASKS:
+            self.failure_streak.clear()
+        entry = self.pause_record.clear(task)
+        if entry is None or not entry.pauses and not getattr(self, '_restart_notified', ''):
+            return
+        if task in RESTART_TASKS:
+            self._restart_notified = ''
+            logger.info(f'The game is back, it was away since {entry.since.astimezone()}')
+            if entry.reason == 'maintenance':
+                # The compensation comes by mail, and new stocks with the new version
+                self.config.task_call('Freebies', force_call=False)
+                self.config.task_call('DataUpdate', force_call=False)
+        else:
+            logger.info(f'Task `{task}` works again after {entry.failures} failures')
+        self._notify(self.notify_resume, entry)
+
+    def _restart_failed(self, task, error):
+        """
+        Maintenance, no network, a client that hangs: nothing can run without the game, so nothing runs until the
+        restart is tried again (12-17: the scheduler ended a minute after the maintenance began).
+        """
+        entry, give_up = self.pause_record.fail_restart(task, error)
+        if give_up:
+            logger.critical(f'{task} failed for hours, since {entry.since.astimezone()}: {error}')
+            logger.critical('Request human takeover')
+            self.pause_record.clear(task)
+            raise SchedulerError
+        if not entry.is_active():
+            return
+        logger.warning(f'{task} failed {entry.failures} times in a row ({entry.reason}), '
+                       f'try again at {entry.until.astimezone()}')
+        self.config.task_delay(target=entry.until, task=task)
+        # A single failed start is not worth a message, an outage that needs the player or takes long is. One message
+        # for each kind: after a maintenance the game may still not start
+        kind = entry.reason if entry.reason in WAIT_MINUTES else 'failure'
+        if getattr(self, '_restart_notified', '') != kind and (
+                kind != 'failure' or (entry.until - getnow()).total_seconds() > 240):
+            self._restart_notified = kind
+            self._notify(self.notify_pause, entry)
+        while self._restart_wait(entry.until) and self._browser_in_use(error):
+            # Look again without the restart task: its log would repeat every few minutes
+            entry, _ = self.pause_record.fail_restart(task, error)
+            self.config.cross_set(task, 'Scheduler', 'NextRun', entry.until)
+            logger.info(f'The browser is still in use by another APC, look again at {entry.until.astimezone()}')
+        self.config.task_call(task)
+
+    def _browser_in_use(self, error):
+        """
+        Returns:
+            bool: If the last start failed because another APC uses the browser, and it still does
+        """
+        return isinstance(error, BrowserInUseError) and self.device.browser_in_use()
+
+    def _restart_wait(self, until):
+        """
+        Wait like _wait_future() between two tasks.
+
+        Returns:
+            bool: True if waited to the end, False if the player changed the config
+
+        Raises:
+            SchedulerStop: If the player stops the scheduler
+        """
+        self._on_idle()
+        self.config.release()
+        watcher = ConfigWatcher(self.config_name).init()
+        backend = BackendBridge()
+        backend.send_worker_state('scheduler-waiting')
+        count = 0
+        reached = True
+        while getnow() <= until:
+            if backend.scheduler_stopping.wait(timeout=0.5):
+                logger.info('SchedulerStop: backend request scheduler-stopping')
+                raise SchedulerStop
+            count += 1
+            if count % 10 == 0 and watcher.is_modified():
+                reached = False
+                break
+        backend.send_worker_state('running')
+        self.config.init_task()
+        return reached
+
+    @staticmethod
+    def _notify(hook, entry):
+        """
+        A notification that fails is no reason to stop
+        """
+        try:
+            hook(entry)
+        except Exception as e:
+            logger.exception(e)
+
+    def notify_pause(self, entry):
+        """
+        A task was paused, or the game can not be started (task RestartGame), see module/pause.py
+
+        Args:
+            entry (PauseEntry):
+        """
+        logger.info(f'Paused: {entry}')
+
+    def notify_resume(self, entry):
+        """
+        The pause of a task ended
+
+        Args:
+            entry (PauseEntry): As it was while the task rested
+        """
+        logger.info(f'Resumed: {entry}')
 
     def _save_error_log(self):
         """
@@ -205,6 +522,7 @@ class Scheduler(TaskEntryGenerated):
         super()._save_error_log()
 
     def _task_loop(self):
+        self._pause_ended_by_update()
         try:
             return super()._task_loop()
         except SchedulerError:

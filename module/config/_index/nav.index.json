@@ -24,16 +24,22 @@
         "en-US": "Emulator Settings"
       }
     },
-    "card-Alas-Error": {
+    "card-Alas-ErrorHandling": {
       "i18n": {
-        "zh-CN": "调试设置",
-        "en-US": "Debug Settings"
+        "zh-CN": "出错处理",
+        "en-US": "Error Handling"
       }
     },
     "card-Alas-Optimization": {
       "i18n": {
         "zh-CN": "优化设置",
         "en-US": "Optimization Settings"
+      }
+    },
+    "card-Alas-TaskTurns": {
+      "i18n": {
+        "zh-CN": "任务轮流",
+        "en-US": "Taking Turns"
       }
     },
     "card-RestartGameDisplay-RestartGame": {

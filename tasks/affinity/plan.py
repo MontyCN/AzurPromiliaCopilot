@@ -17,7 +17,6 @@ first, never more of a gift than its characters still need to reach level 10.
 """
 import math
 from dataclasses import dataclass
-from datetime import datetime, timedelta
 
 from tasks.affinity.keywords import AFFINITY_STEPS, GIFTS_PER_CHARACTER, AffinityGift, AffinityHero
 from tasks.shop.keywords import ShopGoods
@@ -65,24 +64,6 @@ def badge_exp(exp, total):
     if LEVEL_START[level - 1] <= exp < total:
         return exp
     return -1
-
-
-def game_day(now=None):
-    """
-    Returns:
-        str: The game day, 'YYYY-MM-DD', it starts at 04:00
-    """
-    now = now or datetime.now()
-    return (now - timedelta(hours=4)).date().isoformat()
-
-
-def game_week(now=None):
-    """
-    Returns:
-        str: Monday of the game week, 'YYYY-MM-DD', the weekly limits of 闪亮奇珍 refresh on Monday 04:00
-    """
-    day = datetime.fromisoformat(game_day(now)).date()
-    return (day - timedelta(days=day.weekday())).isoformat()
 
 
 @dataclass

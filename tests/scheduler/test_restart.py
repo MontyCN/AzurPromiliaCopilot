@@ -5,6 +5,8 @@ from types import SimpleNamespace
 import pytest
 from alasio.base.scheduler.scheduler import AlasioScheduler
 from alasio.base.timer import getnow
+from alasio.ext import env
+from alasio.ext.path import PathStr
 
 from module.exception import GameNotRunningError
 from module.main import Scheduler, _RestartCalled
@@ -20,12 +22,15 @@ class FakeConfig:
         self.next_run = {'RestartDevice': far, 'RestartGame': far}
         self.next_run.update(next_run)
         self.delayed = []
+        self.single_task = False
+        self.Error = SimpleNamespace(HandleError=True)
+        self.servertime = SimpleNamespace(get_next_update=lambda reset: far)
 
     @contextmanager
     def batch_set(self):
         yield
 
-    def task_delay(self, server_update=None, task=None):
+    def task_delay(self, server_update=None, target=None, task=None):
         self.delayed.append(task)
 
     def task_call(self, task):
@@ -51,6 +56,12 @@ class RestartScheduler(Scheduler):
 
     def Fine(self):
         return True
+
+
+@pytest.fixture(autouse=True)
+def project(tmp_path, monkeypatch):
+    """The record of failures is written next to the configs"""
+    monkeypatch.setattr(env, 'PROJECT_ROOT', PathStr.new(str(tmp_path)))
 
 
 def scheduler_of(config, running=True):

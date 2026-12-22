@@ -3,12 +3,14 @@ Alas:
   groups:
     Game:
     CloudGame:
+    TaskTurns:
   displays:
     - Game
     - CloudGame
     - [{ task: Device, group: Emulator }]
-    - [{ task: Device, group: Error }]
+    - [{ info: ErrorHandling }, { task: Device, group: Error }]
     - [{ task: Device, group: Optimization }]
+    - TaskTurns
 
 RestartGameDisplay:
   displays:

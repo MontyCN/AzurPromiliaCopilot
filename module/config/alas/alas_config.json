@@ -104,8 +104,8 @@
       }
     }
   },
-  "card-Alas-Error": {
-    "_info": {"group": "Error", "arg": "_info", "card": "card-Alas-Error"},
+  "card-Alas-ErrorHandling": {
+    "_info": {"group": "ErrorHandling", "arg": "_info", "card": "card-Alas-ErrorHandling"},
     "Error": {
       "HandleError": {
         "task": "Device",
@@ -162,6 +162,20 @@
         "dt": "select",
         "value": "goto_main",
         "option": ["stay_there", "goto_main", "stop_game"]
+      }
+    }
+  },
+  "card-Alas-TaskTurns": {
+    "_info": {"group": "TaskTurns", "arg": "_info", "card": "card-Alas-TaskTurns"},
+    "TaskTurns": {
+      "ExploreShare": {
+        "task": "Alas",
+        "group": "TaskTurns",
+        "arg": "ExploreShare",
+        "dt": "input-int",
+        "value": 2,
+        "ge": 1,
+        "le": 4
       }
     }
   },

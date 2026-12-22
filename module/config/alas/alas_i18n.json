@@ -177,6 +177,40 @@
       }
     }
   },
+  "TaskTurns": {
+    "_info": {
+      "zh-CN": {
+        "name": "任务轮流",
+        "help": "大世界探索、大地图采集、野外宝箱、刷元素微粒、全图逛街、推进主线和刷奇波没有固定的终点。其他任务都做完后，它们轮流使用剩下的时间，每次一段（各任务自己的时长上限），今天用时最少的先来"
+      },
+      "en-US": {
+        "name": "Taking Turns",
+        "help": "World exploration, gathering, chests, particles, the full-map stroll, the main story and kibo farming have no fixed end. Once every other task is done they take turns with the time that is left, one slice at a time (the time limit of each task), the one with the least time today first"
+      }
+    },
+    "ExploreShare": {
+      "zh-CN": {
+        "name": "大世界探索的份额",
+        "help": "大世界探索得到的时间是其他每个任务的几倍。只启用其中一个任务时没有影响"
+      },
+      "en-US": {
+        "name": "Share of World Exploration",
+        "help": "How many times the time of each other task goes to world exploration. No effect if only one of these tasks is enabled"
+      }
+    }
+  },
+  "ErrorHandling": {
+    "_info": {
+      "zh-CN": {
+        "name": "出错处理",
+        "help": "开启「启用异常处理」时：任务出错后重启游戏再试一次；连续出错就只暂停这个任务（30 分钟、2 小时，然后到次日 04:00），其他任务照常运行；会花费货币的任务（商店、特殊兑换、大世界商店、角色好感）不重试，直接暂停到 04:00。暂停期间手动运行该任务会立即解除暂停。游戏维护、云游戏浏览器启动失败或被另一个 APC 占用时，会一直等待并自动重试，恢复后继续运行。关闭后第一次出错就停止运行"
+      },
+      "en-US": {
+        "name": "Error Handling",
+        "help": "With \"Enable Exception Handling\" on, a task that fails is retried once after a restart of the game. If it keeps failing, only that task is paused (30 minutes, 2 hours, then until 04:00) and the others go on. Tasks that spend currency (Shop, Special Exchange, World Shop, Affinity) are not retried, they are paused until 04:00 at once. Running a paused task by hand ends its pause. During game maintenance, or when the cloud game browser does not start or is in use by another APC, APC waits and tries again by itself. With it off, APC stops at the first error"
+      }
+    }
+  },
   "DataUpdate": {
     "_info": {
       "zh-CN": {

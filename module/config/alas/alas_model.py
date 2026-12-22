@@ -34,3 +34,7 @@ class CloudGame(a.GroupBase):
     Quality: LITERAL_CloudGame_Quality = 'raw'
     Fps: LITERAL_CloudGame_Fps = '30'
     IdleExit: bool = True
+
+
+class TaskTurns(a.GroupBase):
+    ExploreShare: e.Annotated[int, m.Meta(ge=1, le=4)] = 2
