@@ -93,13 +93,22 @@ class KiboCatch(a.GroupBase):
     ShinyBossAction: LITERAL_KiboCatch_ShinyBossAction = 'abort'
 
 
+LITERAL_KiboBox_ReleaseMode = t.Literal['off', 'preview', 'nearly_full', 'always']
+LITERAL_KiboBox_ReleaseGrade = t.Literal['D', 'C', 'B', 'A']
+
+
 class KiboBox(a.GroupBase):
+    BoxPages: e.Annotated[int, m.Meta(ge=1, le=20)] = 3
     AutoLockPrecious: bool = True
-    AutoRelease: bool = False
+    ReleaseMode: LITERAL_KiboBox_ReleaseMode = 'off'
+    ReleaseThreshold: e.Annotated[int, m.Meta(ge=50, le=100)] = 90
+    ReleaseGrade: LITERAL_KiboBox_ReleaseGrade = 'B'
     KeepPurpleGenes: bool = True
-    ReservePerSpecies: e.Annotated[int, m.Meta(ge=1, le=5)] = 1
-    BoxPages: e.Annotated[int, m.Meta(ge=1, le=20)] = 1
-    FullAudit: str = ''
+    ReservePerSpecies: e.Annotated[int, m.Meta(ge=1, le=10)] = 3
+    ReleaseKeepSpecies: str = ''
+    ReleasePerRun: e.Annotated[int, m.Meta(ge=1, le=30)] = 10
+    ReleasePreviewed: str = ''
+    AutoRelease: bool = False
 
 
 class KiboDuel(a.GroupBase):

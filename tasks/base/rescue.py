@@ -13,7 +13,7 @@ from module.base.button import get_button
 from module.base.frames import save_frame
 from module.exception import NeedPlayerError, OtherDeviceError, server_notice
 from module.ocr.ocr import Ocr
-from tasks.base.popup import PopupHandler
+from tasks.base.guide import GuideHandler
 
 # Seconds without a known page and without a click before the way out is looked for: a page fades in, a teleport loads
 RESCUE_WAIT = 6
@@ -106,7 +106,7 @@ def find_client_check(images, last_image=None, limit=5):
     return None
 
 
-class RescueHandler(PopupHandler):
+class RescueHandler(GuideHandler):
     """
     The way out of a screen no page and no handler knows: what every screen of the game offers to leave it. Nothing is
     ever confirmed and no button with a price or an effect is pressed, only the X, 取消, the return arrow, the line

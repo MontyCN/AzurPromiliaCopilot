@@ -37,10 +37,14 @@ def _session(monkeypatch, pid, bad=None):
     pulse = Mock()
     monkeypatch.setattr(escort, 'pen_flank', lambda *_: None)
     monkeypatch.setattr(escort, '_start_herd', Mock(return_value=False))
+    # The measured entry alone. Going round to the row has its own tests (test_minigame_prompt).
+    monkeypatch.setattr(escort, '_talk_round', lambda *a: False)
     monkeypatch.setattr(entry, 'time', SimpleNamespace(monotonic=lambda: ui.now))
     monkeypatch.setattr(entry, '_saddle_colour', lambda _: 'red' if bad == 'saddle' else 'white')
     monkeypatch.setattr(entry, 'walk_pulse', pulse)
-    monkeypatch.setattr(entry, '_inner_cone', lambda *args: None if bad == 'inner' else 35. if pid == 20111 else 344.)
+    monkeypatch.setattr(entry, '_inner_cone',
+                        lambda *args: None if bad in ('inner', 'inner_full') else 42. if bad == 'off_heading'
+                        else 35. if pid == 20111 else 344.)
 
     def frames(skip_first, **kw):
         assert not skip_first
@@ -56,7 +60,7 @@ def _session(monkeypatch, pid, bad=None):
     def fix(image, rotation):
         assert rotation
         turned = pulse.called and bad != 'did_not_move'
-        pos = AFTER[pid] if turned else STOP[pid]
+        pos = AFTER[pid] if turned and bad != 'turned_in_place' else STOP[pid]
         if ui.i == 0:
             pos = entry._COAST
         if bad == 'drift' and ui.i == 2:
@@ -68,11 +72,15 @@ def _session(monkeypatch, pid, bad=None):
             heading = 14. if pid == 20111 else 76.
         return SimpleNamespace(
             local=bad != 'global', plane=100000 if bad == 'wrong_plane' else spec.plane, position=pos,
-            camera=211. if bad == 'camera' else 35. if pid == 20111 else 125. if ui.i % 2 else 345.,
-            rotation=None if bad == 'rotation' else heading, similarity=.98, inlier=.35 if bad == 'weak' else .53)
+            # 'inner': no inner rings and a full cone off the heading; 'inner_full': the full cone agrees (12-19 21:45)
+            camera=211. if bad == 'camera' else 52. if bad == 'inner' and pid == 20111
+            else 42. if bad == 'off_heading'
+            else 35. if pid == 20111 else 125. if ui.i % 2 else 345.,
+            rotation=None if bad in ('rotation', 'rotation_rows') else heading, similarity=.98,
+            inlier=.35 if bad == 'weak' else .53)
 
     def rows(image):
-        if not pulse.called and ui.i != 0:
+        if not pulse.called and ui.i != 0 and bad != 'rotation_rows':
             return []
         if bad == 'stale':
             ui.now += .7
@@ -96,23 +104,29 @@ def _session(monkeypatch, pid, bad=None):
     None, 'global', 'weak', 'wrong_plane', 'camera', 'inner', 'rotation', 'drift', 'layer', 'gate', 'wall',
     'frozen', 'stick', 'special', 'popup', 'saddle', 'hp', 'combat', 'wild', 'passed', 'did_not_move',
     'old_heading', 'single', 'missing', 'wrong', 'multiple', 'confidence', 'stale', 'shift', 'swallowed',
-    'other_overlay',
+    'other_overlay', 'turned_in_place',
 ])
 def test_one_turn_then_two_fresh_rows_and_a_real_transition(monkeypatch, pid, bad):
     ui, spec, pulse = _session(monkeypatch, pid, bad)
     assert escort.dulu_herding(ui, spec) == FAILED
-    if bad in (None, 'swallowed', 'other_overlay'):
+    # 'rotation': without the arrow the turn back goes on the lane check and the row still has to appear (12-19 run 28)
+    # 'old_heading': the facing is only logged, the exact row decides (12-20 13:55:59 20111)
+    # 'turned_in_place': the pull only turned the character to face Guagua (12-20 14:23:04 20111)
+    if bad in (None, 'swallowed', 'other_overlay', 'rotation', 'old_heading', 'turned_in_place'):
         # The fleeting row on frame 0 before the 1.86 m coast cannot be clicked.
         ui.device.click.assert_called_once_with('row4')
     else:
         ui.device.click.assert_not_called()
     if bad in (None, 'swallowed', 'other_overlay', 'wild', 'passed', 'did_not_move', 'old_heading',
-               'single', 'missing', 'stale') or (pid == 20112 and bad in ('wrong', 'multiple', 'confidence', 'shift')):
+               'turned_in_place', 'single', 'missing', 'stale', 'rotation') or (
+                   pid == 20112 and bad in ('wrong', 'multiple', 'confidence', 'shift')):
+        # Without the recorded facing the turn back step is 60 percent (12-20 07:22:04 20112)
+        full = 110 if pid == 20111 else 190
         pulse.assert_called_once_with(ui.device, pytest.approx(-17.5 if pid == 20111 else 95., abs=2.),
-                                      110 if pid == 20111 else 190)
+                                      round(full * .6) if bad == 'rotation' else full)
     else:
         pulse.assert_not_called()
-    if bad is None:
+    if bad in (None, 'rotation', 'old_heading', 'turned_in_place'):
         escort._start_herd.assert_called_once_with(ui, spec, 3)
     else:
         escort._start_herd.assert_not_called()
@@ -135,6 +149,54 @@ def test_keep_the_0830_and_0831_entries_and_reject_a_changed_course(monkeypatch,
         ui._has_nav_context.return_value = False
     if case == 'changed':
         spec = replace(spec, objects=spec.objects[1:])
-    assert entry.fris_dialogue(ui, spec) is (False if case == 'changed' else None)
+    result = entry.fris_dialogue(ui, spec)
+    if case == 'old' and result is not None:
+        # The old arrivals 1.8-2.6 m off now settle on the stop (dulu_settle) and take the entry from there
+        ui._mg_move_to.assert_called()
+        return
+    assert result is (False if case == 'changed' else None)
     pulse.assert_not_called()
     ui.device.click.assert_not_called()
+
+
+def test_20111_row_at_the_stop_without_the_arrow_is_clicked(monkeypatch):
+    # 12-19 09:34:51-55 20111: at the coast by Guagua the minimap arrow gave no rotation on any frame while the
+    # exact 对话 row stood at (809, 365); the entry failed on the missing rotation
+    ui, spec, pulse = _session(monkeypatch, 20111, 'rotation_rows')
+    escort.dulu_herding(ui, spec)
+    assert ui.device.click.called
+    pulse.assert_not_called()
+
+
+def test_20111_settles_on_the_stop_when_the_npc_walk_ended_short(monkeypatch):
+    # 12-19 20:47:04 20111 (run 24): the walk to Guagua stopped at (848.48, 1299.72), 2 m off the stop
+    from tasks.explore.minigames import dulu_settle
+
+    spec = minigame_spec(20111)
+    stop = entry._STOPS[20111][1]
+    calls = []
+    monkeypatch.setattr(dulu_settle, 'settle_at_stop',
+                        lambda ui, spec_, stop_, **kw: calls.append((stop_, kw['heading'])) or None)
+    ui = SimpleNamespace(minimap=SimpleNamespace(position=(848.48, 1299.72)), _has_nav_context=lambda: True)
+    monkeypatch.setattr(entry, 'game_lang', lambda: 'cn')
+    # Not settled: the usual entry stays
+    assert entry.fris_dialogue(ui, spec) is None
+    assert calls == [(stop, entry._STOPS[20111][3])]
+    # Far away: no settling at all
+    calls.clear()
+    ui.minimap.position = (860., 1310.)
+    assert entry.fris_dialogue(ui, spec) is None and not calls
+
+
+def test_20111_full_cone_counts_when_the_inner_rings_give_nothing(monkeypatch):
+    # 12-19 21:45:34-38 20111: inner rings unreadable, full cone 38.6 for the expected 35: the entry goes on
+    ui, spec, pulse = _session(monkeypatch, 20111, 'inner_full')
+    escort.dulu_herding(ui, spec)
+    ui.device.click.assert_called_once_with('row4')
+
+
+def test_20111_turns_to_the_heading_when_only_the_camera_is_off(monkeypatch):
+    # 12-20 05:26:35-39 20111: on the coast, everything right but the camera at 42 for the expected 35
+    ui, spec, pulse = _session(monkeypatch, 20111, 'off_heading')
+    escort.dulu_herding(ui, spec)
+    assert [c.args[0] for c in ui.camera_set.call_args_list][-2:] == [35., 35.]

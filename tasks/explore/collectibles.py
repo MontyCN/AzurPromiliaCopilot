@@ -37,7 +37,7 @@ from module.base.button import ClickButton
 from module.base.words import has_any_word, has_word, row_word
 from module.exception import SCHEDULER_ERRORS
 from module.ocr.ocr import Ocr
-from module.turns import TurnLimit, turn_delay
+from module.turns import TurnLimit, turn_delay, turn_stopped
 from tasks.chest.chest import CHEST_HEIGHT_LIMIT, CHEST_INTERACTIONS, CHEST_WALK, ChestOpen, node_heights, reachable
 from tasks.combat.boss_catch import BossCatchMixin, boss_hp_ratio, is_boss_catchable
 from tasks.combat.field import FIELD_REFUSED, FieldCombat, FieldWorldGuard
@@ -3461,7 +3461,8 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
         logger.info(f'Collect wild kibo egg at {stop}')
         wait_timer = Timer(2.5, count=3).start()
         tapped = 0
-        for _ in self.loop(timeout=10):
+        looks = 0
+        for _ in self.loop(timeout=20):
             if not self.is_in_main():
                 self.close_overlay_to_main(timeout=self.OVERLAY_CLOSE_TIMEOUT, settle=1.0)
                 self.collected_counts['kibo_egg'] += 1
@@ -3484,6 +3485,12 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
                 self.collected_counts['kibo_egg'] += 1
                 return DONE
             if wait_timer.reached():
+                # Four nests of 12-07 to 12-09 were called empty and gave their egg later in the same cycle
+                if looks < 2 and self.world_face_spot(
+                        stop.position, step_off=looks > 0, height=stop.target.height if stop.target else 0.):
+                    looks += 1
+                    wait_timer.reset()
+                    continue
                 # Respawning egg nest (20/51 or 30/47 active per 3-day cycle) not spawned right now:
                 # return SKIP so empty nests are not counted as picked eggs or put on a 70h cooldown.
                 if stop.target is not None and stop.target.reborn:
@@ -5941,7 +5948,8 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
                                 reconcile_route_record(record, pre_stats)
                                 record.save()
                                 panel_store = ExplorePanelStore.for_config(self.config)
-                            claim_explore_rewards(self, plane)
+                            if not turn_stopped(self.config):
+                                claim_explore_rewards(self, plane)
                         except SCHEDULER_ERRORS:
                             raise
                         except Exception as e:
@@ -5986,7 +5994,9 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
                 # Closed-loop official 探索度 reconciliation & safe regional reward claim on open-world planes
                 # (runs even if limit.reached() just fired whenever progress was made on this plane, so
                 # explore_panel.json, Dashboard cards, and false-positive checks never lag across 30m slices!)
-                if auto_calibrate and plane in (100000, 101000) and (not limit.reached() or plane_progressed):
+                # Not after a stop: reading and claiming take 2 to 5 min a map, the next turn does it
+                if auto_calibrate and plane in (100000, 101000) and not turn_stopped(self.config) and (
+                        not limit.reached() or plane_progressed):
                     try:
                         stats = audit_plane_explore_panel(self, plane)
                         panel_store = ExplorePanelStore.for_config(self.config)
@@ -6016,7 +6026,8 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
                     except Exception as e:
                         logger.warning(f'WorldCollectibles: official Explore panel reconciliation skipped: {e}')
                     try:
-                        claim_explore_rewards(self, plane)
+                        if not turn_stopped(self.config):
+                            claim_explore_rewards(self, plane)
                     except SCHEDULER_ERRORS:
                         raise
                     except Exception as e:

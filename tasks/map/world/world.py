@@ -39,9 +39,12 @@ from tasks.kibo.special import SpecialWatch
 from tasks.map.bigmap.bigmap import nearest_teleport
 from tasks.map.bigmap.scan import BigmapScan
 from tasks.map.control.control import MapControl
-from tasks.map.control.waypoint import Waypoint
+from tasks.map.control.waypoint import MotionModel, Waypoint
 from tasks.map.keywords import MapPlane, Teleport
+from tasks.map.resource.resource import bearing
+from tasks.map.route.navmesh import WATER_TAG
 from tasks.map.route.planner import RouteStop, route_points
+from tasks.map.route.record import GATHER_KINDS, SKIPPED_RETRY
 from tasks.map.route.roads import load_roads
 from tasks.map.route.select import TELEPORT_S, WALK_M_PER_S, StartChoice, choose_start
 from tasks.map.world.teleports import TeleportRecord
@@ -79,7 +82,7 @@ class RouteRun:
     legs: int = 0
     # Teleports of legs that were not activated
     locked: list = field(default_factory=list)
-    # Why the run stopped before the end: 'time', 'failures', 'teleports' (none activated on the map),
+    # Why the run stopped before the end: 'time', 'failures', 'empty', 'teleports' (none activated on the map),
     # 'enough' (the caller has what it went for), '' if it ran to the end
     aborted: str = ''
     started: float = field(default_factory=time.time)
@@ -87,6 +90,8 @@ class RouteRun:
     enough: object = field(default=None, repr=False)
     # Consecutive failed stops across legs (resets on any DONE stop)
     consecutive_failures: int = field(default=0, repr=False)
+    # Targets of the nodes in a row with nothing there
+    empty: list = field(default_factory=list, repr=False)
 
     def __str__(self):
         seconds = time.time() - self.started
@@ -109,8 +114,16 @@ class World(SpecialWatch, MapControl, BigmapScan):
     # within the 3 m of its 采集 row
     STOP_THRESHOLD = 2.
     STOP_BLOCKED = 3.
+    # Seconds of the shortest walk that turns her, and until she stands after one
+    FACE_WALK = 0.2
+    FACE_STAND = 0.6
+    # Metres of a step away from a spot, and the change of height on it that is a ledge
+    FACE_STEP = 0.7
+    FACE_LEDGE = 1.
     # A route stops after this many failed stops in a row across legs
     FAILURES_IN_ROW = 5
+    # And after this many nodes (GATHER_KINDS) in a row with nothing there, their rows are not seen then; 0 is no limit
+    EMPTY_IN_ROW = 0
     # Optional per-leg failure cap (> 0 skips the rest of one stuck leg without aborting later legs)
     LEG_FAILURES_SKIP = 0
     # Seconds to get a fix of the minimap
@@ -1167,7 +1180,8 @@ class World(SpecialWatch, MapControl, BigmapScan):
                     if again is not None:
                         teleport = again[0]
                         result = self.route_walk(again[1] or [], stop)
-                if result == 'stuck' and self.route_stuck_arrived(stop):
+                close_by = result in ('stuck', 'timeout') and self.route_stuck_arrived(stop)
+                if close_by:
                     result = 'arrive'
                 # Out of time is stuck too: she circled or ran at a wall somewhere on the way. The next stop from there
                 # fails the same way (12-22 13:01: two stops lost in 60 s from one spot, then the rest of the leg)
@@ -1175,6 +1189,8 @@ class World(SpecialWatch, MapControl, BigmapScan):
                 self.route_walk_log(stop, result, start, started)
                 if result == 'arrive':
                     outcome = handler(stop)
+                    # Nothing came of it: she may still stand where the walk ended
+                    trapped = close_by and outcome == FAILED
                 elif result == 'lost':
                     logger.warning(f'Leg {leg.teleport.cn} lost, the rest of the leg is skipped')
                     run.failed += 1
@@ -1190,6 +1206,7 @@ class World(SpecialWatch, MapControl, BigmapScan):
                     run.done += 1
                     failures = 0
                     run.consecutive_failures = 0
+                    run.empty.clear()
                     if record is not None:
                         record.done(stop.target)
                         dirty += 1
@@ -1215,12 +1232,32 @@ class World(SpecialWatch, MapControl, BigmapScan):
                     if record is not None and stop.target is not None and hasattr(record, 'skipped'):
                         record.skipped(stop.target)
                         dirty += 1
+                    if self._route_empty(run, stop, record):
+                        return
                 if record is not None and dirty >= self.RECORD_SAVE_EVERY:
                     record.save()
                     dirty = 0
         finally:
             if record is not None and dirty:
                 record.save()
+
+    def _route_empty(self, run, stop, record):
+        """
+        Returns:
+            bool: If the run ends, EMPTY_IN_ROW nodes in a row had nothing: that says more about the rows (the client
+                changed, something covers the list) than about the nodes, they are looked at again soon
+        """
+        if not self.EMPTY_IN_ROW or stop.target is None or stop.target.kind not in GATHER_KINDS:
+            return False
+        run.empty.append(stop.target)
+        if len(run.empty) < self.EMPTY_IN_ROW:
+            return False
+        logger.warning(f'{len(run.empty)} nodes in a row with nothing there, are their rows seen? The map is left')
+        if record is not None:
+            for target in run.empty:
+                record.skipped(target, cooldown=SKIPPED_RETRY)
+        run.aborted = 'empty'
+        return True
 
     def route_fallback(self, teleport, position):
         """
@@ -1278,6 +1315,98 @@ class World(SpecialWatch, MapControl, BigmapScan):
     def world_teleports_save(self, record):
         record.update(self.teleport_locked, self.teleports_activated)
         record.save()
+
+    def world_face_spot(self, position, close=0.3, step_off=False, height=0.):
+        """
+        Face a spot close by with the body, which turning the camera does not do: many rows only show for what is
+        ahead of her (world_interact interactHeroAngle, 225 degrees), and an arrival that ran past the spot has it
+        behind. A short walk towards it that ends before it, or where there is no room for one a step away and back.
+
+        Args:
+            position (tuple[float, float]): (x, z) of the spot
+            close (float): Metres from it to stop at
+            step_off (bool): Step away first in any case
+            height (float): Height of the spot, 0 if not known
+
+        Returns:
+            bool: False if her position is not known, or there is no level ground for the step
+
+        Pages:
+            in: page_main, on foot
+            out: page_main
+        """
+        here = self.minimap.update(self.device.image).position
+        if here is None:
+            return False
+        # The shortest walk with its coasting would end on the spot or past it, with her back to it
+        room = math.dist(here, position) - self._face_metres(self.FACE_WALK)
+        with self.joystick:
+            if step_off or room < 0.1:
+                away = self.world_step_off(here, position, height)
+                if away is None:
+                    logger.info(f'Face the spot {math.dist(here, position):.2f} m off: no level ground for a step')
+                    return False
+                self._face_walk(bearing(here, away), math.dist(here, away))
+                here = self.minimap.update(self.device.image).position or away
+            metres = math.dist(here, position)
+            logger.info(f'Face the spot {metres:.2f} m off')
+            self._face_walk(bearing(here, position), metres - close)
+        return True
+
+    @staticmethod
+    def _face_metres(seconds):
+        """Metres a walk of some seconds gets with its coasting"""
+        return (seconds - MotionModel.INPUT_LAG) * MotionModel.WALK_SPEED + MotionModel.COAST_WALK
+
+    def _face_walk(self, toward, metres):
+        """Walk some metres on foot, the coasting after the release taken off, until she stands"""
+        seconds = (metres - MotionModel.COAST_WALK) / MotionModel.WALK_SPEED + MotionModel.INPUT_LAG
+        self.joystick.hold(toward, min(max(seconds, self.FACE_WALK), 1.2), run=False)
+        stand = Timer(self.FACE_STAND, count=2).start()
+        while not stand.reached():
+            self.device.screenshot()
+
+    def world_step_off(self, here, position, height=0.):
+        """
+        Where a step away from a spot ends: straight away from it, or to the side where a ledge or water is in the way.
+        36 of the 98 nests have ground more than 1.5 m lower within 1.2 m on some side.
+
+        Args:
+            here (tuple[float, float]): Where she stands
+            position (tuple[float, float]): (x, z) of the spot
+            height (float): Height of the spot, 0 if not known
+
+        Returns:
+            tuple[float, float] | None: None without level ground around her, or with no mesh to tell
+        """
+        walk = self.nav_walk()
+        mesh = walk.mesh if walk is not None else None
+        if mesh is None or mesh.vertex_y is None:
+            return None
+
+        def layers(point):
+            return [t for t in mesh.candidates(point) if mesh.contains(t, point)]
+
+        def level(point):
+            near = [t for t in layers(point) if abs(mesh.height(t, point) - base) <= self.FACE_LEDGE]
+            return bool(near) and all(mesh.tags[t] != WATER_TAG for t in near)
+
+        floors = [mesh.height(t, here) for t in layers(here)]
+        base = height or self.nav_height_here(here)
+        if floors:
+            if not base and max(floors) - min(floors) > self.FACE_LEDGE:
+                return None
+            base = min(floors, key=lambda y: abs(y - base)) if base else floors[0]
+        if not base:
+            return None
+        away = bearing(position, here) if math.dist(here, position) > 0.15 else (self.joystick.camera + 180) % 360
+        for turn in (0, 45, -45, 90, -90, 135, -135, 180):
+            angle = math.radians(away + turn)
+            points = [(here[0] + math.sin(angle) * metres, here[1] + math.cos(angle) * metres)
+                      for metres in (self.FACE_STEP / 2, self.FACE_STEP, self.FACE_STEP * 1.6)]
+            if all(level(point) for point in points):
+                return points[1]
+        return None
 
     def route_threshold(self, stop):
         """
@@ -1513,8 +1642,9 @@ class World(SpecialWatch, MapControl, BigmapScan):
         self.world_relocate()
         return True
 
-    # Metres from a minigame stop within which a walk that ended stuck counts as arrived
-    MINIGAME_STUCK_ARRIVE = 3.
+    # Metres from a minigame stop within which a walk that ended stuck or out of time counts as arrived (20112, 12-22:
+    # out of time 3.2 m from the sign)
+    MINIGAME_STUCK_ARRIVE = 4.
 
     def route_stuck_arrived(self, stop):
         """

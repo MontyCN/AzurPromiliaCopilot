@@ -20,6 +20,8 @@ more is left unless the shop allows expensive tiers (one-time permanent discount
 import re
 from dataclasses import dataclass
 
+from alasio.logger import logger
+
 from module.ocr.keyword import normalize
 from tasks.codex.plan import LABOUR_PRIORITY, egg_rank
 from tasks.item.keywords import Item
@@ -39,6 +41,8 @@ FILTER_OPTIONS = ('gacha', 'stamina', 'permanent', 'runes', 'gear', 'kibo', 'mat
 # then what the homestead and the growth plan lack (both capped by the need), star bond cards. The purple accessories
 # of the 百炼 tabs (30000 each) are left to the player
 WORLD_FILTER_DEFAULT = 'gacha > runes > kibo > materials > home > exp > cards'
+# The shop of an event (tasks/event/shop.py) costs twice what an event gives. 尤尼 is cheap there, 150000 for 240
+EVENT_FILTER_DEFAULT = 'gacha > runes > gear > currency > kibo > materials > exp > cards'
 PERIODIC_PERIODS = ('daily', 'weekly', 'monthly')
 PERIOD_TOKENS = ('daily', 'weekly', 'monthly', 'permanent', 'periodic')
 # Unicode > and - variants normalized like alasio.base.filter
@@ -199,6 +203,10 @@ def parse_filter(value):
     return out
 
 
+# Rules of a filter that name goods
+NAMED_RULES = ('id', 'name', 'name_period')
+
+
 class ShopFilter:
     """ALAS-style cascading selector filter for shop goods."""
 
@@ -318,7 +326,7 @@ class Offer:
 
 def plan_purchase(offers, balance, filter_text=FILTER_DEFAULT, steady=True, level=999, reserve=0, budget=None,
                   expensive=False, record=None, labour=LABOUR_PRIORITY, kibo_wants=None, egg_priority=None,
-                  caps=None, worth=None):
+                  caps=None, worth=None, save=False):
     """
     Args:
         offers (list[Offer]): Goods in the shop and the purchases left
@@ -339,6 +347,8 @@ def plan_purchase(offers, balance, filter_text=FILTER_DEFAULT, steady=True, leve
             (a good of 10 counts 10); goods of the class `home` are only bought with a cap
         worth (dict[tuple, tuple[tuple, int]] | None): (table, id) of an item -> (key of caps, what one is worth
             of it): items of one cap, e.g. 星脉结晶 of 500 and 2000 experience under the experience short
+        save (bool): Stop at the first goods the balance does not cover and save for them, instead of spending the
+            rest on what comes later: for a currency that ends before everything can be bought
 
     Returns:
         list[tuple[ShopGoods, int]]: (goods, how many) in the order to buy
@@ -355,6 +365,8 @@ def plan_purchase(offers, balance, filter_text=FILTER_DEFAULT, steady=True, leve
         (i for i, (kind, arg1, _) in enumerate(sf.rules) if kind in ('class', 'class_period') and arg1 == 'kibo'),
         None,
     )
+    # Goods named in front of every class are the player's own choice: before the tickets too
+    front = next((i for i, (kind, _, _) in enumerate(sf.rules) if kind not in NAMED_RULES), len(sf.rules))
     # (sort key, goods, purchases at most)
     candidates = []
     for offer in offers:
@@ -365,13 +377,16 @@ def plan_purchase(offers, balance, filter_text=FILTER_DEFAULT, steady=True, leve
         if cls == 'home' and (caps is None or tuple(goods.item[:2]) not in caps) and (
                 worth is None or tuple(goods.item[:2]) not in worth):
             continue
+        slot = sf.match_slot(goods, cls)
+        if slot is not None and slot < front:
+            candidates.append(((-1, slot, -goods.rarity, goods.price, goods.order, goods.id), goods, offer.left))
+            continue
         if cls == GACHA:
-            # tickets first everywhere, whatever the filter
+            # tickets first everywhere, whatever the classes of the filter
             candidates.append(((0, 0, 0, 0, GACHA_PERIOD_ORDER.get(goods.period, 3), -goods.rarity, goods.price,
                                 goods.order, goods.id), goods, offer.left))
             continue
         want = _want_weight(goods, kibo_wants)
-        slot = sf.match_slot(goods, cls)
         if slot is None:
             if want <= 0:
                 continue
@@ -428,6 +443,11 @@ def plan_purchase(offers, balance, filter_text=FILTER_DEFAULT, steady=True, leve
         if want in wants:
             # not past the need, one when less than one is needed (experience 300 short: one 清莹 of 500)
             count = min(count, wants[want] // value or (1 if wants[want] > 0 else 0))
+        if save and afford < cap and price > 0:
+            if count > 0:
+                counts[goods] = counts.get(goods, 0) + count
+            logger.info(f'Save for {goods.cn}({goods.id}), {price} each')
+            break
         if count <= 0:
             continue
         counts[goods] = counts.get(goods, 0) + count

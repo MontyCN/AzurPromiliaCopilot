@@ -3,11 +3,11 @@
     "_info": {
       "zh-CN": {
         "name": "商店",
-        "help": "每天 04:00 后去商城的资源交换（危机讨伐、日渡尘影）、星轨兑换（星辉重聚、星轨回归）和家园中枢的闪亮奇珍购物：抽卡券总是最先；再按购买类别顺序兑换限购商品（价值类别优先于刷新周期，同类或启用 permanent 时永久限购先于周期限购）。追忆观测只卖秘虹晶，从不打开"
+        "help": "每天 04:00 后去商城的资源交换（危机讨伐、日渡尘影）、星轨兑换（星辉重聚、星轨回归）、家园中枢的闪亮奇珍和限时活动的商店购物：抽卡券总是最先；再按购买类别顺序兑换限购商品（价值类别优先于刷新周期，同类或启用 permanent 时永久限购先于周期限购）。追忆观测只卖秘虹晶，从不打开"
       },
       "en-US": {
         "name": "Shops",
-        "help": "Every day after 04:00: the exchanges of the 商城 (危机讨伐, 日渡尘影, 星辉重聚, 星轨回归) and 闪亮奇珍 of the home hub. Gacha tickets first, then goods with a purchase limit in filter order (value class before refresh period; permanent limits before periodic ones within a class or via permanent). 追忆观测 sells for premium currency only and is never opened"
+        "help": "Every day after 04:00: the exchanges of the 商城 (危机讨伐, 日渡尘影, 星辉重聚, 星轨回归), 闪亮奇珍 of the home hub and the shop of a running event. Gacha tickets first, then goods with a purchase limit in filter order (value class before refresh period; permanent limits before periodic ones within a class or via permanent). 追忆观测 sells for premium currency only and is never opened"
       }
     }
   },
@@ -284,6 +284,174 @@
       "en-US": {
         "name": "Coins to keep",
         "help": "Always keep this many 闪亮的硬币 for the homestead (seeds), gacha tickets included"
+      }
+    }
+  },
+  "ShopEvent": {
+    "_info": {
+      "zh-CN": {
+        "name": "活动商店（流光棱片）",
+        "help": "祖灵战歌的星光商店，用活动关卡得到的流光棱片兑换，活动结束时关闭。活动给的棱片大约只够买下一半商品，所以按下面的顺序买。第一次进店只列出要买什么，第二天才开始买；活动只剩两天时直接买"
+      },
+      "en-US": {
+        "name": "Event Shop (流光棱片)",
+        "help": "星光商店 of 祖灵战歌, for the 流光棱片 its stages give; it closes with the event. An event gives about half of what everything costs, so the order below decides. The first visit only lists what it will buy and the next day buys, unless the event ends within two days"
+      }
+    },
+    "Enable": {
+      "zh-CN": {"name": "启用", "help": ""},
+      "en-US": {"name": "Enable", "help": ""}
+    },
+    "First": {
+      "zh-CN": {
+        "name": "最先购买的商品",
+        "help": "想先换到手的商品，按顺序排在最前，比抽卡券和下面的类别都早。买不起时会一直攒着，不买别的，结束前两天不再攒。括号里是单价。留空则只按下面的类别买",
+        "option_i18n": {
+          "纯粹忆痕": "纯粹忆痕 (120)",
+          "琉璃卷云": "琉璃卷云 (200)",
+          "翠华响": "翠华响 (200)",
+          "云啸风吟": "云啸风吟 (200)",
+          "星云同声": "星云同声 (200)",
+          "心之回响": "心之回响 (200)",
+          "织造图谱": "织造图谱 (220)",
+          "源金果": "源金果 (1000)",
+          "今日风平浪静": "今日风平浪静 (1000)",
+          "青华幼狐": "青华幼狐 (800)",
+          "青华幼狐的回响": "青华幼狐的回响 (400)",
+          "永耀之星辰·煌": "永耀之星辰·煌 (120)",
+          "传奇星赐启辉礼盒": "传奇星赐启辉礼盒 (60)",
+          "特级星赐启辉礼盒": "特级星赐启辉礼盒 (20)",
+          "高级星赐启辉礼盒": "高级星赐启辉礼盒 (10)",
+          "高级首领星赐秘礼": "高级首领星赐秘礼 (10)",
+          "中级首领星赐秘礼": "中级首领星赐秘礼 (8)",
+          "波力果": "波力果 (300)",
+          "命灯笼": "命灯笼 (300)",
+          "鳞壳果": "鳞壳果 (300)",
+          "尖尖果": "尖尖果 (300)",
+          "刺球果": "刺球果 (300)",
+          "灵晶果": "灵晶果 (300)",
+          "无瑕的星结卡": "无瑕的星结卡 (60)",
+          "鎏光的星结卡": "鎏光的星结卡 (20)",
+          "幻彩的灵粹": "幻彩的灵粹 (50)",
+          "萦光的灵粹": "萦光的灵粹 (20)",
+          "完美的源脉果": "完美的源脉果 (20)",
+          "饱满的源脉果": "饱满的源脉果 (16)",
+          "纯粹的星脉结晶": "纯粹的星脉结晶 (16)",
+          "纯澈的星脉结晶": "纯澈的星脉结晶 (6)",
+          "涌动的灵粹": "涌动的灵粹 (10)",
+          "凝聚的灵粹": "凝聚的灵粹 (6)",
+          "普通的灵粹": "普通的灵粹 (1)",
+          "成熟的源脉果": "成熟的源脉果 (12)",
+          "青涩的源脉果": "青涩的源脉果 (10)",
+          "甘甜星语果": "甘甜星语果 (20)",
+          "清甜星语果": "清甜星语果 (6)",
+          "散月之华": "散月之华 (200)",
+          "彼岸之影": "彼岸之影 (200)",
+          "暗华缭乱": "暗华缭乱 (200)",
+          "勇者的锐意": "勇者的锐意 (200)",
+          "勇者的篇章": "勇者的篇章 (200)",
+          "曦光回响礼盒": "曦光回响礼盒 (140)",
+          "尤尼*2500": "尤尼*2500 (4)"
+        }
+      },
+      "en-US": {
+        "name": "Goods to buy first",
+        "help": "Goods you want before anything else, in order, ahead of the gacha tickets and of the classes below. It saves for them and buys nothing else meanwhile, until the last two days. The price of one is in brackets. Leave it empty to go by the classes only",
+        "option_i18n": {
+          "纯粹忆痕": "纯粹忆痕 (120)",
+          "琉璃卷云": "琉璃卷云 (200)",
+          "翠华响": "翠华响 (200)",
+          "云啸风吟": "云啸风吟 (200)",
+          "星云同声": "星云同声 (200)",
+          "心之回响": "心之回响 (200)",
+          "织造图谱": "织造图谱 (220)",
+          "源金果": "源金果 (1000)",
+          "今日风平浪静": "今日风平浪静 (1000)",
+          "青华幼狐": "青华幼狐 (800)",
+          "青华幼狐的回响": "青华幼狐的回响 (400)",
+          "永耀之星辰·煌": "永耀之星辰·煌 (120)",
+          "传奇星赐启辉礼盒": "传奇星赐启辉礼盒 (60)",
+          "特级星赐启辉礼盒": "特级星赐启辉礼盒 (20)",
+          "高级星赐启辉礼盒": "高级星赐启辉礼盒 (10)",
+          "高级首领星赐秘礼": "高级首领星赐秘礼 (10)",
+          "中级首领星赐秘礼": "中级首领星赐秘礼 (8)",
+          "波力果": "波力果 (300)",
+          "命灯笼": "命灯笼 (300)",
+          "鳞壳果": "鳞壳果 (300)",
+          "尖尖果": "尖尖果 (300)",
+          "刺球果": "刺球果 (300)",
+          "灵晶果": "灵晶果 (300)",
+          "无瑕的星结卡": "无瑕的星结卡 (60)",
+          "鎏光的星结卡": "鎏光的星结卡 (20)",
+          "幻彩的灵粹": "幻彩的灵粹 (50)",
+          "萦光的灵粹": "萦光的灵粹 (20)",
+          "完美的源脉果": "完美的源脉果 (20)",
+          "饱满的源脉果": "饱满的源脉果 (16)",
+          "纯粹的星脉结晶": "纯粹的星脉结晶 (16)",
+          "纯澈的星脉结晶": "纯澈的星脉结晶 (6)",
+          "涌动的灵粹": "涌动的灵粹 (10)",
+          "凝聚的灵粹": "凝聚的灵粹 (6)",
+          "普通的灵粹": "普通的灵粹 (1)",
+          "成熟的源脉果": "成熟的源脉果 (12)",
+          "青涩的源脉果": "青涩的源脉果 (10)",
+          "甘甜星语果": "甘甜星语果 (20)",
+          "清甜星语果": "清甜星语果 (6)",
+          "散月之华": "散月之华 (200)",
+          "彼岸之影": "彼岸之影 (200)",
+          "暗华缭乱": "暗华缭乱 (200)",
+          "勇者的锐意": "勇者的锐意 (200)",
+          "勇者的篇章": "勇者的篇章 (200)",
+          "曦光回响礼盒": "曦光回响礼盒 (140)",
+          "尤尼*2500": "尤尼*2500 (4)"
+        }
+      }
+    },
+    "Filter": {
+      "zh-CN": {
+        "name": "购买类别",
+        "help": "按顺序购买这些类别的限购商品，抽卡券排在各类别之前；买不起下一件时会攒着，结束前两天不再攒，能买的都买。不在列表里的类别不买。从不买幻彩的星结卡和不限购的商品，也从不花秘虹晶",
+        "option_i18n": {
+          "gacha": "抽卡券（忆痕）",
+          "stamina": "体力药水（原初水滴，仅闪亮奇珍）",
+          "permanent": "永久限购（已选类别）",
+          "runes": "灵子与星赐",
+          "gear": "装备与装备材料",
+          "kibo": "奇波养成（潜能果实、源脉、因子、回响）",
+          "materials": "灵粹",
+          "exp": "经验（星脉结晶、星语果）",
+          "cards": "星结卡",
+          "eggs": "奇波蛋（图鉴缺少的优先）",
+          "evolution": "奇波进化道具",
+          "gifts": "好感礼物",
+          "buildings": "家园建筑（图腾）",
+          "books": "书籍",
+          "currency": "尤尼",
+          "home": "家园材料（只买家园缺的：建材、月麻、食材）",
+          "training": "潜能训练补给（APC 不做潜能训练，自己训练才需要）"
+        }
+      },
+      "en-US": {
+        "name": "Classes to buy",
+        "help": "Classes of goods with a purchase limit to buy, in order; gacha tickets always come first. It saves for the next goods it cannot pay yet, except in the last two days, when it buys whatever it can pay. Classes not in the list are not bought. Never 幻彩的星结卡, goods without a limit or premium currency",
+        "option_i18n": {
+          "gacha": "Gacha tickets",
+          "stamina": "Stamina potion (原初水滴, Shiny Shop only)",
+          "permanent": "Permanent limits (enabled classes)",
+          "runes": "Runes and 星赐",
+          "gear": "Equipment",
+          "kibo": "Kibo growth",
+          "materials": "Spirit essences",
+          "exp": "Experience",
+          "cards": "Star bond cards",
+          "eggs": "Kibo eggs (codex gaps first)",
+          "evolution": "Kibo evolution items",
+          "gifts": "Affection gifts",
+          "buildings": "Home buildings",
+          "books": "Books",
+          "currency": "Uni",
+          "home": "Homestead materials (only what the homestead lacks)",
+          "training": "Potential training supplies (APC never trains)"
+        }
       }
     }
   },

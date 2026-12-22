@@ -236,14 +236,16 @@ def test_11017_main_loop_checks_road_once_and_requires_two_full_readings(
     ui.loop.side_effect = frames
     monkeypatch.setattr(stronghold, 'progress', state)
     assert stronghold.clear_stronghold(ui, spec) == (SKIP if after in ('skip', 'plate') else FAILED)
-    watch.assert_called_once_with(ui, spec, position, (cleared, 0), 220.)
+    watch.assert_called_once_with(ui, spec, position, (cleared, 0), stronghold.VISIT_SECONDS[11017])
     first = spec.object_world_pos(spec.objects_by_tag('monster')[0])
-    if after == 'blocked':
-        # 12-20 04:50:54: a refused road check falls through to the ordinary next spawn
-        assert ui._mg_move_to.call_args_list[0].args[1] == first and ui._mg_move_to.call_count >= 2
+    assert ui._mg_move_to.call_args_list[0].args[1] == first
+    if after in ('blocked', 'same', 'partial', 'single'):
+        # 12-20 04:50:54 and 09:52:12: a refused road check, or a watched road still short of 4/4, falls through to
+        # the ordinary next spawn (a mesh walk, never down the wall)
+        assert ui._mg_move_to.call_count >= 2
+        assert all(not c.kwargs.get('allow_fly') for c in ui._mg_move_to.call_args_list)
     else:
         ui._mg_move_to.assert_called_once()
-        assert ui._mg_move_to.call_args.args[1] == first
     assert stronghold._claim.call_count == int(after == 'full')
     stronghold._reenter.assert_not_called()
     ui.field_fight.assert_not_called()

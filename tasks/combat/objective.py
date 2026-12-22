@@ -247,6 +247,8 @@ class ObjectiveFight(CombatTechnique, MarkerWalk):
     Mixin of Combat: a fight by hand whose 挑战目标 asks for moves. combat_manual_step does the move of the step on
     screen, the fight of Combat when the step asks for none.
     """
+    # A step done is the progress here: a dummy can be hit for ever by the wrong move
+    combat_combo_progress = False
     objective = None
     _objective_read_at = 0.
     _objective_moves = None

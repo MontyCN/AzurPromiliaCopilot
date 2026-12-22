@@ -33,6 +33,7 @@ from assets.explore.race_result.asset import MG_RACE_CLEARED
 from assets.explore.race.asset import MG_RACE_SEED
 from module.base.button import get_button
 from module.device.control import TouchBuilder
+from module.ocr.ocr import Digit
 from tasks.explore.minigames.race import _active, _score
 from tasks.explore.minigames.race_ascent import OCR_SEED_METRES
 from tasks.map.control.joystick import CONTACT_ACTION, FLY_DOWN_BUTTON, FLY_UP_BUTTON
@@ -53,6 +54,16 @@ PICKUP = 2.
 # Vertical rates of the flight buttons, m/s. Measured live and corrected by every marker reading
 CLIMB = 4.5
 DIVE = 4.5
+
+
+# The mount's speed on the HUD in cm/s. It shows what the stick does in flight (20017, 12061, 20118, 12-16 to 12-20):
+# 805-926 with any push however small, 1409 for about 6 s after the ring that stands before most seeds, near 0 about
+# a second after a release. So a flying mount has one speed, and "creeping" at a small push was a full speed circle.
+OCR_SPEED = Digit((538, 514, 600, 540), name='OCR_T02_SPEED')
+CRUISE = 8.5
+# Fly along the view and turn the view onto the seed, release to turn or climb in place (Pilot._follow). Off until it
+# was flown live
+FOLLOW = False
 
 
 @dataclass(frozen=True)
@@ -144,8 +155,12 @@ def vertical_gap(metres, planar):
 # Climb and dive rates believed, m/s. PL20039, flat and counted at every orb, fitted 6.4-6.9; on the
 # other courses the fit ran to the old bounds of 3 and 12 (12-19 14:25: 20134 climb 12.0, 20017 and
 # 20040 dive 3.0), and every held press then fell short or overshot by half.
+# 20118 12-22 18:20-18:21, seed over and under the rider seen on screen: 35-40 m in the 2.4 s of a held button, both
+# ways and four times over, 5-10 m for a .8 s pulse. With 8.5 as the limit it swung 30 m over and under seed 3 for 60 s.
 RATE_MIN = 3.5
-RATE_MAX = 8.5
+RATE_MAX = 16.
+# The fit over the pickups only goes further than this where a seed seen on screen has shown it
+FIT_MAX = 8.5
 
 
 class Altitude:
@@ -211,8 +226,8 @@ class Altitude:
         det = a11 * a22 - a12 * a12
         if det <= 0:
             return
-        self.climb = min(RATE_MAX, max(RATE_MIN, (b1 * a22 - a12 * b2) / det))
-        self.dive = min(RATE_MAX, max(RATE_MIN, (a11 * b2 - a12 * b1) / det))
+        self.climb = min(max(FIT_MAX, self.climb), max(RATE_MIN, (b1 * a22 - a12 * b2) / det))
+        self.dive = min(max(FIT_MAX, self.dive), max(RATE_MIN, (a11 * b2 - a12 * b1) / det))
 
     def calibrate(self, marker, forward, seed):
         """
@@ -271,6 +286,7 @@ class Altitude:
         elif ahead and marker.top:
             side = 1
         bounds = vertical_gap(marker.metres, planar) if marker.metres is not None else None
+        seen = side is not None
         if bounds is not None:
             low, high = bounds
             if ahead and (marker.top or marker.bottom):
@@ -278,8 +294,7 @@ class Altitude:
                 low = min(high, max(low, 1.))
             under = (target - high, target - low)
             over = (target + low, target + high)
-            # A side read off the screen, not guessed from the range's trend, can teach the rates
-            seen = side is not None
+            # A side read off the screen, not guessed from the range's trend, can teach the rates (`seen`)
             if side is None:
                 side = self._trend(seed, (low + high) / 2)
             if side is None:
@@ -294,12 +309,17 @@ class Altitude:
         # PL20134 23:24:44-25:26 (run 28, orb 3 at 224.6 m): each reading put the rider on the other side
         # of the orb, 197 <-> 245 m, 40-50 m jumps between frames the buttons cannot fly (4.5 m/s). Keep
         # the dead-reckoned height through such a jump until a second reading lands on the same side.
+        # A side seen on screen twice is no guess: 20118 12-22 18:20:37, the seed at the bottom edge with 20 m, then
+        # with 30 m, was refused as two different jumps while the probe went on climbing away from it.
         if abs(self.height - before) > self.JUMP:
+            reads = self.JUMP_READS
             if self.jumped is not None and abs(self.height - self.jumped[0]) <= self.JUMP_AGREE:
                 agree = self.jumped[1] + 1
+            elif self.jumped is not None and seen and (self.height - target) * (self.jumped[0] - target) > 0:
+                agree, reads = self.jumped[1] + 1, 2
             else:
                 agree = 1
-            if agree < self.JUMP_READS:
+            if agree < reads:
                 self.jumped, self.height = (self.height, agree), before
                 return 0.
             self.jumped = None
@@ -339,13 +359,13 @@ class Altitude:
         """
         # PL20116 and PL20118 10:38-10:43: sides guessed wrongly from the trend booked 40 m swings as
         # moves and drove both rates to 20 m/s against a true 6.5, every press then fell short.
-        # Learn from sides seen on screen only, a quarter at a time, within the fit's bounds.
+        # Learn from sides seen on screen only, a part at a time, within the fit's bounds.
         if self.measured is not None and seen:
             change = self.height - self.measured
             if self.moved_up >= 4. and not self.moved_down and change > 0:
-                self.climb = min(RATE_MAX, max(RATE_MIN, self.climb * min(1.25, max(.8, change / self.moved_up))))
+                self.climb = min(RATE_MAX, max(RATE_MIN, self.climb * min(1.6, max(.8, change / self.moved_up))))
             elif self.moved_down >= 4. and not self.moved_up and change < 0:
-                self.dive = min(RATE_MAX, max(RATE_MIN, self.dive * min(1.25, max(.8, -change / self.moved_down))))
+                self.dive = min(RATE_MAX, max(RATE_MIN, self.dive * min(1.6, max(.8, -change / self.moved_down))))
         self.measured = self.height
         self.moved_up = self.moved_down = 0.
 
@@ -456,6 +476,11 @@ class Pilot:
     # of a lower count correct a booked misread
     JUMP_NEAR = 25.
     LOWER = 3
+    # Hover and probe the side within PROBE_NEAR metres of the seed when its range says the height is off
+    # by PROBE_GAP or more; each probe is a PROBE_PULSE seconds vertical pulse
+    PROBE_NEAR = 8.
+    PROBE_GAP = 4.
+    PROBE_PULSE = .8
     # Frames in a row off the world HUD before leaving the round
     AWAY = 3
     # How far past the seed's height a vertical escape goes, metres; ESCAPE_CLIMB for the climb over an
@@ -488,6 +513,7 @@ class Pilot:
         self.accounted = 0.
         self.previous = None
         self.velocity = (0., 0.)
+        self.speed = None
         self.pending = None
         self.inside = None
         self.misses = 0
@@ -505,6 +531,8 @@ class Pilot:
         self.last = None
         self.picked = None
         self.view = None
+        # (index, gap, direction) of the last hover probe
+        self.probe = None
         # Since when inside ORBIT of the seed, and since when flying out of it
         self.circling = None
         self.leaving = None
@@ -512,6 +540,9 @@ class Pilot:
         self.lower, self.lowered = 0, None
         # Frames since the counter was read
         self.unread = 0
+        # Where it flew, a place every 2 m, and (since when, where, range, button) of a height that does not change
+        self.trail = []
+        self.pressed = None
 
     @property
     def total(self):
@@ -591,6 +622,76 @@ class Pilot:
     def _release(self):
         self.stick.release()
         self._set_vertical(0)
+
+    def _probe(self, seed, planar, marker, here=(0., 0.), camera=0.):
+        """
+        Close to the seed and well off its height: hover and find the side by moving. Runs 20-37 lost more
+        than half their time more than 4 m off the seed's height, the side cues (row, edge, range trend
+        while flying) contradicting each other frame to frame (PL20134 run 28, 197 <-> 245 m round
+        224.6). Held still, the range alone tells: a vertical pulse that shrinks the gap went the right
+        way, one that grows it the wrong way, and the estimate takes that side.
+
+        Returns:
+            bool: If probing this frame (stick released, a vertical pulse sent)
+        """
+        if marker is None or marker.metres is None or planar > self.PROBE_NEAR:
+            self.probe = None
+            return False
+        gap = math.sqrt(max(0., marker.metres ** 2 - planar ** 2))
+        # Only from (nearly) still: PL12061 run 38 15:24:32 probed at speed and drifted 13 m on, out of reach
+        if gap < self.PROBE_GAP or not self.ui.is_flying() or math.hypot(*self.velocity) > 3.:
+            self.probe = None
+            return False
+        self.stick.release()
+        self._set_vertical(0)
+        if self.probe is not None and self.probe[0] == self.index:
+            _, last, moved = self.probe
+            direction = moved
+            if gap < last - 1.:
+                # Moved towards it: the seed is that way, the range gives how far
+                self.altitude.height = seed[2] - moved * gap
+            elif gap > last + 1.:
+                # Moved away: the seed is the other way
+                direction = -moved
+                self.altitude.height = seed[2] + moved * gap
+        else:
+            direction = 1 if seed[2] >= self.altitude.height else -1
+            if (marker.top or marker.bottom) and abs(angle_diff(bearing(here, seed), camera)) < 60.:
+                direction = 1 if marker.top else -1
+        # Half the gap at the believed rate, so a faster mount than believed still lands short of it
+        rate = self.altitude.climb if direction > 0 else self.altitude.dive
+        seconds = max(.3, min(self.PROBE_PULSE, gap / (2. * rate)))
+        fly_pulse(self.ui.device, direction, seconds)
+        self.altitude.move(direction, seconds)
+        self.probe = (self.index, gap, direction)
+        return True
+
+    # Seconds a flight button may stay without effect, and how far back the way it came is free, metres
+    CEILING = 3.
+    BACK = 12.
+
+    def _ceiling(self, here, marker, now):
+        """
+        20017 12-22 18:37:03-38:10: under an arch the climb button was held for a minute, the seed 29 m off all the
+        time. Height that does not change with the button held means a roof (or the ground): fly back out the way it
+        came, on from there the climb is free.
+        """
+        if not self.trail or math.dist(self.trail[-1], here) >= 2.:
+            self.trail = [*self.trail[-39:], here]
+        if not self.vertical or marker is None or marker.metres is None or self.detour or not self.ui.is_flying():
+            self.pressed = None
+            return
+        last = self.pressed
+        if (last is None or last[3] != self.vertical or math.dist(last[1], here) > 1.5
+                or abs(last[2] - marker.metres) >= 2):
+            self.pressed = now, here, marker.metres, self.vertical
+        elif now - last[0] > self.CEILING:
+            self.pressed = None
+            back = next((p for p in reversed(self.trail) if math.dist(p, here) >= self.BACK), None)
+            if back is not None:
+                logger.info(f'T02: no height gained at {here}, back out to {back}')
+                self.detour = [back]
+                self.trail = []
 
     def _leave_orbit(self, planar, now, speed=None):
         """
@@ -837,6 +938,73 @@ class Pilot:
         self._steer(aim, run=run)
         return 'run' if run else 'walk'
 
+    # Seconds between where the rider is on a frame and where the next input finds him
+    LAG = .35
+    # Off the view by more than this, release and turn in place; within it, fly on while the view turns
+    FOLLOW_ANGLE = 50.
+    # A seed this near is passed on the current line, the view already turns to the next one
+    PASS = 3.
+
+    def _follow(self, here, seed, camera, rise, now):
+        """
+        One frame of flying seed to seed. The courses are smooth (no turn over 60 degrees on the six open ones) and
+        need 2-6 m/s on average at 8-9 m/s of cruise: straight lines, the view as the wheel, no circle.
+        """
+        speed = OCR_SPEED.ocr_single_line(self.ui.device.image) / 100.
+        if not 0. <= speed <= 30.:
+            speed = math.hypot(*self.velocity)
+        self.speed = speed
+        # The measured direction of travel, at the speed on the HUD, over the lag
+        travel = math.hypot(*self.velocity)
+        lead = self.LAG * min(1., speed / travel) if travel > 1. else 0.
+        ahead = here[0] + self.velocity[0] * lead, here[1] + self.velocity[1] * lead
+        goal = self._waypoint(here, seed)
+        planar = math.dist(ahead, goal)
+        rate = self.altitude.climb if rise > 0 else self.altitude.dive
+        climb = max(0., abs(rise) - self.LEVEL) / rate
+        level = abs(rise) <= 1.6
+        after = self.seeds[self.index + 1] if self.index + 1 < self.total else None
+        passing = planar <= self.PASS and level and speed > 3. and not self.detour
+        aim = bearing(ahead, after if passing and after is not None else goal)
+        view = (camera + GotoController.CONE_OFFSET) % 360
+        error = angle_diff(aim, view)
+        # The view first, the stick then pushes along the new one
+        turned = ''
+        if abs(error) > 8. and planar > 1.2 and (self.view is None or now - self.view >= .4):
+            degree = max(-100., min(100., error / self.VIEW_GAIN))
+            self.stick.camera_turn(degree)
+            self.stick.camera = (self.stick.camera + degree * (self.VIEW_GAIN - 1.)) % 360
+            self.camera.camera = (camera + degree * self.VIEW_GAIN) % 360
+            self.camera.pending = []
+            self.view = now
+            turned = '+view'
+            view = self.stick.camera
+        if planar <= 1.2 and not passing:
+            # Over or under it: stay and let the height come
+            self.stick.release()
+            mode = 'hold'
+        elif abs(error) > self.FOLLOW_ANGLE and not passing:
+            self.stick.release()
+            mode = 'face'
+        elif climb > planar / CRUISE + .3 and not passing and not self.detour:
+            # It would be passed over or under: climb here, fly once the height comes in time
+            self.stick.release()
+            mode = 'climb'
+        else:
+            if self.stick.point is None:
+                self.stall = None
+            elif self.stall is None or math.dist(self.stall[1], here) > 1.:
+                self.stall = now, here
+            elif now - self.stall[0] > self.STALL + .8:
+                self._escape(here, seed, rise, now)
+                return 'stall'
+            push = aim
+            if self.escape is not None and now < self.escape[0]:
+                push = (aim + self.escape[2]) % 360
+            self.stick.steer((view + max(-60., min(60., angle_diff(push, view)))) % 360)
+            mode = 'pass' if passing else 'fly'
+        return f'{mode}{turned} s={speed:.1f} yaw={camera:.0f} err={error:+.0f}'
+
     def _next_turn_margin(self, seed, speed):
         """
         Extra slowing distance before a seed where the course turns hard to the next one, metres: a
@@ -1070,17 +1238,23 @@ class Pilot:
                     self.altitude.calibrate(marker, max(0., forward), seed)
                 self.altitude.measure(seed, planar, marker, forward)
             self._missed(seed, planar, marker, now)
+            self._ceiling(here, marker, now)
             rise = seed[2] - self.altitude.height
             steer = self._escape_rise(here, seed, rise, now)
             escaping = self.escape is not None and now < self.escape[0] and bool(self.escape[1])
-            if self._leave_orbit(planar, now, math.hypot(*self.velocity)):
+            if not escaping and self._probe(seed, planar, marker, here, camera):
+                mode = 'probe'
+            elif FOLLOW and self.course.kind == 1 and ui.is_flying():
+                mode = self._follow(here, seed, camera, steer, now)
+            elif self._leave_orbit(planar, now, math.hypot(*self.velocity)):
                 # Straight on along the view, out of the circle
                 self._steer(self.stick.camera, run=True)
                 mode = 'leave'
             else:
                 turned = self._turn_view(here, seed, camera, now)
                 mode = self._steer_planar(here, seed, rise, now) + ('+view' if turned else '')
-            self._steer_vertical(steer, hold=escaping, near=planar < self.NEAR)
+            if mode != 'probe':
+                self._steer_vertical(steer, hold=escaping, near=planar < self.NEAR)
             logger.info(f'T02 pilot {self.index}/{total} dt={dt:.2f} P={here} h={planar:.1f}m '
                         f'y={self.altitude.height:.1f} rise={rise:+.1f} '
                         f'M={None if marker is None else (marker.x, marker.y, marker.metres)} {mode} v={self.vertical}')

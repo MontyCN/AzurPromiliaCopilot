@@ -90,6 +90,7 @@ def _session(monkeypatch, states=(True, True), bad=None, prompts=((), ())):
 
 def _collect(ui, spec):
     stop = RouteStop(spec.pos[:2], 'minigame', target=spec.to_route_target())
+    ui._mg_play = lambda spec, solver: solver(spec)
     return runner.WorldMinigames.collect_minigame(ui, stop)
 
 

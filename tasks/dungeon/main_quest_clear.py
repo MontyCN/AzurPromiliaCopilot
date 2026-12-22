@@ -123,6 +123,7 @@ class MainQuestClear(MainQuest, CombatTeam):
     # Auto battle of Chp.IV walks long between its waves and the damage counter is not read meanwhile (live 12-17:
     # 4-7 to 4-10 left as stalled after 120 s while auto battle was winning); the stages give 6 minutes
     combat_stall = 300
+    combat_auto_patience = None
 
     def main_quest_team_level(self):
         """

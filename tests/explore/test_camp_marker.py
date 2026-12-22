@@ -219,6 +219,7 @@ def test_collect_10195_does_not_leave_the_lookout_or_interact(monkeypatch, state
     ui._mg_changed_planes = set()
     solver = ui.solver_for_type.return_value
     solver.return_value = FAILED
+    ui._mg_play = lambda spec, solver: solver(spec)
     assert WorldMinigames.collect_minigame(ui, stop) == expected
     assert ui._mg_checked_camp == (10195 if expected == DONE else None)
     assert ui._mg_changed_planes == ({100000} if expected == DONE else set())

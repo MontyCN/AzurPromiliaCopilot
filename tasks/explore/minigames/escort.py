@@ -18,6 +18,7 @@ from module.base.words import variants
 from module.ocr.ocr import DigitCounter, Ocr
 from tasks.chest.chest import CHEST_INTERACTIONS
 from tasks.chest.indicator import SCREEN_CENTRE_X, ChestIndicator, chest_indicators, indicator_position
+from tasks.combat.field import FIELD_REFUSED
 from tasks.explore.minigames.data import MinigameSpec
 from tasks.explore.minigames.dulu import _lane_clearance, drive_dulu, escort_hud, pen_flank, pen_gaps, short_rear
 from tasks.explore.minigames.rewards import open_reward as _open_reward
@@ -47,6 +48,8 @@ OCR_HERD = DigitCounter((23, 248, 147, 274), name='OCR_T26_HERD')
 OCR_HERD_SCORE = DigitCounter((555, 94, 720, 159), name='OCR_T26_HERD_SCORE')
 # JP: the label ドゥルを連れ戻す is longer, the counter sits further right
 OCR_HERD_JP = DigitCounter((23, 248, 230, 274), name='OCR_T26_HERD_JP')
+# The round is played by dulu_herd.HerdRound. The fixed order with its measured starts goes once that won live
+HERD_PLAN = True
 OCR_REPLIES = Ocr((490, 180, 1250, 558), name='OCR_T26_REPLIES')
 
 
@@ -178,7 +181,7 @@ def _escort_fight(ui: WorldMinigames, *, timeout=80, provoke=True) -> str | None
     if ui.field_special_kibo() is not None:
         return SKIP
     fight = ui.field_fight(provoke=provoke, timeout=timeout, shiny_action='abort')
-    if fight in ('shiny', 'shiny_starlink', 'avoid'):
+    if fight in FIELD_REFUSED:
         return SKIP
     if fight not in ('win', 'none'):
         return FAILED
@@ -247,7 +250,7 @@ def _guard_check(ui, spec, cage, *, arrival=None, interrupted_frame=None):
 def _waterfall_guards(ui, spec, cage, engaged, timeout):
     """PL20401: stop chasing through the cage towards the waterfall."""
     from tasks.combat.enemy import enemy_bars
-    from tasks.explore.minigames.cage_pursuit import engaged_after_walk, watch_cage
+    from tasks.explore.minigames.cage_pursuit import watch_cage
     from tasks.explore.minigames.camps import _close_plate, _protected
 
     guards = spec.objects_by_tag('group01')
@@ -306,7 +309,10 @@ def _waterfall_guards(ui, spec, cage, engaged, timeout):
         if ui.minimap.update(ui.device.image, rotation=False).position is None:
             return FAILED
         with watch_cage(ui, spec, cage, deadline, time.monotonic):
-            return _escort_fight(ui, timeout=timeout, provoke=not (engaged or engaged_after_walk(ui)))
+            # 23:16:41: with the bank guards beaten, the provoked lock-on at the cage carried the character off the
+            # bank to (-109.3, 156.2), off the walk mesh by the waterfall. Fight only what attacks here; with nothing
+            # left the cage is approached and opened.
+            return _escort_fight(ui, timeout=timeout, provoke=False)
     except _CageBoundary:
         ui.device.screenshot_interval_set()
         logger.info('T28 pl=20401: guard chase near the waterfall or rescue lost, stopping')
@@ -1088,6 +1094,21 @@ def _face_guagua(ui: WorldMinigames, spec: MinigameSpec, npc) -> bool:
     return False
 
 
+def _talk_round(ui: WorldMinigames, spec: MinigameSpec, npc) -> bool:
+    """
+    Walk round Guagua until 对话 is offered (prompt.open_prompt).
+
+    12-21 18:42:26 12039: two stones (6021850) 1.1 and 1.9 m from Guagua stood in front of the player, both steps
+    towards Guagua gained 0.06 m and the round never started.
+    """
+    from tasks.explore.minigames.prompt import open_prompt
+
+    if not ui.is_in_main():
+        return False
+    props = [spec.object_world_pos(o) for o in spec.objects_by_spawner(6040750, 6021850, 6040801, 6040810, 6040808)]
+    return open_prompt(ui, spec, npc, ('对话',), obstacles=props)
+
+
 def _start_herd(ui: WorldMinigames, spec: MinigameSpec, total: int) -> bool:
     """Wait for the actual goals, including Guagua's delayed dialogue (story 805703)."""
     from tasks.story.story import STORY_SCENE_LINE
@@ -1215,13 +1236,20 @@ def dulu_herding(ui: WorldMinigames, spec: MinigameSpec) -> str:
     if _real_minimap(ui):
         from tasks.explore.minigames.marker import log_marker_tick
 
-        log_marker_tick(ui, spec, 'before', back=True)
+        # Live 12-19 21:46:47-47:03 12040: the walk back from the step out stopped 0.6 m off the arrival and the
+        # Guagua approach (0.18-0.4 m) refused. The tick before is only logged: the entries that need the exact
+        # arrival pose (12040's Guagua approach, the 20111 / 20112 stops) read it in place, never walk for it.
+        log_marker_tick(ui, spec, 'before', back=True, walk=spec.id not in (12040, 20111, 20112))
     approach = pen_flank(ui, spec)
     entered = None
     if spec.id == 12040 and game_lang() == 'cn' and ui._has_nav_context():
         from tasks.explore.minigames.dulu_guagua import approach_guagua
 
         entered = approach_guagua(ui, spec, approach)
+    if entered is False:
+        # Runs 24-36 (12-19/20) lost 12040 to this measured approach alone. The row is offered wherever Guagua is in
+        # reach: go round to it before giving the visit up.
+        entered = _talk_round(ui, spec, points['npc']) or False
     if entered is False:
         return FAILED
     if entered is None:
@@ -1234,7 +1262,7 @@ def dulu_herding(ui: WorldMinigames, spec: MinigameSpec) -> str:
             from tasks.explore.minigames.dulu_fris_entry import fris_dialogue
 
             entered = fris_dialogue(ui, spec)
-            if entered is False:
+            if entered is False and not _talk_round(ui, spec, points['npc']):
                 return FAILED
     if entered is None:
         trigger = ui._mg_trigger_prompt(spec, keywords=('嘟噜回巢', '挑战开始', '对话'), wait_s=3.5)
@@ -1243,7 +1271,8 @@ def dulu_herding(ui: WorldMinigames, spec: MinigameSpec) -> str:
 
             # Wave 11 20003 14:55:20-26: landed 1 m from Guagua but 1.8 m off the measured
             # landing, so the dedicated retry refused. Facing Guagua covers that too.
-            if not retry_herd_dialogue(ui, spec) and not _face_guagua(ui, spec, points['npc']):
+            if (not retry_herd_dialogue(ui, spec) and not _face_guagua(ui, spec, points['npc'])
+                    and not _talk_round(ui, spec, points['npc'])):
                 return FAILED
         elif not trigger or trigger == 'overlay':
             return FAILED
@@ -1322,6 +1351,20 @@ def _herd_round(ui, spec, points, animals, params, total):
         ui.minimap.reckon(here, 6.)
     pen = points['trigger']
     props = [spec.object_world_pos(o)[:2] for o in spec.objects_by_spawner(6040750, 6021850)]
+    if HERD_PLAN:
+        from tasks.explore.minigames.dulu_herd import HerdRound, pen_rails
+
+        duration = float(params['gameDuration'])
+        play = HerdRound(ui, spec, pen, animals, props, duration, rails=pen_rails(spec, pen))
+        if not play.play():
+            return FAILED
+        elapsed = duration - play.left
+        stars = sum(elapsed <= float(params[t]) for t in ('tier1', 'tier2', 'tier3'))
+        logger.info(f'T26 pl={spec.id}: round won, {total}/{total} in {elapsed:.1f}s ({stars}★)')
+        ui._mg_stars = stars
+        if not ui.is_in_main() and not ui._mg_safe_exit():
+            return FAILED
+        return _herd_rewards(ui, spec, elapsed <= float(params['tier3']), won=True)
     obstacles = props + [a[:2] for a in animals]
     # Railed pens (20004): the ways in through the rails and the wagon (dulu.pen_gaps)
     gaps = pen_gaps(spec, pen, ui.nav_walk(spec.plane)) if ui._has_nav_context() else []

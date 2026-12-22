@@ -13,6 +13,12 @@ from tasks.combat.keywords import CharacterKit
 from tasks.kibo.keywords import KiboSpecies
 from tasks.tool.team_plan import profile_of
 
+# Kibo whose signature skill (特技, the kibo button of the member) taunts the enemies around (嘲讽), from the
+# skill_level texts of client 3325092, the widest taunt first: 叶冠驼 50003503 all around for 10 s and heals itself
+# when hit, 钻山蜥 50005302 everything in range for 8 s and raises the squad's defence, 水岩卫 50009801 / 水岩灵
+# 50009701 the enemies its charge hits, 10 s. Cooldown 18-24 s, 100 kibo energy.
+TAUNT_KIBO = ('叶冠驼', '钻山蜥', '水岩卫', '水岩灵')
+
 # element id of the game -> the name of its mark icon in the skill texts
 ELEMENT_MARK = {1: 'fire', 2: 'wind', 3: 'earth', 4: 'wood', 5: 'ice', 6: 'water', 7: 'thunder', 8: 'light', 9: 'dark'}
 
@@ -101,3 +107,19 @@ def kibo_assign(squad: Sequence[str], owned: Iterable[str], busy: Iterable[str] 
         else:
             result[member] = None
     return result
+
+
+def prefer_kibo(names: Sequence[str], pool: Sequence, prefer: Sequence[str]) -> Dict[str, object]:
+    """
+    The wanted species at hand for the members, slot 1 first: `prefer` in its order, the higher level first.
+
+    Args:
+        names: members
+        pool: kibo at hand (tasks/tool/team_picker.Owned: name, level, key)
+        prefer: species names
+
+    Returns:
+        dict[str, Owned]: member -> kibo, only the members that get one
+    """
+    ranked = sorted((k for k in pool if k.name in prefer), key=lambda k: (prefer.index(k.name), -k.level))
+    return dict(zip(names, ranked))

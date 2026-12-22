@@ -157,6 +157,7 @@ def test_node_evidence_belongs_to_this_stop_and_must_be_rechecked(monkeypatch, b
         ui.loop.side_effect = _frames(ui, spec, 'pending')
     if bad == 'expired':
         ui._wind_node_review = stop, 0.
+    ui._mg_play = lambda spec, solver: solver(spec)
     result = runner.WorldMinigames.collect_minigame(ui, stop)
     assert result == (DONE if bad is None else FAILED)
     assert '_wind_node_review' not in vars(ui)
@@ -207,6 +208,7 @@ def test_10113_the_two_tent_read_at_the_node_records_the_prior_clear(monkeypatch
     monkeypatch.setattr(contact, 'read_lower_tick', lambda *a: True)
     assert runner.WorldMinigames.route_walk(ui, [], stop) == 'arrive'
     ordinary.assert_not_called()
+    ui._mg_play = lambda spec, solver: solver(spec)
     assert runner.WorldMinigames.collect_minigame(ui, stop) == DONE
     ui._mg_move_to.assert_not_called()
     ui.device.click.assert_not_called()

@@ -22,11 +22,15 @@ from alasio.logger import logger
 
 from module.base.words import has_any_word
 from tasks.kibo.marker import SpecialMarker, marker_bearing, minimap_special, special_markers
+from tasks.kibo.special_plate import special_fight_plates, special_plates
 
 # Seconds between two looks on the frames of a walk or a fight (~50 ms each); a hit is looked at again on the next
 # frame, two in a row count
 LOOK_INTERVAL = 1.
 LOOK_CONFIRM = 2
+# A fight hides the marker, the word SPECIAL above the HP bar tells it then (tasks/kibo/special_plate.py). Without a
+# bar in sight the whole screen is looked at for it, at most every so many seconds
+PLATE_INTERVAL = 3.
 # A special kibo that was left (the player's setting, no card, out of reach): its marker is not followed again within
 # this many metres for this many seconds
 LEFT_METRES = 50.
@@ -62,7 +66,7 @@ _LEFT = []
 
 @dataclass
 class SpecialSight:
-    # None if only the minimap shows it
+    # Or its plate (SpecialPlate), None if only the minimap shows it
     marker: SpecialMarker | None
     plane: int
     # The player and the camera when it was seen, None if unknown
@@ -185,6 +189,7 @@ class SpecialWatch:
     _special_hits = 0
     _special_last = None
     _special_time = 0.
+    _special_plate_time = 0.
     # The SpecialSight that was confirmed
     special_sight = None
     # (time, plane, position) of the last mount scan without a marker
@@ -204,9 +209,29 @@ class SpecialWatch:
         finally:
             self.SPECIAL_WATCH = previous
 
-    def special_look(self, interval=LOOK_INTERVAL):
+    def _special_plate_look(self):
+        """
+        Returns:
+            list[SpecialPlate]: Plates with the word SPECIAL, in a fight and close by no marker shows
+        """
+        from tasks.combat.enemy import enemy_bars
+        image = self.device.image
+        bars = enemy_bars(image)
+        if bars:
+            return special_fight_plates(image, bars)
+        now = time.time()
+        if not self._special_hits and now - self._special_plate_time < PLATE_INTERVAL:
+            return []
+        self._special_plate_time = now
+        return special_plates(image)
+
+    def special_look(self, interval=LOOK_INTERVAL, fight=False):
         """
         Look for the marker on this screenshot, at most every `interval` seconds.
+
+        Args:
+            interval (float):
+            fight (bool): Look for the word SPECIAL too, which stands above it in a fight and close by
 
         Returns:
             SpecialSight | None: On the second frame in a row with the marker
@@ -222,6 +247,8 @@ class SpecialWatch:
             return None
         self._special_time = now
         markers = special_markers(self.device.image)
+        if not markers and fight:
+            markers = self._special_plate_look()
         small = None if markers else minimap_special(self.device.image)
         if small is not None:
             markers = [small]
@@ -257,10 +284,10 @@ class SpecialWatch:
         Pages:
             in: page_main
         """
-        sight = self.special_look()
+        sight = self.special_look(fight=True)
         if sight is None and self._special_hits:
             self.device.screenshot()
-            sight = self.special_look(interval=0.)
+            sight = self.special_look(interval=0., fight=True)
         return sight
 
     def special_after_fight(self, timeout=20.):
@@ -283,7 +310,8 @@ class SpecialWatch:
             if self.is_special_hidden():
                 quiet.reset()
                 continue
-            sight = self.special_look(interval=0.)
+            # Its plate too: within about 12 m no marker shows
+            sight = self.special_look(interval=0., fight=True)
             if sight is not None:
                 return sight
             if quiet.reached() and not self._special_hits:
@@ -423,7 +451,7 @@ class SpecialWatch:
                 if self.is_special_hidden():
                     break
                 frames += 1
-                seen = seen or self.special_look(interval=0.)
+                seen = seen or self.special_look(interval=0., fight=True)
             if seen or quiet.reached() and frames >= CLEAR_FRAMES:
                 break
         self.ensure_on_foot()

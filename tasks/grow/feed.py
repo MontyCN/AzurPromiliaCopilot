@@ -26,7 +26,7 @@ KINDS = ('crystal', 'gear', 'uni', 'fruit')
 def stage_drops(stage):
     """
     Args:
-        stage (DailyStage): A difficulty of a 日常委托 stage
+        stage (DailyStage | EventStage): A difficulty of a 日常委托 stage, a stage of an event
 
     Returns:
         set[str]: What Grow spends among what a claim gives, kinds of KINDS
@@ -45,7 +45,7 @@ def stage_drops(stage):
                 kinds.add('crystal')
             elif item.type == ESSENCE_TYPE:
                 kinds.add('gear')
-    if stage.gear:
+    if getattr(stage, 'gear', None):
         kinds.add('gear')
     return kinds
 

@@ -13,6 +13,7 @@ from assets.explore.asset import MG_STRONGHOLD_TREASURE, MG_SUBMAP_CHALLENGE_CHE
 from module.base.lang import game_lang, on_lang_change
 from module.ocr.ocr import Ocr
 from tasks.combat.enemy import enemy_bars
+from tasks.combat.field import FIELD_REFUSED
 from tasks.explore.minigames.data import minigame_specs
 from tasks.map.keywords import WorldInteraction_30, WorldInteraction_120, WorldInteraction_124
 from tasks.map.route.objects import load_objects
@@ -50,9 +51,11 @@ AWAY_SECONDS = 5.
 REACH = {11017: 40.}
 # Extra rounds of every spawn once each was looked at and a group is still out
 ROUNDS = 1
+# PL11017: star-links tried on its passive last group per visit (stronghold_catch.py)
+PASSIVE_CATCHES = 2
 # Seconds of a visit, 220 by default. The elite bird nests (groups 5362/5364, one 16-21 m below the nest): PL20256
 # 12-19 12:55:23 ran out its 220 s at 1/2 with the fight still on (live 4/6)
-VISIT_SECONDS = {11024: 420., 11025: 420., 20093: 420., 20094: 420., 20256: 420., 20320: 420.}
+VISIT_SECONDS = {11017: 420., 11024: 420., 11025: 420., 20093: 420., 20094: 420., 20256: 420., 20320: 420.}
 # PL11020: where the route's link jump from the branch lands on the nest
 NEST_LANDING = (120.35, -359.75)
 # Walks back to the nearest spawn when a fight drifted more than 32 m off them
@@ -528,7 +531,7 @@ def claim_cleared(ui, spec, target, groups):
             # The plain bout: a special kibo, a protected kibo or a close plate ends it at once, a wild kibo that
             # wanders in is never attacked
             fought = plain_bout(ui, spec, 30.)
-            if fought in ('shiny', 'shiny_starlink', 'avoid'):
+            if fought in FIELD_REFUSED:
                 return SKIP
         fix = ui.minimap.update(ui.device.image, rotation=False)
         here = fix.position
@@ -537,7 +540,10 @@ def claim_cleared(ui, spec, target, groups):
         if math.dist(here, spec.pos[:2]) > spec.range:
             logger.info(f'T29 pl={spec.id}: out of the challenge range at {here}, leaving the claim')
             return FAILED
-        if math.dist(here, target[:2]) > 3.:
+        # PL11021 12-20 15:18:09: 1.36 m from the treasure but on the floor 20 m below the nest ledge, no treasure row.
+        # The reach check (height included) decides, not the flat distance alone
+        obstacles = _other_interactions(spec, target)
+        if math.dist(here, target[:2]) > 3. or _position(ui, spec, target, obstacles) is None:
             if spec.forbid_fly:
                 ui._mg_move_to(spec.plane, target, threshold=3., speed='run', allow_fly=False, timeout=24.)
             else:
@@ -1107,7 +1113,8 @@ def _clear_stronghold(ui, spec):
     # own two-level lookout and a longer first fight.
     # PL20094 12-19 23:12:59: the three-bout bound ended the visit at 0/2 while the hovering bird was still in the
     # fight; the shelf sites' bound came with the old shelf watch, their bouts are the plain fight now
-    bounded = (check_edge and spec.id not in (20093, 20094)) or ridge or (
+    # PL11021 12-20 13:46:29: the bound's local review ended the visit; its bouts are the plain fight now too
+    bounded = (check_edge and spec.id not in (20093, 20094)) or (ridge and spec.id != 11021) or (
         game_lang() == 'cn' and spec.id in (11017, 20090, 20092, 20322))
     high = -1
     bouts = 0
@@ -1116,6 +1123,7 @@ def _clear_stronghold(ui, spec):
     bank_fights = 0
     rounds = 0
     walkbacks = 0
+    passive_catches = 0
     road_refused = False
     reviewed = False
     local_review = False
@@ -1206,7 +1214,12 @@ def _clear_stronghold(ui, spec):
             if not approached and not _combat(ui):
                 approached = True
                 if not _reenter(ui, spec, target):
-                    return FAILED
+                    # PL11021 12-20 15:48:47: HUD unread 12.9 m off the nest, no same-layer path back. Fly to the
+                    # nest where the challenge allows it (the ledge and bird nests)
+                    if spec.forbid_fly or not (spec.id in VISIT_SECONDS or spec.id in REACH or spec.id == 11021):
+                        return FAILED
+                    logger.info(f'T29 pl={spec.id}: no walk back into the challenge, flying to the nest')
+                    ui._mg_move_to(spec.plane, target, threshold=3., allow_fly=True, timeout=40.)
                 missed = 0
                 first_miss = None
                 continue
@@ -1246,7 +1259,8 @@ def _clear_stronghold(ui, spec):
         lost = 0
         if math.dist(fix.position, spec.pos[:2]) > spec.range:
             return FAILED
-        if rechecked and math.dist(fix.position, watching[0][:2]) > 12.:
+        # PL11017 12-20 13:44:51: back at the nest after an out-of-reach spawn, 12 m from the rechecked guard
+        if rechecked and math.dist(fix.position, watching[0][:2]) > 12. and spec.id not in REACH:
             return FAILED
         if lookout and math.dist(fix.position, (315., -115.)) > 2.:
             return FAILED
@@ -1264,7 +1278,7 @@ def _clear_stronghold(ui, spec):
                 if budget < 1:
                     return FAILED
                 result = guard_bout(ui, spec, timeout=budget)
-                if result in ('shiny', 'shiny_starlink', 'avoid'):
+                if result in FIELD_REFUSED:
                     return SKIP
                 if result not in ('win', 'none', 'timeout'):
                     return FAILED
@@ -1330,7 +1344,7 @@ def _clear_stronghold(ui, spec):
                     return restored
                 previous = None
                 continue
-            if result in ('shiny', 'shiny_starlink', 'avoid'):
+            if result in FIELD_REFUSED:
                 return SKIP
             if result not in ('win', 'none', 'timeout'):
                 return FAILED
@@ -1376,9 +1390,13 @@ def _clear_stronghold(ui, spec):
             if elapsed < (4.5 if turned else 7.):
                 continue
         if road:
-            # The west and south spawns are separated by a cliff. Re-read
-            # the objective from the road and never continue down the wall.
-            return FAILED
+            # The west and south spawns are separated by a cliff: never down the wall. 12-20 09:52:12: after the road
+            # watch it was still 3/4 and the visit ended; the ordinary next spawn (a mesh walk, never a flight at
+            # 11017) decides instead, the road is not watched again
+            logger.info(f'T29 pl={spec.id}: road watched, {state}, the next spawn')
+            road, road_refused = False, True
+            previous = None
+            continue
         if (spec.id == 11017 and game_lang() == 'cn' and state in ((2, 0), (3, 0))
                 and watching and watching[0] == spawns[0] and len(remaining) == 3
                 and spawns[1] in remaining and not rechecked and not reviewed and not road_refused):
@@ -1433,6 +1451,19 @@ def _clear_stronghold(ui, spec):
                 remaining = spawns.copy()
                 previous = None
                 continue
+            if (guard is not None and spec.id in REACH and walkbacks < WALKBACKS and ui.is_in_main()
+                    and not _combat(ui)):
+                # PL11017 12-20 07:42:08: 3/4 with the next spawn out of reach from where the fight had left her. Back
+                # to the nest, flying where walking does not get there, then pick again
+                walkbacks += 1
+                logger.info(f'T29 pl={spec.id}: next spawn {guard[:2]} out of reach from {fix.position}, back to the '
+                            f'nest ({walkbacks}/{WALKBACKS})')
+                if not ui._mg_move_to(spec.plane, target, threshold=4., speed='run', allow_fly=False, timeout=20.) \
+                        and not spec.forbid_fly:
+                    ui._mg_move_to(spec.plane, target, threshold=4., allow_fly=True, timeout=40.)
+                remaining.append(guard)
+                previous = None
+                continue
             return FAILED
         # PL20094 12-20 01:14:06: standing on the shelf point, the approach to the lower group (20 m below the
         # shelf) was refused: upper_approach only admits the upper spawn. 20093/20094 fight with the plain bout now
@@ -1482,7 +1513,7 @@ def _clear_stronghold(ui, spec):
                 # A stale combo must not start FieldCombat's idle search after 8 s
                 engaged = ui.is_field_combat() or ui.is_combo()
                 fought = plain_bout(ui, spec, 24. if engaged else FIELD_ENGAGE - 1.)
-                if fought in ('shiny', 'shiny_starlink', 'avoid'):
+                if fought in FIELD_REFUSED:
                     return SKIP
                 # The bank fight is the upper group's bird: once the objective advanced only the lower group is left
                 after = _objectives(ui, spec, len(guards))
@@ -1511,12 +1542,26 @@ def _clear_stronghold(ui, spec):
         turned = False
         point, radius = guard_destination(spec, guard)
         walked = ui._mg_move_to(spec.plane, point, threshold=radius, allow_fly=False, timeout=20.)
-        if (not walked and spec.id in VISIT_SECONDS and not spec.forbid_fly and ui.is_in_main()
+        # PL11017 12-20 12:02:32: 3/4 for 200 s, the fourth (south) spawn beyond the cliff that the walk does not cross
+        if (not walked and (spec.id in VISIT_SECONDS or spec.id in REACH) and not spec.forbid_fly and ui.is_in_main()
                 and not _combat(ui)):
             # PL20094 12-20 04:48:45: at 0/2 the walk to the lower group (20 m below the shelf) failed and the visit
             # ended. At the bird nests the guard is flown to where walking does not get there
             logger.info(f'T29 pl={spec.id}: no walk to the guard at {point[:2]}, flying there')
             walked = ui._mg_move_to(spec.plane, point, threshold=radius, allow_fly=True, timeout=30.)
+        if (walked and spec.id == 11017 and game_lang() == 'cn' and cleared == len(guards) - 1
+                and passive_catches < PASSIVE_CATCHES and guard != spawns[0] and not _combat(ui)):
+            # 12-20: the last group of PL11017 is a passive 24001 group (world_obj_property 2020) that never
+            # engages. The coordinator's check: a star-link, the objective read right after
+            from tasks.explore.minigames.stronghold_catch import catch_passive_member
+
+            passive_catches += 1
+            caught = catch_passive_member(ui, spec, guard, len(guards))
+            if caught == SKIP:
+                return SKIP
+            if caught is not None:
+                previous = None
+                continue
         if not walked:
             if reviewed or rechecked or not cleared or cleared != len(guards) - 1 or game_lang() != 'cn':
                 return FAILED

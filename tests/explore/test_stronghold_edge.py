@@ -203,7 +203,7 @@ def test_20091_bouts_are_the_plain_fight(monkeypatch):
     ui.field_fight.assert_called_once_with(provoke=False, timeout=24., shiny_action='abort')
 
 
-@pytest.mark.parametrize('pid', [20091, 20093, 20094, 11024])
+@pytest.mark.parametrize('pid', [20091, 20093, 20094, 11024, 11021])
 @pytest.mark.parametrize('bad', ['rare', 'plate', 'large', None])
 def test_plain_bout_ends_at_once_on_a_special_kibo_or_a_plate(monkeypatch, pid, bad):
     # Kept from the old shelf watch replays (12-19): 'rare' a special kibo near, 'plate' a wild kibo plate, 'large'

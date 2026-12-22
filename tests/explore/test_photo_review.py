@@ -30,6 +30,7 @@ def test_observation_stop_requires_the_original_tent(pl, bad, states, expected):
     ui._mg_changed_planes = set()
     solver = ui.solver_for_type.return_value
     solver.return_value = FAILED
+    ui._mg_play = lambda spec, solver: solver(spec)
     assert runner.WorldMinigames.collect_minigame(ui, stop) == expected
     assert ui._mg_changed_planes == ({100000} if expected == DONE else set())
     assert solver.call_count == int(bad == 'original_target')

@@ -6,9 +6,10 @@ from alasio.testing.screenshot import image
 from alasio.testing.screenshot_device import ScreenshotDevice
 
 from module.config.config import Config
+from module.ocr.ocr import BoxedResult
 from tasks.combat import tiers
 from tasks.base.page import page_crisis
-from tasks.crisis.crisis import ROMAN, Crisis
+from tasks.crisis.crisis import ROMAN, TIER_CLICKS, Crisis
 from tasks.crisis.keywords import CrisisStage
 from tests.sim import SimDevice
 
@@ -67,6 +68,74 @@ def test_rows(clock):
     rows = Crisis(Config('template'), device=device).crisis_rows(3)
     assert [(stage.cn, done) for stage, done in rows.items()] == [
         ('顺路帮个忙', False), ('猪王争霸', False), ('好机会', False), ('我踩错地方了', False), ('迷幻之舞', True)]
+
+
+class TierColumn(SimDevice):
+    """The column at its top shows I to V, at its end II to VI, 97 px apart. The first screens are a page that opens."""
+    opening = 0
+    top = False
+    selected = 'VI'
+    dead = False
+
+    def on_click(self, button):
+        if not self.dead:
+            self.selected = button.name.split('_')[-1]
+
+    def on_drag(self, p1, p2):
+        self.top = p2[1] > p1[1]
+
+
+class ColumnCrisis(Crisis):
+    def places(self):
+        first = 1 if self.device.top else 2
+        return {ROMAN[first + i]: (155 if self.device.top else 132) + 97 * i for i in range(5)}
+
+    def crisis_tiers(self):
+        if self.device.opening > 0:
+            self.device.opening -= 1
+            return {}
+        return {tier: BoxedResult((30, y - 20, 88, y + 20), tier, 0.9) for tier, y in self.places().items()}
+
+    def crisis_tier_selected(self):
+        # The badge is behind the dark corner at the end of the page
+        y = self.places().get(self.device.selected)
+        return self.device.selected if y is not None and y < 530 and not self.device.opening else None
+
+
+class TestTierSet:
+    def make(self, clock, **state):
+        device = TierColumn(clock)
+        for key, value in state.items():
+            setattr(device, key, value)
+        return ColumnCrisis(Config('template'), device=device)
+
+    def test_page_opening(self, clock):
+        """12-22: a drag on the page that was not there yet moved the column to its top"""
+        main = self.make(clock, opening=3)
+        assert main.crisis_tier_set('V')
+        assert main.device.drags == []
+        assert [button.name for button in main.device.clicks] == ['CRISIS_TIER_V']
+
+    def test_bottom_of_the_page(self, clock):
+        """12-22: V was clicked 15 times, that it was selected could not be seen"""
+        main = self.make(clock, top=True, selected='I')
+        assert main.crisis_tier_set('V')
+        assert not main.device.top
+        assert len(main.device.clicks) == 1
+
+    @pytest.mark.parametrize('tier', ROMAN[1:])
+    @pytest.mark.parametrize('top', [True, False])
+    def test_every_tier(self, clock, tier, top):
+        main = self.make(clock, top=top, selected='III')
+        assert main.crisis_tier_set(tier)
+        assert main.device.selected == tier
+
+    def test_dead_button(self, clock):
+        main = self.make(clock, dead=True)
+        assert not main.crisis_tier_set('IV')
+        assert len(main.device.clicks) == TIER_CLICKS
+        # They do not count for a later button
+        assert main.device.records_removed == ['CRISIS_TIER_IV']
 
 
 class StubCrisis(Crisis):

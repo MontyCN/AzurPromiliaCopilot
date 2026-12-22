@@ -84,7 +84,7 @@ class FakeTeam:
             self.steps.append('activate')
             return True
 
-        def combat_fill(slot, state):
+        def combat_fill(slot, state, **kw):
             self.steps.append(f'fill{slot}')
             if fill:
                 state.setdefault('combat', {}).update(names=['涂山小玉', '末音', '星临者'], kibo={})

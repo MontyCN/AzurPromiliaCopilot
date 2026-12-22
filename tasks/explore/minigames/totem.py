@@ -366,13 +366,14 @@ class LeadSearch:
 def play_totem(ui, spec):
     """Place a block only after the previous drop has advanced the visible counter."""
     from tasks.explore.minigames.totem_phase import CarrierTrack
+    from tasks.explore.minigames.totem_pillow import PillowTrack
     from tasks.explore.minigames.totem_top import TowerTop
 
     total = int(spec.parsed_params().get('TargetMaxCount', 0))
     if not 1 <= total <= 20:
         return FAILED
     verify_resume = spec.type == 16 and game_lang() == 'cn'
-    track = CarrierTrack.for_board(spec) if verify_resume else None
+    track = (CarrierTrack.for_board(spec) or PillowTrack.for_board(spec)) if verify_resume else None
     lead = LeadSearch() if track is not None else None
     # The fitted right turn replaces the older single-pair timings and their tower shift.
     prefer_right = verify_resume and spec.id in (10219, 10221) and track is None
@@ -384,9 +385,11 @@ def play_totem(ui, spec):
     previous = None
     frame_start = time.monotonic()
     opening = Timer(3.).start()
+    # Seconds a throw waits for a planned release, less once one was not to be had
+    patience = 25.
     ui.device.screenshot_interval_set(.10)
     try:
-        for _ in ui.loop(skip_first=False, timeout=total * 10 + 20):
+        for _ in ui.loop(skip_first=False, timeout=total * 15 + 40):
             now = time.monotonic()
             interval = now - frame_start
             frame_start = now
@@ -412,7 +415,7 @@ def play_totem(ui, spec):
                 ready = False
                 previous = last_count = None
                 if track is not None:
-                    track.reset()
+                    track.missed()
             if not ready:
                 seen = stack_count(ui, total)
                 if seen == last_count == count:
@@ -431,18 +434,20 @@ def play_totem(ui, spec):
                 frame_start = time.monotonic()
                 continue
             image = ui.device.image
-            point = carrier(image)
-            if (track is not None and ready_at is not None and now - ready_at > 25.
+            point = carrier(image) if track is None else track.find(image)
+            if (verify_resume and ready_at is not None and now - ready_at > patience
                     and running(ui) and image is ui.device.image):
                 # 14:42 (wave 11) and 10:52 (wave 7b): no fitted flight for a minute before the 12th throw and the
                 # game watchdog ended the round. A round played to its end counts on the panel whatever the stack
-                # (coordinator 12-15): after 25 s without a planned release, throw anyway.
-                logger.info(f'T16 pl={spec.id}: no planned release for 25 s, throwing {count + 1}/{total} anyway')
+                # (coordinator 12-15): after a while without a planned release, throw anyway.
+                logger.info(f'T16 pl={spec.id}: no planned release for {patience:.0f} s, '
+                            f'throwing {count + 1}/{total} anyway')
                 delay = 0.
+                patience = 10.
             elif point is None or interval > .95:
                 previous = None
                 if track is not None:
-                    track.reset()
+                    track.missed()
                 continue
             else:
                 delay = None
@@ -450,7 +455,8 @@ def play_totem(ui, spec):
                 press = TouchBuilder(ui.device)
                 press.down(1039, 531).commit().wait(45).up().commit().send()
                 count += 1
-                track.reset()
+                if track is not None:
+                    track.reset()
                 if count == total:
                     return _finish_stack(ui, spec, total)
                 previous = last_count = None
@@ -490,7 +496,7 @@ def play_totem(ui, spec):
                 delay += lead.offset
                 delay -= time.monotonic() - now
                 if delay < .04:
-                    track.reset()
+                    track.missed()
                     continue
             logger.info(f'T16 pl={spec.id}: carrier {point}, interval={interval:.3f}s delay={delay:.3f}s')
             press = TouchBuilder(ui.device)

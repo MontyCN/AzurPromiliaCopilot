@@ -1,10 +1,16 @@
+from types import SimpleNamespace
+
+import pytest
 from alasio.testing.screenshot import image
 
+from module.config.config import Config
+
 from tasks.map.bigmap.bigmap import BigMap
-from tasks.map.bigmap.markers import Marker, MarkerFinder, merge_markers, overlays
-from tasks.map.bigmap.scan import scan_points
+from tasks.map.bigmap.markers import Marker, MarkerFinder, MarkerIcon, merge_markers, overlays
+from tasks.map.bigmap.scan import BigmapScan, areas_meet, scan_points, scan_views
 from tasks.map.bigmap.view import locate_texture
 from tasks.map.keywords import MapMarkerType, MapPlane
+from tests.sim import SimDevice
 
 VALLEY = MapPlane.find(100000)
 VILLAGE = MapPlane.find(200000)
@@ -65,6 +71,127 @@ class TestMarkers:
         found = FINDER.find(main.device.image, view)
         # The orange arrow over the 星脉节点 is left out
         assert all(m.kind is not None or abs(m.point[0] - 640) > 25 or abs(m.point[1] - 358) > 25 for m in found)
+
+
+class TestWanted:
+    KIBO = [MapMarkerType.find(i) for i in (92, 99, 97)]
+
+    @image('map/bigmap/elites.webp')
+    def test_same_kibo(self, main: BigMap):
+        """The special kibo a search for them finds are those the comparison with every icon finds, nothing else"""
+        shot = main.device.image.copy()
+        for kind, x, y in ((92, 420, 300), (92, 470, 305), (97, 500, 500), (92, 900, 420)):
+            rgb, mask = MarkerIcon.get(MapMarkerType.find(kind).icon_files[0]).templates[0]
+            h, w = rgb.shape[:2]
+            crop = shot[y:y + h, x:x + w]
+            crop[mask > 0] = rgb[mask > 0]
+        view = locate_texture(shot, VALLEY)
+
+        def kibo(finder):
+            return sorted((m.kind.id, m.point, m.similarity) for m in finder.find(shot, view)
+                          if m.kind in self.KIBO)
+
+        finder = MarkerFinder([kind for kind, _ in FINDER.icons], wanted=self.KIBO)
+        found = kibo(finder)
+        assert len(found) == 4 and found == kibo(FINDER)
+        # The others are not named, the static ones are there by their place
+        rest = [m for m in finder.find(shot, view) if m.kind not in self.KIBO]
+        assert rest and all(m.static for m in rest) and finder.overlays > len(rest) + 2
+
+    @image('map/bigmap/elites.webp')
+    def test_no_kibo(self, main: BigMap, monkeypatch):
+        finder = MarkerFinder([kind for kind, _ in FINDER.icons], wanted=self.KIBO)
+        # The slow comparison is not made at all
+        monkeypatch.setattr(finder, 'name', lambda *args, **kwargs: pytest.fail('compared with all icons'))
+        assert all(m.static for m in finder.find(main.device.image, locate_texture(main.device.image, VALLEY)))
+
+
+    @pytest.mark.parametrize('wanted', [KIBO, None])
+    @image('map/bigmap/elites.webp')
+    def test_notice_card(self, main: BigMap, wanted):
+        """
+        The card 珍迹奇波 在新芽山谷周边出没 left of the buttons has the icon of the marker. While it fades in, an
+        overlay that reaches round it took the icon for a marker (live 12-22), at (1008, 498)
+        """
+        shot = main.device.image.copy()
+        rgb, mask = MarkerIcon.get(MapMarkerType.find(97).icon_files[0]).templates[0]
+        h, w = rgb.shape[:2]
+        crop = shot[498 - h // 2:498 - h // 2 + h, 1008 - w // 2:1008 - w // 2 + w]
+        crop[mask > 0] = rgb[mask > 0]
+        shot[425:560, 900:966] = shot[425:452, 900:1060] = (255, 240, 200)
+        view = locate_texture(shot, VALLEY)
+        assert any(x1 < 980 and x2 > 1036 and y1 < 473 and y2 > 523 for _, (x1, y1, x2, y2) in overlays(shot, view))
+        icons = self.KIBO if wanted is None else [kind for kind, _ in FINDER.icons]
+        assert not [m for m in MarkerFinder(icons, wanted=wanted).find(shot, view) if m.kind in self.KIBO]
+
+
+class TestScan:
+    FRIS = MapPlane.find(101000)
+    # The zoom of the scan, live 12-22
+    PX_PER_M = 1.726
+
+    def test_views_inside_the_map(self):
+        views = scan_views(self.FRIS, self.PX_PER_M)
+        # 52 views before, 21 of them off the map: it scrolls to these centres and no further (live 12-22)
+        assert 35 <= len(views) <= 40
+        assert max(x for (x, _), _ in views) == pytest.approx(1478, abs=2)
+        assert max(z for (_, z), _ in views) == pytest.approx(1641, abs=2)
+        assert min(z for (_, z), _ in views) == pytest.approx(-441, abs=2)
+        # Nothing of the regions is left out
+        step = (976 / self.PX_PER_M, 530 / self.PX_PER_M)
+        for x, z in scan_points(self.FRIS, step=step):
+            assert any(a[0] < x < a[2] and a[1] < z < a[3] for _, a in views)
+
+    def scan(self, monkeypatch, areas=None, stop_after=None, lost=(), blind=()):
+        """
+        Args:
+            lost, blind (tuple[int]): Views, from 1, that do not come on screen, that are not located once there
+        """
+        main = BigmapScan(Config('template'), device=SimDevice())
+        visited = []
+        monkeypatch.setattr('tasks.map.bigmap.scan.turn_stopped',
+                            lambda config: stop_after is not None and len(visited) >= stop_after)
+        monkeypatch.setattr('tasks.map.bigmap.scan.fog_ratio', lambda shot: 0.)
+        main.bigmap_plane_set = lambda plane: True
+        main.bigmap_zoom_changed = lambda: False
+        main.bigmap_zoom_set = lambda percent: True
+        main.view = SimpleNamespace(px_per_m=self.PX_PER_M)
+
+        def markers(finder, settle=True):
+            if len(visited) not in blind:
+                finder.overlays = 0
+            return []
+
+        def goto(point, **kwargs):
+            visited.append(point)
+            return None if len(visited) in lost else (640, 360)
+
+        main.bigmap_markers = markers
+        main.bigmap_goto = goto
+        assert main.bigmap_scan(self.FRIS, wanted=TestWanted.KIBO, areas=areas) == []
+        return main, visited
+
+    def test_areas(self, monkeypatch):
+        # A camp and the 50 m around it: the view it is in, and those it reaches into
+        area = (350., 1000., 450., 1100.)
+        main, visited = self.scan(monkeypatch, areas=[area])
+        assert 1 <= len(visited) <= 4 and len(main.bigmap_scanned) == len(visited) and not main.bigmap_missed
+        assert all(areas_meet(area, seen) for seen in main.bigmap_scanned)
+
+    def test_stop(self, monkeypatch):
+        main, visited = self.scan(monkeypatch, stop_after=2)
+        assert len(visited) == 2 and len(main.bigmap_scanned) == 2
+        assert len(main.bigmap_missed) == len(scan_views(self.FRIS, self.PX_PER_M)) - 2
+
+    def test_missed(self, monkeypatch):
+        main, visited = self.scan(monkeypatch, lost=(1,), blind=(3,))
+        views = [covered for _, covered in scan_views(self.FRIS, self.PX_PER_M)]
+        assert main.bigmap_missed == [views[0], views[2]] and len(main.bigmap_scanned) == len(visited) - 2
+        # The map did not open: nothing was looked at
+        area = (350., 1000., 450., 1100.)
+        main.bigmap_plane_set = lambda plane: False
+        assert main.bigmap_scan(self.FRIS, wanted=TestWanted.KIBO, areas=[area]) == []
+        assert main.bigmap_missed == [area] and main.bigmap_scanned == []
 
 
 class TestMerge:

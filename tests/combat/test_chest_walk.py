@@ -197,6 +197,16 @@ class TestWorld:
             assert walk(monkeypatch, World(seed, 14, 'projection', rock=1.2)) == 'interact', seed
 
 
+    @pytest.mark.parametrize('reading', READINGS)
+    @pytest.mark.parametrize('distance', [3, 12, 24])
+    def test_slow_looks(self, monkeypatch, reading, distance):
+        # 12-22 on a busy host: 2.6 s a look, she ran past the chest between two of them until the time was up
+        for seed in range(15):
+            world = World(seed, distance, reading)
+            world.look, world.late = 2.5, 2.3
+            assert walk(monkeypatch, world) == 'interact', seed
+            assert world.farthest <= distance + 4, seed
+
     def test_round_a_wide_wall(self, monkeypatch):
         for seed in range(15):
             assert walk(monkeypatch, World(seed, 26, 'projection', rock=8)) == 'interact', seed
@@ -209,6 +219,10 @@ class TestWorld:
             world = World(seed, 12, reading, **view)
             assert walk(monkeypatch, world) == 'interact', seed
             assert world.farthest <= 16, seed
+
+    def test_never_in_view_behind_a_rock(self, monkeypatch):
+        for seed in range(15):
+            assert walk(monkeypatch, World(seed, 14, 'projection', pitch=25, rock=1.2)) == 'interact', seed
 
 
 class TestHeld:

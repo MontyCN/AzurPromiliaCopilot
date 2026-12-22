@@ -48,7 +48,7 @@ from tasks.planner.model import AVATAR
 from tasks.planner.scan import match_non_avatar_kit
 from tasks.tool import team_picker
 from tasks.tool.team_guide import Owned, explain, guide_assign, guide_targets
-from tasks.tool.team_kibo import kibo_assign
+from tasks.tool.team_kibo import kibo_assign, prefer_kibo
 from tasks.tool.team_plan import (
     SQUAD_SIZE, average_level, combat_squad, later_squads, plan_squads, strongest_squad)
 
@@ -1004,7 +1004,7 @@ class TeamSet(World):
         return guide_assign(names, pool, levels, current=current)
 
     def team_kibo_assign(self, names: Sequence[str], taken: Sequence[str] = (),
-                         levels: Optional[Dict[str, int]] = None) -> Dict[str, str]:
+                         levels: Optional[Dict[str, int]] = None, prefer: Sequence[str] = ()) -> Dict[str, str]:
         """
         Pick and put a kibo on each member of the squad open in the editor (TeamSet.KiboMode).
 
@@ -1012,6 +1012,7 @@ class TeamSet(World):
             names: members, slot 1 first
             taken: kibo species the other squads hold, one entry per kibo, left out of the choice
             levels: character levels
+            prefer: kibo species given out first when at hand, in this order (a taunt for T23), the rest by the mode
 
         Returns:
             dict[str, str]: member -> kibo species set
@@ -1035,7 +1036,13 @@ class TeamSet(World):
             if spot is not None:
                 pool.remove(spot)
         current = squad_current({'names': list(names), 'kibo': [list(k) for k in own]}, pool)
-        wanted = self.team_kibo_choose(names, pool, levels or {}, mode, current)
+        first = prefer_kibo(names, pool, prefer)
+        if prefer:
+            logger.attr('PreferKibo', {m: f'{k.name} Lv{k.level}' for m, k in first.items()} or 'none at hand')
+        used = {k.key for k in first.values()}
+        rest = [n for n in names if n not in first]
+        wanted = self.team_kibo_choose(rest, [k for k in pool if k.key not in used], levels or {}, mode, current)
+        wanted.update(first)
         logger.attr('Kibo', {m: (f'{k.name} Lv{k.level}' if k else None) for m, k in wanted.items()})
         done = {}
         for slot, member in enumerate(names, 1):
@@ -1077,7 +1084,8 @@ class TeamSet(World):
                 self.team_state_save({'combat': {**combat, 'restore': 0}})
 
     # Combat preset
-    def team_combat_fill(self, slot: int, state: dict, exclude: Sequence[str] = ()) -> bool:
+    def team_combat_fill(self, slot: int, state: dict, exclude: Sequence[str] = (),
+                         prefer: Sequence[str] = ()) -> bool:
         """
         Put the strongest trio of the roster in squad `slot`, planned again on every call from the levels on the
         cards, with kibo by the same mark scoring as the growth squads. A squad that already holds the trio is
@@ -1085,6 +1093,8 @@ class TeamSet(World):
 
         Args:
             exclude: Characters kept out besides TeamSet.Exclude (the other team of a stage of two teams)
+            prefer: Kibo species wanted on the squad (team_kibo_assign). A squad set with other ones, or set for
+                a wish that is over, gets its kibo picked again
 
         Returns:
             bool: If the squad holds the trio
@@ -1116,9 +1126,11 @@ class TeamSet(World):
             self.team_quick_close()
             return False
         kibo = combat.get('kibo') if same and sorted(combat.get('names') or []) == sorted(names) else None
+        if kibo and list(prefer) != list(combat.get('prefer') or ()):
+            kibo = None
         changed = not same
         if not kibo and self.config.cross_get('TeamSet', 'TeamSet', 'KiboMode', 'guide') != 'keep':
-            kibo = self.team_kibo_assign(names, taken=kibo_taken(state, slot), levels=roster)
+            kibo = self.team_kibo_assign(names, taken=kibo_taken(state, slot), levels=roster, prefer=prefer)
             changed = True
         if changed:
             if not self.team_confirm():
@@ -1127,11 +1139,11 @@ class TeamSet(World):
             logger.info(f'Squad {slot}: {" · ".join(names)} saved')
         else:
             self.team_quick_close()
-        combat.update(names=list(names), kibo=kibo or {})
+        combat.update(names=list(names), kibo=kibo or {}, prefer=list(prefer))
         state['roster'] = roster
         return True
 
-    def team_combat(self, enable: bool) -> bool:
+    def team_combat(self, enable: bool, prefer: Sequence[str] = ()) -> bool:
         """
         Fight the open-world challenges with the strongest characters: switch to the combat preset, the first
         squad after the growth squads, and later back to the squad that was active before. The squad to go back
@@ -1139,6 +1151,7 @@ class TeamSet(World):
 
         Args:
             enable: True to switch to the combat preset, False to go back
+            prefer: Kibo species wanted on the preset (team_combat_fill)
 
         Returns:
             bool: If the wanted squad is the active one
@@ -1164,7 +1177,7 @@ class TeamSet(World):
         if enable:
             slot = combat_slot(self.config.cross_get('TeamSet', 'TeamSet', 'Squads', 2))
             active = self.team_squad_active()
-            if active and self.team_combat_fill(slot, state):
+            if active and self.team_combat_fill(slot, state, prefer=prefer):
                 # Already on the combat preset: keep the squad remembered from before, if any
                 if active != slot:
                     # What the fights were weighed against until now (tasks/combat/squad_record.py), to put back

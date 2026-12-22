@@ -158,6 +158,7 @@
       "KiboDuelWeek": {"file": "dashboard/dashboard_model.py", "cls": "KiboDuelWeek", "task": "Dashboard"},
       "KiboCodex": {"file": "dashboard/dashboard_model.py", "cls": "KiboCodex", "task": "Dashboard"},
       "KiboBoxFill": {"file": "dashboard/dashboard_model.py", "cls": "KiboBoxFill", "task": "Dashboard"},
+      "KiboBoxValuable": {"file": "dashboard/dashboard_model.py", "cls": "KiboBoxValuable", "task": "Dashboard"},
       "KiboShell": {"file": "dashboard/dashboard_model.py", "cls": "KiboShell", "task": "Dashboard"},
       "KiboEggWeek": {"file": "dashboard/dashboard_model.py", "cls": "KiboEggWeek", "task": "Dashboard"},
       "GrowTeamLevel": {"file": "dashboard/dashboard_model.py", "cls": "GrowTeamLevel", "task": "Dashboard"},
@@ -432,6 +433,7 @@
       "ShopDusk": {"file": "shop/shop_model.py", "cls": "ShopDusk", "task": "Shop"},
       "ShopStarTrack": {"file": "shop/shop_model.py", "cls": "ShopStarTrack", "task": "Shop"},
       "ShopShiny": {"file": "shop/shop_model.py", "cls": "ShopShiny", "task": "Shop"},
+      "ShopEvent": {"file": "shop/shop_model.py", "cls": "ShopEvent", "task": "Shop"},
       "ShopTickets": {"file": "shop/shop_model.py", "cls": "ShopTickets", "task": "Shop"},
       "ShopShinySpent": {"file": "shop/shop_model.py", "cls": "ShopShinySpent", "task": "Shop"}
     },
@@ -538,6 +540,7 @@
       "KiboDuelWeek": {"file": "dashboard/dashboard_model.py", "cls": "KiboDuelWeek", "task": "Dashboard"},
       "KiboCodex": {"file": "dashboard/dashboard_model.py", "cls": "KiboCodex", "task": "Dashboard"},
       "KiboBoxFill": {"file": "dashboard/dashboard_model.py", "cls": "KiboBoxFill", "task": "Dashboard"},
+      "KiboBoxValuable": {"file": "dashboard/dashboard_model.py", "cls": "KiboBoxValuable", "task": "Dashboard"},
       "KiboShell": {"file": "dashboard/dashboard_model.py", "cls": "KiboShell", "task": "Dashboard"},
       "KiboEggWeek": {"file": "dashboard/dashboard_model.py", "cls": "KiboEggWeek", "task": "Dashboard"},
       "GrowTeamLevel": {"file": "dashboard/dashboard_model.py", "cls": "GrowTeamLevel", "task": "Dashboard"},

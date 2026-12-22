@@ -13,8 +13,12 @@ from module.base.lang import game_lang
 from module.device.control import TouchBuilder
 from tasks.explore.minigames import monument, monument_corner
 from tasks.explore.minigames.monument_realign import MOVED, SWITCH, _layout
-from tasks.map.control.joystick import CAMERA_DRAG_START, CONTACT_CAMERA
+from tasks.map.control.joystick import CONTACT_CAMERA
 from tasks.map.resource.resource import angle_diff, bearing
+
+# Where every camera drag began until 12-22, under the tracked distance here. They begin higher now (CAMERA_DRAG_START),
+# this only tells the view the turn below was made for
+DRAG_ORIGIN = (900, 300)
 
 
 def _tracker(row, centre):
@@ -35,7 +39,7 @@ def _overlap(rows):
     else:
         return None
     x1, y1, x2, y2 = tracked.box
-    x, y = CAMERA_DRAG_START
+    x, y = DRAG_ORIGIN
     if (not x1 <= x <= x2 or not y1 <= y <= y2 or switch.ocr_text.strip() not in monument.PRESS
             or push.ocr_text.strip() not in monument.PUSH or not min(switch.score, push.score) >= .95
             or math.dist(first.center, (808, 340)) > 6. or math.dist(second.center, (808, 389)) > 6.):

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import re
+from functools import lru_cache
 import time
 from collections import Counter
 from copy import copy
@@ -19,6 +20,7 @@ from module.base.button import get_button
 from module.base.lang import game_lang
 from module.base.words import has_word, variants
 from module.ocr.ocr import Ocr
+from tasks.combat.field import FIELD_REFUSED
 from tasks.explore.minigames.data import (
     MinigameSpec,
     minigame_spec,
@@ -379,6 +381,13 @@ def _without_tracked_marker(rows, entrance=12062, image=None):
     return [action]
 
 
+@lru_cache(maxsize=1)
+def _species_names():
+    from tasks.kibo.keywords import KiboSpecies
+
+    return frozenset(name for s in KiboSpecies.instances.values() for name in (s.cn, s.jp) if name)
+
+
 def _without_plates(rows, markers=True):
     """
     PL10200 10:45 (wave 7b): a wandering Lv.23 雾球蛙 put its plate ('Lv.23' over its name, 10-12 px apart)
@@ -387,6 +396,8 @@ def _without_plates(rows, markers=True):
     levels = [r for r in rows if re.match(r'Lv\.?\d', (r.ocr_text or '').strip())]
     names = [r for r in rows if r not in levels and any(
         0 < r.center[1] - lv.center[1] <= 20 and abs(r.center[0] - lv.center[0]) <= 15 for lv in levels)]
+    # PL10202 12-21 23:40:41: 火岩灵 without its level beside a steady 开启 on five frames, never pressed.
+    names += [r for r in rows if r not in names and (r.ocr_text or '').strip() in _species_names()]
     # PL10199 12:38 (wave 9): the 363m quest distance was clipped to '36' at another place than the two
     # measured ones, beside a steady 开启. Distance labels and one-glyph map icons ('金', '文') are never an
     # action; they are dropped when they stand off the action slot (808,364).
@@ -796,7 +807,7 @@ def _guard_child(ui, child, before, goals):
             return SKIP
         result = ui.field_fight(timeout=90, provoke=True, shiny_action='abort')
         logger.info(f'T14 pl={child.id}: guard fight {result}')
-        if result in ('shiny', 'shiny_starlink', 'avoid'):
+        if result in FIELD_REFUSED:
             return SKIP
         if result not in ('win', 'none'):
             return FAILED
@@ -1022,6 +1033,12 @@ def altar(ui, spec: MinigameSpec):
             if opened or not _entrance_fight(ui, spec, origin):
                 break
             opened = _interact_at_pillar(ui, spec, origin, START_ALTAR)
+        if not opened and ui._has_nav_context():
+            from tasks.explore.minigames.prompt import open_prompt
+
+            opened = open_prompt(ui, spec, origin, ('开启',), radius=1.5)
+            if opened:
+                ui._mg_settle(.85)
         if not opened:
             return FAILED
         if not ui.is_in_main():
@@ -1037,6 +1054,22 @@ def altar(ui, spec: MinigameSpec):
     if count is None:
         logger.info(f'T14 pl={spec.id}: parent repair count unavailable')
         return FAILED
+    def _reenter_on_foot(child, pillar):
+        """
+        21:13:04-21:13:59 (mg-altar8) PL10218, 205 m from the 10194 parent: the 50 s flight (an orbit at the end)
+        arrived with the challenge gone (quest tracker back on the HUD), and the pillars offered nothing. Repairs are
+        kept by the game (12062 and 10145 reopened at their counts), so go back, open it again and walk the leg on
+        the nav mesh this time.
+        """
+        logger.info(f'T14 pl={spec.id}: the challenge ended on the way to {child.id}, reopening and walking')
+        if not _walk(ui, spec, origin, 2.2) or not _interact_at_pillar(ui, spec, origin, START_ALTAR):
+            return False
+        if not ui.is_in_main():
+            ui._mg_dismiss_intro(start_drawer=True)
+        if not ui._mg_move_to(child.plane, pillar, threshold=2.5, allow_fly=False, timeout=240.):
+            return False
+        return _active(ui)
+
     def repair(child, before):
         """One child pillar from `before` to `before + 1`: DONE, or FAILED/SKIP."""
         pillar = child.object_world_pos(child.objects_by_spawner(30100)[0])
@@ -1044,6 +1077,8 @@ def altar(ui, spec: MinigameSpec):
         # 12:27:35 (mg-altar7) PL10212: the flight dropped onto an overhead roof (173.5 m vs 108.1 m) and the
         # visit ended at 2/3. A second walk takes off from where the first one stopped.
         if not (_walk(ui, child, pillar, 2.5) or _walk(ui, child, pillar, 2.5)):
+            return FAILED
+        if not _active(ui) and not _reenter_on_foot(child, pillar):
             return FAILED
         # An unreadable counter (quest marker over it) is no evidence of a different count.
         if _count(ui, goals=goals) not in (before, None):
@@ -1161,19 +1196,35 @@ def _chests_gone(ui, spec):
         return False
     centre = tuple(sum(c[i] for c in chests) / 3 for i in range(3))
     ui._mg_move_to(spec.plane, centre, threshold=1.0, allow_fly=False, speed='walk', timeout=10.)
-    empty = 0
-    for _ in ui.loop(skip_first=False, timeout=Timer(3., count=3)):
+    empty = taps = 0
+    previous = None
+    for _ in ui.loop(skip_first=False, timeout=Timer(8., count=6)):
         if not ui.is_in_main() or getattr(ui.device.image, 'shape', None) != (720, 1280, 3):
             return False
         # Only a read from the cluster centre can say "none left" (a far read sees no row either).
         fix = ui.minimap.update(ui.device.image, rotation=False)
         if (fix.position is None or fix.similarity < .68 or fix.inlier < .42
                 or math.dist(fix.position, centre[:2]) > 1.5):
-            empty = 0
+            empty, previous = 0, None
             continue
-        rows = OCR_MG_INTERACT.detect_and_ocr(ui.device.image)
-        empty = 0 if any('宝箱' in (r.ocr_text or '') for r in rows) else empty + 1
-        if empty >= 2:
-            logger.info(f'T14 pl={spec.id}: no 宝箱 row left at the reward cluster, rewards taken')
-            return True
+        chests = [r for r in OCR_MG_INTERACT.detect_and_ocr(ui.device.image) if '宝箱' in (r.ocr_text or '')]
+        if not chests:
+            empty += 1
+            if empty >= 2:
+                logger.info(f'T14 pl={spec.id}: no 宝箱 row left at the reward cluster, rewards taken')
+                return True
+            continue
+        empty = 0
+        # 21:32:14 (mg-altar8) PL12062: the gold chest still offered its 宝箱 row at the centre after the tier claim
+        # opened nothing. A sole row read twice in place belongs to the cluster: open it (twice at most).
+        if len(chests) == 1 and taps < 2 and previous is not None and math.dist(previous, chests[0].center) <= 8.:
+            from tasks.chest.chest import CHEST_INTERACTIONS
+
+            logger.info(f'T14 pl={spec.id}: a chest row left at the reward cluster, opening it')
+            if ui.interact_until_gone(CHEST_INTERACTIONS, wait=4.0, settle=0.6):
+                ui.chest_count += 1
+            taps += 1
+            previous = None
+            continue
+        previous = chests[0].center if len(chests) == 1 else None
     return False

@@ -128,6 +128,7 @@ class _Approach:
         for _ in self.ui.loop(skip_first=False, timeout=Timer(5., count=3)):
             fix = self._frame(False)
             if not fix:
+                logger.info(f'T26 pl=12040: no usable frame after the step from {start}')
                 return None
             p = fix.position
             if end is None:
@@ -143,12 +144,14 @@ class _Approach:
                     last = None
                     continue
                 if not _lane(self.ui, self.walk, start, p, self.props, self.spec.pos[2]):
+                    logger.info(f'T26 pl=12040: lane {start} -> {p} refused after the step')
                     return None
             if not self._fresh():
                 continue
             if last and math.dist(p, last.position) <= .16 and abs(angle_diff(last.camera, fix.camera)) <= 7.:
                 return fix
             last = fix
+        logger.info(f'T26 pl=12040: no settled pair after the step from {start}')
         return None
 
     def leg(self, fix, end):
@@ -160,11 +163,14 @@ class _Approach:
             if gap <= .3:
                 return fix
             travel = min(1.45, gap - .1)
-            limit = min(gap + .35, travel * 1.35 + .25)
+            # Live 12-20 01:56:04 12040: the last step to the second turn (0.97 m) carried 1.33 m, 1 cm over the
+            # 0.35 m allowance, and the approach was dropped. A final step may end 0.5 m past the turn, lane-checked.
+            limit = min(gap + (.5 if gap <= 1. else .35), travel * 1.35 + .25)
             beyond = tuple(a + (b - a) * limit / gap for a, b in zip(p, end))
             if (not _lane(self.ui, self.walk, p, end, self.props, self.spec.pos[2])
                     or not _lane(self.ui, self.walk, p, beyond, self.props, self.spec.pos[2])
                     or self.deadline.reached()):
+                logger.info(f'T26 pl=12040: leg {p} -> {end} refused (lane to {beyond} or deadline)')
                 return None
             heading = angle_diff(bearing(p, end), fix.camera + GotoController.CONE_OFFSET)
             # 18:54:37–50: three nominal 1.45m steps advanced 1.95–2.06m.
@@ -176,6 +182,10 @@ class _Approach:
                 extra = median(self.overrun)
                 if extra >= .25:
                     hold = min(travel, max(.18, gap - min(MotionModel.COAST_WALK, extra)))
+            elif gap <= 1.:
+                # Live 12-20 00:53:29 12040: the first leg's last step (0.54 m asked, no overruns measured yet)
+                # coasted past its 0.98 m limit. Allow for the walking coast on short final steps from the start.
+                hold = min(travel, max(.18, gap - MotionModel.COAST_WALK))
             duration = round(1000 * hold / MotionModel.WALK_SPEED)
             walk_pulse(self.ui.device, heading, duration)
             fix = self.pair(p, end, limit)
@@ -184,6 +194,7 @@ class _Approach:
             if end == TURNS[1] and travel == 1.45 and hold == travel:
                 gain = gap - math.dist(fix.position, end)
                 self.overrun.append(gain - duration * MotionModel.WALK_SPEED / 1000)
+        logger.info(f'T26 pl=12040: 20 steps without reaching {end}, last at {fix.position}')
         return None
 
     def talk(self, arrived):
@@ -192,7 +203,14 @@ class _Approach:
         previous = None
         for _ in self.ui.loop(skip_first=False, timeout=Timer(6., count=3)):
             fix = self._frame(True)
-            if not fix or math.dist(fix.position, arrived.position) > .22 or not _standing(fix):
+            # 12-20 13:21:45 12040 (run 34): all three stops made, the talk refused on its first frame: the stop
+            # can coast a little after the step. 0.45 m of drift, and the reason in the log.
+            if fix and math.dist(fix.position, arrived.position) <= .6 and not _standing(fix):
+                # 12-20 13:54:00 (run 35): 0.36 m on from the stop and still moving: wait for it to stand
+                previous = None
+                continue
+            if not fix or math.dist(fix.position, arrived.position) > .6:
+                logger.info(f'T26 pl=12040: no talk from {fix and fix.position} (stopped at {arrived.position})')
                 return False
             if not self._fresh():
                 continue
@@ -231,9 +249,28 @@ def approach_guagua(ui, spec, approach):
     mesh = getattr(walk, 'mesh', None)
     if mesh is None or mesh.vertex_y is None or mesh.tags is None:
         return False
+    here = ui.minimap.position
+    # The eastern start (-9.52, 485.88) is a stop of its own (_south_route)
+    if approach is None and math.dist(here, NORTH_STOP) > .4 and math.dist(here, (-9.52, 485.88)) > .18:
+        # Live 12-19 22:50:04 12040: the route flew in and landed 1.91 m off the north stop (0.4 m). Settle on it
+        # (dulu_settle), only from the stop's side of the fence line and with the gates clear.
+        from tasks.explore.minigames.dulu_settle import settle_at_stop
+
+        if settle_at_stop(ui, spec, NORTH_STOP, tolerance=.35, safe=lambda p: (
+                p[1] <= FENCE[1] - .3 and ui.nav_flight_clear_of_gates(spec.plane, p, NORTH_STOP))) is None:
+            return False
     view = _Approach(ui, spec, walk)
     if approach is None and not _south_route(view, ui.minimap.position):
-        return False
+        # Live 12-20 07:20:56 12040: landed on the eastern start (-9.59, 485.88), its route refused at once; the
+        # north stop's route had worked (runs 29, 30). Settle on the north stop and look again.
+        from tasks.explore.minigames.dulu_settle import settle_at_stop
+
+        here = ui.minimap.position
+        clear = lambda p: p[1] <= FENCE[1] - .3 and ui.nav_flight_clear_of_gates(spec.plane, p, NORTH_STOP)  # noqa
+        if (math.dist(here, (-9.52, 485.88)) > .3
+                or settle_at_stop(ui, spec, NORTH_STOP, tolerance=.35, safe=clear) is None
+                or not _south_route(view, ui.minimap.position)):
+            return False
     with ui.joystick:
         fix = view.pair(ui.minimap.position)
         if not fix or approach != dulu.pen_flank(ui, spec):

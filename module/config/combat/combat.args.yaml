@@ -28,6 +28,11 @@ Dungeon:
       value: next
       # option list is generated from tasks/dungeon/keywords, see module/config/gen.py
       option: [ next, none ]
+    # Stages of a limited-time event (祖灵战歌, tasks/event/stage.py). bonus: its bonus claims of each day before
+    # everything else, 1x; all: the rest of the stamina there too, after the weekly runs
+    EventStage:
+      value: bonus
+      option: [ skip, bonus, all ]
     # Weekly tasks of the battle pass, 完成5次日常委托-武备获取 / -基础材料: runs of a tab each week,
     # before the stage above. Runs of the stage above count for its own tab
     WeeklyRuns:

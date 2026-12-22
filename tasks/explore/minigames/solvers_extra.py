@@ -19,11 +19,9 @@ from typing import Iterable, Optional
 
 import cv2
 import numpy as np
-from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.base.popup.asset import GET_REWARD, POPUP_CONFIRM
-from module.base.words import is_row
 from module.ocr.ocr import Ocr
 from tasks.explore.minigames.data import MinigameObject, MinigameSpec, load_minigames
 from tasks.map.world.world import FAILED, SKIP
@@ -346,43 +344,19 @@ class ExtraMinigameSolversMixin:
         return altar(self, spec)
 
     def _t16_start(self, spec, base):
-        """Check the prompt before turning. PL10220 has separate build and demolition states."""
-        from module.base.lang import game_lang
-        from tasks.explore.minigames.runner import find_safe_interact_row
-        from tasks.map.resource.resource import bearing
+        """
+        Press the build row of the pedestal (prompt.open_prompt).
 
-        # PL10220: at (65.84,-376.33) the row was already available. A subsequent
-        # walk around the tower left the player facing away, hiding the interaction.
+        12-21 20:29 20100 read 堆叠抱枕 twice and left because the hero stood 0.2 m off a recorded pose; 20:27 10222
+        stood 1.2 m beside its stump with no row and left. An existing tower offers its teardown, which is not ours
+        to press here.
+        """
+        from tasks.explore.minigames.prompt import open_prompt
+
         if not self._mg_move_to(spec.plane, base, threshold=2.2, allow_fly=False, timeout=12.):
             return False
-        if spec.id == 20100 and game_lang() == 'cn':
-            from tasks.explore.minigames.totem_pillow import open_pillow
-
-            return open_pillow(self, spec, base)
-        if spec.id in (10219, 10222, 10223) and game_lang() == 'cn':
-            from tasks.explore.minigames.totem_entry import face_pedestal
-
-            return face_pedestal(self, spec, base)
-        ready = False
-        turned = False
-        wait = Timer(1.6).start()
-        for _ in self.loop(skip_first=False, timeout=7.):
-            if not self.is_in_main() or self.appear(POPUP_CONFIRM) or self.is_field_combat():
-                return False
-            row = find_safe_interact_row(self.device.image, keywords=('搭建祖赞卡之梯',))
-            build = bool(row and is_row(row[0], '搭建祖赞卡之梯'))
-            if build and ready:
-                self.device.click(row[1])
-                return True
-            ready = build
-            if not build and not turned and wait.reached():
-                fix = self.minimap.update(self.device.image, rotation=False)
-                if (fix.position is None or fix.similarity < .68 or fix.inlier < .42
-                        or math.dist(fix.position, base[:2]) > 2.5):
-                    return False
-                self.camera_set(bearing(fix.position, base), threshold=18, trials=3)
-                turned = True
-        return False
+        return open_prompt(self, spec, base, ('堆叠抱枕', '搭建祖赞卡之梯'),
+                           refuse=('拆除', '推倒抱枕', '重置', '重新搭建', '宝箱'))
 
     def solve_t16_zuzanka_stack(self, spec: MinigameSpec) -> str:
         """Start only from the build row. An existing tower offers a single-tap teardown."""

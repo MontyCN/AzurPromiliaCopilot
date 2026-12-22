@@ -9,7 +9,7 @@ from module.config.config_file import ConfigFile
 from tasks.combat.world_fight import elite_boss, elite_options
 from tasks.kibo.farm import BOSS_DAILY_LIMIT, BossDailyRecord
 from tasks.map.route.record import RouteRecord
-from tasks.map.world.world import DONE, RouteRun
+from tasks.map.world.world import DONE, SKIP, RouteRun
 from tasks.particle import farm
 from tasks.particle.keywords import ParticleCamp
 from tasks.particle.plan import ParticleGain, elite_targets, is_elite
@@ -84,10 +84,28 @@ def test_a_kill_counts_for_the_day(main):
         return 'win'
 
     main.field_fight = field_fight
+    main.special_after_fight = lambda: None
     assert main.particle_stop(SimpleNamespace(target=target)) == DONE
     assert asked == [(RAY, 'abort')]
     assert BossDailyRecord.for_config(None).count(RAY) == 1
     assert main.particle_gain.particles == {701: 30.}
+
+
+@pytest.mark.parametrize('sight', [None, 'marker'])
+def test_a_look_for_a_special_kibo_after_each_elite(main, sight):
+    # The fight hid its marker, the next leg would lead away from it
+    calls = []
+    results = ['win', 'none']
+    main.field_fight = lambda provoke=False, boss=None, shiny_action=None: calls.append('fight') or results.pop(0)
+    main.special_after_fight = lambda: calls.append('look') or sight
+    main.handle_special_marker = lambda: calls.append('react') or False
+    react = ['react'] if sight else []
+    elite = SimpleNamespace(target=elite_targets(100000, main.particle_elites(), WATER)[0])
+    assert main.particle_stop(elite) == DONE
+    assert calls == ['fight', 'look'] + react
+    # Nobody there: no fight hid anything
+    assert main.particle_stop(elite) == SKIP
+    assert calls == ['fight', 'look'] + react + ['fight']
 
 
 @pytest.mark.parametrize('camps', [True, False])

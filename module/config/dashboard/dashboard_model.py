@@ -141,6 +141,10 @@ class KiboBoxFill(a.DashboardDynamicTotal):
     pass
 
 
+class KiboBoxValuable(a.DashboardAmount):
+    pass
+
+
 class KiboShell(a.DashboardAmount):
     pass
 

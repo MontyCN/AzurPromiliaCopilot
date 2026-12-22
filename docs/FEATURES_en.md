@@ -29,6 +29,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 
 **Error Handling**
 - Unknown dialogs are only left by close, cancel or back. APC never confirms them and never presses a button with a price.
+- Forced guides on the first visit of a feature: steps that only open, close, switch or select are answered. Steps that spend, sell, buy, deliver an order, pull or start a fight are left to you, the task is paused and the message quotes the guide; or set it to take the game's own skip after 3 minutes (off by default).
 - A stuck task first goes back to the main screen. If that fails, the game is restarted and the task tried again.
 - A task that keeps failing is paused alone (30 minutes, 2 hours, then until 04:00) while the others go on. Shops, Special Exchange, World Shops and Character Affinity spend currency, so they are not retried and rest until 04:00 at once.
 - Only when a lost connection, a black picture or maintenance cuts one of them off, it runs once more: it looks at the limits left first, buys nothing twice and counts what was spent.
@@ -80,6 +81,11 @@ What each task does, which setting decides, and whether it is on by default, in 
 - Double-drop events come first. Each week it also does the runs the battle pass asks for.
 - It keeps stamina for Weekly Remnant while that has rewards left this week.
 - "Keep Stamina" and "Max Runs per Day" set limits.
+
+**Event Stages (祖灵战歌)**
+- New stages first (the first claim costs no stamina), then stamina for the 6 bonus claims of the day, then Daily Commissions.
+- Claims the rewards for stars and clears. A stage your team loses is remembered, and the highest one it wins is played instead.
+- "Event Stages" can be switched off, or set to put the rest of the stamina into the event too.
 
 **Stamina Potions**
 - Expiring potions (凝萃原初水滴) are used before they run out.
@@ -182,6 +188,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - Part of the exploration: played from easy to hard for three stars once the other collectibles are done. To leave them out, set "Exploration Challenge & Minigame Mode" to Disabled.
 - Still being improved, some games and spots cannot be won yet. A spot lost 3 times in a row waits for a better solution in an APC update. Those with fights are also tried again when your 星识等级 goes up.
 - For challenges with fights, the three highest-level characters step in and your squad is put back afterwards.
+- 守护稻草人 (scarecrow) is left out for now: the current way to play it has never won.
 
 **Mount Auto-Feed**
 - Puts dishes into the snack bag of a hungry mount. When the dishes run out, raw ingredients are not used by default.
@@ -208,13 +215,15 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 
 - When an off-color, flash or star-color kibo is within 35 m, the game shows a coloured kibo icon with its distance. Every open-world task watches for it while walking and fighting, and stops attacking when it shows.
 - For each of the three you choose "Catch it" (default), "Only notify" or "Stop and wait for me". "Catch it" walks there, throws star-link cards only, never attacks, then goes on with the task.
+- Close by and in a fight the icon gives way to the word SPECIAL above the kibo. APC knows both, and throws only while it sees one of them above the crosshair, so that no good card goes to an ordinary kibo next to it. It keeps trying while the kibo is there, for up to 7 minutes or down to the cards you keep.
 - You can set which cards to use and how many of each to keep. The 幻彩 card is never used. One that flies too high to reach is only reported to you, with distance and direction.
 - During a boss fight the game hides the icon, and it shows again afterwards. When farming a boss, APC waits a few seconds after each one, looks again, and deals with a special kibo first.
 - For rare kibo (珍迹) the default is "Only notify". "Weaken, then catch" looks at the success rate first and throws at once if it is high enough; only if not, it hits the kibo lightly. It can die this way, and then it is gone.
 - A flash kibo most likely shows its plain name, so the name does not give it away. "Enemies that cannot be told apart" decides what to do, for every fight in the open world.
 - "Fight as usual" (default): attacks when nothing looks special. The chance of hitting such a flash kibo is below 0.1%.
 - "Strict": attacks only enemies the game data says can never be special, or camps where APC got on the mount and looked first without the icon showing (no guarantee). The price: Field Elites are skipped all day, the particle sweep takes about 20 s more per camp, and many story fights, chests, puzzles and minigames are skipped.
-- Two exceptions: while APC leaves, the game's own auto battle may hit what stands next to you, and the minigames 守护稻草人 and 阻止捣乱的地息灵 still attack.
+- Minigames that need strikes are begun only after such a look at the place, and left if the icon shows.
+- One exception: while APC leaves, the game's own auto battle may hit what stands next to you.
 
 **Kibo Catching**
 - By default it fills codex gaps: species you lack come first, 20 a week, spread over the days.
@@ -228,8 +237,10 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - A duelist who beat you twice waits until your deck is stronger or a week has passed. With nobody left to beat, APC starts a duel and gives up, which counts too.
 
 **Kibo Box Organizer** (off by default)
-- Counts your kibo and locks precious ones (off-color, gold genes, crowns and so on). It never unlocks any.
-- "Auto-Release Excess Common Kibos" is a separate switch, off by default. It only releases plain duplicates beyond "Reserve Per Species". Kibo that are locked, precious, in a squad, at work or not read clearly are always kept.
+- Looks through every box once a week and lists the 20 kibo most worth keeping in the log: why, and in which box, row and column.
+- Locks kibo worth keeping: special ones, crowns, gold factors, high grades in the recommended stats, and training partners for the kibo you use. It never unlocks any.
+- "Auto Release" is off by default. You can preview only, release when nearly full or release every run, and set the highest grade, how many of a species stay and the most per run. After a change of settings the first run only lists.
+- Kibo that are locked, special, valuable, in use, still planned or not read clearly are never released, whatever the settings.
 
 **Kibo Codex**
 - Reads the codex every week. Hatching, catching and the shops use it to fill gaps.
@@ -273,6 +284,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - Visits 危机讨伐, 日渡尘影, 星轨兑换 and 闪亮奇珍 every day, each with its own switch and classes to buy.
 - Gacha tickets first, then goods with a purchase limit in the order you set.
 - 闪亮奇珍 spends at most 50,000 闪亮的硬币 a week by default (tickets not counted) and keeps 20,000. The weekly 原初水滴 is bought here with coins.
+- The event shop (星光商店) spends the event's 流光棱片 in the order you set, and you can name goods it should buy before all others. On the first day it only lists what it will buy, so you can still change the order. It saves for the next goods it cannot pay yet, except in the last two days.
 - Never buys goods without a limit, vehicles or the 幻彩 star-link card.
 - If a purchase cannot be confirmed, it looks at the page once more. If that does not tell either, nothing is counted and the next visit checks it before buying.
 

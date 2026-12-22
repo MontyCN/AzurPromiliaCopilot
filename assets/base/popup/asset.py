@@ -50,6 +50,21 @@ GET_REWARD = Asset(
         ),
     )
 )
+# Arrow in the corner of a speech bubble of a page's guide, shown on the first visit
+GUIDE_BUBBLE_NEXT = Asset(
+    path=_path_, name='GUIDE_BUBBLE_NEXT',
+    search=(0, 0, 1280, 720),
+    template=lambda: (
+        Template(
+            area=(759, 386, 780, 402), color=(227, 232, 234)
+            # source='~jp_event_guide1.webp'
+        ),
+        Template(
+            frame=2, area=(590, 679, 611, 694), color=(211, 216, 218)
+            # source='~jp_event_guide4.webp'
+        ),
+    )
+)
 # 请点击左右箭头翻页，阅读完成后即可关闭, the hint under a guide card (a mini-game's rules, shown on the way by an area)
 GUIDE_CARD_CHECK = Asset(
     path=_path_, name='GUIDE_CARD_CHECK',
@@ -84,6 +99,19 @@ GUIDE_CARD_CLOSE = Asset(
         Template(
             lang='jp', area=(613, 623, 667, 643), color=(102, 108, 108)
             # source='~jp_guide_card_last.webp'
+        ),
+    )
+)
+# The star that ties the bubble of a forced guide (点击 / 长按 ...) to the one place the game takes a touch on
+GUIDE_SPOT = Asset(
+    path=_path_, name='GUIDE_SPOT',
+    search=(0, 0, 1280, 720),
+    similarity=0.92,
+    match=Template.match_template_luma,
+    template=lambda: (
+        Template(
+            area=(114, 556, 137, 579), color=(183, 191, 184)
+            # source='~mount_roulette_guide.webp'
         ),
     )
 )

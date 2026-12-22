@@ -4,6 +4,7 @@ The reading is in mole_sight (question mark, the mound under it, the one hole th
 run to a mole in mole_stance. A decoy sapling has no question mark and costs 2 points: it is never a target.
 """
 import math
+from functools import lru_cache
 import re
 import time
 
@@ -29,6 +30,7 @@ from assets.explore.mole.asset import (
 )
 from module.base.button import ClickButton, get_button
 from module.base.lang import game_lang
+from module.config.config_file import ConfigFile
 from module.ocr.ocr import DigitCounter, Ocr
 from tasks.combat.enemy import enemy_bars
 from tasks.combat.field import FIGHT_LOCKON, KIBO_GUARD_HUD
@@ -38,7 +40,7 @@ from tasks.explore.minigames.cloud_readings import StableDigits
 from tasks.kibo.plate import kibo_plates
 from tasks.explore.minigames.mole_sight import question_left, screen_angle, visible_moles
 from tasks.explore.minigames.mole_stance import (
-    REACH, STOP_MAX, STOP_SHORT, run_and_strike, run_pulse, stance_for, strike_tap)
+    REACH, STOP_MAX, STOP_SHORT, run_and_strike, run_pulse, stance_for, stance_key, strike_tap)
 from tasks.map.control.state import MOUNT_AREA
 from tasks.map.control.waypoint import GotoController
 from tasks.map.resource.resource import angle_diff, bearing
@@ -241,10 +243,15 @@ def _face_field(ui, sign, holes):
 
 
 def _failure_exit(image):
-    """The failed round shifts the common CHALLENGE title and exit door down (PL12055)."""
+    """
+    The failed round shifts the common CHALLENGE title and exit door down (PL12055).
+
+    12056 22:19: over the blurred night forest the title matched .838 (below its .85) for 40 s while the door
+    matched .966, and the round was left on the panel. Both have to match at their failure places, the title at .8.
+    """
     if getattr(image, 'shape', None) != (720, 1280, 3):
         return None
-    header = get_button(MG_LINK_RESULT_HEADER).templates[0].match(image, search=(547, 233, 733, 272))
+    header = get_button(MG_LINK_RESULT_HEADER).templates[0].match(image, similarity=.8, search=(547, 233, 733, 272))
     if not header:
         return None
     door = get_button(MG_CLOUD_RESULT_EXIT).templates[0].match(image, search=(342, 575, 435, 659))
@@ -349,6 +356,9 @@ def wait_mole_end(ui, spec):
         if getattr(ui, '_mole_follower', False) and ui.is_in_main():
             ui.follower_set(True)
             ui._mole_follower = False
+        if getattr(ui, '_mole_lead', None) is not None and ui.is_in_main():
+            ui.team_active_set(ui._mole_lead)
+            ui._mole_lead = None
 
 
 def _wait_result(ui, spec):
@@ -545,6 +555,8 @@ class _Pace:
         self.spec = spec
         self.capture = []
         self.read = []
+        # Swings that scored, met nothing, hit a decoy; runs that found the question gone
+        self.hits = self.misses = self.decoys = self.gone = 0
 
     def frames(self, loop):
         """`loop` with the time between the end of one frame and the start of the next recorded."""
@@ -571,6 +583,8 @@ class _Pace:
         capture = self._summary(self.capture) if self.capture else '-'
         logger.info(f'T24 pl={self.spec.id}: {len(self.read)} frames read in {self._summary(self.read)}; '
                     f'screenshots {capture}')
+        logger.info(f'T24 pl={self.spec.id}: swings {self.hits} hit, {self.misses} missed, {self.decoys} decoy; '
+                    f'{self.gone} runs found the question gone')
 
 
 def _play(ui, spec, holes, stance=None):
@@ -735,6 +749,11 @@ def _rounds(ui, spec, holes, stance, pace):
             # A decoy hit takes 2 points off. Two equal readings in a row move the score either way.
             if previous == ('score', current):
                 logger.info(f'T24 pl={spec.id}: score {score} -> {current}/{goal}')
+                ui._mole_best = max(getattr(ui, '_mole_best', 0), current)
+                if current > score:
+                    pace.hits += 1
+                else:
+                    pace.decoys += 1
                 ui.device.stuck_record_clear()
                 if struck is not None and current > score and reach.hit(struck[2]):
                     logger.info(f'T24 pl={spec.id}: scored from {struck[2]:.1f}m, runs stop {reach.stop:.1f}m short')
@@ -752,6 +771,7 @@ def _rounds(ui, spec, holes, stance, pace):
             if now - struck[0] < .8:
                 continue
             logger.info(f'T24 pl={spec.id}: no point for the strike at {struck[1][:2]}')
+            pace.misses += 1
             if reach.miss(struck[2], struck[3]):
                 logger.info(f'T24 pl={spec.id}: two misses on a seen question, runs stop {reach.stop:.1f}m short')
             struck = None
@@ -765,7 +785,10 @@ def _rounds(ui, spec, holes, stance, pace):
         # 20267 07:10 and 09:17: a question over the hole 9 m off, in line with a near hole, was read for the near
         # one while the far hole was left out of the reading; the run met the decoy at the near hole (-2). Every
         # hole in view competes for a question mark, only then the ones out of reach are dropped.
-        moles = [m for m in visible_moles(image, fix.position, camera, holes, floor) if m[0] <= REACH]
+        # The run covers the same metres whatever the stop: a lead that scored from 2 m off reaches moles 7.5 m away
+        # (20:09 turn: 16 of 18 swings scored, 5-7 moles in reach a round; 12056's hole 9 m off showed 5 times)
+        moles = [m for m in visible_moles(image, fix.position, camera, holes, floor)
+                 if m[0] <= REACH - STOP_SHORT + reach.stop]
         pace.add(now)
         if moles:
             # A mole shows for 1-2 s: a reading older than 1 s is not run at. 12056 18:42:49-50 lost a mole 2.5 m
@@ -788,6 +811,7 @@ def _rounds(ui, spec, holes, stance, pace):
             fix_due = 0.
             gone, facing, gap, seen = _look_before_tap(ui, spec, hole, mesh)
             if gone:
+                pace.gone += 1
                 continue
             strike_tap(ui.device, facing)
             struck = time.monotonic(), hole, gap, seen
@@ -871,11 +895,104 @@ def observe_mole(ui, spec):
     follower = ui.follower_state() == 'out'
     if follower:
         ui.follower_set(False)
+    lead = _lead_swap(ui, spec)
     try:
         return _read_and_play(ui, spec, sign, holes)
     finally:
         if follower:
             _follower_back(ui, spec)
+        _lead_back(ui, spec, lead)
+
+
+# The lead played in a round: 末音's single sword against 兰香子's reaching ice shades, which met decoys beside
+# the mole (12056 22:19). The coordinator compares their decoy counts; None plays whoever leads.
+MOLE_LEAD = '末音'
+# The side portraits of the world HUD, top and bottom, read by their colours against the battle HUD portraits of
+# the owned characters in the kit table: on the 12-16 recordings the right member scored .62-.93 and led the next
+# by .1 or more, except 莉莉 and 枫糖 (both fair-haired, .02 apart): those read as nobody
+SIDE_FACES = ((1150, 175, 1210, 228), (1150, 245, 1210, 298))
+FACE_MIN, FACE_MARGIN = .6, .08
+
+
+def _face_hist(bgr, mask=None):
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    hist = cv2.calcHist([hsv], [0, 1], mask, [18, 8], [0, 180, 0, 256])
+    cv2.normalize(hist, hist)
+    return hist
+
+
+@lru_cache(maxsize=1)
+def _faces():
+    from tasks.combat.keywords.classes import CharacterKit
+    import tasks.combat.keywords.kit  # noqa: F401
+
+    out = {}
+    for kit in CharacterKit.instances.values():
+        if not kit.portraits:
+            continue
+        icon = cv2.imread(kit.portraits[0][1], cv2.IMREAD_UNCHANGED)
+        if icon is None or icon.shape[2] != 4:
+            continue
+        # The head and shoulders, as the HUD shows them
+        icon = icon[:80]
+        out[kit.cn] = _face_hist(icon[:, :, :3], (icon[:, :, 3] > 128).astype(np.uint8))
+    return out
+
+
+def _side_members(image, roster=None):
+    """
+    Args:
+        roster: Names of the characters owned (TeamSet's team file), None for every kit
+
+    Returns:
+        list[str | None]: Names of the side members, top to bottom, None where no face stands out
+    """
+    faces = {name: face for name, face in _faces().items() if roster is None or name in roster}
+    out = []
+    for x1, y1, x2, y2 in SIDE_FACES:
+        hist = _face_hist(cv2.cvtColor(np.ascontiguousarray(image[y1:y2, x1:x2]), cv2.COLOR_RGB2BGR))
+        scores = sorted(((cv2.compareHist(hist, face, cv2.HISTCMP_CORREL), name)
+                         for name, face in faces.items()), reverse=True)
+        top = scores[0] if scores else (0., None)
+        second = scores[1][0] if len(scores) > 1 else 0.
+        out.append(top[1] if top[0] >= FACE_MIN and top[0] - second >= FACE_MARGIN else None)
+    return out
+
+
+def _lead_swap(ui, spec):
+    """
+    Put MOLE_LEAD on the field with its side portrait, no preset changed.
+
+    Returns:
+        int | None: The slot that led before, to go back to after the round, None if nothing was swapped
+    """
+    if MOLE_LEAD is None:
+        return None
+    sides = ui.team_side_slots()
+    name = getattr(getattr(ui, 'config', None), 'config_name', None)
+    team = ConfigFile(name, 'team').load() if isinstance(name, str) else {}
+    roster = [n for n, level in (team.get('roster') or {}).items() if level > 1] or None
+    names = _side_members(ui.device.image, roster)
+    active = ui.team_active_slot(sides)
+    logger.info(f'T24 pl={spec.id}: side members {names} in slots {sides}, slot {active} leads')
+    if MOLE_LEAD not in names or active is None:
+        return None
+    slot = sides[names.index(MOLE_LEAD)]
+    if slot is None or not ui.team_active_set(slot):
+        return None
+    logger.info(f'T24 pl={spec.id}: {MOLE_LEAD} (slot {slot}) leads the round instead of slot {active}')
+    return active
+
+
+def _lead_back(ui, spec, previous):
+    """The slot that led before the round, now or after the round's result."""
+    if previous is None:
+        return
+    if ui.is_in_main() and not _round_hud(ui, spec):
+        ui.team_active_set(previous)
+        ui._mole_lead = None
+    else:
+        ui._mole_lead = previous
 
 
 def _follower_back(ui, spec):
@@ -887,11 +1004,33 @@ def _follower_back(ui, spec):
         ui._mole_follower = True
 
 
+def _stance_record(ui):
+    """config/<name>.mole_stance.json: the best score each stance reached, {"20015": {"476.7,628.6,116": 2}}"""
+    name = getattr(getattr(ui, 'config', None), 'config_name', None)
+    return ConfigFile(name, 'mole_stance') if isinstance(name, str) else None
+
+
+def _remember_stance(ui, spec, record, stance):
+    """Keep the best score a stance reached in a round, decoy losses at the end left out."""
+    best = getattr(ui, '_mole_best', 0)
+    if record is None or stance is None:
+        return
+    data = record.load()
+    scores = data.setdefault(str(spec.id), {})
+    key = stance_key(stance)
+    if best > scores.get(key, -1):
+        scores[key] = best
+        record.save(data)
+        logger.info(f'T24 pl={spec.id}: stance {key} reached {best}')
+
+
 def _read_and_play(ui, spec, sign, holes):
     from tasks.explore.minigames.runner import find_safe_interact_row
 
     positions = [spec.object_world_pos(o) for o in holes]
-    stance = stance_for(spec.plane, tuple(sign), tuple(positions)) if ui._has_nav_context() else None
+    record = _stance_record(ui)
+    scores = record.load().get(str(spec.id), {}) if record is not None else {}
+    stance = stance_for(spec.plane, tuple(sign), tuple(positions), scores) if ui._has_nav_context() else None
     if stance is None:
         stopped = _face_field(ui, sign, positions)
         if stopped:
@@ -930,10 +1069,15 @@ def _read_and_play(ui, spec, sign, holes):
             previous = False
             quiet = time.monotonic()
     else:
-        # 12:04 and 14:14: next to the board, no interaction row at all. Keep the frame for a look.
-        logger.warning(f'T24 pl={spec.id}: the board offers no 阅读')
-        ui._mg_diag(spec, 'no_read')
-        return FAILED
+        # 12:04 and 14:14: next to the board, no interaction row at all. 12-21 23:59:23 20268: 阅读 came once, then
+        # a wild Lv.51 kibo hit the character off the board. Go round it for the row; what attacks is left, not fought.
+        from tasks.explore.minigames.prompt import open_prompt
+
+        if not open_prompt(ui, spec, sign, ('阅读',)):
+            logger.warning(f'T24 pl={spec.id}: the board offers no 阅读')
+            ui._mg_diag(spec, 'no_read')
+            return FAILED
+        ui._mole_sign_read = spec.id
 
     # PL12055: the normal menu and quest list are still visible during the 3-2-1 banner.
     frames = 0
@@ -961,8 +1105,10 @@ def _read_and_play(ui, spec, sign, holes):
         if frames >= 2 and _round_hud(ui, spec):
             # A mole shows its question for about 2 s: read every 0.1 s, not the default 0.3 s
             ui.device.screenshot_interval_set(.1)
+            ui._mole_best = 0
             try:
                 return _play(ui, spec, positions, stance)
             finally:
                 ui.device.screenshot_interval_set()
+                _remember_stance(ui, spec, record, stance)
     return SKIP if blocked else FAILED

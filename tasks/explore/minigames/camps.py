@@ -15,6 +15,7 @@ from module.base.lang import game_lang
 from module.ocr.ocr import Ocr
 from tasks.chest.chest import CHEST_INTERACTIONS
 from tasks.combat.enemy import enemy_bars
+from tasks.combat.field import FIELD_REFUSED
 from tasks.map.resource.resource import bearing
 from tasks.map.world.world import DONE, FAILED, SKIP
 
@@ -57,8 +58,16 @@ def _close_plate(frame):
 
 
 def _close_ring(frame):
+    return close_ring_at(frame) is not None
+
+
+def close_ring_at(frame):
+    """
+    Returns:
+        tuple | None: (x, y, size) of the ring of a kibo plate too near for the icon template
+    """
     if getattr(frame, 'shape', None) != (720, 1280, 3):
-        return False
+        return None
     r, g, b = cv2.split(frame[48:600, 148:1110])
     cyan = ((b > 118) & (cv2.subtract(b, r) > 43) & (cv2.subtract(g, r) > 24)
             & (cv2.subtract(b, g) < 80)).astype(np.uint8)
@@ -83,8 +92,8 @@ def _close_ring(frame):
                 icon = cv2.resize(template.image_luma, (size, size), interpolation=cv2.INTER_CUBIC)
                 _, score, _, (u, v) = cv2.minMaxLoc(cv2.matchTemplate(patch, icon, cv2.TM_CCOEFF_NORMED))
                 if score >= (.60 if label else .73) and abs(u + size // 2 - 38) <= 6 and abs(v + size // 2 - 38) <= 10:
-                    return True
-    return False
+                    return cx, cy, max(w, h)
+    return None
 
 
 def _purification_guard(ui, pair_spec=None, landing=None, first=None):
@@ -1399,7 +1408,7 @@ def _clear_camp(ui, spec):
                     ui._mg_purification = None
             else:
                 result = _camp_fight(ui, spec, guards[0], min(100, remaining))
-            if result in ('shiny', 'shiny_starlink', 'avoid'):
+            if result in FIELD_REFUSED:
                 return SKIP
             if result not in ('win', 'none', 'timeout'):
                 return FAILED

@@ -86,7 +86,8 @@ def test_guard_contact_after_the_trigger_can_only_suppress_provocation(monkeypat
         return
     assert escort._cage_encounter(ui, spec, cage, engaged=seen == 'old') is None
     review.assert_not_called()
-    ui.field_fight.assert_called_once_with(provoke=seen == 'quiet', timeout=140, shiny_action='abort')
+    # 23:16:41: the waterfall cage (20401) is never provoked.
+    ui.field_fight.assert_called_once_with(provoke=seen == 'quiet' and pl != 20401, timeout=140, shiny_action='abort')
     assert ui.minimap.observer is old and ui._mg_camp_pursuit is None
 
 

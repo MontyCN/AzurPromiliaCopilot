@@ -150,6 +150,7 @@ def test_dual_marker_only_at_original_fire(pl, states, bad, want):
     ui.chest_count = 0
     ui._last_mg_scan_sig = target.plane, target.region
     ui._mg_changed_planes = set()
+    ui._mg_play = lambda spec, solver: solver(spec)
     assert runner.WorldMinigames.collect_minigame(ui, stop) == want
     assert ui._mg_changed_planes == ({100000} if want == DONE else set())
     ui.solver_for_type.return_value.assert_not_called()

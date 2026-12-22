@@ -19,9 +19,12 @@ from tasks.explore.minigames.mole_sight import FOCAL, MOUND_FROM_QUESTION, PLAYE
 from tasks.map.control.joystick import CONTACT_JOYSTICK, DASH_BUTTON, JOYSTICK_CENTER, RADIUS_RUN, angle_to_point
 from tasks.map.control.waypoint import MotionModel
 
-# A hole to watch from the stance: close enough to reach within the time left after the second sighting,
-# inside the view and with its question mark clear of the character
-NEAR, FAR = 1.8, 6.
+# A hole to watch from the stance: inside the view, with its question mark clear of the character, out to FAR or
+# out to the reach a round can learn (REACH - STOP_SHORT + STOP_MAX). Out to 6 m the stances watched 2-3 holes
+# (12056 3 of 8); out to 7.3 m 12055 and 12056 watch 4. The longer one is only taken when it watches more holes:
+# 22:23 its 20015 stance, as many holes at another bearing, looked into crates the navmesh does not have (0 strikes)
+# where the 6 m one had scored 2 of 2 at 20:19.
+NEAR, FAR, FAR_LEARNT = 1.8, 6., 7.3
 # A strike leaves after the first reading and runs 4.25 m/s with a dash; a 2 s mole 7.2 m off was gone
 # (12055 10:05:40, MISS). 20505 09:09: the stance watched two holes at 5.9 and 6.2 m, their moles showed four times
 # in 25 s and were never run at under the 5.5 m used then; the strikes from 4.5-5.3 m scored at 20267.
@@ -59,11 +62,17 @@ class Stance:
 
 
 def _worth(dist):
-    """A hole within 5 m can be reached after its second sighting, a farther one less and less often."""
+    """
+    A hole within 5 m can be reached after its first sighting, a farther one less and less often.
+
+    Every hole counts alike otherwise: the blueprint draws the hole of each pop from a shuffled list of all of them
+    (PlayableRandomList holeRandomList), and the recordings only saw the holes the stances watched, so counting
+    their pops would keep the stance where it was.
+    """
     return np.where(dist <= 5., 1., np.maximum(.2, 1. - (dist - 5.) * .25))
 
 
-def _views(here, floor, holes):
+def _views(here, floor, holes, far=FAR):
     """
     Every camera bearing (4 degree steps) from `here`: the watched holes and their worth.
 
@@ -83,7 +92,7 @@ def _views(here, floor, holes):
     # Its question floats 24 px right of the mole and must stay clear of the character
     question = x - MOUND_FROM_QUESTION[0]
     beside = (question <= PLAYER_BOX[0] - 10.) | (question >= PLAYER_BOX[2] + 10.)
-    seen = ((WATCH <= dist) & (dist <= FAR) & (np.abs(angle) <= HALF_VIEW) & beside
+    seen = ((WATCH <= dist) & (dist <= far) & (np.abs(angle) <= HALF_VIEW) & beside
             & (y >= 280.) & (y <= 520.))
     worth = (seen * _worth(dist)).sum(axis=1)
     out = []
@@ -97,7 +106,7 @@ def _views(here, floor, holes):
     return out
 
 
-def plan_stance(walk, start, holes, step=.5, reach=10.):
+def plan_stance(walk, start, holes, step=.5, reach=10., far=FAR):
     """
     The standing point and camera from which most holes can be watched and reached on foot.
 
@@ -124,7 +133,7 @@ def plan_stance(walk, start, holes, step=.5, reach=10.):
             # The ground under a stance is checked below, rank on the mean level of the holes first
             # 12055 10:04 walked 12.6 m to its stance and arrived 15 s into an 80 s round
             approach = math.dist(start[:2], here)
-            for worth, camera, seen in _views(here, level, holes):
+            for worth, camera, seen in _views(here, level, holes, far):
                 options.append((worth - .05 * approach, -approach, here, camera))
     options.sort(reverse=True)
     rejected = set()
@@ -136,7 +145,7 @@ def plan_stance(walk, start, holes, step=.5, reach=10.):
         if floor is None or line.is_blocked or line.water or line.steep:
             rejected.add(here)
             continue
-        for worth, cam, seen in _views(here, floor, holes):
+        for worth, cam, seen in _views(here, floor, holes, far):
             if cam != camera:
                 continue
             watched = tuple(tuple(holes[i]) for i in seen)
@@ -160,11 +169,46 @@ def plan_stance(walk, start, holes, step=.5, reach=10.):
 
 
 @lru_cache(maxsize=8)
-def stance_for(plane, start, holes):
-    """Plan once per challenge: the navmesh and the catalogue do not change during a round."""
+def stance_options(plane, start, holes):
+    """
+    The stances worth playing from, planned once per challenge (the navmesh and the catalogue do not change), the
+    one the plan prefers first: the 7.3 m plan where it watches more holes than the 6 m one.
+    """
     from tasks.map.route.walk import load_walk
 
-    return plan_stance(load_walk(plane), start, list(holes))
+    walk = load_walk(plane)
+    near = plan_stance(walk, start, list(holes))
+    longer = plan_stance(walk, start, list(holes), far=FAR_LEARNT)
+    options = [s for s in (near, longer) if s is not None]
+    if near is not None and longer is not None:
+        if stance_key(longer) == stance_key(near):
+            options = [longer if len(longer.watched) > len(near.watched) else near]
+        elif len(longer.watched) > len(near.watched):
+            options = [longer, near]
+    return tuple(options)
+
+
+def stance_key(stance):
+    return f'{stance.point[0]:.1f},{stance.point[1]:.1f},{stance.camera:.0f}'
+
+
+def stance_for(plane, start, holes, scores=None):
+    """
+    The stance to play from: the one that scored best live (`scores`: best score by stance_key). The plan's
+    preference gets one round first, then the best score decides. 22:23 the 7.3 m stance at 20015 looked into
+    crates the navmesh does not have and scored 0 where the 6 m one had scored 2.
+    """
+    options = stance_options(plane, start, holes)
+    if not options:
+        return None
+    scores = scores or {}
+    best = options[0]
+    if stance_key(best) not in scores:
+        return best
+    for option in options[1:]:
+        if scores.get(stance_key(option), -1) > scores.get(stance_key(best), -1):
+            best = option
+    return best
 
 
 def run_press(dist, stop=STOP_SHORT):

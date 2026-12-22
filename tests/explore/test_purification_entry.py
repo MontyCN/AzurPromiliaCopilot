@@ -141,6 +141,7 @@ def test_runner_only_credits_the_pair_on_the_original_tent(monkeypatch, pid, sta
     target = entry.purification_target(ui, spec.to_route_target())
     stop = RouteStop(target.position, 'minigame', target=target)
     ui.loop.side_effect = lambda **kw: _frames(ui, spec, target, states, None)
+    ui._mg_play = lambda spec, solver: solver(spec)
     assert runner.WorldMinigames.collect_minigame(ui, stop) == expected
     assert ui._mg_checked_camp == (pid if expected == DONE else None)
     assert ui._mg_changed_planes == ({100000} if expected == DONE else set())
@@ -177,6 +178,7 @@ def test_lookout_never_claims_or_starts_the_waves_from_uncertain_evidence(monkey
         ui.nav_height_here.return_value = target.height - 4.
     monkeypatch.setattr(entry, '_close_plate', lambda _: bad == 'large' and ui.step == 2)
     monkeypatch.setattr(entry, 'enemy_bars', lambda _: [1] if bad == 'bars' and ui.step == 2 else [])
+    ui._mg_play = lambda spec, solver: solver(spec)
     assert runner.WorldMinigames.collect_minigame(ui, stop) in (SKIP, FAILED)
     assert ui._mg_checked_camp is None
     assert ui._mg_move_to.call_count == int(bad == 'move_failure')
@@ -194,6 +196,7 @@ def test_sweep_keeps_fris_and_the_unmeasured_purification_entries_unchanged(monk
     ui._region_options.return_value = (None, None, False)
     ui.nav_fly_plane_allowed.return_value = True
     ui.nav_gates_closed.return_value = []
+    ui._mg_playable = lambda targets: targets
     ui.bigmap_plane_set.return_value = True
     ui.world_teleports.return_value = ui.world_open_sky_teleports.return_value = []
     ui._collect_aerial_pass = False

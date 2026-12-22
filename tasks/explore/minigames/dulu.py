@@ -892,8 +892,14 @@ def _rear_opening(ui, spec, spawn, animal, aim, rear, props):
 def _flank_batch(ui, spec, here, legs, props, animals=()):
     """Certify the actual ground chords, including every turn the sprint will take."""
     from tasks.explore.minigames.cage_route import _floor, _samples
+    from tasks.map.route.walk import load_walk
 
-    walk = ui.nav_walk(spec.plane)
+    # The static walk grid: live 12-20 05:28:15 12040 stood at the talk point with the 对话 row up, and cells
+    # learned blocked from earlier stuck walks (Dulu bumps at (0, 509) and (-2, 511)) refused the first leg east,
+    # so the talk was dropped. The fences, the Dulu and the closed gates are checked below.
+    if ui.nav_walk(spec.plane) is None:
+        return None
+    walk = load_walk(spec.plane)
     mesh = getattr(walk, 'mesh', None)
     if mesh is None or mesh.vertex_y is None or mesh.tags is None:
         return None
@@ -1196,8 +1202,22 @@ def drive_dulu(ui, spawn, pen, *, budget, delivered, props=(), reference=None, r
             if meadow:
                 # 11:17:04: the fallback arc would have ended only 2.82 m
                 # from the animal. Never drive it sideways on an uncertain line.
-                if rear is not None or not clear_entry(ui, meadow, here, animal, aim, props):
+                if not clear_entry(ui, meadow, here, animal, aim, props):
                     return False
+                if rear is not None:
+                    # Live 12-20 01:50:45-47 20111 (first round entered): four pushes brought the Dulu from 26 to
+                    # 8.3 m off the pen, the player stood 3.7 m behind it and every arc round it crossed its flight
+                    # zone, so the drive ended. Back off straight away from it and look again.
+                    # 12-20 13:16:04 (run 34): 8.7 m off after the review and the arc still crossed the flight zone:
+                    # back off to 10.5 m from anywhere inside 10 m.
+                    gap = math.dist(here, animal)
+                    if gap >= 10.:
+                        return False
+                    back = tuple(a + (h - a) * 10.5 / max(gap, .01) for a, h in zip(animal[:2], here[:2]))
+                    logger.info(f'T26 pl=20111: back off to {back} before going round the Dulu')
+                    _step(ui, here, back)
+                    last = None
+                    continue
             elif rear is not None and math.dist(rear, last) < 2.0:
                 # Do not undo the entire previous sidestep. Use both projections to make
                 # a smaller correction and close in on the line behind the animal.

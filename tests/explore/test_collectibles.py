@@ -695,12 +695,16 @@ class TestLiveCalibratedUpgrades:
         main = make_collectibles(dev)
         main.device.screenshot()
         main.interact_row = lambda kw: None
+        faced = []
+        main.world_face_spot = lambda position, step_off, height: faced.append((position, step_off)) or True
         reborn_stop = RouteStop(
             position=(10., 20.),
             kind='kibo_egg',
             target=RouteTarget((10., 20.), 'kibo_egg', 990001, 1501, 100000, reborn='1|252000'),
         )
         assert main.collect_kibo_egg(reborn_stop) == SKIP
+        # Looked for twice more, facing it: its row shows ahead of her only
+        assert faced == [((10., 20.), False), ((10., 20.), True)]
         assert main.collected_counts['kibo_egg'] == 0
         static_stop = RouteStop(
             position=(10., 20.),

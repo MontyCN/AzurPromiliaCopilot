@@ -24,6 +24,7 @@ from alasio.logger import logger
 
 from assets.base.popup.asset import POPUP_CONFIRM
 from tasks.combat.enemy import enemy_bars
+from tasks.combat.field import FIELD_REFUSED
 from tasks.map.resource.resource import angle_diff, bearing
 from tasks.map.world.world import FAILED, SKIP
 
@@ -168,7 +169,7 @@ def _bout(ui, spec, heading, deadline):
     finally:
         ui._mg_provoked = False
     logger.info(f'T29 pl={spec.id}: provoked bout {result}')
-    if result in ('shiny', 'shiny_starlink', 'avoid'):
+    if result in FIELD_REFUSED:
         return SKIP
     return 'fought' if result in ('win', 'none', 'timeout') else FAILED
 

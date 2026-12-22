@@ -2,6 +2,7 @@ from alasio.base.base import ModuleBase as AlasioModuleBase
 from alasio.base.image.color import color_similarity_2d, get_color
 from alasio.base.image.imfile import crop
 from alasio.base.timer import Timer
+from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
 from module.base.button import ClickButton, get_button
@@ -26,6 +27,42 @@ class ModuleBase(AlasioModuleBase):
     def __init__(self, config, device=None, task=''):
         super().__init__(config=config, device=device, task=task)
         self.interval_timer = {}
+
+    """
+    Loop
+    """
+
+    @cached_property
+    def _loop_timeouts(self):
+        """
+        Returns:
+            list[Timer]: Of the loops that run, the innermost last
+        """
+        return []
+
+    def loop(self, **kwargs):
+        """
+        Differences from upstream: loop_timeouts_reset() reaches the timeout of every loop that runs
+        """
+        timeout = None
+        try:
+            for state in super().loop(**kwargs):
+                if timeout is None and state.timeout is not None:
+                    timeout = state.timeout
+                    self._loop_timeouts.append(timeout)
+                yield state
+        finally:
+            if timeout is not None:
+                # by identity, two timers may be equal
+                self._loop_timeouts[:] = [timer for timer in self._loop_timeouts if timer is not timeout]
+
+    def loop_timeouts_reset(self):
+        """
+        Something of its own came up in the middle of a task, e.g. the guide of a first visit: the loops start their
+        time anew. Only for what ends by itself
+        """
+        for timer in self._loop_timeouts:
+            timer.reset()
 
     """
     Interval

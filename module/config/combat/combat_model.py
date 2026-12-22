@@ -23,6 +23,7 @@ LITERAL_Dungeon_FallbackStage = t.Literal[
     'DailyDungeon_301', 'DailyDungeon_302', 'DailyDungeon_305', 'DailyDungeon_306', 'DailyDungeon_310',
     'DailyDungeon_303', 'DailyDungeon_304', 'DailyDungeon_307', 'DailyDungeon_308', 'DailyDungeon_309',
 ]
+LITERAL_Dungeon_EventStage = t.Literal['skip', 'bonus', 'all']
 LITERAL_Dungeon_WeeklyWeapon = t.Literal[
     'none', 'DailyDungeon_301', 'DailyDungeon_302', 'DailyDungeon_305', 'DailyDungeon_306', 'DailyDungeon_310',
     'DailyDungeon_303', 'DailyDungeon_304', 'DailyDungeon_307', 'DailyDungeon_308', 'DailyDungeon_309',
@@ -45,6 +46,7 @@ class Dungeon(a.GroupBase):
     Fallback: bool = True
     FallbackLosses: e.Annotated[int, m.Meta(ge=1, le=10)] = 1
     FallbackStage: LITERAL_Dungeon_FallbackStage = 'next'
+    EventStage: LITERAL_Dungeon_EventStage = 'bonus'
     WeeklyRuns: e.Annotated[int, m.Meta(ge=0, le=20)] = 5
     WeeklyWeapon: LITERAL_Dungeon_WeeklyWeapon = 'DailyDungeon_301'
     WeeklyMaterial: LITERAL_Dungeon_WeeklyMaterial = 'DailyDungeon_102'

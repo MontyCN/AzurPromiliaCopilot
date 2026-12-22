@@ -53,7 +53,8 @@ def test_20401_stops_at_boundary_and_never_restarts_fight(waterfall, bad, return
     previous = ui.minimap.observer
 
     def fight(**kw):
-        assert kw == {'timeout': 80 if returning else 140, 'provoke': not returning, 'shiny_action': 'abort'}
+        # 23:16:41: never provoked at the waterfall cage.
+        assert kw == {'timeout': 80 if returning else 140, 'provoke': False, 'shiny_action': 'abort'}
         # 14:50:20: stepping towards the cage is the fight; only a lunge carrying on past it stops.
         if bad == 'chase':
             ui.step((-120.89, 155.20))

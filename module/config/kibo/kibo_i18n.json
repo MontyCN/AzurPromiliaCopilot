@@ -773,61 +773,133 @@
     "_info": {
       "zh-CN": {
         "name": "奇波小屋整理",
-        "help": "每天清点全部奇波小屋（20 个，每个 30 格）写到仪表盘，并对异色、星彩、珍迹、皇冠、金词条、满资质等稀有奇波自动加锁保护；小屋满了时每周把所有小屋都检查一遍。星结奇波遇到「奇波小屋已满」时会自动开启本任务。可选放生多余普通奇波（默认关闭，关闭时不进入放生界面）。"
+        "help": "每天清点全部奇波小屋（20 个，每个 30 格），每周把每个小屋盘点一遍：读出每只奇波的六维评级和因子，在日志里列出最值得留的 20 只、理由和位置（几号小屋几排几列），并给它们加锁。评分没变的奇波不重复读，只有第一轮比较慢。星结奇波遇到「奇波小屋已满」时会自动开启本任务。放生默认关闭。"
       },
       "en-US": {
         "name": "Kibo Box Organizer",
-        "help": "Counts every kibo box (20 boxes of 30 slots) for the dashboard each day and locks precious kibo (shiny, starlight, rare, crown, gold genes, max aptitude); when the boxes are full, all boxes are checked once a week. Kibo Catching switches this task on when it meets \"kibo box full\". Optional release of excess duplicates (off by default; when off, the release screen is never opened)."
-      }
-    },
-    "AutoLockPrecious": {
-      "zh-CN": {
-        "name": "自动加锁稀有奇波",
-        "help": "发现未加锁的异色、星彩、珍迹、金色或彩色皇冠、金词条或满资质奇波时自动点击锁标保护（绝不主动解锁）。"
-      },
-      "en-US": {
-        "name": "Auto-Lock Precious Kibos",
-        "help": "Automatically locks unlocked shiny, starlight, rare, gold or rainbow crown, gold-gene, or max-aptitude kibos (never unlocks)."
-      }
-    },
-    "AutoRelease": {
-      "zh-CN": {
-        "name": "自动放生多余普通奇波",
-        "help": "默认关闭：只清点和加锁，不进入放生界面。开启后仅放生超出每物种保留数、且通过三重安全核验（无锁/无稀有词条/非出战/非家园/非特殊）的普通重复奇波。只处理「巡检箱数」以内的小屋；名字、资质或因子没有看全（包括因子超过 4 个、被改过名）的奇波一律保留。"
-      },
-      "en-US": {
-        "name": "Auto-Release Excess Common Kibos",
-        "help": "Off by default: count and lock only, the release screen is never opened. When enabled, releases excess plain duplicates only after triple safety checks, and only from the boxes within Box Pages to Scan. A kibo whose name, grades or genes were not fully read (more than 4 genes, a name you gave it) always stays."
-      }
-    },
-    "KeepPurpleGenes": {
-      "zh-CN": {
-        "name": "保留全部紫色词条",
-        "help": "携带任意紫色优良因子的奇波，APC 一律不放生，即使同时带有负面因子（只是不放生，不会因此在游戏里加锁）。"
-      },
-      "en-US": {
-        "name": "Keep All Purple Genes",
-        "help": "APC never releases a kibo with a purple gene, even if it also has a negative one (it is only kept, not locked in the game for this)."
-      }
-    },
-    "ReservePerSpecies": {
-      "zh-CN": {
-        "name": "每物种至少保留数量",
-        "help": "每种奇波按综合资质与词条评分从高到低至少保留这么多只。"
-      },
-      "en-US": {
-        "name": "Reserve Per Species",
-        "help": "Minimum highest-scoring specimens kept per kibo species."
+        "help": "Counts every kibo box (20 boxes of 30 slots) each day and looks through each box once a week: reads the six grades and factors of every kibo, lists the 20 most worth keeping in the log with the reason and the place (box, row, column), and locks them. Kibo whose score did not change are not read again, only the first round is slow. Kibo Catching switches this task on when it meets \"kibo box full\". Releasing is off by default."
       }
     },
     "BoxPages": {
       "zh-CN": {
-        "name": "巡检箱数",
-        "help": "每天从第 1 个小屋起依次检查加锁的小屋数量（清点数量总是看全部小屋）。小屋满了时每周一次把全部小屋检查加锁，但自动放生始终只在这个数量以内进行。"
+        "name": "每次盘点几个小屋",
+        "help": "每次运行最多看几个小屋，最久没看的先看，每个小屋一周一次。填 3 大约一周看完 20 个。小屋满了时一次全部看完。"
       },
       "en-US": {
-        "name": "Box Pages to Scan",
-        "help": "Boxes checked for precious kibo each day from Box 01 (the count always covers every box). When the boxes are full, all of them are checked once a week, but auto-release stays within this number."
+        "name": "Boxes per Run",
+        "help": "Boxes looked through in one run at most, the longest unseen first, each once a week. 3 covers all 20 in about a week. When the boxes are full, all of them are looked through in one run."
+      }
+    },
+    "AutoLockPrecious": {
+      "zh-CN": {
+        "name": "自动加锁有价值的奇波",
+        "help": "给值得留的奇波点上锁，游戏的一键放生会跳过它们：异色、闪光、星彩、珍迹、金色或彩色皇冠、金色因子、三项以上 SSS；推荐属性有 SS，或两项 S 加好因子的；能给你正在用的同种奇波当潜能训练陪练、评级到 A 的。APC 从不解锁，要拿去陪练请自己解锁。"
+      },
+      "en-US": {
+        "name": "Lock Kibo Worth Keeping",
+        "help": "Locks kibo worth keeping, so the quick release of the game passes them: shiny, starlight, rare, gold or rainbow crown, gold factor, three or more SSS; an SS in a stat recommended for the species, or two S with a good factor; training partners with a grade of A or better that beats the kibo of that species you use. APC never unlocks one; unlock a partner yourself to train with it."
+      }
+    },
+    "ReleaseMode": {
+      "zh-CN": {
+        "name": "自动放生",
+        "help": [
+          "默认不放生。「只预览」只在日志里列出会放生哪些、其他的为什么留下，不放生。打开放生或改动下面任何一项后，第一次运行也只列名单，下一次才放生。",
+          "无论怎么设置都不会放生：上锁的，异色 / 闪光 / 星彩 / 珍迹，带金色或彩色皇冠或金色因子的，盘点认为有价值的，角色带着、编队中或在家园工作的，20 级以上的，奇波规划和编队设置还要用的种类（整条进化线），名字、评级或因子没看全的，两次读数不一致的。",
+          "放生会得到奇波徽记，投入源脉的材料会退回一部分；每只给多少游戏数据里没有写，以游戏显示为准。放生的奇波找不回来，每一只都会写进日志。"
+        ],
+        "option_i18n": {
+          "off": "不放生",
+          "preview": "只预览",
+          "nearly_full": "快满时放生",
+          "always": "每次都放生"
+        }
+      },
+      "en-US": {
+        "name": "Auto Release",
+        "help": [
+          "Off by default. \"Preview only\" lists in the log what would go and why the others stay, and releases nothing. After switching releasing on, or changing any setting below, the first run only lists too; the run after it releases.",
+          "Whatever the settings, these never go: locked; shiny, starlight or rare; a gold or rainbow crown or a gold factor; anything the check finds valuable; carried by a character, in a team or working in the homestead; level 20 and up; species that Kibo Planner and Team Setup still need (the whole evolution line); name, grades or factors not fully read; two reads that differ.",
+          "A release gives 奇波徽记 and part of the materials put into 源脉 back; the game data does not say how much a kibo gives, the game shows it. A released kibo cannot be brought back; each one is written to the log."
+        ],
+        "option_i18n": {
+          "off": "Off",
+          "preview": "Preview only",
+          "nearly_full": "When nearly full",
+          "always": "Every run"
+        }
+      }
+    },
+    "ReleaseThreshold": {
+      "zh-CN": {
+        "name": "快满的标准（%）",
+        "help": "「快满时放生」：奇波占了这么多格子才放生。"
+      },
+      "en-US": {
+        "name": "Nearly Full (%)",
+        "help": "\"When nearly full\" releases only from this share of taken slots."
+      }
+    },
+    "ReleaseGrade": {
+      "zh-CN": {
+        "name": "最高放生评级",
+        "help": "六维里有任何一项高于这个评级的奇波都留下。",
+        "option_i18n": {
+          "D": "D 级",
+          "C": "C 级",
+          "B": "B 级",
+          "A": "A 级"
+        }
+      },
+      "en-US": {
+        "name": "Highest Grade to Release",
+        "help": "A kibo with any of its six grades above this one stays.",
+        "option_i18n": {
+          "D": "Grade D",
+          "C": "Grade C",
+          "B": "Grade B",
+          "A": "Grade A"
+        }
+      }
+    },
+    "KeepPurpleGenes": {
+      "zh-CN": {
+        "name": "保留紫色因子",
+        "help": "带任意紫色因子的奇波都留下，即使同时有负面因子（只是不放生，不会因此加锁）。"
+      },
+      "en-US": {
+        "name": "Keep Purple Factors",
+        "help": "A kibo with a purple factor stays, even if it also has a negative one (it is only kept, not locked for this)."
+      }
+    },
+    "ReservePerSpecies": {
+      "zh-CN": {
+        "name": "每种至少保留几只",
+        "help": "每种奇波至少留这么多只，留评级高的。"
+      },
+      "en-US": {
+        "name": "Keep per Species",
+        "help": "At least this many of each species stay, the ones with the better grades."
+      }
+    },
+    "ReleaseKeepSpecies": {
+      "zh-CN": {
+        "name": "从不放生的种类",
+        "help": "每行一个奇波名字，这些种类一只都不放生。有认不出的名字时整次不放生。"
+      },
+      "en-US": {
+        "name": "Species Never Released",
+        "help": "One kibo name a line; none of these species is ever released. If a name is not recognised, nothing is released in that run."
+      }
+    },
+    "ReleasePerRun": {
+      "zh-CN": {
+        "name": "每次最多放生几只",
+        "help": "一次运行最多放生这么多只，评级低的先放。"
+      },
+      "en-US": {
+        "name": "Releases per Run",
+        "help": "At most this many are released in one run, the lowest grades first."
       }
     }
   },
@@ -1067,7 +1139,7 @@
     "Unproven": {
       "zh-CN": {
         "name": "认不准的敌人",
-        "help": "闪光奇波很可能显示普通名字，只看名字分不出来。照常战斗 = 名字、名牌、地图标记都没有异常就打，每只奇波恰好是这种闪光的概率：04:00 刷新的约 0.06%~0.09%，之后重生的约 0.01%~0.02%。严格保护 = 只打两种敌人：游戏数据标明不会刷出特殊奇波的；或者开打前先在旁边骑上坐骑看过、没有出现特殊奇波图标的（能大大降低风险，但不是绝对保证）。其余由 APC 一律不出手，被打就跑开。首领不看图标，只看游戏数据。代价：「野外头目」整天跳过，「锄大地刷元素微粒」每个营地多花约 20 秒，主线剧情遇到野外战斗就停下，有敌人守着的宝箱、解谜和小游戏跳过，不打 24 个野外首领；甩不掉敌人时会多几次重启游戏。跳过时日志会写明是这个设置。还管不到的：离开途中游戏自带的自动战斗可能会打到身边的敌人；小游戏「守护稻草人」和「阻止捣乱的地息灵」仍会攻击。「星结奇波」定点刷种的野外点位和营地不看这个设置，始终只用星结卡；路线上的首领要先打残才能抓，按这个设置来",
+        "help": "闪光奇波很可能显示普通名字，只看名字分不出来。照常战斗 = 名字、名牌、地图标记都没有异常就打，每只奇波恰好是这种闪光的概率：04:00 刷新的约 0.06%~0.09%，之后重生的约 0.01%~0.02%。严格保护 = 只打两种敌人：游戏数据标明不会刷出特殊奇波的；或者开打前先在旁边骑上坐骑看过、没有出现特殊奇波图标的（能大大降低风险，但不是绝对保证）。其余由 APC 一律不出手，被打就跑开。首领不看图标，只看游戏数据。代价：「野外头目」整天跳过，「锄大地刷元素微粒」每个营地多花约 20 秒，主线剧情遇到野外战斗就停下，有敌人守着的宝箱、解谜和小游戏跳过，不打 24 个野外首领；甩不掉敌人时会多几次重启游戏。跳过时日志会写明是这个设置。还管不到的：离开途中游戏自带的自动战斗可能会打到身边的敌人。要出手的小游戏（苏亚净化、守卫宝箱、奇波救援、奇波群落、阻止捣乱的地息灵等）到了地方先这样看一遍再开始，看到就不打。「星结奇波」定点刷种的野外点位和营地不看这个设置，始终只用星结卡；路线上的首领要先打残才能抓，按这个设置来",
         "option_i18n": {
           "usual": "照常战斗（有极小风险）",
           "strict": "严格保护（会跳过很多战斗）"
@@ -1075,7 +1147,7 @@
       },
       "en-US": {
         "name": "Enemies that cannot be told apart",
-        "help": "A flash kibo most likely shows its plain name, so the name alone does not tell. Fight as usual = attack when name, plate and map marker show nothing special; the chance that a kibo is such a flash one is about 0.06-0.09% on the 04:00 spawn and 0.01-0.02% on a respawn. Strict = APC attacks only two sorts of enemies: those the game data says can never be special, and those next to which it got on the mount and looked first without the special kibo icon showing (this lowers the risk a lot, it is no guarantee). Everything else is left and run away from. Bosses go by the game data only. The price: Field Elites are skipped for the day, the element particle sweep takes about 20 s more per camp, the main story stops at a fight in the open world, chests, puzzles and minigames guarded by enemies are skipped, 24 world bosses are not fought, and enemies that keep chasing cost a few more game restarts. The log names this setting whenever something is skipped. Not covered: while leaving, the game's own auto battle may hit what is next to you, and the minigames 守护稻草人 (scarecrow) and 阻止捣乱的地息灵 (moles) still attack. The wild and camp spots of the Kibo Catching farm do not look at this setting, they always use star-link cards only; the boss of a route has to be weakened before it can be caught and follows this setting",
+        "help": "A flash kibo most likely shows its plain name, so the name alone does not tell. Fight as usual = attack when name, plate and map marker show nothing special; the chance that a kibo is such a flash one is about 0.06-0.09% on the 04:00 spawn and 0.01-0.02% on a respawn. Strict = APC attacks only two sorts of enemies: those the game data says can never be special, and those next to which it got on the mount and looked first without the special kibo icon showing (this lowers the risk a lot, it is no guarantee). Everything else is left and run away from. Bosses go by the game data only. The price: Field Elites are skipped for the day, the element particle sweep takes about 20 s more per camp, the main story stops at a fight in the open world, chests, puzzles and minigames guarded by enemies are skipped, 24 world bosses are not fought, and enemies that keep chasing cost a few more game restarts. The log names this setting whenever something is skipped. Not covered: while leaving, the game's own auto battle may hit what is next to you. Minigames that need strikes (purification, guarded chests, rescue, kibo strongholds, moles) are begun only after such a look at the place, and left if the icon shows. The wild and camp spots of the Kibo Catching farm do not look at this setting, they always use star-link cards only; the boss of a route has to be weakened before it can be caught and follows this setting",
         "option_i18n": {
           "usual": "Fight as usual (tiny risk)",
           "strict": "Strict (skips many fights)"

@@ -8,6 +8,7 @@ from assets.base.popup.asset import TRADE_ERROR_CHECK
 from assets.home.order.asset import ORDER_MATERIAL, ORDER_REFRESH, ORDER_SUBMIT
 from module.base.button import ClickButton
 from module.base.lang import game_lang
+from module.base.words import has_word
 from module.ocr.ocr import Digit, DigitCounter, Ocr
 from tasks.base.page import page_home_order
 from tasks.home.base import CoinOcr, HomeUI, coin_plausible, home_coin_guide, known_player_level
@@ -68,14 +69,16 @@ def guide_costly_order(order):
 def order_candidates(title):
     """
     Return one representative `OrderKeyword` per distinct `(level, needs, reward)` signature
-    matching `title` via OCR.
+    matching `title` via OCR. The JP client gives some orders one name where CN has two: 軽羽の冠の大量依頼 is
+    轻羽冠批量委托 (8) and 轻羽冠大量委托 (28), the counter of the card tells them apart.
     """
     matched = OrderKeyword.find_ocr(title)
     if matched is None:
         return []
+    shown = 'jp' if game_lang() == 'jp' and matched.jp else 'cn'
     seen = {}
     for order in OrderKeyword.instances.values():
-        if order.cn != matched.cn:
+        if getattr(order, shown) != getattr(matched, shown):
             continue
         sig = (order.level, order.needs, order.reward)
         if sig not in seen or order.id < seen[sig].id:
@@ -179,7 +182,7 @@ class HomeOrder(HomeUI):
     def _read_order_tier(self, x, y):
         text = Ocr((x - 20, y - 62, x + 75, y - 38), name='OCR_ORDER_TIER').ocr_single_line(self.device.image)
         for name, level in ORDER_TIERS.items():
-            if name in text:
+            if has_word(text, name):
                 return level
         return 0
 

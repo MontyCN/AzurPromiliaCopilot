@@ -13,6 +13,8 @@ its row. Wild eggs have the row 神秘的蛋？？.
 """
 import re
 from dataclasses import dataclass
+from difflib import SequenceMatcher
+from functools import lru_cache
 
 from alasio.base.timer import Timer
 from alasio.logger import logger
@@ -22,7 +24,7 @@ from module.base.button import ClickButton
 from module.ocr.ocr import Ocr
 from tasks.base.ui import UI
 from tasks.gather.keywords import GatherItem
-from tasks.map.route.extra import node_row_names
+from tasks.map.route.extra import load_explore_extra, node_row_names
 
 # Column of the row icons, the list grows up and down from y 364
 GATHER_ROWS = (720, 110, 800, 620)
@@ -60,6 +62,8 @@ SPAWNER_ITEMS = _spawner_items()
 EGG_NAMES = ['神秘的蛋', '奇波蛋', '謎のタマゴ', 'キボのタマゴ']
 # Tools of the categories whose rows are not named after their items: a single row of that tool is theirs
 NODE_TOOLS = {'stone': ('hit',), 'ore': ('hit',), 'tree': ('chop',), 'fruit': ('hit', 'chop')}
+# A bush has the row of a plant and is no node
+BUSHES = ('灌木', '低木')
 # Rows of these tools go on dropping after the first toast
 SWING_TOOLS = ('hit', 'chop')
 
@@ -91,13 +95,64 @@ def row_names(stop):
     return node_names(stop) + (node_row_names(target.spawner) if target is not None else [])
 
 
+# What the OCR model takes for each other on the JP client: タカ豆 is read 夕力豆 every time (12-11), ペペツリー as
+# ペペッリー, ムーンベリー as ム-ンベリー
+_LOOKALIKES = str.maketrans('夕力口工二八卜千一ー−‐' 'ァィゥェォッャュョヮヵヶ',
+                            'タカロエニハトチ----' 'アイウエオツヤユヨワカケ')
+# Least similarity of a name with a character misread, エイジル for エイプル. 風銅鉱 and 空鉄鉱 are 0.67 and less
+NAME_SIMILARITY = 0.7
+
+
+def fold(text):
+    """
+    Returns:
+        str: The text without spaces and the 普通 / 普通の of a crop item, which its row does not show, and with one
+            form for characters that look alike
+    """
+    text = re.sub(r'\s', '', str(text or ''))
+    return re.sub('^普通の?', '', text).translate(_LOOKALIKES)
+
+
+@lru_cache(maxsize=1)
+def known_names():
+    """
+    Returns:
+        frozenset[str]: fold() of everything a 采集 row or its toast can name, CN and JP
+    """
+    names = {name for item in GatherItem.instances.values() for name in (item.cn, item.jp)}
+    names.update(name for row in load_explore_extra().get('node_rows', {}).values() for name in row)
+    names.update(EGG_NAMES)
+    return frozenset(fold(name) for name in names if name)
+
+
+def name_known(text):
+    """
+    Returns:
+        str: The name in known_names() the OCR text is or is nearest to, '' if it is near none or to two as well
+    """
+    text = fold(text)
+    if text in known_names():
+        return text
+    if len(text) < 3:
+        return ''
+    ranked = sorted(((SequenceMatcher(None, text, name).ratio(), name) for name in known_names()), reverse=True)
+    (best, name), (second, _) = ranked[:2]
+    return name if best >= NAME_SIMILARITY and best > second else ''
+
+
 def name_match(text, names):
     """
     Returns:
-        bool: If the OCR text is one of the names, or a part of one of at least two characters (狼椒, 普通狼椒)
+        bool: If the OCR text is one of the names, or a part of one of at least two characters (狼椒, 普通狼椒), or
+            is nearer to one of them than to any other name of the game. The name of another node is none of them:
+            チシキ is not 赤チシキ
     """
-    text = text.replace(' ', '')
-    return any(name and (name in text or (len(text) >= 2 and text in name)) for name in names)
+    text, names = fold(text), {fold(name) for name in names if name}
+    if text in known_names():
+        return text in names
+    if any(name in text or (len(text) >= 2 and text in name) for name in names):
+        return True
+    return name_known(text) in names
 
 
 def node_row(rows, names, kind=''):
@@ -117,6 +172,21 @@ def node_row(rows, names, kind=''):
         if len(tools) == 1:
             row = tools[0]
     return row
+
+
+def row_unknown(rows, kind=''):
+    """
+    Returns:
+        GatherRow | None: A row for the tool of the node whose name is none the game data has: the node is there and
+            its name was not understood. The rows of other plants next to an empty spot are none
+    """
+    tools = NODE_TOOLS.get(kind, ('pick',))
+    for row in rows:
+        text = fold(row.name)
+        if row.kind in tools and len(text) >= 2 and text not in BUSHES and not name_known(text) \
+                and not any(name in text or text in name for name in known_names()):
+            return row
+    return None
 
 
 def toast_name(text):
@@ -151,6 +221,23 @@ class GatherInteract(UI):
     # tree or a crystal are picked up one after another; GATHER_SETTLE_MAX at most
     GATHER_SETTLE = 2
     GATHER_SETTLE_MAX = 10
+    # Looks from another stance before a spot counts as empty, more for an egg: its nest rests for days after that
+    GATHER_LOOKS = 1
+    GATHER_EGG_LOOKS = 2
+    # Seconds off the world HUD that nothing explains, before a page is closed
+    GATHER_AWAY = 5
+
+    def gather_look_again(self, stop, look):
+        """
+        Stand and face differently at a stop that shows no row, for a class that can walk.
+
+        Args:
+            look (int): 1 for the first look again
+
+        Returns:
+            bool: If she moved
+        """
+        return False
 
     def gather_rows(self):
         """
@@ -189,7 +276,8 @@ class GatherInteract(UI):
         Use the 采集 row of the node at a stop.
 
         Returns:
-            str: 'done' if gathered, 'failed' if the node's row did not show up or stayed after the taps
+            str: 'done' if gathered, 'skip' if nothing is there (picked by hand, an empty nest), 'failed' if the row
+                stayed after the taps or was not understood
 
         Pages:
             in: page_main, at the node
@@ -211,6 +299,10 @@ class GatherInteract(UI):
         stale = False
         # Picking up a wild Kibo egg shows a full-screen '获得!' splash with no left-side toast
         saw_popup = False
+        # A tap that hit something else (a facility next to the node) opened a page
+        away = Timer(self.GATHER_AWAY, count=5)
+        strayed = False
+        looks = 0
         for _ in self.loop():
             # End
             if taps:
@@ -239,15 +331,22 @@ class GatherInteract(UI):
             if not self.is_in_main():
                 if self.ui_additional():
                     saw_popup = True
+                    away.clear()
                     continue
+                away.start()
+                if away.reached() and (self.handle_ui_close() or self.handle_ui_back()):
+                    logger.warning(f'Gather {stop}: a page is open that is not of the node, closed')
+                    strayed = True
                 continue
+            away.clear()
             rows = self.gather_rows()
             row = node_row(rows, on_row, kind=kind)
             if row is None and kind == 'kibo_egg':
                 # Wild egg fallback: if the hand icon template is occluded by bright terrain/grass,
                 # still match the 神秘的蛋 / 奇波蛋 row directly by OCR.
                 for res in OCR_EGG_ROW.detect_and_ocr(self.device.image):
-                    if name_match(res.ocr_text, names):
+                    # Without the icon only the whole name counts, 神秘的门 is near it
+                    if any(fold(name) in fold(res.ocr_text) for name in names):
                         row = GatherRow(button=res.button, kind='pick', name=res.ocr_text)
                         break
             if row is not None:
@@ -266,10 +365,21 @@ class GatherInteract(UI):
                 continue
             if taps:
                 if toast.reached():
+                    if strayed:
+                        return 'failed'
                     # The row went away with the tap, the toast was missed
                     logger.warning(f'Gather {names}: no toast')
                     return 'done'
                 continue
             if appear.reached():
-                logger.warning(f'Gather {stop}: no row of {on_row}, rows: {[str(r) for r in rows]}')
-                return 'failed'
+                unknown = row_unknown(rows, kind)
+                if unknown is not None:
+                    logger.warning(f'Gather {stop}: {unknown} is no name of the game data, not {on_row}')
+                    return 'failed'
+                if looks < (self.GATHER_EGG_LOOKS if kind == 'kibo_egg' else self.GATHER_LOOKS):
+                    looks += 1
+                    if self.gather_look_again(stop, looks):
+                        appear.reset()
+                        continue
+                logger.info(f'Gather {stop}: no row of {on_row}, rows: {[str(r) for r in rows]}, nothing there')
+                return 'skip'

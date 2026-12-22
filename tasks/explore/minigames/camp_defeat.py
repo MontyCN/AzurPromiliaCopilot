@@ -24,6 +24,7 @@ from alasio.logger import logger
 
 from assets.base.popup.asset import POPUP_CONFIRM
 from tasks.chest.chest import CHEST_INTERACTIONS
+from tasks.combat.field import FIELD_REFUSED
 from tasks.explore.minigames.camp_catch import (
     CATCH_FROM, CLOSE_ENOUGH, CLOSER, COMBAT, chest_state, read_guards, special_near)
 from tasks.explore.minigames.camp_labels import CONFIRMED, EMPTY, CampLabels
@@ -361,7 +362,7 @@ def _bout(ui, spec, bouts, provoke, deadline):
         ui._mg_provoked = False
     ui._mg_settle(1.)
     logger.info(f'T12 pl={spec.id}: bout {bouts} {result}; chest after: {chest_state(ui)}')
-    if result in ('shiny', 'shiny_starlink', 'avoid', 'unproven'):
+    if result in FIELD_REFUSED:
         return SKIP
     if result == 'retreat':
         return FAILED

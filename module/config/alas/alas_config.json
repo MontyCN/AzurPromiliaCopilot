@@ -154,6 +154,14 @@
         "value": 30,
         "ge": 5,
         "le": 720
+      },
+      "FirstVisitGuide": {
+        "task": "Alas",
+        "group": "ErrorHandling",
+        "arg": "FirstVisitGuide",
+        "dt": "select",
+        "value": "stop",
+        "option": ["stop", "skip"]
       }
     }
   },

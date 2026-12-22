@@ -34,6 +34,10 @@ def _session(monkeypatch, pl=12055):
     ui.minimap = SimpleNamespace(update=lambda *a, **k: SimpleNamespace(
         position=spec.pos[:2], similarity=.96, inlier=.67))
     monkeypatch.setattr(runner, 'find_safe_interact_row', lambda *a, **kw: ('阅读', 'sign'))
+    # The lead swap reads the HUD portraits: its own tests below
+    monkeypatch.setattr(mole, '_lead_swap', lambda ui, spec: None)
+    # Going round the board for its row: test_minigame_prompt
+    monkeypatch.setattr('tasks.explore.minigames.prompt.open_prompt', lambda *a, **kw: False)
     return ui, spec
 
 
@@ -227,6 +231,19 @@ def test_a_strike_scored_from_farther_lets_the_next_runs_stop_shorter(monkeypatc
     # The look before the first tap stood 4 m from the hole, the score moved: the next run stops 2 m short
     stops = [c.kwargs['stop'] for c in mole.run_and_strike.call_args_list]
     assert stops[0] == mole.STOP_SHORT and stops[-1] == mole.STOP_MAX
+
+
+def test_a_lead_that_scores_from_farther_runs_at_farther_moles(monkeypatch):
+    ui, spec, holes, fix = _playback(monkeypatch, [0, 0, 1, 1, 1, 1])
+    catalogue = [spec.object_world_pos(o) for o in spec.objects_by_tag('hole')]
+    far = (mole_stance.REACH + 1., catalogue[1], (700, 300), 680)
+    near = (4., holes[0], (600, 380), 576)
+    readings = iter([[near], [far], [far], [far]])
+    monkeypatch.setattr(mole, 'visible_moles', lambda *a: next(readings, []))
+    assert mole._play(ui, spec, catalogue) == FAILED
+    # The first strike scored from 4 m at the look: runs stop 2 m short, a mole 7.3 m off is in reach
+    dists = [c.args[2] for c in mole.run_and_strike.call_args_list]
+    assert dists[0] == 4. and dists[-1] == mole_stance.REACH + 1.
 
 
 def test_every_hole_competes_for_a_question_before_reach_is_applied(monkeypatch):
@@ -748,6 +765,7 @@ def test_round_frames_search_plates_every_2_s_and_hold_the_fix_while_still(monke
     assert len(searched) == 3
     assert len(updates) == 4
     assert any('12 frames read in median' in t and 'screenshots median' in t for t in seen)
+    assert any('swings 0 hit, 0 missed, 0 decoy; 0 runs found the question gone' in t for t in seen)
 
 
 def test_an_input_drops_the_held_fix(monkeypatch):
@@ -758,3 +776,46 @@ def test_an_input_drops_the_held_fix(monkeypatch):
     # A strike on frame 0 (its look reads the minimap too), the next frame reads it again; frame 2 holds it
     assert mole.run_and_strike.call_count == 2
     assert len(updates) >= 5
+
+
+def test_a_round_keeps_the_best_score_of_its_stance():
+    class _File:
+        data = {}
+
+        def load(self):
+            return self.data
+
+        def save(self, data):
+            self.data = data
+
+    record = _File()
+    spec = minigame_spec(20015)
+    planned = mole_stance.Stance(point=(476.73, 628.58), camera=116., floor=0., watched=())
+    ui = SimpleNamespace(_mole_best=2)
+    mole._remember_stance(ui, spec, record, planned)
+    assert record.data == {'20015': {'476.7,628.6,116': 2}}
+    # A lower round leaves the best; a decoy at the end does not lower it (the best is kept while playing)
+    ui._mole_best = 1
+    mole._remember_stance(ui, spec, record, planned)
+    assert record.data == {'20015': {'476.7,628.6,116': 2}}
+
+
+def test_side_faces_tell_the_lead_and_the_swap_comes_back(monkeypatch):
+    """12-16: 兰香子 led with 末音 (slot 1) and 莉莉 (slot 3) at the side; 末音 leads the round, slot 2 after."""
+    spec = minigame_spec(20505)
+    ui = SimpleNamespace(device=SimpleNamespace(image=np.zeros((720, 1280, 3), np.uint8)),
+                         team_side_slots=lambda: [1, 3], team_active_slot=lambda sides: 2,
+                         team_active_set=Mock(return_value=True), is_in_main=lambda: True)
+    monkeypatch.setattr(mole, '_side_members', lambda image, roster: ['末音', None])
+    monkeypatch.setattr(mole, '_round_hud', lambda ui, spec: False)
+    assert mole._lead_swap(ui, spec) == 2
+    ui.team_active_set.assert_called_once_with(1)
+    mole._lead_back(ui, spec, 2)
+    assert ui.team_active_set.call_args.args == (2,)
+    # 末音 not at the side (it leads, or is not in the squad): nothing swapped, nothing to restore
+    ui.team_active_set.reset_mock()
+    monkeypatch.setattr(mole, '_side_members', lambda image, roster: ['兰香子', None])
+    assert mole._lead_swap(ui, spec) is None
+    mole._lead_back(ui, spec, None)
+    ui.team_active_set.assert_not_called()
+

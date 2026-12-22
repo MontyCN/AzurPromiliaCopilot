@@ -69,6 +69,15 @@ class CarrierTrack:
         self.samples.clear()
         self.pending = None
 
+    def missed(self):
+        """A screenshot without the head: the next one may be of the other pass."""
+        self.reset()
+
+    def find(self, image):
+        from tasks.explore.minigames.totem import carrier
+
+        return carrier(image)
+
     def observe(self, point, now, interval):
         """Use four recent samples when available. A new point must belong to this uninterrupted flight."""
         self.pending = None

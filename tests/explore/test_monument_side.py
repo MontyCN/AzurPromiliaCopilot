@@ -4,10 +4,11 @@ import math
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from tasks.explore.minigames import monument, runner
 from tasks.explore.minigames.data import minigame_spec, solve_t13_monument_square
-from tasks.map.world.world import FAILED
+from tasks.map.world.world import FAILED, SKIP
 
 PILLAR = (895.854, -18.089, 245.22)
 
@@ -151,15 +152,16 @@ def test_pl20389_beats_the_elite_by_the_board_before_the_start(monkeypatch):
     assert all(math.dist(stance, t[:2]) > 4. for t in board.tablets[1:])
 
 
-def test_pl20389_never_starts_when_the_guard_fight_is_left(monkeypatch):
+@pytest.mark.parametrize('result, expected', [('retreat', FAILED), ('unproven', SKIP), ('avoid', SKIP)])
+def test_pl20389_never_starts_when_the_guard_fight_is_left(result, expected):
     spec = minigame_spec(20389)
     starts = []
     ui = SimpleNamespace(minimap=SimpleNamespace(position=(987.0, 1378.12)), _mg_dismount=lambda: None,
                          field_special_kibo=lambda: None, _mg_move_to=lambda *a, **k: True,
-                         field_fight=lambda **kw: 'retreat', nav_height_here=lambda _: 171.)
+                         field_fight=lambda **kw: result, nav_height_here=lambda _: 171.)
     board = monument.MonumentSquare(ui, spec)
     board._pose = lambda *a, **k: starts.append(a) or True
-    assert board.run(solve_t13_monument_square(spec)) == FAILED
+    assert board.run(solve_t13_monument_square(spec)) == expected
     assert not starts
 
 

@@ -33,6 +33,10 @@ TICKET_TOTAL = {412: 5, 411: 10}
 GRADE_SATURATION = 40
 # Minutes to the next look for a surprise stage while its keys are left
 SURPRISE_LOOK = 6 * 60
+# A tier selected below this has its badge behind the dark corner of the page, it cannot be seen that it is selected
+TIER_BOTTOM = 530
+# Clicks on a tier that is not seen selected before it is given up
+TIER_CLICKS = 5
 ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI']
 
 
@@ -97,27 +101,46 @@ class Crisis(Combat):
         logger.hr('Crisis tier set', level=2)
         click_timer = Timer(2, count=3)
         swipe_timer = Timer(3, count=3)
+        clicks = 0
+        lifts = 0
         for _ in self.loop(skip_first=skip_first_screenshot, timeout=30):
             tiers = self.crisis_tiers()
             selected = self.crisis_tier_selected()
             logger.attr('CrisisTier', selected)
             if selected == tier:
                 return True
-            if tier in tiers:
-                if click_timer.reached():
-                    self.device.click(tiers[tier].button)
-                    click_timer.reset()
+            if not tiers:
+                # The page is still opening, a drag now would only move the column to its other end
                 continue
-            # The column shows three or four of the six tiers
+            if tier in tiers:
+                box = tiers[tier].box
+                if (box[1] + box[3]) / 2 > TIER_BOTTOM and lifts < 2:
+                    if swipe_timer.reached():
+                        self.device.drag((60, 420), (60, 200), name='CRISIS_TIER_SWIPE')
+                        swipe_timer.reset()
+                        lifts += 1
+                    continue
+                if click_timer.reached():
+                    if clicks >= TIER_CLICKS:
+                        break
+                    button = ClickButton(tuple(int(v) for v in box), name=f'CRISIS_TIER_{tier}')
+                    self.device.click(button)
+                    click_timer.reset()
+                    clicks += 1
+                continue
+            # The column shows four or five of the six tiers
             if swipe_timer.reached():
                 visible = [ROMAN.index(t) for t in tiers] + ([ROMAN.index(selected)] if selected else [])
-                if visible and ROMAN.index(tier) > max(visible):
+                if ROMAN.index(tier) > max(visible):
                     self.device.drag((60, 420), (60, 200), name='CRISIS_TIER_SWIPE')
                 else:
                     self.device.drag((60, 200), (60, 420), name='CRISIS_TIER_SWIPE')
                 swipe_timer.reset()
                 continue
-        logger.warning(f'Crisis tier {tier} not found')
+        if clicks:
+            # The clicks given up here are not to stop the task at a later button
+            self.device.click_record_remove(f'CRISIS_TIER_{tier}')
+        logger.warning(f'Crisis tier {tier} not selected')
         return False
 
     def crisis_stage_set(self, stage, skip_first_screenshot=True):

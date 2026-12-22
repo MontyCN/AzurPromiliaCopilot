@@ -51,3 +51,15 @@ def test_a_damage_dealer_that_spends_no_mark_wants_more_of_its_own():
     assert {assignment[n] for n in squad} == {'夜蝠', '笑面蝠', '影蝠'}
     # A squad with a mark spender keeps wanting the missing marks only
     assert squad_needs(('末音', '兰香子', '莉莉'))['held'] == set()
+
+
+def test_the_wanted_kibo_go_to_the_members_first_in_their_order_the_higher_level_first():
+    from tasks.tool.team_guide import Owned
+    from tasks.tool.team_kibo import TAUNT_KIBO, prefer_kibo
+
+    pool = [Owned(name=n, level=lv, house=1, row=0, col=i, home=False)
+            for i, (n, lv) in enumerate([('目绒兔', 80), ('水岩灵', 60), ('叶冠驼', 30), ('叶冠驼', 55)])]
+    got = prefer_kibo(['涂山小玉', '兰香子', '莉莉'], pool, TAUNT_KIBO)
+    assert {m: (k.name, k.level) for m, k in got.items()} == {
+        '涂山小玉': ('叶冠驼', 55), '兰香子': ('叶冠驼', 30), '莉莉': ('水岩灵', 60)}
+    assert prefer_kibo(['涂山小玉'], pool, ()) == {}

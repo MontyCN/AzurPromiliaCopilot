@@ -769,8 +769,9 @@ def test_pl11017_reobserve_from_444cm_but_never_count_three_of_four_as_clear(mon
     monkeypatch.setattr(stronghold, '_claim', claim)
     assert stronghold.clear_stronghold(ui, spec) == FAILED
     assert claim.call_count == int(after == 'four')
-    ui._mg_move_to.assert_called_once()
-    assert ui._mg_move_to.call_args.args[1] == (-720.72, 26.37, 119.26)
+    # 12-20 12:02: a walk the spawn does not reach is followed by a flight there (11017 has its reach)
+    assert [c.kwargs['allow_fly'] for c in ui._mg_move_to.call_args_list] == [False, True]
+    assert all(c.args[1] == (-720.72, 26.37, 119.26) for c in ui._mg_move_to.call_args_list)
     ui.field_fight.assert_not_called()
     ui.device.click.assert_not_called()
 

@@ -13,10 +13,11 @@ from module.base.lang import game_lang
 from module.base.words import row_word, variants
 from module.ocr.ocr import Ocr
 from tasks.chest.chest import CHEST_INTERACTIONS
+from tasks.combat.field import FIELD_REFUSED
 from tasks.map.control.joystick import walk_pulse
 from tasks.map.control.waypoint import GotoController
 from tasks.map.resource.resource import angle_diff, bearing
-from tasks.map.world.world import DONE, FAILED
+from tasks.map.world.world import DONE, FAILED, SKIP
 
 # The counter in the world HUD of pl=10182 is at y=260, well below the timed-game HUD.
 OCR_MONUMENT_PROGRESS = Ocr((18, 248, 260, 276), name='OCR_MONUMENT_PROGRESS')
@@ -914,11 +915,14 @@ class MonumentSquare:
         PL20389: the Lv.62 elite of group 6202, 3 m south of the board, walked onto it and hit the character on
         every approach to the first tablet (05:10, 05:58). It respawns after 600 s, longer than the board takes:
         beat it at its spot first, the way WorldFight does (provoke, with the plate and special kibo guards).
+
+        Returns:
+            str: DONE, SKIP if they are not to be attacked, FAILED
         """
         ui = self.ui
         for group in self.guard_groups():
             if ui.field_special_kibo() is not None:
-                return False
+                return SKIP
             logger.info(f'T13 pl={self.spec.id}: enemy group {group.ref} at {group.position} guards the board, '
                         f'fighting it first')
             # Stay on the north of the board, clear of the tablets: the elite came to (986.96, 1374.09), 10 m from
@@ -926,9 +930,12 @@ class MonumentSquare:
             ui._mg_move_to(self.spec.plane, (*group.position, group.height), threshold=10., allow_fly=False,
                            timeout=15.)
             # 08:00:53: two Lv.62 elites (shielded) were still at 25-40% HP after 117 s, the team at full HP.
-            if ui.field_fight(provoke=True, timeout=360, shiny_action='abort') not in ('win', 'none'):
-                return False
-        return True
+            result = ui.field_fight(provoke=True, timeout=360, shiny_action='abort')
+            if result in FIELD_REFUSED:
+                return SKIP
+            if result not in ('win', 'none'):
+                return FAILED
+        return DONE
 
     def _reward(self):
         for chest in self.spec.objects_by_spawner(50030):
@@ -947,9 +954,10 @@ class MonumentSquare:
         # tablets themselves. Activate before approaching any of the pillar controls.
         first = next(step for step in plan if step['action'] == 'push')
         if self.guard_groups():
-            if not self._clear_guards():
+            cleared = self._clear_guards()
+            if cleared != DONE:
                 logger.warning(f'T13 pl={self.spec.id}: the enemies by the board are still there')
-                return FAILED
+                return cleared
             self.quiet = True
             # PL20389 11:57:34: back on the landing pad after the fight, the first hand-pulsed step of the
             # northern approach went 1.2 m the wrong way and the approach gave up. With the guards beaten the

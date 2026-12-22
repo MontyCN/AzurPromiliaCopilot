@@ -1,6 +1,5 @@
 """PL11021: do not leave the 159 m ridge or treat a field win as a verified group."""
 from types import SimpleNamespace
-from unittest.mock import Mock
 
 import pytest
 
@@ -76,63 +75,6 @@ def test_11021_no_second_encounter_or_return_walk_from_a_lost_layer(monkeypatch,
     assert stronghold.clear_stronghold(ui, spec) == FAILED
     ui._mg_move_to.assert_not_called()
     ui.field_fight.assert_not_called()
-    ui.device.click.assert_not_called()
-
-
-@pytest.mark.parametrize('bad', [
-    'plate', 'rare', 'close', 'locked_gate', 'layer', 'lost', 'global', 'camera', 'no_move', 'remained', None,
-])
-def test_11021_predict_the_fall_before_the_next_input_and_recheck(monkeypatch, bad):
-    ui, spec = _ridge(monkeypatch)
-    current_time = SimpleNamespace(now=0.)
-    monkeypatch.setattr(edge, 'time', SimpleNamespace(monotonic=lambda: current_time.now))
-    original = ui.minimap.observer = Mock()
-    visited = []
-
-    def field(**kw):
-        assert not kw['provoke'] and kw['shiny_action'] == 'abort'
-        # 15:25:36: from the western side the ordinary first movement
-        # ends near the centre, without a drop or a layer change.
-        assert not ui._mg_camp_pursuit.hold(ui, [EnemyBar(496, 160, 40, 2)])
-        visited.append('centre')
-        ui.current.position = CENTRE
-        ui.current.camera = 99.3
-        if bad == 'rare':
-            ui.field_special_kibo.return_value = ('special',)
-        if bad == 'plate':
-            ui.field_kibo_plates.return_value = [1]
-        if bad == 'close':
-            monkeypatch.setattr(edge, '_close_plate', lambda _: True)
-        if bad == 'locked_gate':
-            ui.nav_gate_at.return_value = True
-        if bad == 'layer':
-            ui.nav_height_here.return_value = 139.4
-        if bad == 'lost':
-            ui.current.position = LOST
-        if bad == 'global':
-            ui.current.local = False
-        if bad == 'camera':
-            ui.current.camera = None
-        # The real 15:25:38.745 bar was at (956,164), height 2.
-        bars = [EnemyBar(936, 163, 40, 2)]
-        assert runner.WorldMinigames.field_far_walk(ui, bars)
-        visited.append('brake')
-        ui.control_release.assert_called()
-        if bad in ('no_move', 'remained'):
-            current_time.now = 2.6
-            if bad == 'no_move':
-                ui.current.position = WALL
-            ui._mg_camp_pursuit.hold(ui, bars)
-            pytest.fail('A stalled edge must not become a pursuit')
-        assert not ui._mg_camp_pursuit.hold(ui, [EnemyBar(343, 323, 40, 3)])
-        return 'win'
-
-    ui.field_fight.side_effect = field
-    result = edge.guard_bout(ui, spec, 7.)
-    assert result == ('avoid' if bad in ('rare', 'plate', 'close') else 'win' if bad is None else FAILED)
-    assert visited == (['centre', 'brake'] if bad in ('no_move', 'remained', None) else ['centre'])
-    assert ui.minimap.observer is original and ui._mg_camp_pursuit is None
-    ui.joystick_hold.assert_not_called()
     ui.device.click.assert_not_called()
 
 

@@ -496,7 +496,8 @@ class KiboGrow(GrowKibo):
             in: page_kibo
             out: page_kibo, box `box` on show
         """
-        for _ in self.loop(timeout=40):
+        # up to 80 boxes (1.1), 2 s a turn
+        for _ in self.loop(timeout=200):
             now = self.box_index()
             if now == box:
                 break

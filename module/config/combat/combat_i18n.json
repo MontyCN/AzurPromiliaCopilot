@@ -234,6 +234,26 @@
         }
       }
     },
+    "EventStage": {
+      "zh-CN": {
+        "name": "限时活动关卡",
+        "help": "祖灵战歌这类活动的关卡：先打新开放的关卡（首次领取不花体力），再用体力领完每天的额外奖励（6 次共 180 体力，每次 1 倍），优先于周常和日常委托。活动商店的货币主要来自这里",
+        "option_i18n": {
+          "skip": "不打",
+          "bonus": "只领每天的额外奖励",
+          "all": "额外奖励之后，周常以外的体力也用在活动"
+        }
+      },
+      "en-US": {
+        "name": "Event Stages",
+        "help": "Stages of an event such as 祖灵战歌: new stages first (the first claim costs no stamina), then stamina for the bonus claims of the day (6 claims, 180 stamina, 1x each), before the weekly runs and the daily commissions. Most of the currency of the event shop comes from here",
+        "option_i18n": {
+          "skip": "Do not play them",
+          "bonus": "Only the daily bonus claims",
+          "all": "After the bonus claims, all stamina but the weekly runs"
+        }
+      }
+    },
     "WeeklyRuns": {
       "zh-CN": {
         "name": "每周各分页委托次数",

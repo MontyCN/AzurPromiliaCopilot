@@ -307,6 +307,15 @@
   "card-KiboBox-KiboBox": {
     "_info": {"group": "KiboBox", "arg": "_info", "card": "card-KiboBox-KiboBox"},
     "KiboBox": {
+      "BoxPages": {
+        "task": "KiboBox",
+        "group": "KiboBox",
+        "arg": "BoxPages",
+        "dt": "input-int",
+        "value": 3,
+        "ge": 1,
+        "le": 20
+      },
       "AutoLockPrecious": {
         "task": "KiboBox",
         "group": "KiboBox",
@@ -314,12 +323,30 @@
         "dt": "checkbox",
         "value": true
       },
-      "AutoRelease": {
+      "ReleaseMode": {
         "task": "KiboBox",
         "group": "KiboBox",
-        "arg": "AutoRelease",
-        "dt": "checkbox",
-        "value": false
+        "arg": "ReleaseMode",
+        "dt": "select",
+        "value": "off",
+        "option": ["off", "preview", "nearly_full", "always"]
+      },
+      "ReleaseThreshold": {
+        "task": "KiboBox",
+        "group": "KiboBox",
+        "arg": "ReleaseThreshold",
+        "dt": "input-int",
+        "value": 90,
+        "ge": 50,
+        "le": 100
+      },
+      "ReleaseGrade": {
+        "task": "KiboBox",
+        "group": "KiboBox",
+        "arg": "ReleaseGrade",
+        "dt": "select",
+        "value": "B",
+        "option": ["D", "C", "B", "A"]
       },
       "KeepPurpleGenes": {
         "task": "KiboBox",
@@ -333,18 +360,26 @@
         "group": "KiboBox",
         "arg": "ReservePerSpecies",
         "dt": "input-int",
-        "value": 1,
+        "value": 3,
         "ge": 1,
-        "le": 5
+        "le": 10
       },
-      "BoxPages": {
+      "ReleaseKeepSpecies": {
         "task": "KiboBox",
         "group": "KiboBox",
-        "arg": "BoxPages",
+        "arg": "ReleaseKeepSpecies",
+        "dt": "textarea",
+        "value": "",
+        "layout": "vert"
+      },
+      "ReleasePerRun": {
+        "task": "KiboBox",
+        "group": "KiboBox",
+        "arg": "ReleasePerRun",
         "dt": "input-int",
-        "value": 1,
+        "value": 10,
         "ge": 1,
-        "le": 20
+        "le": 30
       }
     },
     "Scheduler": {

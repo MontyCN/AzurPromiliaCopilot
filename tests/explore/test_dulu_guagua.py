@@ -281,6 +281,8 @@ def test_checked_talk_preserves_the_original_objective_gate(field, monkeypatch, 
         ui.read.return_value = []
     start = Mock(return_value=False)
     monkeypatch.setattr(escort, '_start_herd', start)
+    # The measured approach alone. Going round to the row: test_minigame_prompt
+    monkeypatch.setattr(escort, '_talk_round', lambda *a: False)
     assert escort.dulu_herding(ui, spec) == FAILED
     assert ui.device.click.call_count == int(confirmed)
     assert start.call_count == int(confirmed)
@@ -414,3 +416,53 @@ def _lock_is_a_lock(monkeypatch):
 
     monkeypatch.setattr(herd, 'herd_locked', lambda ui: ui.is_field_locked_on())
     monkeypatch.setattr(dulu_west, 'herd_locked', lambda ui: ui.is_field_locked_on())
+
+
+def test_12040_walks_onto_the_north_stop_after_a_flight_landing_off_it(field):
+    # 12-19 22:50:04: the route flew in and landed at (-8.7, 485.9), 1.5 m from the north stop
+    ui, spec = field
+    ui.minimap.position = (-8.7, 485.9)
+    assert dulu.pen_flank(ui, spec) is None
+    guagua.approach_guagua(ui, spec, None)
+    assert any(c.args[1] == (*guagua.NORTH_STOP, None) and c.kwargs['speed'] == 'walk'
+               for c in ui._mg_move_to.call_args_list)
+    # Beyond the fence line: never
+    ui._mg_move_to.reset_mock()
+    ui.minimap.position = (-9.0, 486.5)
+    guagua.approach_guagua(ui, spec, None)
+    ui._mg_move_to.assert_not_called()
+
+
+def test_12040_talk_route_ignores_cells_learned_blocked_by_stuck_walks(field):
+    # 12-20 05:28:15: at the talk point with the 对话 row up, cells learned blocked from earlier stuck walks
+    # ((0, 509), (-2, 511)) refused the first leg east and the talk was dropped
+    from types import SimpleNamespace
+
+    ui, spec = field
+    ui.minimap.position = (-5.861, 501.259)
+    learned = SimpleNamespace(line=lambda *a: SimpleNamespace(is_blocked=True, water=False, steep=False),
+                              plan=lambda *a, **kw: SimpleNamespace(status='blocked', points=[]))
+    ui.nav_walk = lambda plane: learned
+    assert dulu.pen_flank(ui, spec, animal=guagua.FIRST)
+
+
+def test_12040_settles_on_the_north_stop_when_the_eastern_start_refuses(field, monkeypatch):
+    # 12-20 07:20:56: landed on the eastern start (-9.59, 485.88), its route refused at once
+    from tasks.explore.minigames import dulu_settle
+
+    ui, spec = field
+    ui.minimap.position = (-9.59, 485.88)
+    routes = []
+
+    def south(view, here):
+        routes.append(here)
+        return math.dist(here, guagua.NORTH_STOP) <= .35
+
+    def settle(ui_, spec_, stop, **kw):
+        ui.minimap.position = stop
+        return stop
+
+    monkeypatch.setattr(guagua, '_south_route', south)
+    monkeypatch.setattr(dulu_settle, 'settle_at_stop', settle)
+    guagua.approach_guagua(ui, spec, None)
+    assert routes[:2] == [(-9.59, 485.88), guagua.NORTH_STOP]

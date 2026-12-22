@@ -39,9 +39,12 @@ def arrival(monkeypatch):
     monkeypatch.setattr(entry, 'time', SimpleNamespace(monotonic=lambda: ui.now))
     for mod in (scarecrow, entry):
         monkeypatch.setattr(mod, 'game_lang', lambda: 'cn')
-        monkeypatch.setattr(mod, '_close_plate', lambda _: False)
         monkeypatch.setattr(mod, 'enemy_bars', lambda _: [])
+    monkeypatch.setattr(entry, '_close_plate', lambda _: False)
     monkeypatch.setattr(scarecrow, '_wave_bars', lambda _: [])
+    # Who the plates belong to, and going round the post: test_scarecrow_plate, test_minigame_prompt
+    monkeypatch.setattr(scarecrow, '_plates', lambda ui, spec: [])
+    monkeypatch.setattr('tasks.explore.minigames.prompt.open_prompt', lambda *a, **kw: False)
     monkeypatch.setattr(entry, 'walk_pulse', Mock())
     yield ui, spec, dummy, fix
     ui.field_fight.assert_not_called()
@@ -159,7 +162,7 @@ def _play(ui, fix, monkeypatch, event):
 def test_20396_only_the_current_verified_investigation_button_is_allowed(arrival, monkeypatch, bad):
     ui, spec, dummy, fix = arrival
     _play(ui, fix, monkeypatch, bad)
-    protected = bad in ('pre_wild', 'pre_special', 'pre_close', 'special', 'wild', 'close')
+    protected = bad in ('pre_special', 'special')
     expected = 'triggered' if bad is None else SKIP if protected else FAILED
     assert scarecrow._start(ui, spec, dummy) == expected
     if bad is None or protected:

@@ -19,19 +19,6 @@ MG_PILLOW_GOLD = Asset(
         ),
     )
 )
-# Floating distance marker beside the pillow platform
-MG_PILLOW_MARKER = Asset(
-    path=_path_, name='MG_PILLOW_MARKER',
-    search=(883, 442, 1000, 529),
-    match=Template.match_template_luma,
-    similarity=0.9,
-    template=lambda: (
-        Template(
-            area=(954, 489, 978, 517), color=(135, 141, 144)
-            # source='~pillow_quick_marker_masked.webp'
-        ),
-    )
-)
 # Pillow stacking preview title on CN
 MG_PILLOW_TITLE = Asset(
     path=_path_, name='MG_PILLOW_TITLE',

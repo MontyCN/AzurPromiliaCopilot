@@ -138,6 +138,12 @@ STEPS = {
     'Totem upgrade {} Lv{}': ('图腾柱：升级 {} 到 Lv{}', 'Totems: upgrade {} to Lv{}'),
     # shops and bag
     'Shop {}': ('商店：{}', 'Shop: {}'),
+    # events
+    'Event stage {}': ('活动关卡：{}', 'Event stages: {}'),
+    'Event stage enter': ('活动关卡：进入', 'Event stages: open the page'),
+    'Event road claim': ('活动关卡：领取指引之路奖励', 'Event stages: claim the rewards for stars and clears'),
+    'Event clears: {} wins': ('活动关卡：补 {} 场通关次数', 'Event stages: {} more wins for the clears'),
+    'Event shop {}': ('活动商店：{}', 'Event shop: {}'),
     'Shop 闪亮奇珍': ('商店：闪亮奇珍', 'Shop: 闪亮奇珍'),
     'Shop scan {}': ('商店：查看货架', 'Shop: read the shelf'),
     'Buy {}({}) x{}': ('购买 {}（{}）×{}', 'Buy {} ({}) x{}'),
@@ -198,6 +204,9 @@ STEPS = {
     'Kibo spot {}': ('奇波点位：{}', 'Kibo spot: {}'),
     'Kibo farm: {} ({}, family={}, target={})': (
         '刷奇波：{}（{}，家族 {}，目标 {}）', 'Kibo farm: {} ({}, family {}, target {})'),
+    '奇波盘点': ('奇波小屋：盘点', 'Kibo box: inventory'),
+    '自动放生预览': ('奇波小屋：放生预览（不放生）', 'Kibo box: release preview (nothing is released)'),
+    '自动放生': ('奇波小屋：自动放生', 'Kibo box: release'),
     'Kibo codex read': ('读取奇波图鉴', 'Read the kibo codex'),
     'KiboSkill casts': ('日常委托里施放奇波技能', 'Cast kibo skills in a daily commission'),
     'KiboSkill squad back': ('换回原来启用的编队', 'Make the previous squad active again'),

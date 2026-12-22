@@ -496,7 +496,8 @@ def guard_bout(ui, spec, timeout, provoke=False):
         return ui.field_fight(provoke=False, timeout=timeout, shiny_action='abort')
     # PL20094 12-19 08:17:12: stopped 7 s in, 'pursuit would leave the upper road'. PL20093 23:14:03: 'guard left
     # the upper shelf' at 0/2. The plain fight, provoked or not
-    if spec.id == 20093:
+    if spec.id in (20093, 11021):
+        # PL11021 12-20 09:49:37: 'outside the upper shelf' 6 s into the visit. The plain fight
         # A stale combo must not start FieldCombat's idle search after 8 s
         if not provoke and not (ui.is_field_combat() or ui.is_combo()):
             timeout = min(timeout, FIELD_ENGAGE - 1.)

@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 
 from alasio.logger import logger
@@ -24,6 +25,8 @@ TASK_CARD_LIST = DragList('BATTLE_PASS_TASK_LIST', area=(320, 440, 740, 560), di
 TASK_LIST_DRAGS = 12
 # The last level of a season of 游记
 BATTLE_PASS_LEVEL_MAX = 70
+# Under a card that is done, claimed or not: neither shows its progress
+CLAIM_TEXT = re.compile('已领|领取|受け?取')
 # Width of a card, its texts are grouped by their x
 TASK_CARD_WIDTH = 180
 
@@ -78,9 +81,8 @@ class BattlePassProgress(UI):
             task = BattlePassTask.find_ocr(''.join(texts), candidates=candidates)
             if task is None:
                 continue
-            # 已领取, cut to 已领 at the edge of the screen
-            claimed = any('已领' in r.ocr_text or '领取' in r.ocr_text or '受取' in r.ocr_text
-                          for r in under(buttons, x))
+            # 已领取, cut to 已领 at the edge of the screen, or 领取 of a task done. JP 受取済み and 受け取る
+            claimed = any(CLAIM_TEXT.search(r.ocr_text) for r in under(buttons, x))
             text = ''.join(r.ocr_text for r in under(progress, x))
             if not claimed and not text:
                 # A card cut at the edge of the row: its progress is not on screen, read it in another view

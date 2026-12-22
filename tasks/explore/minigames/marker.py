@@ -143,7 +143,7 @@ def _step_out(ui, spec, here, preferred):
     return (*point(best[2]), None)
 
 
-def log_marker_tick(ui, spec, when, *, back=False):
+def log_marker_tick(ui, spec, when, *, back=False, walk=True):
     """Log the challenge tent's tick: whether the game already counts this challenge as done.
 
     The 探索度 panel only has region totals; the tick tells a single challenge apart. The radar
@@ -169,7 +169,7 @@ def log_marker_tick(ui, spec, when, *, back=False):
         gap = math.dist(here, spec.pos[:2])
         if 18. <= gap <= 30.:
             value = read()
-        else:
+        elif walk:
             dx, dz = (here[0] - spec.pos[0], here[1] - spec.pos[1]) if gap > .5 else (0., 1.)
             out = _step_out(ui, spec, here, math.degrees(math.atan2(dx, dz)))
             if ui._mg_move_to(spec.plane, out, threshold=2.5, allow_fly=False, timeout=12.):

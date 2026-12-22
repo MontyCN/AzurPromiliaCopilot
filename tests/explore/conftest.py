@@ -11,3 +11,12 @@ def single_claim(request, monkeypatch):
         from tasks.explore.minigames import stronghold
 
         monkeypatch.setattr(stronghold, 'CLAIM_TRIES', 1)
+
+
+@pytest.fixture(autouse=True)
+def measured_herd(request, monkeypatch):
+    """The older 嘟噜回巢 tests cover the fixed order with its measured starts, HerdRound has test_dulu_herd."""
+    if request.module.__name__.rsplit('.', 1)[-1] != 'test_dulu_herd':
+        from tasks.explore.minigames import escort
+
+        monkeypatch.setattr(escort, 'HERD_PLAN', False)

@@ -273,11 +273,23 @@
     "_info": {
       "zh-CN": {
         "name": "奇波小屋",
-        "help": "奇波小屋里的奇波 / 全部格子（20 个小屋，每个 30 格），奇波小屋任务清点；满了星结和孵化会停下，APC 不会自动放生，请手动整理"
+        "help": "奇波小屋里的奇波 / 全部格子（20 个小屋，每个 30 格），奇波小屋任务清点；满了星结和孵化会停下；自动放生默认关闭"
       },
       "en-US": {
         "name": "Kibo Box",
-        "help": "Kibo in the kibo boxes (奇波小屋) of all slots (20 boxes of 30), counted by the Kibo Box task; when full, catching and hatching stop and APC never releases kibo, make room by hand"
+        "help": "Kibo in the kibo boxes (奇波小屋) of all slots (20 boxes of 30), counted by the Kibo Box task; when full, catching and hatching stop; auto release is off by default"
+      }
+    }
+  },
+  "KiboBoxValuable": {
+    "_info": {
+      "zh-CN": {
+        "name": "有价值的奇波",
+        "help": "奇波小屋盘点认为值得留的奇波数量（特殊、战斗评级高、可陪练），日志里列出最好的 20 只和位置"
+      },
+      "en-US": {
+        "name": "Valuable Kibo",
+        "help": "Kibo the box check finds worth keeping (special, high combat grades, training partners); the log lists the best 20 and where they are"
       }
     }
   },

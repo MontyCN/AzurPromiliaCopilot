@@ -101,6 +101,10 @@ POPUP_OCR_ALLOWLIST = frozenset({
     'OCR_MINIGAME_REWARD',
     'OCR_MINIGAME_START',
     'OCR_EXPLORE_SECRET',
+    # The text of a forced guide, one of 200: read only once its star and its bubble were found by template
+    'OCR_GUIDE_SPOT',
+    # 跳过引导 of the game, nobody has a frame of it. Read once a second while a guide waits for it
+    'OCR_GUIDE_SKIP',
     'OCR_PUZZLE_GRID',
     'OCR_PUZZLE_GRID_EDITOR',
 })
@@ -339,7 +343,7 @@ def check_ocr_discipline(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
             var_name = assigned_name.get(id(node)) or ocr_label or ''
 
             # Rule 2: Frozen tasks/base/popup.py OCR allowlist
-            if rel == 'tasks/base/popup.py' and var_name not in POPUP_OCR_ALLOWLIST:
+            if rel in ('tasks/base/popup.py', 'tasks/base/guide.py') and var_name not in POPUP_OCR_ALLOWLIST:
                 errors.append(
                     f'{rel}:{node.lineno}: new `{fname}` ({var_name or "unnamed"}) is forbidden in '
                     f'`tasks/base/popup.py` (`ui_additional` hot path); extract a `.webp` `Asset` template '

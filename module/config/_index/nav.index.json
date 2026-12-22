@@ -580,6 +580,12 @@
         "en-US": "闪亮奇珍 (闪亮的硬币)"
       }
     },
+    "card-Shop-ShopEvent": {
+      "i18n": {
+        "zh-CN": "活动商店（流光棱片）",
+        "en-US": "Event Shop (流光棱片)"
+      }
+    },
     "card-SpecialExchange-SpecialExchange": {
       "scheduler": true,
       "i18n": {

@@ -6,11 +6,14 @@ from alasio.base.exception import GameStuckError, GameTooManyClickError
 
 from module.config.config_file import ConfigFile
 from tasks.explore import region_plan
+from tasks.explore.minigames import scarecrow
 from tasks.explore.minigames.data import minigame_spec, minigame_specs
 from tasks.explore.minigames.runner import MINIGAME_FIGHT_TYPES, WorldMinigames, minigame_has_fight
 from tasks.explore.minigames.stats import MinigameStats
 from tasks.map.route.record import RouteRecord
+from tasks.map.world.world import SKIP
 from tasks.tool import team as team_module
+from tasks.tool.team_kibo import TAUNT_KIBO
 
 
 def test_fights_are_the_camps_chests_scarecrows_rescues_strongholds_and_guarded_boards():
@@ -31,10 +34,12 @@ def test_fights_are_the_camps_chests_scarecrows_rescues_strongholds_and_guarded_
 class FakeTeam:
     def __init__(self):
         self.calls = []
+        self.prefer = []
         self.error = {}
 
-    def team_combat(self, enable):
+    def team_combat(self, enable, prefer=()):
         self.calls.append(enable)
+        self.prefer.append(tuple(prefer))
         if enable in self.error:
             raise self.error[enable]
         return True
@@ -71,6 +76,7 @@ def runner(tmp_path, monkeypatch):
     monkeypatch.setattr(region_plan, 'group_targets_by_decisions', lambda *_: [])
     monkeypatch.setattr(region_plan, 'log_region_plan', lambda *_a, **_kw: None)
     monkeypatch.setattr(team_module, 'combat_pending', lambda _name: 0)
+    monkeypatch.setattr(scarecrow, 'PLAYED', True)
     mg.rec = RouteRecord(ConfigFile('test', 'route', folder=str(tmp_path)))
     return mg
 
@@ -80,6 +86,13 @@ def test_a_sweep_with_fights_switches_in_before_the_route_and_back_after(runner)
     # Switched before the first route of the sweep, one switch for both maps
     assert runner.legs and runner.legs[0] == [True]
     assert runner.team.calls == [True, False]
+    # The scarecrow defences want a kibo that taunts the birds off the post
+    assert runner.team.prefer[0] == TAUNT_KIBO
+
+
+def test_fights_without_a_scarecrow_keep_the_mark_scored_kibo(runner):
+    runner.sweep_minigame_types([3], record=runner.rec)
+    assert runner.team.calls[:1] == [True] and runner.team.prefer[0] == ()
 
 
 def test_a_sweep_without_fights_leaves_the_squad(runner):
@@ -198,3 +211,64 @@ def test_ready_runs_out_of_the_fight_first(monkeypatch):
     assert not ReadyScreen(['fight'] * 5).mg._mg_team_ready()
     challenge = ReadyScreen(['clear', 'challenge', 'clear', 'clear'])
     assert not challenge.mg._mg_team_ready() and challenge.retreats == 0
+
+
+class TestSpecialKibo:
+    """Before a challenge that strikes the task looks for a special kibo, there, not from the map."""
+
+    @staticmethod
+    def play(runner, pid, monkeypatch, *, strict=True, clear=True, sight=None, caught=False):
+        """
+        Returns:
+            tuple: The result, the groups the solver found proven in field_must_leave(), None if never entered
+        """
+        runner.config.SpecialKibo = SimpleNamespace(Unproven='strict' if strict else 'usual')
+        runner.mg_rest_enabled = False
+        runner.chest_count = 0
+        runner.is_in_main = lambda: False
+        runner._mg_safe_exit = lambda: None
+        looks, played = [], []
+        monkeypatch.setattr(runner, 'field_special_kibo', lambda: sight, raising=False)
+        monkeypatch.setattr(runner, 'field_special_marker', lambda: caught, raising=False)
+        monkeypatch.setattr(runner, 'field_clear', lambda: looks.append(pid) or clear, raising=False)
+
+        def solver(spec):
+            looks.clear()
+            left = runner.field_must_leave()
+            played.append((left, bool(looks)))
+            return SKIP
+
+        runner.solver_for_type = lambda _type: solver
+        target = minigame_spec(pid).to_route_target()
+        runner._last_mg_scan_sig = target.plane, target.region
+        assert runner.collect_minigame(SimpleNamespace(target=target, position=target.position)) == SKIP
+        assert runner._mg_groups == ()
+        return played
+
+    @pytest.mark.parametrize('pid', [20267, 20127, 20398])
+    def test_strict_looks_first_and_leaves_when_not_clear(self, runner, monkeypatch, pid):
+        assert self.play(runner, pid, monkeypatch, clear=False) == []
+
+    def test_after_the_look_proven_guards_need_no_second_one(self, runner, monkeypatch):
+        # No mount comes out during a round: the purification's own groups are proven by the game data
+        assert self.play(runner, 20127, monkeypatch) == [(False, False)]
+        # The moles have no enemies of their own
+        assert self.play(runner, 20267, monkeypatch) == [(False, True)]
+
+    def test_a_challenge_without_strikes_is_played_without_a_look(self, runner, monkeypatch):
+        assert self.play(runner, 10166, monkeypatch, clear=False, sight=('marker', 0., 0., 0.)) == [(True, True)]
+
+    @pytest.mark.parametrize('sight, caught, entered', [
+        (('marker', 0., 0., 0.), False, False), (('marker', 0., 0., 0.), True, True),
+        (('rare', 0., 0., 0.), True, False)])
+    def test_a_marker_is_reacted_to_first_whatever_the_setting(self, runner, monkeypatch, sight, caught, entered):
+        assert bool(self.play(runner, 20267, monkeypatch, strict=False, sight=sight, caught=caught)) is entered
+
+
+def test_a_scarecrow_never_won_is_left_out_for_that_reason_only(runner, monkeypatch):
+    monkeypatch.setattr(scarecrow, 'PLAYED', False)
+    plans = []
+    monkeypatch.setattr(region_plan, 'build_region_plan',
+                        lambda pid, targets, **kw: plans.extend(minigame_spec(t.ref).type for t in targets) or [])
+    runner.sweep_minigame_types([3, 23, 24], record=runner.rec)
+    assert set(plans) == {3, 24} and not runner.rec.entries

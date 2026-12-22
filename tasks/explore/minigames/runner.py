@@ -220,6 +220,11 @@ def minigame_has_fight(spec: Optional[MinigameSpec]) -> bool:
     return True
 
 
+def minigame_attacks(spec: Optional[MinigameSpec]) -> bool:
+    """A round that cannot be won without striking: a fight, or the moles (24), whose strikes reach what stands by."""
+    return minigame_has_fight(spec) or (spec is not None and spec.type == 24)
+
+
 def team_sweep(func):
     """A sweep switches to the combat squad at most once and back once, at the end of the outermost sweep."""
     @functools.wraps(func)
@@ -2626,6 +2631,33 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
             41: self.solve_t41_count_cloud,
         }.get(int(ptype))
 
+    # World enemy groups of the challenge played now, () where nobody looked for a special kibo beside them
+    _mg_groups = ()
+
+    def _mg_play(self, spec, solver) -> str:
+        """
+        Run the solver. Before a challenge that strikes: the marker of a special kibo near is reacted to as the player
+        set it, and under strict field_must_leave() looks for one from the mount. That look counts for the wild kibo
+        beside the challenge; its own enemies go by their group from then on, as no mount comes out during a round.
+        """
+        if not minigame_attacks(spec):
+            return solver(spec)
+        special = self.field_special_kibo()
+        if special is not None and not (special[0] == 'marker' and self.field_special_marker()):
+            logger.info(f'WorldMinigames: special kibo {special} by pl={spec.id}, not played')
+            return SKIP
+        if self.field_must_leave():
+            self.field_unproven_log(f'小游戏 {spec.id}', f'Minigame {spec.id}')
+            return SKIP
+        self._mg_groups = tuple(o.expand_id for o in spec.objects_by_spawner(99010, 99012, 99016))
+        try:
+            return solver(spec)
+        finally:
+            self._mg_groups = ()
+
+    def field_must_leave(self, groups=(), boss=None):
+        return super().field_must_leave(groups or (() if boss is not None else self._mg_groups), boss)
+
     def collect_minigame(self, stop) -> str:
         """Dispatch a `RouteStop(kind='minigame')` to its type-specific solver."""
         wind_review = vars(self).pop('_wind_node_review', None)
@@ -2695,7 +2727,7 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
 
                 res = inspect_purification(self, spec, stop)
                 if res is None:
-                    res = solver(spec)
+                    res = self._mg_play(spec, solver)
             elif (spec.type == 9 and spec.id in FIRE_LOOKOUTS and game_lang() == 'cn'
                   and getattr(tgt, 'position', None) == FIRE_LOOKOUTS[spec.id]):
                 res = SKIP
@@ -2730,14 +2762,14 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
                     from tasks.explore.minigames.rewards import forget_gold
 
                     if forget_gold(self, spec):
-                        res = solver(spec)
+                        res = self._mg_play(spec, solver)
                     else:
                         from tasks.explore.minigames.altar import _chests_gone
 
                         if _chests_gone(self, spec):
                             res = DONE
             else:
-                res = solver(spec)
+                res = self._mg_play(spec, solver)
             # T04 checks transfer to the opposite gate. T21 checks the found banner twice,
             # then a shutter press and automatic return to the world. T29 verifies both
             # objectives and the 0/1 -> 1/1 change at the treasure itself (PL11018).
@@ -2818,6 +2850,18 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
         self._mg_tried = stop.target.key
         return res
 
+    def _mg_playable(self, targets) -> list:
+        """
+        The targets without the scarecrow, as long as its defence has not been won once (scarecrow.PLAYED). Nothing is
+        recorded.
+        """
+        from tasks.explore.minigames import scarecrow
+
+        if scarecrow.PLAYED or not any(minigame_spec(t.ref).type == 23 for t in targets):
+            return targets
+        scarecrow.unplayed_log()
+        return [t for t in targets if minigame_spec(t.ref).type != 23]
+
     def _mg_waiting_log(self, record, planes):
         """The spots left out of the sweep because their solver keeps losing them, by type"""
         waiting = {}
@@ -2874,11 +2918,14 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
         if not fights:
             return
         self._mg_team_combat = True
+        # T23: the birds go for the guarded post, a kibo that taunts turns them on the squad (scarecrow.py)
+        from tasks.tool.team_kibo import TAUNT_KIBO
+        prefer = TAUNT_KIBO if any(minigame_spec(ref).type == 23 for ref in fights) else ()
         logger.info(f'WorldMinigames: {len(fights)} challenges with a fight ahead (pl={fights[:6]}), '
-                    f'switching to the combat squad')
+                    f'switching to the combat squad{", taunting kibo first" if prefer else ""}')
         ok = False
         try:
-            ok = self._mg_team_ready() and self._mg_team_set().team_combat(True)
+            ok = self._mg_team_ready() and self._mg_team_set().team_combat(True, prefer=prefer)
         except (GameTooManyClickError, GameStuckError) as e:
             logger.warning(f'WorldMinigames: {type(e).__name__} while switching the squad')
             self.device.click_record_clear()
@@ -3101,6 +3148,7 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
                                                   else stronghold_route_target(t))
                 targets = [adjusted[t.spawner](t) if t.spawner in adjusted else t for t in targets]
                 targets = [t for t in targets if not any(g.covers(*t.position) for g in gates)]
+            targets = self._mg_playable(targets)
             if not targets:
                 logger.info(f'WorldMinigames: 0 remaining targets on {MapPlane.find(pid).cn} for types={t_list}')
                 continue

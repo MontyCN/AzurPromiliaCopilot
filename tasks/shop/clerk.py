@@ -13,6 +13,7 @@ from alasio.logger import logger
 
 from assets.base.popup.asset import GET_REWARD
 from assets.codex.shop.asset import SHOP_CHECK as CODEX_SHOP_CHECK
+from assets.event.shop.asset import EVENT_SHOP_CHECK
 from assets.freebies.asset import SHOP_CHECK
 from assets.home.scene.asset import RARE_SHOP_CHECK
 from assets.shop.world.asset import WORLD_SHOP_CHECK
@@ -153,7 +154,7 @@ RETRY_TRIES = 3
 # After a purchase: the limit on its card did not go down; nothing on the page tells if something was bought
 UNMOVED, UNTOLD = -1, -2
 # What shows a page of a shop, none of it is seen through a dialog or a popup
-SHOP_PAGES = (RARE_SHOP_CHECK, SHOP_CHECK, CODEX_SHOP_CHECK, WORLD_SHOP_CHECK)
+SHOP_PAGES = (RARE_SHOP_CHECK, SHOP_CHECK, CODEX_SHOP_CHECK, WORLD_SHOP_CHECK, EVENT_SHOP_CHECK)
 
 
 class ShopClerk(ShopUI):
@@ -660,10 +661,19 @@ class ShopClerk(ShopUI):
         opened = [ShopGoods.instances[note['id']] for note in notes]
         # the candidates of gifts are the ones wanted today
         candidates = list(candidates) + [g for g in opened if g not in candidates]
-        scanned = affordable + [g for g in opened if g not in affordable]
+        # What is saved for has to be seen too, or the plan spends the balance on what comes after it
+        save = plan_kwargs.get('save', False)
+        looked = wanted if save else affordable
+
+        def missed():
+            if save:
+                return unseen_before(cards, looked, balance, buyable=buyable, **plan_kwargs)
+            return unseen_first(cards, looked, balance, buyable=buyable, **plan_kwargs)
+
+        scanned = looked + [g for g in opened if g not in looked]
         cards = self.shop_scan(grid, candidates, wanted=scanned, sections=sections)
         cur_view = getattr(self, '_shop_scan_view', 0)
-        first = unseen_first(cards, affordable, balance, buyable=buyable, **plan_kwargs)
+        first = missed()
         if first is not None:
             # a scan that missed a part of the grid plans the wrong goods (live: 危机讨伐 read from its end)
             logger.warning(f'{first.cn}({first.id}) would come first and was not seen, scan again')
@@ -672,7 +682,7 @@ class ShopClerk(ShopUI):
             for goods, card in again.items():
                 if goods not in cards or (cards[goods].left < 0 <= card.left):
                     cards[goods] = card
-            first = unseen_first(cards, affordable, balance, buyable=buyable, **plan_kwargs)
+            first = missed()
             if first is not None:
                 logger.info(f'{first.cn}({first.id}) is not on the page')
         settled, assumed, untold = [], [], []
@@ -701,6 +711,10 @@ class ShopClerk(ShopUI):
                 item = tuple(goods.item[:2])
                 plan_kwargs['caps'] = {**caps, item: max(caps[item] - count * max(int(goods.item[2] or 1), 1), 0)}
         plan = plan_purchase(shop_offers(cards, buyable), balance, **plan_kwargs)
+        if save and first is not None:
+            logger.warning(f'Buy nothing that comes after {first.cn}({first.id}) today')
+            order = purchase_order(cards, looked, buyable=buyable, **plan_kwargs)
+            plan = [(g, n) for g, n in plan if order.index(g) < order.index(first)]
         self.shop_plan = tuple(plan)
         logger.attr('ShopPlan', plan_text(plan))
         bought = []
@@ -790,6 +804,47 @@ def has_twin(goods, candidates):
     its section (live: the twin read 2 -> 2 at the place of the one bought).
     """
     return any(g != goods and same_goods(g, goods) for g in candidates)
+
+
+def purchase_order(cards, wanted, buyable=None, **plan_kwargs):
+    """
+    Args:
+        cards (dict[ShopGoods, ShopCard]): shop_scan()
+        wanted (list[ShopGoods]): What the filter may buy, goods without a card count as on sale with their whole limit
+        buyable (list[ShopGoods] | None): shop_trade()
+        **plan_kwargs: plan_purchase()
+
+    Returns:
+        list[ShopGoods]: Everything the plan would buy with money enough, in its order
+    """
+    unseen = [Offer(goods=g, left=g.limit) for g in wanted if g not in cards and g.limit > 0]
+    offers = shop_offers(cards, buyable) + unseen
+    plan_kwargs = {**plan_kwargs, 'save': False, 'budget': None}
+    price = sum(o.goods.price * max(o.left, 0) for o in offers) + plan_kwargs.get('reserve', 0)
+    return [goods for goods, _ in plan_purchase(offers, price, **plan_kwargs)]
+
+
+def unseen_before(cards, wanted, balance, buyable=None, **plan_kwargs):
+    """
+    For a shop that is saved for (`save` of plan_purchase()): its sold out goods stay on the page, so goods without a
+    card were missed by the scan, whatever their limit.
+
+    Args:
+        cards (dict[ShopGoods, ShopCard]): shop_scan()
+        wanted (list[ShopGoods]):
+        balance (int):
+        buyable (list[ShopGoods] | None): shop_trade()
+        **plan_kwargs: plan_purchase()
+
+    Returns:
+        ShopGoods | None: The first goods missed, if the plan would buy something that comes after them
+    """
+    order = purchase_order(cards, wanted, buyable=buyable, **plan_kwargs)
+    missed = next((i for i, goods in enumerate(order) if goods not in cards), None)
+    if missed is None:
+        return None
+    plan = plan_purchase(shop_offers(cards, buyable), balance, **plan_kwargs)
+    return order[missed] if any(order.index(goods) > missed for goods, _ in plan) else None
 
 
 def spent(bought):

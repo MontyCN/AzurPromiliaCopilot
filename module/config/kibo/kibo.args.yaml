@@ -55,20 +55,40 @@ KiboCatch:
 
 KiboBox:
   args:
+    # Boxes looked through in one run, each box once a week
+    BoxPages:
+      value: 3
+      range: 1~20
     AutoLockPrecious: true
-    AutoRelease: false
+    # 自动放生, a strategy of the player: tasks/kibo/release.py
+    ReleaseMode:
+      value: 'off'
+      option: [ 'off', preview, nearly_full, always ]
+    ReleaseThreshold:
+      value: 90
+      range: 50~100
+    ReleaseGrade:
+      value: B
+      option: [ D, C, B, A ]
     KeepPurpleGenes: true
     ReservePerSpecies:
-      value: 1
-      range: 1~5
-    BoxPages:
-      value: 1
-      range: 1~20
-    # State, not shown: the day every box of a full 奇波小屋 was last looked through, e.g. "2026-12-16"
-    FullAudit:
+      value: 3
+      range: 1~10
+    ReleaseKeepSpecies:
+      dt: textarea
+      value: ""
+    ReleasePerRun:
+      value: 10
+      range: 1~30
+    # State, not shown: the release settings of the last preview, a run with others only lists
+    ReleasePreviewed:
       dt: input
       hide: true
       value: ""
+    # Not shown: the switch before ReleaseMode, on becomes 'preview' once
+    AutoRelease:
+      hide: true
+      value: false
 
 KiboDuel:
   args:

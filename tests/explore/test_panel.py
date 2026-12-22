@@ -469,3 +469,17 @@ class TestWorldFacilities:
         # 3. pl=62061 (215.181, -292.502, y=161.462) right outside WorldGate_1001409 (x<=215.0) is clear for flight
         wc_live = col_mod.WorldCollectibles('apc', device=wc.device)
         assert wc_live.nav_flight_clear_of_gates(100000, (293.54, -338.08), (215.181, -292.502)) is True
+
+
+def test_village_map_has_no_panel_and_is_not_clicked():
+    # 12-22 18:03: the clicks at the place of the 探索度 button put up 创建标注 on the map of 夏露露村
+    from unittest.mock import MagicMock
+
+    from tasks.explore.panel import audit_plane_explore_panel, claim_explore_rewards
+
+    wc = MagicMock()
+    assert audit_plane_explore_panel(wc, 200000) == []
+    assert claim_explore_rewards(wc, 200000) == 0
+    wc.bigmap_plane_set.assert_not_called()
+    wc.click_interval.assert_not_called()
+    wc.appear_then_click.assert_not_called()

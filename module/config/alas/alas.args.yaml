@@ -52,6 +52,10 @@ ErrorHandling:
     OtherDeviceMinutes:
       value: 30
       range: 5~720
+    # A guide of a first visit that spends, sells, buys or fights: stop the task, or take the skip the game offers after 3 min
+    FirstVisitGuide:
+      value: stop
+      option: [ stop, skip ]
 
 DataUpdate:
 

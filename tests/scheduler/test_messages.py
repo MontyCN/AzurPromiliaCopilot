@@ -8,7 +8,7 @@ from alasio.base.scheduler.scheduler import AlasioScheduler, SchedulerError
 from alasio.base.scheduler.task_record import TaskRecordError
 from alasio.base.timer import getnow
 
-from module.exception import GameMaintenanceError, GameNotRunningError, GameStuckError, NeedPlayerError
+from module.exception import GameMaintenanceError, GameNotRunningError, GameStuckError, GuideWaitsError, NeedPlayerError
 from module.explain import LANGS, explain
 from module.main import Scheduler
 from module.pause import PauseEntry
@@ -42,6 +42,87 @@ def scheduler(sent):
 
 
 class TestPause:
+    def test_guide_is_quoted_at_the_first_pause(self, scheduler, sent):
+        scheduler.errors['Dungeon'] = [GuideWaitsError('点击观测一次')]
+        assert scheduler._run_task('Dungeon') is False
+        (event, title, lines), = sent
+        assert event == 'pause' and '新手引导' in title
+        assert '引导写着：「点击观测一次」' in lines
+        # No second try: the guide is still there
+        assert test_pause.minutes(scheduler, 'Dungeon') == 30
+
+    def test_task_stuck_under_a_guide(self, scheduler, sent, monkeypatch):
+        monkeypatch.setattr('tasks.base.guide.find_waiting_guide', lambda image: '点击观测一次')
+        scheduler.config.ErrorHandling = SimpleNamespace(FirstVisitGuide='stop')
+        monkeypatch.setattr(scheduler, '_rescue_game', lambda: pytest.fail('no X answers under a guide'))
+        scheduler.errors['Dungeon'] = stuck(1)
+        assert scheduler._run_task('Dungeon') is False
+        assert scheduler.pause_record.get('Dungeon').reason == 'guide_waits'
+        assert '引导写着：「点击观测一次」' in sent[0][2]
+
+    def test_guide_is_skipped_for_a_stuck_task(self, scheduler, sent, monkeypatch):
+        monkeypatch.setattr('tasks.base.guide.find_waiting_guide', lambda image: '点击观测一次')
+        monkeypatch.setattr('tasks.base.ui.UI.guide_skip', lambda self: True)
+        monkeypatch.setattr(scheduler, '_rescue_game', lambda: True)
+        scheduler.config.ErrorHandling = SimpleNamespace(FirstVisitGuide='skip')
+        scheduler.errors['Dungeon'] = stuck(1)
+        assert scheduler._run_task('Dungeon') is False
+        # tried again at once, the guide does not come back
+        assert scheduler.pause_record.get('Dungeon').reason == 'stuck'
+        assert 'Dungeon' not in scheduler.config.next_run and sent == []
+
+    def test_guide_over_the_main_screen_restarts_a_few_times_only(self, scheduler, sent):
+        scheduler.config.ErrorHandling = SimpleNamespace(FirstVisitGuide='stop')
+        scheduler._guide_look = lambda detail: ('', False)
+        scheduler.errors['RestartGame'] = [GuideWaitsError('点击观测') for _ in range(4)]
+        for _ in range(3):
+            scheduler._run_task('RestartGame')
+        assert scheduler.waits == [10, 30, 60]
+        assert len(sent) == 1 and '引导写着：「点击观测」' in sent[0][2]
+        with pytest.raises(SchedulerError) as e:
+            scheduler._run_task('RestartGame')
+        assert e.value.__cause__.key == 'guide_stop'
+        # the next start counts anew
+        assert scheduler.pause_record.get('RestartGame') is None
+
+    def test_no_restart_while_the_guide_stands(self, scheduler, monkeypatch):
+        scheduler.config.ErrorHandling = SimpleNamespace(FirstVisitGuide='stop')
+        shown = ['点击观测'] * 50 + ['点击返回按钮', 'talk', '点击关闭按钮', '点击关闭按钮']
+        scheduler.device.stuck_record_clear = lambda: None
+        scheduler.device.screenshot = lambda: shown.pop(0)
+        monkeypatch.setattr('tasks.base.guide.guide_on_screen', lambda image: image)
+        monkeypatch.setattr('tasks.base.guide.find_waiting_guide', lambda image: '')
+        scheduler.errors['RestartGame'] = [GuideWaitsError('点击观测')]
+        assert scheduler._run_task('RestartGame') is False
+        # it waits while the player goes on with it, a step nobody takes for two looks is for APC
+        assert scheduler.waits == [10] * 51 + [2] * 3 and shown == []
+        assert scheduler.pause_record.get('RestartGame').tries == {'guide_waits': 1}
+
+    @pytest.mark.parametrize('change', ('restart', 'skip', 'other'))
+    def test_player_ends_the_wait_for_a_guide(self, scheduler, monkeypatch, change):
+        scheduler.config.ErrorHandling = SimpleNamespace(FirstVisitGuide='stop')
+        waits, looks = [], []
+
+        def wait(until):
+            waits.append(until)
+            if len(waits) > 1:
+                return True
+            if change == 'restart':
+                scheduler.config.next_run['RestartGame'] = getnow()
+            elif change == 'skip':
+                scheduler.config.ErrorHandling = SimpleNamespace(FirstVisitGuide='skip')
+            return False
+
+        monkeypatch.setattr(scheduler, '_restart_wait', wait)
+        monkeypatch.setattr(scheduler, '_guide_look', lambda detail: looks.append(1) or ('', False))
+        scheduler.errors['RestartGame'] = [GuideWaitsError('点击观测')]
+        scheduler._run_task('RestartGame')
+        # another setting is no reason to look or to restart early
+        assert (len(waits), len(looks)) == ((2, 1) if change == 'other' else (1, 0))
+
+    def test_game_that_can_not_be_looked_at(self, scheduler):
+        assert scheduler._guide_look('点击观测') == ('', False)
+
     def test_only_the_first_pause_of_a_row_is_sent(self, scheduler, sent):
         scheduler.errors['Dungeon'] = stuck(4)
         for _ in range(4):
@@ -131,6 +212,18 @@ class TestHistory:
         for _ in range(3):
             scheduler._run_task('Gather')
         assert [event for event, _, _ in sent] == ['need_you']
+
+    def test_the_first_list_of_an_event_shop_is_told(self, monkeypatch, scheduler, sent):
+        from module.base.server_day import server_day
+        records = {'10001': {'shop_seen': server_day(), 'shop_plan': [[1001515, 10], [1001514, 4]]}}
+        monkeypatch.setattr('tasks.event.record.event_records', lambda config: records)
+        monkeypatch.setattr(scheduler.history, 'task_done', lambda *args: {'level': {}})
+        for _ in range(2):
+            scheduler._history_done('Shop', True, None)
+        assert [event for event, _, _ in sent] == ['need_you']
+        assert sent[0][2][-1] == '传奇星赐启辉礼盒 x10、永耀之星辰·煌 x4'
+        records['10001']['shop_seen'] = '2026-01-01'
+        assert scheduler._event_shop_plan() == []
 
     def test_an_empty_mine_is_told_once_a_day(self, monkeypatch, scheduler, sent):
         from module.base.server_day import server_day

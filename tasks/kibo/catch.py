@@ -99,6 +99,9 @@ AIM_ADSORB_STEPS = 60
 # Finger px between two probes of the selection, and how far from where it was found its edge is looked for
 AIM_STEP = 6
 AIM_REACH = 72
+# Finger offsets tried for a release that throws at nothing, and the red X that shows while the button is held
+AIM_CANCEL = ((0, 0), (-110, 0), (110, 0), (0, -110))
+AIM_CANCEL_X = (151, 274)
 # The crosshair is on the body of a kibo when the body point under its plate is this close, px
 AIM_ON = 10
 # A plate farther than this from where the last one was is another kibo, px
@@ -216,8 +219,13 @@ class AimHold:
     def cancel(self):
         # Back to where the finger went down and up there: the camera turns back to where it was and the card flies
         # at nothing, it comes back to the column (「奇特的星结卡 x1」), a throw at nothing costs no card.
-        # Releasing on the red X instead leaves the camera turned far up and left, the drag there turns it
+        # Releasing on the red X instead leaves the camera turned far up and left, the drag there turns it.
+        # With a kibo under the crosshair there it is a real throw: KiboCatchUI.aim_cancel() looks first
         self._move_to(self.origin, wait=300)
+        self.release()
+
+    def cancel_x(self):
+        self._move_to(AIM_CANCEL_X, wait=300)
         self.release()
 
 
@@ -825,6 +833,25 @@ class KiboCatchUI(UI):
         logger.info('No kibo selected')
         return False
 
+    def aim_cancel(self, hold):
+        """
+        Lift the finger without throwing at a kibo: where none is selected, else on the red X.
+
+        Pages:
+            in: star-link mode, the throw button held
+            out: star-link mode, the throw button not held
+        """
+        for offset in AIM_CANCEL:
+            if self.aim_probe(hold, offset):
+                continue
+            if offset == (0, 0):
+                hold.cancel()
+            else:
+                hold.release()
+            return
+        logger.info('Star-link aim cancelled on the red X')
+        hold.cancel_x()
+
     def aim_edge(self, hold, start, direction, step=AIM_STEP, reach=AIM_REACH, settle=AIM_SETTLE):
         """
         Go from a selected finger offset in one direction until the selection is lost.
@@ -1063,7 +1090,7 @@ class KiboCatchUI(UI):
             elif thrown:
                 hold.release()
             else:
-                hold.cancel()
+                self.aim_cancel(hold)
         if thrown:
             logger.info(f'Star-link throw ({self.aim_how}) at {hold.offset[0]:+d},{hold.offset[1]:+d}, '
                         f'rate {self.aim_rate}%')

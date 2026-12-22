@@ -538,6 +538,33 @@ def test_altitude_holds_through_a_jump_until_three_readings_agree():
     assert altitude.height == pytest.approx(224.6 - (22 ** 2 - 16) ** .5, abs=1.)
 
 
+def test_a_side_seen_twice_corrects_the_height_although_it_still_moves():
+    # 20118, 12-22 18:20:37-39: the seed 20 m, then 30 m under the rider, believed 8 m under it. Both were refused
+    seed = (0., 0., 240.7)
+    altitude = Altitude(232.7)
+    altitude.anchor(232.7)
+    assert altitude.measure(seed, 6.4, Marker(425, 566, 20), 6.4) == 0.
+    altitude.move(1, .8)
+    altitude.measure(seed, 6.1, Marker(544, 594, 30), 6.1)
+    assert altitude.height == pytest.approx(240.7 + 29.4, abs=1.)
+
+
+def test_a_roof_over_the_rider_is_left_the_way_it_came():
+    # 20017, 12-22 18:37:03: under the arch, the climb held, the seed 29 m off for a minute
+    course = race.Course.from_spec(minigame_spec(20017))
+    ui = SimpleNamespace(is_flying=lambda: True)
+    pilot = race_pilot.Pilot(ui, course, None, None)
+    for i in range(12):
+        pilot._ceiling((346.7, 684.5 + 2. * (11 - i)), None, i * .5)
+    pilot.vertical = 1
+    for i in range(6):
+        pilot._ceiling((346.7, 684.5), Marker(645, 132, 29 - i), 10. + i)
+    assert not pilot.detour
+    for i in range(6):
+        pilot._ceiling((346.7, 684.5), Marker(645, 132, 24), 16. + i)
+    assert pilot.detour == [(346.7, 696.5)]
+
+
 def test_pilot_flies_on_through_one_frame_off_the_world_hud(fly, monkeypatch):
     # PL10117 04:59:34: one frame off the world HUD 7 s in ended the pilot; the race ran on unflown
     original = Rider.fix
@@ -560,3 +587,23 @@ def test_pilot_climbs_over_a_tall_obstacle_off_the_grid(fly, pl, seed):
     rider, result, _ = fly(pl, wall=wall)
     assert result
     assert rider.count == len(rider.course.seeds)
+
+
+def test_pilot_probe_takes_the_side_from_the_range_held_still(clock, monkeypatch):
+    # PL20134 run 28: side cues flipped frame to frame round orb 3; held still the range alone decides
+    rider = Rider(clock, 20134)
+    pulses = []
+    monkeypatch.setattr(race_pilot, 'fly_pulse', lambda device, direction, seconds: pulses.append(direction))
+    pilot = Pilot(rider.ui, rider.course, Timer(100.).start(), rider)
+    seed = (0., 0., 224.6)
+    pilot.altitude.height = 245.
+    # 20 m off by the range, the estimate above: the first pulse dives
+    assert pilot._probe(seed, 3., Marker(640, 300, 20)) and pulses == [-1]
+    # The gap grew: the seed is above, climb, and the estimate goes under it
+    assert pilot._probe(seed, 3., Marker(640, 300, 24)) and pulses == [-1, 1]
+    assert pilot.altitude.height < 224.6 - 20.
+    # The gap shrank: keep climbing
+    assert pilot._probe(seed, 3., Marker(640, 300, 19)) and pulses == [-1, 1, 1]
+    # Within 4 m of its height, or far off planarly, no probing
+    assert not pilot._probe(seed, 3., Marker(640, 300, 4))
+    assert not pilot._probe(seed, 12., Marker(640, 300, 20))

@@ -336,7 +336,8 @@ def test_t14_locked_rotary_pillars_then_investigate_the_sign(monkeypatch):
     assert ui.moves[-1] == child.object_world_pos(child.objects_by_spawner(30100)[0])
 
 
-@pytest.mark.parametrize('rows, gone, far', [([], True, False), ([_row('开启宝箱')], False, False), ([], False, True)])
+@pytest.mark.parametrize('rows, gone, far', [
+    ([], True, False), ([_row('开启宝箱'), _row('开启宝箱', (805, 420))], False, False), ([], False, True)])
 def test_t14_finished_altar_with_no_chest_row_left_has_its_rewards(monkeypatch, rows, gone, far):
     """12-16 19:26 PL10145: three taps opened all three chests, the tier claim credited two."""
     from types import SimpleNamespace
@@ -384,3 +385,20 @@ def test_t14_6040900_pillars_take_the_four_position_path(monkeypatch):
     for cid in (10217, 10218):
         altar._child(_ui(spec), child_playable_spec(spec, cid), 2)
     assert paths == {10217: T14_PILLAR_HAMILTONIAN, 10218: T14_PILLAR_HAMILTONIAN_4}
+
+
+def test_t14_a_sole_chest_row_left_at_the_cluster_is_opened(monkeypatch):
+    """21:32:14 (mg-altar8) PL12062: the gold chest still offered its row at the centre after the tier claim."""
+    from types import SimpleNamespace
+
+    spec = minigame_spec(12062)
+    ui = _ui(spec)
+    ui.device.image = np.zeros((720, 1280, 3), np.uint8)
+    ui.chest_count = 0
+    ui._active_route_record = SimpleNamespace(entries={spec.to_route_target().key: {'rewards': {'opened': 2}}})
+    opened = []
+    ui.interact_until_gone = lambda *a, **k: opened.append(1) or True
+    ui.loop = lambda **kw: range(8)
+    monkeypatch.setattr(OCR_MG_INTERACT, 'detect_and_ocr', lambda _: [] if opened else [_row('宝箱')])
+    assert altar._chests_gone(ui, spec) is True
+    assert opened == [1] and ui.chest_count == 1

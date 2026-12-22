@@ -273,6 +273,7 @@ class ConfigGenerated(AlasioConfigBase):
     ShopDusk: "shop.ShopDusk"
     ShopStarTrack: "shop.ShopStarTrack"
     ShopShiny: "shop.ShopShiny"
+    ShopEvent: "shop.ShopEvent"
     ShopTickets: "shop.ShopTickets"
     ShopShinySpent: "shop.ShopShinySpent"
 
@@ -343,6 +344,7 @@ class ConfigGenerated(AlasioConfigBase):
     KiboDuelWeek: "dashboard.KiboDuelWeek"
     KiboCodex: "dashboard.KiboCodex"
     KiboBoxFill: "dashboard.KiboBoxFill"
+    KiboBoxValuable: "dashboard.KiboBoxValuable"
     KiboShell: "dashboard.KiboShell"
     KiboEggWeek: "dashboard.KiboEggWeek"
     GrowTeamLevel: "dashboard.GrowTeamLevel"

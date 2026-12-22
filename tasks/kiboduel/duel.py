@@ -742,14 +742,21 @@ class KiboDuelUI(WorldInteract):
         """
         # One back key per 3 s: a second one before the arrow shows leaves the map for 奇波对决中心
         back = Timer(3)
-        for _ in self.loop(timeout=20):
+        # The tutorial of the first visit has twelve steps, a bubble without a button goes on with any tap
+        for _ in self.loop(timeout=60):
             if not self.appear(DUEL_MAP_CHECK):
                 logger.warning('Duel map left while closing its panel')
                 return False
+            if self.handle_guide():
+                back.reset()
+                continue
             if self.appear(MENU_BACK) and not self.appear(DUEL_REGION_CHECK):
                 return True
             if back.reached():
                 self.duel_map_deselect()
+                # Bounded by the timeout; the tutorial takes more taps than the guard against repeated clicks allows
+                self.device.click_record_remove('KEY_BACK')
+                self.device.click_record_remove(DUEL_MAP_BLANK)
                 back.reset()
         return False
 

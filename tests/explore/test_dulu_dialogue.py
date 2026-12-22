@@ -43,6 +43,7 @@ def test_herd_dialogue_corrects_one_verified_landing_before_rereading(monkeypatc
     monkeypatch.setattr(escort, '_start_herd', start)
     # The measured retry alone. Facing Guagua afterwards has its own test.
     monkeypatch.setattr(escort, '_face_guagua', lambda *a: False)
+    monkeypatch.setattr(escort, '_talk_round', lambda *a: False)
     if bad == 'no_ground':
         monkeypatch.setattr('tasks.explore.minigames.cage_route._floor', lambda *a: None)
     frame = 0

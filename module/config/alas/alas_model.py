@@ -41,11 +41,13 @@ class TaskTurns(a.GroupBase):
 
 
 LITERAL_ErrorHandling_OtherDevice = t.Literal['wait', 'stop']
+LITERAL_ErrorHandling_FirstVisitGuide = t.Literal['stop', 'skip']
 
 
 class ErrorHandling(a.GroupBase):
     OtherDevice: LITERAL_ErrorHandling_OtherDevice = 'wait'
     OtherDeviceMinutes: e.Annotated[int, m.Meta(ge=5, le=720)] = 30
+    FirstVisitGuide: LITERAL_ErrorHandling_FirstVisitGuide = 'stop'
 
 
 LITERAL_Notify_Channel = t.Literal[

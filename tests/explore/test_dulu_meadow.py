@@ -237,3 +237,63 @@ def test_only_the_first_route_passes_its_meadow_spec(scene, monkeypatch):
     calls = escort.drive_dulu.call_args_list
     assert len(calls) == 2 and calls[0].kwargs['meadow'] == spec and 'meadow' not in calls[1].kwargs
     assert escort._start_herd.call_args_list == [call(ui, spec, 3)]
+
+
+def test_backs_off_from_the_dulu_instead_of_ending_the_drive(scene, monkeypatch):
+    # 12-20 01:50:38-47 20111: the Dulu 8.3 m off the pen, the player 3.7 m behind it, every arc crossed its flight
+    # zone and the review ended a working drive
+    spec, props, ui = scene
+    seen = iter([((864.286, 1298.169), (855.341, 1297.211))])
+
+    def acquire(main, expected, budget, reference, rear_spec):
+        point = next(seen, None)
+        if point is None:
+            return None
+        main.minimap.position, animal = point
+        return animal
+
+    monkeypatch.setattr(dulu, '_reacquire', acquire)
+    here, animal = (859.31, 1295.54), (855.923, 1298.191)
+
+    def observe(*a, **kw):
+        ui.minimap.position = here
+        return animal, None
+
+    monkeypatch.setattr(dulu, '_observe', observe)
+    monkeypatch.setattr(dulu, '_lineup', lambda *a, **kw: (861.5, 1291.0))
+    monkeypatch.setattr(field, 'would_scatter', lambda *a: True)
+    delivered = Mock(return_value=False)
+    dulu.drive_dulu(ui, field.FIRST, field.PEN, budget=SimpleNamespace(reached=lambda: False), props=props,
+                    delivered=delivered, meadow=spec)
+    backs = [c.args[2] for c in dulu._step.call_args_list]
+    assert backs and math.dist(backs[-1], animal) == pytest.approx(10.5, abs=.01)
+    # straight away from the Dulu, away from the pen
+    assert math.dist(backs[-1], field.PEN[:2]) > math.dist(here, field.PEN[:2])
+
+
+def test_backs_off_from_8_7_m_as_well(scene, monkeypatch):
+    # 12-20 13:16:04 (run 34): the review left the player 8.7 m from the Dulu, the arc still crossed its zone
+    spec, props, ui = scene
+    seen = iter([((863.428, 1297.246), (855.43, 1297.249))])
+
+    def acquire(main, expected, budget, reference, rear_spec):
+        point = next(seen, None)
+        if point is None:
+            return None
+        main.minimap.position, animal = point
+        return animal
+
+    monkeypatch.setattr(dulu, '_reacquire', acquire)
+    here, animal = (863.41, 1293.0), (856.185, 1297.841)
+
+    def observe(*a, **kw):
+        ui.minimap.position = here
+        return animal, None
+
+    monkeypatch.setattr(dulu, '_observe', observe)
+    monkeypatch.setattr(dulu, '_lineup', lambda *a, **kw: (864.0, 1290.0))
+    monkeypatch.setattr(field, 'would_scatter', lambda *a: True)
+    dulu.drive_dulu(ui, field.FIRST, field.PEN, budget=SimpleNamespace(reached=lambda: False), props=props,
+                    delivered=Mock(return_value=False), meadow=spec)
+    backs = [c.args[2] for c in dulu._step.call_args_list]
+    assert backs and math.dist(backs[-1], animal) == pytest.approx(10.5, abs=.01)

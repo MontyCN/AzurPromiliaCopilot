@@ -264,3 +264,17 @@ def test_marker_step_out_keeps_clear_of_the_herd_field():
     posts = [spec.object_world_pos(o)[:2] for o in spec.objects_by_spawner(6040750, 6021850)]
     assert out[1] < 495.  # not into the field to the north
     assert min(math.dist(out[:2], p) for p in posts) > 2.
+
+
+def test_marker_tick_before_never_walks_for_the_exact_pose_entries():
+    # 12-19 21:46:47-47:03 12040: back from the step out 0.6 m off the arrival, the Guagua approach refused
+    from types import SimpleNamespace
+
+    from tasks.explore.minigames import marker
+    from tasks.explore.minigames.data import minigame_spec
+
+    spec = minigame_spec(12040)
+    moves = []
+    ui = SimpleNamespace(minimap=SimpleNamespace(position=spec.pos[:2]), _mg_move_to=lambda *a, **kw: moves.append(a))
+    assert marker.log_marker_tick(ui, spec, 'before', back=True, walk=False) is None
+    assert not moves

@@ -456,6 +456,26 @@
       "zh-CN": "商店：{}",
       "en-US": "Shop: {}"
     },
+    "Event stage {}": {
+      "zh-CN": "活动关卡：{}",
+      "en-US": "Event stages: {}"
+    },
+    "Event stage enter": {
+      "zh-CN": "活动关卡：进入",
+      "en-US": "Event stages: open the page"
+    },
+    "Event road claim": {
+      "zh-CN": "活动关卡：领取指引之路奖励",
+      "en-US": "Event stages: claim the rewards for stars and clears"
+    },
+    "Event clears: {} wins": {
+      "zh-CN": "活动关卡：补 {} 场通关次数",
+      "en-US": "Event stages: {} more wins for the clears"
+    },
+    "Event shop {}": {
+      "zh-CN": "活动商店：{}",
+      "en-US": "Event shop: {}"
+    },
     "Shop 闪亮奇珍": {
       "zh-CN": "商店：闪亮奇珍",
       "en-US": "Shop: 闪亮奇珍"
@@ -683,6 +703,18 @@
     "Kibo farm: {} ({}, family={}, target={})": {
       "zh-CN": "刷奇波：{}（{}，家族 {}，目标 {}）",
       "en-US": "Kibo farm: {} ({}, family {}, target {})"
+    },
+    "奇波盘点": {
+      "zh-CN": "奇波小屋：盘点",
+      "en-US": "Kibo box: inventory"
+    },
+    "自动放生预览": {
+      "zh-CN": "奇波小屋：放生预览（不放生）",
+      "en-US": "Kibo box: release preview (nothing is released)"
+    },
+    "自动放生": {
+      "zh-CN": "奇波小屋：自动放生",
+      "en-US": "Kibo box: release"
     },
     "Kibo codex read": {
       "zh-CN": "读取奇波图鉴",
