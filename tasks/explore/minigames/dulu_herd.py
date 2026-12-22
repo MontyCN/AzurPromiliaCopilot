@@ -43,7 +43,7 @@ DRAG_START, DRAG_SECONDS = .2, 1.1
 VIEW = 31.
 # Metres from the pen beyond which a Dulu is left to walk home (more if its home is further), and for how many seconds.
 # The round is lost for whoever goes 60 m away.
-FAR, REST = 32., 9.
+FAR, REST = 37., 9.
 
 
 @dataclass
@@ -360,7 +360,7 @@ class HerdRound:
         """The Dulu that takes the least time, once chosen it stays until it is in or can't be found."""
         if self.target in self.herd and self.target.rests <= self.now:
             off = math.dist(self.target.position, self.pen[:2])
-            if off > self.far or self.driver.cornered(self.now):
+            if off > self.far or self.driver.cornered(self.target.position, self.now):
                 # Nothing but its own way home brings it back from there
                 logger.info(f'T26 pl={self.spec.id}: the Dulu {off:.0f} m from the pen '
                             f'{"stands in a corner" if off <= self.far else "is too far"}, let it go home')

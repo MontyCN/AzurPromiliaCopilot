@@ -35,7 +35,7 @@ ARRIVED = 1.3
 # Seconds another side has to be better to stop a push
 GIVE_UP = 2.5
 # A push that does not move the Dulu for some seconds: it stands in a corner, only its own way home leads out of there
-HELD_SECONDS, HELD_METRES = 3., 1.
+HELD_SECONDS, HELD_METRES = 4., 1.
 # Metres beside the best side she may really stand at, and what is lost at most by it
 BESIDE, SPOILT = 1., 15.
 
@@ -318,7 +318,8 @@ class Driver:
         Returns:
             tuple: (degrees to run in or None to stand, whether that pushes the Dulu, place she is on the way to)
         """
-        if not self.pushing or self.held is None or math.dist(self.held[1], dulu) > HELD_METRES:
+        if (not self.pushing or self.held is None or math.dist(here, dulu) > FLEE
+                or math.dist(self.held[1], dulu) > HELD_METRES):
             self.held = now, dulu
         heading, place = self._decide(here, dulu, others, push)
         if heading is None:
@@ -332,9 +333,10 @@ class Driver:
             heading, place = self._decide(here, dulu, others, push)
         return heading, self.pushing, place
 
-    def cornered(self, now):
+    def cornered(self, dulu, now):
         """Whether pushing does not move the Dulu any more."""
-        return self.held is not None and now - self.held[0] > HELD_SECONDS
+        return (self.held is not None and now - self.held[0] > HELD_SECONDS
+                and math.dist(self.held[1], dulu) <= HELD_METRES)
 
     def _decide(self, here, dulu, others, push):
         if (self.field is None or math.dist(self.target, dulu) > 1.2
