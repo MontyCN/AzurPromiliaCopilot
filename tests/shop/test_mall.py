@@ -59,6 +59,21 @@ class TestTabs:
         assert MALL_TAB.get(main) == '星轨兑换'
         assert '资源交换' in MALL_TAB.read(main)
 
+    @pytest.mark.parametrize('file', ['shop/mall_crisis.webp', 'shop/mall_track_return.webp'])
+    def test_one_read_per_image(self, monkeypatch, file):
+        # 12-23: the sub tabs are never all in view, each look at them read the same image twice
+        from module.ocr.ocr import Ocr
+        reads = []
+        read = Ocr.detect_and_ocr
+        monkeypatch.setattr(Ocr, 'detect_and_ocr', lambda ocr, *args: reads.append(ocr.name) or read(ocr, *args))
+        device = SimDevice()
+        main = MallShop(Config('template'), device=device)
+        device.set_image(image_load(os.path.join(ROOT, 'collection', file)))
+        for _ in range(2):
+            MALL_SUB_TAB.get(main)
+            MALL_TAB.get(main)
+        assert sorted(reads) == ['OCR_MallSubTab', 'OCR_MallTab']
+
     @image('shop/mall_featured_daily.webp')
     def test_other_tab(self, main: MallShop):
         # 甄选星品 > 日常珍供: none of the exchanges
@@ -159,18 +174,18 @@ class TestTradeFromEnd:
         single_calls = []
         det_calls = []
         orig_single = Ocr.ocr_single_line
-        orig_det = Ocr.detect_and_ocr
+        orig_det = Ocr.text_lines
 
         def wrap_single(ocr_self, img, direct_ocr=False):
             single_calls.append(ocr_self.name)
             return orig_single(ocr_self, img, direct_ocr=direct_ocr)
 
-        def wrap_det(ocr_self, img, direct_ocr=False):
+        def wrap_det(ocr_self, img):
             det_calls.append(ocr_self.name)
-            return orig_det(ocr_self, img, direct_ocr=direct_ocr)
+            return orig_det(ocr_self, img)
 
         monkeypatch.setattr(Ocr, 'ocr_single_line', wrap_single)
-        monkeypatch.setattr(Ocr, 'detect_and_ocr', wrap_det)
+        monkeypatch.setattr(Ocr, 'text_lines', wrap_det)
         monkeypatch.setattr(main, 'shop_buy', lambda grid, dialog, card, count, candidates: count)
 
         result = main.shop_trade(MALL_GRID, MALL_DIALOG, Shop_502.goods, 692)
@@ -180,7 +195,7 @@ class TestTradeFromEnd:
         # Single-line OCRs: before optimization > 200; now only duplicate-name prices + occasional partial limit (<= 10)
         assert len(single_calls) <= 10
         # det_rec: 2 scan views + 1 find-after-drag (same-screenshot cache skips redundant det_rec!)
-        assert len(det_calls) <= 5
+        assert 2 <= len(det_calls) <= 5
 
     def test_unseen_first(self):
         # what a full view buys first was not seen: 幻彩的灵粹 is missing from a read of the end only

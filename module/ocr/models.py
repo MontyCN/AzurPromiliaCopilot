@@ -52,6 +52,12 @@ class OcrModel:
             return '', 0.
         return txts[0], float(result.scores[0])
 
+    @staticmethod
+    def _box_area(box):
+        xs = [float(p[0]) for p in box]
+        ys = [float(p[1]) for p in box]
+        return int(min(xs)), int(min(ys)), int(max(xs) + 0.5), int(max(ys) + 0.5)
+
     def det_rec(self, image):
         """
         Detect text boxes and recognize them
@@ -69,11 +75,41 @@ class OcrModel:
             return []
         out = []
         for box, text, score in zip(result.boxes, result.txts, result.scores):
-            xs = [float(p[0]) for p in box]
-            ys = [float(p[1]) for p in box]
-            area = (int(min(xs)), int(min(ys)), int(max(xs) + 0.5), int(max(ys) + 0.5))
-            out.append((area, text, float(score)))
+            out.append((self._box_area(box), text, float(score)))
         return out
+
+    def det(self, image):
+        """
+        Detect text boxes without recognizing them, which is about 85 % of the time of det_rec()
+
+        Args:
+            image (np.ndarray): RGB image
+
+        Returns:
+            list[tuple[tuple[int, int, int, int], np.ndarray]]: [(area, picture of the line for rec_lines()), ...]
+                area is (x1, y1, x2, y2) on the given image, the same as of det_rec()
+        """
+        with self._lock:
+            result = self.engine(image, use_det=True, use_cls=False, use_rec=False)
+            if result.boxes is None:
+                return []
+            lines = self.engine.crop_text_regions(image, result.boxes)
+        return [(self._box_area(box), line) for box, line in zip(result.boxes, lines)]
+
+    def rec_lines(self, lines):
+        """
+        Args:
+            lines (list[np.ndarray]): Pictures of lines, from det()
+
+        Returns:
+            list[tuple[str, float]]: [(text, score), ...], '' if there is no text as sure as det_rec() asks for
+        """
+        if not lines:
+            return []
+        with self._lock:
+            result = self.engine.recognize_txt(lines)
+            sure = self.engine.text_score
+        return [(text if score >= sure else '', float(score)) for text, score in zip(result.txts, result.scores)]
 
 
 OCR_MODEL = OcrModel()

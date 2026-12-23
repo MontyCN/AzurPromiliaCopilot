@@ -74,15 +74,17 @@ class LabelSwitch(Switch):
         if image is not self._image:
             self._image = image
             self._read = {}
-            results = self.ocr.matched_ocr(image, self.labels + list(self.alias_state))
+            results = self.ocr.detect_and_ocr(image)
             for result in results:
-                state = self.alias_state.get(result.matched_keyword, result.matched_keyword)
-                self._read.setdefault(state, (result.box, label_luma(image, result.box)))
+                label = self.ocr._match_result(result.ocr_text, self.labels + list(self.alias_state))
+                if label is not None:
+                    self._read.setdefault(self.alias_state.get(label, label),
+                                          (result.box, label_luma(image, result.box)))
             # Cross-platform OCR resilience: a 1-char glyph drift on a 4-char tab (e.g. 星轨兑撞 for 星轨兑换)
             # still matches uniquely when >= len(label) - 1 characters appear in order.
             missing = [lb for lb in self.labels if lb not in self._read and len(lb) >= 4]
             if missing:
-                for res in self.ocr.detect_and_ocr(image):
+                for res in results:
                     txt = res.ocr_text.replace(' ', '')
                     for lb in missing:
                         if lb in self._read:
@@ -134,7 +136,7 @@ MALL_SHOP_TAB = {Shop_502: '资源交换', Shop_504: '资源交换', Shop_401: '
 MALL_GRID = CardGrid(
     'MALL_GRID', area=(430, 140, 1232, 625),
     drag=DragList('MALL_GRID', area=(430, 140, 1232, 625), direction='right', drag_vector=(0.5, 0.65),
-                  drag_area=(450, 378, 1210, 388)))
+                  drag_area=(450, 378, 1210, 388)), dark_names=True)
 # The dialog of a card: name, countdown, 本期限购, MIN - n + MAX, [icon] price | 兑换 (ShopClerk.shop_dialog_price)
 MALL_DIALOG = ShopDialog(
     name='MALL_DIALOG',

@@ -3,6 +3,7 @@ import time
 from datetime import timedelta
 
 import cv2
+import numpy as np
 
 from alasio.base.image.imfile import crop
 from alasio.ext.cache import cached_property
@@ -86,6 +87,72 @@ class OcrResultButton(BoxedResult):
     @property
     def text(self):
         return self.ocr_text
+
+
+class TextLine:
+    """A line of text found on the screenshot, not read yet, see Ocr.text_lines()"""
+
+    def __init__(self, box, image):
+        """
+        Args:
+            box (tuple[int, int, int, int]): (x1, y1, x2, y2) on the screenshot
+            image (np.ndarray): The picture of the line
+        """
+        self.box = box
+        self.image = image
+
+    @cached_property
+    def dark(self):
+        """
+        Returns:
+            bool: If it is dark text on a lighter background, whatever the brightness of both: most of the pixels
+                of a line are its background
+        """
+        low, middle, high = np.percentile(self.image.mean(axis=2), [10, 50, 90])
+        return bool(middle - low > high - middle)
+
+
+class TextLines:
+    """
+    The lines of an area, each read once when it is asked for. Finding the lines of a page takes a second or less, to
+    read all 50 of them five to twelve: read the ones that decide something.
+
+        lines = OCR_GRID.text_lines(self.device.image)
+        names = lines.read(lambda line: line.dark)
+    """
+
+    def __init__(self, ocr, image):
+        """
+        Args:
+            ocr (Ocr):
+            image (np.ndarray): Screenshot
+        """
+        start_time = time.time()
+        self.ocr = ocr
+        image = ocr.pre_process(crop(image, ocr.area, copy=False))
+        self.lines = [TextLine(area_offset(area, ocr.area[:2]), line) for area, line in OCR_MODEL.det(image)]
+        # Index of the line -> what it says, None if nothing
+        self._read = {}
+        ocr._log(f'{len(self.lines)} lines', start_time)
+
+    def read(self, keep):
+        """
+        Args:
+            keep (callable): (TextLine) -> bool, the lines to read
+
+        Returns:
+            list[BoxedResult]: From top to bottom, as of detect_and_ocr()
+        """
+        start_time = time.time()
+        kept = [index for index, line in enumerate(self.lines) if keep(line)]
+        new = [index for index in kept if index not in self._read]
+        if new:
+            texts = OCR_MODEL.rec_lines([self.lines[index].image for index in new])
+            for index, (text, score) in zip(new, texts):
+                text = self.ocr.after_process(text)
+                self._read[index] = BoxedResult(self.lines[index].box, text, score) if text else None
+            self.ocr._log([self._read[index].ocr_text for index in new if self._read[index]], start_time)
+        return self.ocr.merge_results([self._read[index] for index in kept if self._read[index]])
 
 
 class Ocr:
@@ -246,6 +313,18 @@ class Ocr:
         results = self.merge_results(results)
         self._log([result.ocr_text for result in results], start_time)
         return results
+
+    def text_lines(self, image):
+        """
+        The lines detect_and_ocr() would read, to read only some of them.
+
+        Args:
+            image (np.ndarray): Screenshot
+
+        Returns:
+            TextLines:
+        """
+        return TextLines(self, image)
 
     def ocr_dialog(self, image):
         """

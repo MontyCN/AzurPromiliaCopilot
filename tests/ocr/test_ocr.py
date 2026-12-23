@@ -1,3 +1,4 @@
+import numpy as np
 from alasio.testing.screenshot import image
 
 from module.base.button import ClickButton
@@ -54,6 +55,25 @@ class TestMatchResult:
         assert Ocr._match_result('已领取', ['领取']) == '领取'
         assert Ocr._match_result('前往', ['领取', '前往']) == '前往'
         assert Ocr._match_result('进行中', ['领取']) is None
+
+
+class TestTextLines:
+    @image('shop/mall_crisis.webp')
+    def test_same_as_all_at_once(self, main: Dungeon):
+        ocr = Ocr((430, 140, 930, 400), name='Lines')
+        every = [(r.box, r.ocr_text) for r in ocr.detect_and_ocr(main.device.image)]
+        lines = ocr.text_lines(main.device.image)
+        dark = [(r.box, r.ocr_text) for r in lines.read(lambda line: line.dark)]
+        texts = [text for _, text in dark]
+        # The names, not the limits, countdowns and prices of the same cards
+        assert {'潜能训练补给*100', '幻彩的灵粹', '涌动的灵粹'} <= set(texts)
+        assert not [text for text in texts if '限购' in text or '小时' in text or text.isdigit()]
+        assert set(dark) < set(every)
+        assert [(r.box, r.ocr_text) for r in lines.read(lambda line: True)] == every
+
+    def test_nothing_there(self):
+        lines = Ocr((0, 0, 200, 100), name='Lines').text_lines(np.zeros((720, 1280, 3), dtype=np.uint8))
+        assert lines.read(lambda line: True) == []
 
 
 class TestMatchedOcr:

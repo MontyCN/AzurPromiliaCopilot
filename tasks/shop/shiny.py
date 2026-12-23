@@ -31,7 +31,7 @@ SHINY_GRID = CardGrid(
     'SHINY_GRID', area=(195, 120, 1215, 690),
     drag=DragList('SHINY_GRID', area=(195, 120, 1215, 690), direction='down', drag_vector=(0.45, 0.55),
                   drag_area=(358, 160, 371, 650)),
-    countdown=False)
+    countdown=False, dark_names=True)
 # The dialog of a card: [coin] price, the struck-through price before the discount, | 购买 (ShopClerk.shop_dialog_price)
 SHINY_DIALOG = ShopDialog(
     name='SHINY_DIALOG',

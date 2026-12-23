@@ -245,6 +245,8 @@ class ShopGrid:
     Subclasses place the parts of a card. The OCR of the whole view finds the names; the small texts of a card are
     reused from view detection when clear and read line by line on fallback.
     """
+    # If the names are the dark texts of the page: then the other lines are read for the cards that matter only
+    dark_names = False
 
     def __init__(self, name, area, drag):
         """
@@ -295,16 +297,20 @@ class CardGrid(ShopGrid):
     """
     Cards 152 px wide with the name right-aligned above the price bar (商城 exchanges, 闪亮奇珍): the picture and
     the limit line above the name, the price bar under it. The limit line sits 21 px above the name under a
-    countdown (本期限购 of the monthly goods; all goods of the 商城), else 29 px.
+    countdown (本期限购 of the monthly goods; all goods of the 商城), else 29 px. Names are dark on a light bar, dimmed
+    or not; discount, countdown, limit, lock and price are light on dark.
     """
 
-    def __init__(self, name, area, drag, countdown=True):
+    def __init__(self, name, area, drag, countdown=True, dark_names=False):
         """
         Args:
             countdown (bool): If most cards show a countdown
+            dark_names (bool): If only the lines that decide something are read, see ShopGrid. Not for a page whose
+                other texts are needed as well
         """
         super().__init__(name, area, drag)
         self.countdown = countdown
+        self.dark_names = dark_names
 
     def card(self, box):
         x2, y1 = box[2] + 8, box[1]
@@ -424,12 +430,16 @@ class ShopUI(UI):
             tuple[list[ShopCard], list[ShopGoods]]: (cards, matched keywords inside view)
         """
         image = self.device.image
+        lines = None
         cache = getattr(self, '_shop_det_cache', None)
-        if cache is not None and cache[0] == grid.name and cache[1] is image:
-            det_results = cache[2]
+        if cache is None or cache[0] != grid.name or cache[1] is not image:
+            found = grid.ocr.text_lines(image) if grid.dark_names else grid.ocr.detect_and_ocr(image)
+            cache = self._shop_det_cache = (grid.name, image, found)
+        if grid.dark_names:
+            lines = cache[2]
+            det_results = lines.read(lambda line: line.dark)
         else:
-            det_results = grid.ocr.detect_and_ocr(image)
-            self._shop_det_cache = (grid.name, image, det_results)
+            det_results = cache[2]
         names = []
         for result in det_results:
             keyword = grid.ocr._match_result(result.ocr_text, [ShopGoods], candidates=candidates)
@@ -441,26 +451,38 @@ class ShopUI(UI):
         for g in candidates:
             by_name.setdefault(g.cn, []).append(g)
 
+        def seen_before(keyword):
+            same = by_name.get(keyword.cn, [])
+            if skip_goods is None or len(same) != 1:
+                return None
+            prev = skip_goods.get(same[0])
+            return prev if prev is not None and prev.left >= 0 else None
+
+        inside = [result for result in reading_order(names) if grid.inside(grid.card(result.box))]
+        matched_keywords = [result.matched_keyword for result in inside]
+        wanted = [result for result in inside if wanted_names is None or result.matched_keyword.cn in wanted_names]
+        if lines is not None:
+            # The limit and the state of the cards that matter
+            areas = []
+            for result in wanted:
+                if seen_before(result.matched_keyword) is None:
+                    card = grid.card(result.box)
+                    areas += [*grid.limits(result.box, card), grid.state(result.box, card)]
+            det_results = lines.read(lambda line: any(_boxes_in([line], area, pad_y=4) for area in areas if area))
+
         cards = []
-        matched_keywords = []
         taken = {}
-        for result in reading_order(names):
+        for result in wanted:
             box = result.box
             card = grid.card(box)
-            if not grid.inside(card):
-                continue
             keyword = result.matched_keyword
-            matched_keywords.append(keyword)
-            if wanted_names is not None and keyword.cn not in wanted_names:
-                continue
             same = by_name.get(keyword.cn, [])
-            if skip_goods is not None and len(same) == 1:
+            prev = seen_before(keyword)
+            if prev is not None:
                 cand = same[0]
-                prev = skip_goods.get(cand)
-                if prev is not None and prev.left >= 0:
-                    cards.append(ShopCard(goods=cand, button=ClickButton(card, name=f'SHOP_CARD_{cand.id}'),
-                                          left=prev.left, price=prev.price, locked=prev.locked, view=prev.view))
-                    continue
+                cards.append(ShopCard(goods=cand, button=ClickButton(card, name=f'SHOP_CARD_{cand.id}'),
+                                      left=prev.left, price=prev.price, locked=prev.locked, view=prev.view))
+                continue
 
             limit_areas = grid.limits(box, card)
             det_limit = _det_limit(det_results, limit_areas)

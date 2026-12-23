@@ -10,7 +10,9 @@ from alasio.testing.screenshot import image
 from assets.freebies.asset import SHOP_DIALOG_CLOSE
 from assets.home.scene.asset import RARE_BUY
 from module.config.config import Config
-from tasks.shop.keywords import ShopGoods
+from module.ocr.models import OCR_MODEL
+from tasks.shop.keywords import Shop_401, Shop_502, ShopGoods
+from tasks.shop.mall import MALL_GRID
 from tasks.shop.shiny import SHINY_BALANCE, SHINY_DIALOG, SHINY_GRID, SHINY_SHOPS, ShinyShop, guide_shiny_goods
 from tasks.shop.ui import PriceBarOcr, ShopCard, match_card, match_goods
 from tests.sim import SimDevice
@@ -164,6 +166,61 @@ class ShinyMultiGrid(SimDevice):
             self.idx = min(self.idx + 1, len(self.images) - 1)
         else:
             self.idx = max(self.idx - 1, 0)
+
+
+class TestLines:
+    """Only the lines that decide something are read, with the result of a read of the whole view"""
+
+    @staticmethod
+    def read(file, grid, candidates, whole, monkeypatch, **kwargs):
+        """
+        Returns:
+            tuple[list, int]: The cards, the lines read
+        """
+        device = SimDevice()
+        device.set_image(image_load(os.path.join(ROOT, 'collection', file)))
+        main = ShinyShop(Config('template'), device=device)
+        monkeypatch.setattr(grid, 'dark_names', not whole)
+        found = main.shop_cards(grid, candidates, **kwargs)
+        cache = main._shop_det_cache[2]
+        return [(c.goods, c.left, c.price, c.locked, c.others, c.button.area) for c in found], \
+            len(cache) if whole else len(cache._read)
+
+    @pytest.mark.parametrize('file, grid, share', [
+        ('shop/shiny_top.webp', SHINY_GRID, 0.6),
+        ('shop/shiny_top_bought.webp', SHINY_GRID, 0.7),
+        ('shop/shiny_cards.webp', SHINY_GRID, 0.7),
+        # Every second card has a lock
+        ('shop/shiny_kibo.webp', SHINY_GRID, 0.7),
+        ('shop/shiny_end.webp', SHINY_GRID, 0.6),
+        ('home/rare_shop_sold.webp', SHINY_GRID, 0.7),
+        ('shop/mall_crisis.webp', MALL_GRID, 0.7),
+        ('shop/mall_crisis_scrolled.webp', MALL_GRID, 0.7),
+        ('shop/mall_track_return.webp', MALL_GRID, 0.7),
+    ])
+    def test_same_cards_with_fewer_lines(self, monkeypatch, file, grid, share):
+        candidates = CANDIDATES if grid is SHINY_GRID else [*Shop_502.goods, *Shop_401.goods]
+        whole, every = self.read(file, grid, candidates, True, monkeypatch)
+        found, lines = self.read(file, grid, candidates, False, monkeypatch)
+        assert found == whole
+        assert lines <= every * share
+
+    def test_unwanted_view_reads_names_only(self, monkeypatch):
+        found, lines = self.read('shop/shiny_top.webp', SHINY_GRID, CANDIDATES, False, monkeypatch, wanted_names=set())
+        assert found == [] and lines <= 14
+
+    @image('shop/shiny_top.webp')
+    def test_a_line_is_read_once(self, main: ShinyShop, monkeypatch):
+        read = OCR_MODEL.rec_lines
+        counts = []
+        monkeypatch.setattr(OCR_MODEL, 'rec_lines', lambda lines: counts.append(len(lines)) or read(lines))
+        first = cards(main)
+        names, limits = counts
+        assert 12 <= names <= 14 and limits <= 13
+        # Asked again on the same screenshot, also for less
+        assert cards(main) == first
+        main.shop_cards(SHINY_GRID, CANDIDATES, wanted_names={'原初水滴'})
+        assert counts == [names, limits]
 
 
 class TestSpeed:
