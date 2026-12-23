@@ -32,7 +32,7 @@ from module.ocr.ocr import Ocr
 from tasks.combat.enemy import enemy_bars
 from tasks.combat.field import FIGHT_LOCKON
 from tasks.explore.minigames.camp_labels import read_labels
-from tasks.kibo.catch import AIM_GAIN, AIM_GAIN_Y, AIM_ON, CROSSHAIR, AimStopped, wild_fly_sweep
+from tasks.kibo.catch import AIM_GAIN, AIM_GAIN_Y, AIM_ON, CROSSHAIR, KNOCK_OUTS, AimStopped, wild_fly_sweep
 from tasks.kibo.farm import SHINY_THROWS
 from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.keywords.rare_spot import RARE_SPOTS
@@ -61,6 +61,9 @@ AROUND_TURNS = (60, -60, 120, -120, 180)
 SPECIAL_SECONDS = 420
 APPROACH_STEPS = 8
 SPECIAL_THROWS = 3
+# Out of its reach: calm once nothing told of a fight for so long, given up after the limit
+CALM_SECONDS = 5.
+CALM_LIMIT = 40
 LOST_LOOKS = 4
 # The aim at its own sign: seconds, px of its body from the crosshair, looks without a lock there, finger offsets that
 # look for a sign out of the picture, and where the word is once it is locked. Its body is so many px x metres below
@@ -89,6 +92,8 @@ CARD_ORDER = {
 # may be above the team
 RARE_HITS = 2
 RARE_HITS_MAX = 40
+# A 珍迹 kibo that knocked her out KNOCK_OUTS times gets one more round once it is calm: two of a week, no other spot
+RARE_ROUNDS = 2
 RARE_HIT_SHARE = 0.20
 RARE_LOW_SHARE = 0.35
 RARE_LEVEL_MARGIN = 5
@@ -379,11 +384,30 @@ class SpecialKiboCatch(KiboCatch):
 
     def special_escape(self):
         """
-        Low HP: run back, nothing is hit
+        Low HP, or knocked out again and again: run back, nothing is hit
         """
-        logger.warning(f'HP {self.hp_ratio():.0%} near a special kibo, run away first')
+        logger.warning(f'Special kibo: run away from it, HP {self.hp_ratio():.0%}')
         self.field_kibo_away()
         self.field_retreat()
+
+    def special_calm(self):
+        """
+        Out of its reach, nothing pressed.
+
+        Returns:
+            bool: If the fight ended
+        """
+        quiet = Timer(CALM_SECONDS, count=3).start()
+        for _ in self.loop(timeout=CALM_LIMIT, skip_first=False):
+            if not self.is_in_main():
+                self.ui_additional()
+                continue
+            if self.is_special_hidden():
+                quiet.reset()
+            elif quiet.reached():
+                return True
+        logger.warning('Special kibo: the fight does not end')
+        return False
 
     def special_face(self):
         """
@@ -760,9 +784,12 @@ class SpecialKiboCatch(KiboCatch):
     def special_catch(self, marker, kind):
         """
         Throw at it as long as its marker or its plate is here, for SPECIAL_SECONDS and down to the cards kept back.
+        It is left when it knocks her out of star-link mode KNOCK_OUTS times in a row, a 珍迹 one after RARE_ROUNDS of
+        that.
 
         Returns:
-            str: 'caught', 'gone', 'no_card', 'box_full', 'left'; 'special' if another special kibo is next to a 珍迹
+            str: 'caught', 'gone', 'no_card', 'box_full', 'knocked', 'left'; 'special' if another special kibo is next
+                to a 珍迹
         """
         self._special_only = True
         try:
@@ -773,10 +800,13 @@ class SpecialKiboCatch(KiboCatch):
     def _special_catch(self):
         limit = Timer(SPECIAL_SECONDS).start()
         escapes = lost = unlocked = unreadable = 0
+        rounds = RARE_ROUNDS if self._rare else 1
+        self.knocked_out = 0
         while not limit.reached():
             if self._rare and self.special_near():
                 logger.warning('A special kibo is here: cards only')
                 return 'special'
+            calmed = False
             if self.hp_ratio() < ESCAPE_HP and self.is_hp_bar() and escapes < ESCAPES:
                 escapes += 1
                 self.special_escape()
@@ -784,7 +814,16 @@ class SpecialKiboCatch(KiboCatch):
             else:
                 result = self.special_throw(throws=SPECIAL_THROWS, min_rate=self.rare_min_rate())
                 logger.attr('SpecialCatch', f'{result}, {self.throws_log}')
-                if result == 'caught':
+                if self.knocked_out >= KNOCK_OUTS:
+                    rounds -= 1
+                    logger.warning(f'Special kibo: knocked out {self.knocked_out} times in a row, '
+                                   + ('one more round once it is calm' if rounds else 'leave it'))
+                    self.special_escape()
+                    if not rounds or not self.special_calm():
+                        return 'knocked'
+                    self.knocked_out = 0
+                    calmed = True
+                elif result == 'caught':
                     # Only what stood under its sign was thrown at. Another species, or an unread one: the marker is
                     # looked for as long as a fight may hide it
                     self.special_frame('caught')
@@ -807,8 +846,8 @@ class SpecialKiboCatch(KiboCatch):
                     self.rare_weaken()
                 elif result == 'refused' or self.is_special_hidden():
                     self.special_step_back()
-                # Nothing locked twice in a row: something is between
-                unlocked = unlocked + 1 if result == 'none' else 0
+                # Nothing locked twice in a row: something is between. Knocked out says nothing about that
+                unlocked = unlocked + 1 if result == 'none' and not self.knocked_out else 0
                 around = unlocked >= 2
                 if around:
                     unlocked = 0
@@ -816,6 +855,8 @@ class SpecialKiboCatch(KiboCatch):
                 unreadable = 0
             if self.special_approach(around=around) is not None:
                 lost = 0
+                if calmed:
+                    self.rare_calmed()
                 continue
             if self.special_gone():
                 return 'gone'
@@ -1009,6 +1050,14 @@ class SpecialKiboCatch(KiboCatch):
                 return share
         return 0.
 
+    def rare_calmed(self):
+        """
+        Back at it after its fight ended. With its name again it is as before the first hit, its HP may be full: a hit
+        needs what the first one needed. With its bar still there the measuring goes on.
+        """
+        if self._rare_share and rare_plates(self.device.image):
+            self._rare_share, self._rare_before = 0., 1.
+
     def rare_weaken(self):
         """
         A few single hits, each one measured: no skill, no ultimate, no kibo. Once they are over, by a strong one, a
@@ -1198,6 +1247,8 @@ class SpecialKiboCatch(KiboCatch):
                         'down to the cards kept back, not caught, it may still be there'),
             'box_full': ('奇波小屋满了，没有抓到，它可能还在原地',
                          'the kibo box is full, not caught, it may still be there'),
+            'knocked': ('它每次都把星结打断，没有抓到，它可能还在原地',
+                        'it broke off every star-link, not caught, it may still be there'),
             'left': ('试了很多次没有抓到，它可能还在原地', 'many tries, not caught, it may still be there'),
         }
         if result == 'caught' and self.caught_name:

@@ -28,6 +28,7 @@ import numpy as np
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
+from assets.base.page.asset import MAIN_GOTO_MENU
 from assets.kibo.card.asset import CARD_BIG, CARD_SMALL
 from assets.kibo.catch.asset import (
     CATCH_NOTICE, GET_PET_CHECK, GET_PET_CLOSE, LOCK_BONUS, STARLINK_CHECK, STARLINK_ENTER, STARLINK_EXIT,
@@ -44,12 +45,18 @@ from tasks.kibo.progress import LIMIT, lock_progress
 
 # Where the throw button is held, the centre of its glyph; riding a mount it is at (1023, 526). The attack button of the
 # world HUD lies under all of it: knocked out of the mode between the frame and the press she attacked the kibo (12-23
-# 12:47, 木兜兜 Lv.61, 12 hits), and a press at the edge, (1085, 543), attacks as well (12-23 13:42, nobody near)
+# 12:47, 木兜兜 Lv.61, 12 hits), and a press at the edge, (1085, 543), attacks as well (12-23 13:42, nobody near). The
+# page of the browser client looks once more right before the touch, see AimHold.down()
 THROW_POINT = (1057, 527)
 # Seconds the finger stays down without a throw or a change of the rate. Every frame of the aim is checked for the mode,
 # so this only ends a sweep that finds nothing: of 192 throws in the logs up to 12-23, 46 came later than 8 s after the
 # press (nearly all by the sweep), 19 later than 25 s
 AIM_DOWN_SECONDS = 25
+# Knocked out of star-link mode this many times in a row by one kibo: it is left alone, the next try ends the same way
+KNOCK_OUTS = 3
+# Screenshots a press is tried from while the page of the browser client does not see the throw button in the video, or
+# gets no new frame (1.5 s each)
+AIM_PRESSES = 3
 # px of scene the camera turns per px the finger moves while the throw button is held, across and up / down
 AIM_GAIN = 4.1
 AIM_GAIN_Y = 4.0
@@ -156,10 +163,24 @@ class AimHold:
         self.builder.send()
         self.device.stuck_record_clear()
 
-    def down(self):
+    def down(self, on=None, off=None):
+        """
+        Args:
+            on: The throw button. In the browser client the page looks for it in the video once more right before the
+                touch; over ADB and in the native Bilibili client the last screenshot has to do
+            off: Of the world HUD: the page takes the finger up when it shows
+
+        Returns:
+            bool: False if nothing was pressed
+        """
+        self.point = self.origin
+        if on is not None and hasattr(self.device, 'touch_down_on'):
+            down = self.device.touch_down_on(*self.origin, on, off=off, contact=self.builder.contact)
+            self.device.stuck_record_clear()
+            return down
         self.builder.down(*self.origin).commit().wait(30)
         self._send()
-        self.point = self.origin
+        return True
 
     def settle(self):
         # A finger that moves right after it went down
@@ -433,6 +454,10 @@ class KiboCatchUI(UI):
     # Since when the finger is down without a change of the rate, and if the rate showed
     _aim_down_timer = None
     _aim_locked = False
+    # If the last aim ended on the world HUD, she was hit; and how many catch() in a row ended that way, set to 0 by
+    # whoever goes to another kibo
+    aim_knocked = False
+    knocked_out = 0
     # Finger offset of the last throw released by starlink_aim()
     aim_offset = (0, 0)
     # What the hunt knew of the kibo before star-link (plate y on the world HUD, approach steps), for the throw log
@@ -744,6 +769,9 @@ class KiboCatchUI(UI):
             # A card disappearing from the small slots does not confirm selection.
             if (sum(s.selected for s in slots) != 1
                     or any((s.family not in FAMILIES and s.family != 'chromatic') or s.count <= 0 for s in slots)):
+                if self.is_in_main():
+                    logger.warning('Star-link mode closed while the cards were read')
+                    raise _CardSelectionUnconfirmed
                 stable_sig = None
                 stable_count = 0
                 empty_confirm = 0
@@ -868,22 +896,32 @@ class KiboCatchUI(UI):
             in: star-link mode, the throw button not held
         """
         self._aim_down_timer = None
-        # Before the screenshot: the picture is at most this old
-        shot = time.time()
-        self.device.screenshot()
-        if not self.is_starlink_open():
+        self.aim_knocked = False
+        for _ in range(AIM_PRESSES):
+            # Before the screenshot: the picture is at most this old
             shot = time.time()
-            if self.aim_hud() != 'starlink':
-                logger.warning('Star-link mode is closed, no press')
-                return None
-        # The throw button of the last match, it moves when riding a mount
-        origin = THROW_POINT
-        if self.appear(STARLINK_CHECK):
-            x1, y1, x2, y2 = get_button(STARLINK_CHECK).button
-            origin = ((x1 + x2) // 2, (y1 + y2) // 2)
-        hold = AimHold(self.device, origin)
-        logger.info(f'Star-link aim from {origin}, at most {(time.time() - shot) * 1000:.0f} ms after the frame')
-        hold.down()
+            self.device.screenshot()
+            if not self.is_starlink_open():
+                shot = time.time()
+                hud = self.aim_hud()
+                if hud != 'starlink':
+                    self.aim_knocked = hud == 'world'
+                    logger.warning('Star-link mode is closed, no press')
+                    return None
+            # The throw button of the last match, it moves when riding a mount
+            origin = THROW_POINT
+            if self.appear(STARLINK_CHECK):
+                x1, y1, x2, y2 = get_button(STARLINK_CHECK).button
+                origin = ((x1 + x2) // 2, (y1 + y2) // 2)
+            hold = AimHold(self.device, origin)
+            logger.info(f'Star-link aim from {origin}, at most {(time.time() - shot) * 1000:.0f} ms after the frame')
+            if hold.down(on=STARLINK_CHECK, off=MAIN_GOTO_MENU):
+                break
+            logger.warning('The video does not show the throw button, no press')
+        else:
+            self.device.screenshot()
+            self.aim_knocked = self.aim_hud() == 'world'
+            return None
         self._aim_down_timer = Timer(AIM_DOWN_SECONDS).start()
         self._aim_locked = False
         try:
@@ -935,6 +973,7 @@ class KiboCatchUI(UI):
         """
         logger.info(f'Star-link aim stopped: {stopped}')
         if stopped.hud == 'world':
+            self.aim_knocked = True
             hold.release()
         elif stopped.hud == 'starlink':
             self.aim_cancel(hold)
@@ -1408,6 +1447,7 @@ class KiboCatchUI(UI):
         self.kibo_seen = False
         self.throws_log = []
         result = None
+        knocked = False
         thrown = 0
         card_checked = False
         card_count = None
@@ -1482,6 +1522,7 @@ class KiboCatchUI(UI):
                     if notice_timer.reached():
                         logger.warning('Star-link mode closed without a catch')
                         result = 'missed'
+                        knocked = True
                         break
                     continue
                 if refuse_timer.started():
@@ -1623,6 +1664,11 @@ class KiboCatchUI(UI):
                         card_min_index = 0
                         slot = self.starlink_card_set(card=card, reserve=reserve)
                 except _CardSelectionUnconfirmed:
+                    if self.is_in_main():
+                        # She was hit, the cards are fine: this kibo is over, not the hunt
+                        result = 'missed' if thrown else 'none'
+                        knocked = True
+                        continue
                     logger.warning('Star-link selection unconfirmed, stopping without another throw')
                     result = 'card_unreadable'
                     continue
@@ -1667,6 +1713,7 @@ class KiboCatchUI(UI):
                     result = 'low_rate'
                     continue
                 result = 'missed' if thrown else 'none'
+                knocked = self.aim_knocked
                 continue
             if getattr(self, 'aim_offset', (0, 0))[1] <= -25:
                 high_pitch = True
@@ -1681,6 +1728,9 @@ class KiboCatchUI(UI):
                                     'count': card_count, 'result': 'unknown'})
             logger.info(f'Star-link throw {thrown}: plate {plate}, offset {offset if plate else "-"}')
 
+        self.knocked_out = self.knocked_out + 1 if knocked and result != 'caught' else 0
+        if self.knocked_out:
+            logger.warning(f'Knocked out of star-link mode, {self.knocked_out} in a row')
         if opened and result != 'refused':
             # Its next catch is no click repeated on a stuck screen. One that does not open stays in the record
             self.device.click_record_remove(STARLINK_ENTER)
