@@ -33,7 +33,7 @@ from tasks.kibo.catch import CROSSHAIR, KNOCK_OUTS, KiboCatchUI, wild_fly_sweep
 from tasks.kibo.collect import KiboCollectMixin
 from tasks.kibo.farm import (
     KiboFarmMixin, PLATELESS_SPECIES, farm_rotation, load_planner_catch_queue, planner_queue_caught)
-from tasks.kibo.plate import has_label, kibo_level_plates, kibo_plates_fast
+from tasks.kibo.plate import guard_plates, has_label, kibo_level_plates, kibo_plates_fast
 from tasks.kibo.hunt import missing_species
 from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.shiny import is_kibo_name, plate_name
@@ -487,7 +487,7 @@ class KiboCatch(
             if self._kibo_spot_has_aggro_bar():
                 break
             level = self.kibo_sighted_plate is not None and self.kibo_sighted_plate.level
-            plates = kibo_level_plates(self.device.image) if level else kibo_plates_fast(self.device.image)
+            plates = guard_plates(self.device.image) if level else kibo_plates_fast(self.device.image)
             if plates and result.camera is not None:
                 plate = min(plates, key=lambda p: abs(p.body[0] - CROSSHAIR[0]))
                 bearing = (result.camera + math.degrees(math.atan((plate.body[0] - CROSSHAIR[0]) / FOCAL_PX))) % 360

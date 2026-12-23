@@ -40,7 +40,7 @@ from module.ocr.ocr import Digit, Ocr
 from tasks.base.ui import UI
 from tasks.kibo.card import FAMILIES
 from tasks.kibo.keywords import KiboSpecies
-from tasks.kibo.plate import kibo_level_plates, kibo_plates
+from tasks.kibo.plate import guard_plates
 from tasks.kibo.progress import LIMIT, lock_progress
 
 # Where the throw button is held, the centre of its glyph; riding a mount it is at (1023, 526). The attack button of the
@@ -57,6 +57,8 @@ KNOCK_OUTS = 3
 # Screenshots a press is tried from while the page of the browser client does not see the throw button in the video, or
 # gets no new frame (1.5 s each)
 AIM_PRESSES = 3
+# Times a kibo that walked out of the crosshair before the release is looked for again in one aim, the first one too
+AIM_LOCKS = 2
 # px of scene the camera turns per px the finger moves while the throw button is held, across and up / down
 AIM_GAIN = 4.1
 AIM_GAIN_Y = 4.0
@@ -1126,11 +1128,8 @@ class KiboCatchUI(UI):
         on = 0
         for _ in range(steps):
             self.aim_screenshot()
-            # A species never caught has no icon on its plate
-            sighted = getattr(self, 'kibo_sighted_plate', None)
-            level = sighted is not None and sighted.level
-            plates = [] if level else kibo_plates(self.device.image)
-            plates = plates or kibo_level_plates(self.device.image)
+            # With the icon or, of a species never caught, without: no enemy with an HP bar
+            plates = guard_plates(self.device.image)
             if not plates:
                 logger.info('No kibo plate')
                 return False
@@ -1142,10 +1141,10 @@ class KiboCatchUI(UI):
             body = plate.body
             ex, ey = body[0] + offset[0] - CROSSHAIR[0], body[1] + offset[1] - CROSSHAIR[1]
             if abs(ex) <= AIM_ON and abs(ey) <= AIM_ON:
-                # Two fresh looks in a row on the kibo, the second one after the camera settled
+                # Two fresh looks in a row on the kibo, the second one after the camera settled, or its rate shows
                 on += 1
                 self.aim_error = (ex, ey) if (ex, ey) != (0, 0) else (1, 0)
-                if on >= 2:
+                if on >= 2 or self.is_target_locked():
                     self.aim_last = (plate.icon, offset)
                     logger.info(f'Crosshair on the kibo of {plate}, offset {offset}')
                     return True
@@ -1192,6 +1191,45 @@ class KiboCatchUI(UI):
         hold.move(hold.offset, wait=AIM_SETTLE)
         self.aim_screenshot()
         return self.is_target_locked()
+
+    def aim_lock(self, hold, sweep, centre, offset, use_plates, move_wait, still):
+        """
+        Find a kibo and put the crosshair on it. By its plate before the small moves for the aim assist: twelve looks,
+        10 s on a slow host, and it had walked on (12-18..23: no plate left in 20 of 21 aims that came to it).
+
+        Args:
+            still (bool): A lock found on the way has to hold on a still camera; False if the caller looks again
+            Others as starlink_aim()
+
+        Returns:
+            str: How it was found, '' if there is none
+        """
+        retry_offset = (offset[0] // 2, offset[1] // 2) if offset != (0, 0) else None
+        if retry_offset and self.aim_probe(hold, retry_offset):
+            return 'ahead+offset'
+        if self.aim_lock_still(hold):
+            return 'ahead'
+        if use_plates and self.aim_plate(hold, offset=offset) and self.aim_locked(hold, still):
+            return 'plate'
+        if self.aim_nudge(hold) and self.aim_locked(hold, still):
+            return 'assist'
+        if not self.aim_find(hold, sweep, **({'move_wait': move_wait} if move_wait else {})):
+            return ''
+        found_offset = hold.offset
+        if not use_plates or offset == (0, 0):
+            # aim_find() already confirmed a settled lock via aim_probe(AIM_SETTLE); release at once
+            # before a hovering or walking kibo drifts out of the crosshair during a redundant 2nd settle
+            return 'sweep'
+        if self.aim_plate(hold, offset=offset) and self.aim_lock_still(hold):
+            return 'sweep+plate'
+        if centre and self.aim_centre(hold):
+            return 'sweep+centre'
+        if hold.offset != found_offset:
+            hold.move(found_offset, wait=AIM_SETTLE)
+        return 'sweep' if self.aim_lock_still(hold) else ''
+
+    def aim_locked(self, hold, still):
+        return self.aim_lock_still(hold) if still else self.is_target_locked()
 
     def starlink_aim(
         self,
@@ -1244,57 +1282,42 @@ class KiboCatchUI(UI):
         if hold is None:
             return False
         try:
-            retry_offset = (offset[0] // 2, offset[1] // 2) if offset != (0, 0) else None
-            if retry_offset and self.aim_probe(hold, retry_offset):
-                self.aim_how = 'ahead+offset'
-            elif self.aim_lock_still(hold):
-                self.aim_how = 'ahead'
-            elif self.aim_nudge(hold) and self.aim_lock_still(hold):
-                self.aim_how = 'assist'
-            elif use_plates and self.aim_plate(hold, offset=offset) and self.aim_lock_still(hold):
-                self.aim_how = 'plate'
-            elif self.aim_find(hold, sweep, **({'move_wait': move_wait} if move_wait else {})):
-                found_offset = hold.offset
-                if not use_plates or offset == (0, 0):
-                    # aim_find() already confirmed a settled lock via aim_probe(AIM_SETTLE); release at once
-                    # before a hovering or walking kibo drifts out of the crosshair during a redundant 2nd settle
-                    self.aim_how = 'sweep'
-                elif use_plates and self.aim_plate(hold, offset=offset) and self.aim_lock_still(hold):
-                    self.aim_how = 'sweep+plate'
-                elif centre and self.aim_centre(hold):
-                    self.aim_how = 'sweep+centre'
-                else:
-                    if hold.offset != found_offset:
-                        hold.move(found_offset, wait=AIM_SETTLE)
-                    if self.aim_lock_still(hold):
-                        self.aim_how = 'sweep'
-            if self.aim_how and adsorb:
-                hold.jitter()
-                self.aim_screenshot()
-            if self.aim_how:
+            for _ in range(AIM_LOCKS):
+                self.aim_how = self.aim_lock(hold, sweep=sweep, centre=centre, offset=offset, use_plates=use_plates,
+                                             move_wait=move_wait, still=not adsorb)
+                if not self.aim_how:
+                    break
+                if adsorb:
+                    hold.jitter()
+                    self.aim_screenshot()
                 self.aim_rate = self.starlink_rate()
                 has_bonus = bool(hasattr(self, 'device') and self.appear(LOCK_BONUS))
                 # Reject bright-sky / glare false positives where neither OCR rate nor LOCK_BONUS confirms a target
-                if self.aim_rate > 0 or has_bonus:
-                    self.aim_progress = self.starlink_progress()
-                    if goal is not None and self.aim_progress is not None and self.aim_progress >= goal:
-                        logger.info(f'Star-link catches {self.aim_progress}/{LIMIT}, goal {goal} reached, card kept')
-                        self.aim_full = True
-                    elif min_rate > 0 and (0 < self.aim_rate < min_rate or (self.aim_rate <= 0 and has_bonus)):
-                        logger.info(
-                            f'Star-link rate {self.aim_rate:.1f}% < {min_rate:.0f}% on current card, '
-                            f'cancelling to step up card tier'
-                        )
-                        self.aim_low_rate = True
-                    else:
-                        self.aim_offset = hold.offset
-                        thrown = True
-                else:
+                if self.aim_rate <= 0 and not has_bonus:
                     logger.info(
                         f'Star-link rejected 0% glare lock ({self.aim_how}) '
                         f'at {hold.offset[0]:+d},{hold.offset[1]:+d}'
                     )
                     self.aim_how = ''
+                    if use_plates:
+                        # A kibo that walked out of the crosshair meanwhile is not far: no second sweep
+                        sweep = ()
+                        continue
+                    break
+                self.aim_progress = self.starlink_progress()
+                if goal is not None and self.aim_progress is not None and self.aim_progress >= goal:
+                    logger.info(f'Star-link catches {self.aim_progress}/{LIMIT}, goal {goal} reached, card kept')
+                    self.aim_full = True
+                elif min_rate > 0 and (0 < self.aim_rate < min_rate or (self.aim_rate <= 0 and has_bonus)):
+                    logger.info(
+                        f'Star-link rate {self.aim_rate:.1f}% < {min_rate:.0f}% on current card, '
+                        f'cancelling to step up card tier'
+                    )
+                    self.aim_low_rate = True
+                else:
+                    self.aim_offset = hold.offset
+                    thrown = True
+                break
         except AimStopped as e:
             stopped = e
             self.aim_how = ''
