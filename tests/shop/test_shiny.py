@@ -571,6 +571,19 @@ class TestWhole:
         # Not the other way round, the scan only goes on
         assert not views_overlap(kibo, cards)
 
+    def test_star_link_cards(self):
+        # Recorded live 12-23 before and after one drag: the rows of 星结卡 are the most alike of the list
+        first, second = (image_load(os.path.join(ROOT, 'collection', 'shop', f'shiny_list_cards_{i}.webp'))
+                         for i in (1, 2))
+        assert views_overlap(first, second)
+        rows = np.concatenate([first, second[570 - 263:]])
+        # Lower views, so that a whole row can be skipped between two of them: up to 0.888 alike
+        height = 250
+        for top in range(0, len(rows) - 2 * height, 5):
+            for distance in (240, 243, 246, 250):
+                before, after = rows[top:top + height], rows[top + distance:top + distance + height]
+                assert not views_overlap(before, after), (top, distance)
+
     def test_empty_views(self):
         blank = np.full((570, 1020, 3), 40, dtype=np.uint8)
         assert not views_overlap(blank, blank)
