@@ -83,8 +83,8 @@ class Home(HomeLoopNotes, HomeCollect, HomeExpand, HomeFarm, HomeFeed, HomeLabou
     @alasio_task('Home')
     def run(self):
         """
-        One trip to the homestead hub: collect, labour, ranch, 心得 and totems, buildings and fields, farm, feed, forge,
-        orders.
+        One trip to the homestead hub: collect, feed, labour, ranch, buildings, farm, 心得 and totems, forge, orders,
+        then what walks about: buildings and fields put down, totems, fruit trees.
         The cooking pot, the hatchery and the production for the orders are tasks of their own (HomeCook, HomeHatch,
         HomeProduce), each back when its batches are done.
         """
@@ -96,6 +96,13 @@ class Home(HomeLoopNotes, HomeCollect, HomeExpand, HomeFarm, HomeFeed, HomeLabou
             self.collect_all()
         self.ui_ensure(page_home)
         self.home_state()
+        # the food first: an empty table stops the work
+        if self.config.HomeFeed.Enable:
+            fed = self.feed() > 0
+            quest |= fed
+            if fed or self.table_low():
+                # the stock of food went down or is gone, the pot cooks what the next feeds need
+                self.config.task_call('HomeCook', force_call=False)
         # free places at once, a full pool once a day for better kibo
         if self.config.HomeLabour.Enable and (self.hub_chips.get('workers', 0) > 0 or self.labour_upgrade_due()):
             self.labour()
@@ -103,6 +110,11 @@ class Home(HomeLoopNotes, HomeCollect, HomeExpand, HomeFarm, HomeFeed, HomeLabou
             self.labour_watch()
         if self.config.HomeRanch.Enable:
             self.ranch()
+        if self.config.HomeBuild.Enable:
+            # takes what the buildings made
+            self.construct()
+        if self.config.HomeFarm.Enable:
+            self.farm()
         # once a game day: the 心得点 of new levels, the totems still on sale
         today = server_day()
         if self.config.HomeTech.Enable and self.config.HomeTech.Day != today:
@@ -110,25 +122,6 @@ class Home(HomeLoopNotes, HomeCollect, HomeExpand, HomeFarm, HomeFeed, HomeLabou
             self.config.HomeTech.Day = today
         if self.config.HomeTotem.Buy and self.config.HomeTotem.Day != today:
             self.totem_buy()
-        if self.config.HomeBuild.Enable:
-            # 家园扩建 opens new ground, then the buildings and the fields go on it, the totems found and raised
-            self.expand()
-            self.build()
-            if self.config.HomeTotem.Day != today:
-                self.totem_scene()
-            self.construct()
-        self.config.HomeTotem.Day = today
-        if self.config.HomeFruitTree.Enable:
-            # the one-time tree seeds of 栗栗花小铺, planted on 良田
-            self.fruit_trees()
-        if self.config.HomeFarm.Enable:
-            self.farm()
-        if self.config.HomeFeed.Enable:
-            fed = self.feed() > 0
-            quest |= fed
-            if fed or self.table_low():
-                # the stock of food went down or is gone, the pot cooks what the next feeds need
-                self.config.task_call('HomeCook', force_call=False)
         if self.config.HomeForge.Enable:
             quest |= self.forge() > 0
         if self.config.HomeOrder.Enable and self.config.HomeOrder.MaxSubmit > 0 and self.order_submit_all() > 0:
@@ -148,6 +141,17 @@ class Home(HomeLoopNotes, HomeCollect, HomeExpand, HomeFarm, HomeFeed, HomeLabou
             self.sell_guide_goods(guide=guide_sale, surplus=self.config.Home.SellSurplus)
         if quest:
             quests_call(self.config)
+        # last what walks about the homestead for minutes (12-23: a search for ground kept the table without food).
+        # 家园扩建 opens new ground, then the buildings and the fields go on it, the totems found and raised
+        if self.config.HomeBuild.Enable:
+            self.expand()
+            self.build()
+            if self.config.HomeTotem.Day != today:
+                self.totem_scene()
+        self.config.HomeTotem.Day = today
+        if self.config.HomeFruitTree.Enable:
+            # the one-time tree seeds of 栗栗花小铺, planted on 良田
+            self.fruit_trees()
         self.loop_end('Home')
         minutes = self.config.Home.RunInterval * 60
         logger.info(f'Home done, next run in {minutes} min or after the server update')

@@ -413,3 +413,38 @@ class TestHubSatiety:
 
     def test_never_read(self, clock, monkeypatch):
         assert self.read(clock, monkeypatch, [(2656, -2349, 307)]) == (0, 0)
+
+
+class TestHomeOrder:
+    def test_walks_last(self, monkeypatch):
+        # live 2026-12-23: the search for ground ran for minutes with the food table almost empty
+        from types import SimpleNamespace
+
+        from tasks.home import home
+        done = []
+        on = SimpleNamespace(Enable=True, Day='', Buy=True, MaxSubmit=15, SellBoosted=False, SellSurplus=False,
+                             RunInterval=4)
+        config = SimpleNamespace(
+            HomeCollect=on, HomeFeed=on, HomeLabour=on, HomeRanch=on, HomeBuild=on, HomeFarm=on, HomeTech=on,
+            HomeTotem=on, HomeForge=on, HomeOrder=on, HomeFruitTree=on, Home=on,
+            task_call=lambda name, force_call: done.append(name), task_delay=lambda **kwargs: done.append('delay'))
+        monkeypatch.setattr(home, 'home_coin_guide', lambda _: False)
+        monkeypatch.setattr(home, 'quests_call', lambda _: done.append('quests'))
+        main = home.Home.__new__(home.Home)
+        main.config = config
+        main.hub_chips = {'workers': 1}
+        main.table_low = lambda: True
+        main.forge_short = main.forge_reserve = None
+        main.construct_make = main.construct_reserve = {}
+        for name in ('loop_begin', 'home_state'):
+            setattr(main, name, lambda: None)
+        main.ui_ensure = main.loop_end = lambda _: None
+        main.home_needs_save = lambda *_, **__: None
+        for name in ('collect_all', 'feed', 'labour', 'ranch', 'construct', 'farm', 'tech', 'totem_buy', 'forge',
+                     'order_submit_all', 'expand', 'build', 'totem_scene', 'fruit_trees'):
+            setattr(main, name, lambda name=name: done.append(name) or 1)
+        home.Home.run(main)
+        assert done[:3] == ['collect_all', 'feed', 'HomeCook']
+        walks = [done.index(name) for name in ('expand', 'build', 'fruit_trees')]
+        assert min(walks) > max(done.index(name) for name in ('farm', 'construct', 'order_submit_all', 'quests'))
+        assert done[-1] == 'delay'

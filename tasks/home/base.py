@@ -167,6 +167,8 @@ class HomeUI(UI):
     # chips and table satiety of the hub read on this run, see home_state()
     hub_chips = {}
     hub_satiety = (0, 0)
+    # A level up was closed and no receipt has shown the new level yet
+    home_level_up = False
     # raw materials the chores of the run are short of, (table, id) -> amount, for Gather
     home_needs = None
 
@@ -197,6 +199,7 @@ class HomeUI(UI):
             return True
         if self.appear_then_click(UPGRADE_CHECK, interval=interval):
             logger.info('Close homestead level up')
+            self.home_level_up = True
             return True
         if self.handle_particle_cap(interval=interval):
             return True
@@ -281,6 +284,8 @@ class HomeUI(UI):
         level = OCR_HOME_LEVEL.ocr_single_line(self.device.image)
         if 0 < level <= 100 and level != self.config.HomeLevel.Value:
             self.config.HomeLevel.set(level)
+            self.home_level_up = False
+            self.record_places()
 
     def home_level(self):
         """
@@ -303,11 +308,19 @@ class HomeUI(UI):
         self.hub_chips = self.get_hub_chips()
         self.hub_satiety = self.get_hub_satiety()
         self.record_satiety(*self.hub_satiety)
-        level = self.home_level()
-        if level is not None:
-            self.config.HomePlots.set(max(level.plots - self.hub_chips['plots'], 0), level.plots)
-            self.config.HomeWorkers.set(max(level.worker_max - self.hub_chips['workers'], 0), level.worker_max)
+        self.record_places()
         return self.hub_chips
+
+    def record_places(self):
+        """
+        The use of the plots and the workers, from the chips of the hub and the home level. Not between a level up and
+        the receipt that shows the new level: the chips count its places already (live 12-23: 90/92 for 92/94).
+        """
+        level = self.home_level()
+        if level is None or not self.hub_chips or self.home_level_up:
+            return
+        self.config.HomePlots.set(max(level.plots - self.hub_chips['plots'], 0), level.plots)
+        self.config.HomeWorkers.set(max(level.worker_max - self.hub_chips['workers'], 0), level.worker_max)
 
     def home_needs_save(self, source, make=None, reserve=None):
         """
