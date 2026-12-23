@@ -80,13 +80,14 @@ class ShinyShop(ShopClerk):
 
     def shop_scan_start(self, grid):
         if grid is SHINY_GRID:
-            header = getattr(SHINY_SHOPS[0], game_lang())
+            # Four characters are the whole one in CN and enough of キャラクター育成, which may not fit in the area
+            header = getattr(SHINY_SHOPS[0], game_lang())[:4]
             self.shiny_top = OCR_SHINY_TOP.ocr_single_line(self.device.image).replace(' ', '').startswith(header)
 
     def shop_scan_whole(self, grid):
         """
-        A goods that is not in the list looks like one the scan went past: a drag the game missed, one that went too
-        far (live 12-18: a view without one goods of the view before), an end that was none.
+        A goods that is not in the list looks like one the scan went past: a drag that went too far (live 12-18: a view
+        without one goods of the view before), one more on top of a picture that came late, an end that was none.
         """
         if grid is not SHINY_GRID:
             return super().shop_scan_whole(grid)
@@ -97,8 +98,7 @@ class ShinyShop(ShopClerk):
         read = [{goods.cn for goods in view} for view in views]
         doubt = [text for text, bad in (
             ('it did not start at the top', not self.shiny_top),
-            (f'{self._shop_scan_missed} drags were missed', self._shop_scan_missed),
-            ('two views share nothing', any(not a & b for a, b in zip(read, read[1:]))),
+            (f'{self._shop_scan_gaps} views may not go on where the one before ended', self._shop_scan_gaps),
             ('its end was not seen', not last or not last <= set().union(*read))) if bad]
         logger.attr('ShinyWhole', '; '.join(doubt) or 'yes')
         return not doubt

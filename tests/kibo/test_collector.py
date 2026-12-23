@@ -1,9 +1,18 @@
+import os
+import uuid
 from types import SimpleNamespace
 
+import msgspec
 from alasio.base.timer import getnow
+from alasio.config.table.config import AlasioConfigTable, ConfigRow
+from alasio.ext import env
 
+from module.config.config import Config
+from module.config.config_file import ConfigFile
+from module.main import Scheduler
 from tasks.kibo import collector
 from tasks.kibo.collector import CITY, KiboCollect, VALLEY, collect_planes, collect_species
+from tasks.kibo.hunt import HUNT_PLANES
 from tasks.map.route.extra import regional_explore_kibos
 
 
@@ -21,13 +30,19 @@ class TestPlan:
         assert collect_planes('valley', half.get)[:2] == (VALLEY, CITY)
         assert collect_planes('city', half.get)[:2] == (CITY, VALLEY)
 
+    def test_area(self):
+        assert collect_planes('valley', {}.get, 'city') == (CITY,)
+        assert collect_planes('lowest', {}.get, 'valley') == (VALLEY,)
+        assert set(collect_planes('city', {}.get, 'all')) == set(HUNT_PLANES)
+
 
 class _Task(KiboCollect):
     def __init__(self, blocked=None, wanted=(set(), set())):
         self.delays, self.calls = [], []
         self.config = SimpleNamespace(
-            KiboCollect=SimpleNamespace(Scope='explore', Goal=5, MapOrder='lowest', Card='cheapest', CardReserve=20,
-                                        TimeLimit=30),
+            is_template_config=True,
+            KiboCollect=SimpleNamespace(Scope='explore', Goal=5, MapOrder='lowest', Area='all', Card='cheapest',
+                                        CardReserve=20, TimeLimit=30),
             task_delay=lambda **kw: self.delays.append(kw),
             task_call=lambda task, force_call=True: self.calls.append(task),
             cross_get=lambda *args, default=None: True,
@@ -95,3 +110,50 @@ class TestSchedule:
         task.kibo_box_full = True
         task.collect_schedule()
         assert task.calls == ['KiboBox'] and task.delays == [{'server_update': True}]
+
+
+def test_changed_settings_make_it_due(tmp_path, monkeypatch):
+    """Nothing left on the chosen map: the task rests until Monday, not after the player chose another one"""
+    settings = {'Scope': 'all', 'Goal': 5, 'Area': 'city', 'Enable': True}
+    monkeypatch.setattr(collector, 'ConfigFile', lambda config, name: ConfigFile('t', name, folder=str(tmp_path)))
+    config = SimpleNamespace(cross_get=lambda task, group, arg, default=None: settings[arg])
+    assert collector.collect_settings_changed(config) is False
+    task = _Task()
+    task.config.KiboCollect = SimpleNamespace(**settings)
+    task.config.is_template_config = False
+    task.run()
+    assert collector.collect_settings_changed(config) is False
+    settings['Area'] = 'all'
+    assert [collector.collect_settings_changed(config) for _ in range(3)] == [True, False, False]
+    settings.update(Area='valley', Enable=False)
+    assert collector.collect_settings_changed(config) is False
+
+
+def test_changed_settings_after_a_wait(tmp_path, monkeypatch):
+    """The scheduler releases the config before it waits, the settings are read from the file again"""
+    monkeypatch.setattr(collector, 'ConfigFile', lambda config, name: ConfigFile('t', name, folder=str(tmp_path)))
+    name = f'test_collector_{uuid.uuid4().hex[:8]}'
+    table = AlasioConfigTable(name)
+
+    def write(group, **values):
+        table.upsert_row(ConfigRow(task='KiboCollect', group=group, value=msgspec.msgpack.encode(values)),
+                         conflicts=('task', 'group'), updates='value')
+
+    try:
+        write('Scheduler', Enable=True)
+        write('KiboCollect', Area='city')
+        config, called = Config(name, task='KiboCollect'), []
+        monkeypatch.setattr(config, 'task_call', lambda task, force_call=True: called.append(task))
+        ConfigFile('t', 'kibo_collect_settings', folder=str(tmp_path)).save(
+            {key: getattr(config.KiboCollect, key) for key in KiboCollect.SETTINGS})
+        scheduler = SimpleNamespace(config=config)
+        for area, due in (('city', 0), ('valley', 1), ('valley', 1), ('city', 2)):
+            write('KiboCollect', Area=area)
+            config.release()
+            Scheduler._collect_settings_changed(scheduler)
+            assert called == ['KiboCollect'] * due
+    finally:
+        for suffix in ('', '-wal', '-shm'):
+            file = os.path.join(str(env.PROJECT_ROOT), 'config', f'{name}.db{suffix}')
+            if os.path.exists(file):
+                os.remove(file)

@@ -1,3 +1,6 @@
+import pytest
+from alasio.base.image.imfile import image_load
+from alasio.ext import env
 from alasio.testing.screenshot import image
 
 from assets.grow.kibo.asset import FEED_CHECK, FRUIT_CHECK, FRUIT_MINUS, TEAM_CHECK
@@ -6,7 +9,7 @@ from assets.grow.soul.asset import SOUL_ENHANCE, SOUL_MINUS, SOUL_PICKER_CHECK
 from tasks.base.page import (
     Page, page_character, page_kibo, page_level, page_menu, page_soul, page_soul_picker, page_soul_replace)
 from tasks.grow.character import (
-    OCR_CHAR_EXP, OCR_CHAR_LEVEL, OCR_PLAYER_LEVEL, POPUP_BLANK, Stats, leading_number)
+    OCR_CHAR_EXP, OCR_CHAR_LEVEL, OCR_PLAYER_LEVEL, POPUP_BLANK, Stats, leading_number, roster_selected)
 from tasks.grow.content import stage_of, unlock_player_level
 from tasks.grow.grow import Grow
 from tasks.grow.keywords import ExpItem, GrowLine
@@ -15,6 +18,17 @@ from tasks.dungeon.keywords import DailyDungeon
 
 CRYSTAL = {i.exp: i for i in ExpItem.of('hero_soul')}
 FRUIT = {i.exp: i for i in ExpItem.of('kibo')}
+
+
+@pytest.mark.parametrize('file, row', [
+    ('grow/character_avatar', 2), ('grow/character_member', 1), ('grow/gear_tab', 1), ('grow/gear_tab_empty', 6),
+    ('grow/gear_tab_fading', None), ('grow/star_tab', 2), ('grow/star_rank_ready', 1), ('planner/jp_gear_tab', 1),
+    ('planner/jp_star_char2', 2), ('planner/star_tab_full', 0), ('planner/star_tab_partial', 1),
+    ('planner/character_no_kibo', None), ('affinity/character_pengpeng', 4),
+])
+def test_roster_selected(file, row):
+    # The portrait with the white ring, on every tab
+    assert roster_selected(image_load(f'{env.PROJECT_ROOT}/collection/{file}.webp')) == row
 
 
 class TestCharacterPage:
@@ -445,13 +459,14 @@ class TestLivePopups:
         assert isinstance(gear_mod.OCR_STAR_OWNED, OcrBagUni)
         assert gear_mod.OCR_STAR_OWNED.format_result(gear_mod.OCR_STAR_OWNED.after_process('1m')) == 1_000_000
 
-        # 2. `gear_enhance_affordable` flags `owned < needed` from `counts` even when CloudWeb thin red pixels <= 15.
+        # 2. `gear_enhance_affordable` flags `owned < needed` from `counts` even when CloudWeb shows the red too thin.
         monkeypatch.setattr(main, 'appear', lambda btn, *a, **kw: btn is gear_mod.GEAR_ENHANCE_CONFIRM)
         monkeypatch.setattr(gear_mod, 'red_pixels', lambda _img, _area: 0)
+        monkeypatch.setattr(main.device, 'screenshot', lambda: None)
         monkeypatch.setattr(gear_mod.OCR_GEAR_COST, 'ocr_single_line', lambda _img: 500)
         monkeypatch.setattr(gear_mod.OCR_UNI, 'ocr_single_line', lambda _img: 1_000_000)
-        vals = iter(['0/2', '3689/8', '3456/100', ''])
-        monkeypatch.setattr(gear_mod.Ocr, 'ocr_single_line', lambda _self, _img: next(vals))
+        vals = dict(zip(gear_mod.GEAR_MATERIALS, ['0/2', '3689/8', '3456/100', '']))
+        monkeypatch.setattr(gear_mod.Ocr, 'ocr_single_line', lambda self, _img: vals[self.area])
         ok, cost, uni = main.gear_enhance_affordable(uni_reserve=100_000)
         assert ok is False and cost == 500 and uni == 1_000_000
 

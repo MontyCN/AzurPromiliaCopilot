@@ -22,10 +22,11 @@ from tasks.event.record import event_record_set
 
 EVENT_TYPE_STAGE = 100
 
-# Tabs of the events page. The label of the selected one is a banner further right
+# Tabs of the events page. The label of the selected one is a banner that begins further right, at 131 to 138 instead
+# of 60 to 80. Its center tells nothing, names differ in length
 OCR_EVENT_TABS = Ocr((60, 100, 300, 640), name='OCR_EVENT_TABS')
 EVENT_TABS = DragList('EVENT_TABS', area=(20, 100, 300, 600), drag_vector=(0.55, 0.65), drag_area=(140, 200, 160, 540))
-EVENT_TAB_SELECTED_X = 165
+EVENT_TAB_SELECTED_X = 105
 # 剩余：13日18时
 OCR_EVENT_LEFT = Ocr((398, 34, 525, 60), name='OCR_EVENT_LEFT')
 
@@ -80,8 +81,65 @@ class EventPage(UI):
         for result in OCR_EVENT_TABS.detect_and_ocr(self.device.image):
             if GameEvent.find_ocr(result.ocr_text) == event:
                 x, y = result.center
-                return ClickButton((x - 45, y - 12, x + 45, y + 12), name='EVENT_TAB'), x > EVENT_TAB_SELECTED_X
+                button = ClickButton((x - 45, y - 12, x + 45, y + 12), name='EVENT_TAB')
+                return button, result.box[0] > EVENT_TAB_SELECTED_X
         return None
+
+    def event_tab_show(self, event):
+        """
+        Brings the tab of an event into view. To be done again when it can not be read any more: a tab that is selected
+        becomes a higher banner, and the last one in view goes half below the end of the list.
+
+        Returns:
+            bool: False if the events page has no tab of the event
+
+        Pages:
+            in, out: page_event
+        """
+        if EVENT_TABS.insight(self, find=lambda: self.event_tab_find(event)) is None \
+                and EVENT_TABS.insight(self, find=lambda: self.event_tab_find(event), forward=False) is None:
+            logger.info(f'The events page has no {event.cn}')
+            return False
+        return True
+
+    def event_tab_enter(self, event):
+        """
+        A list that takes no drag looks like one that has ended: before a tab counts as missing, the page is opened
+        once more. On 12-23 four drags in a row did nothing, the next time the tab was there.
+
+        Returns:
+            bool: False if the events page has no tab of the event
+
+        Pages:
+            in: Any
+            out: page_event, the tab on screen if it has one
+        """
+        for again in (False, True):
+            if again:
+                logger.info('Open the events page once more')
+                self.ui_goto_main()
+            self.ui_ensure(page_event)
+            # The tabs slide in after the page opens
+            self.wait_until_stable(EVENT_TABS.button, timeout=Timer(3, count=6))
+            if self.event_tab_show(event):
+                return True
+        return False
+
+    def event_tab_gone(self, event):
+        """
+        Looks for a tab that can not be read any more. The next page may open meanwhile, then nothing is known of it.
+
+        Returns:
+            bool: If the events page is there and has no tab of the event
+
+        Pages:
+            in: page_event
+            out: page_event, or the page that was opening
+        """
+        if self.event_tab_show(event):
+            return False
+        self.device.screenshot()
+        return self.appear(EVENT_CHECK)
 
     def event_stage_enter(self, event):
         """
@@ -96,12 +154,7 @@ class EventPage(UI):
         self.device.screenshot()
         if self.is_event_stage_page():
             return self.event_stage_wait(event)
-        self.ui_ensure(page_event)
-        # The tabs slide in after the page opens
-        self.wait_until_stable(EVENT_TABS.button, timeout=Timer(3, count=6))
-        if EVENT_TABS.insight(self, find=lambda: self.event_tab_find(event)) is None \
-                and EVENT_TABS.insight(self, find=lambda: self.event_tab_find(event), forward=False) is None:
-            logger.info(f'The events page has no {event.cn}')
+        if not self.event_tab_enter(event):
             return False
         return self.event_stage_wait(event)
 
@@ -117,6 +170,7 @@ class EventPage(UI):
             out: page_event_stage
         """
         settled = Timer(2, count=4).start()
+        hidden = Timer(2, count=2)
         # Less than what counts as stuck
         for _ in self.loop(timeout=45):
             if self.handle_guide_bubble():
@@ -132,12 +186,19 @@ class EventPage(UI):
             if self.appear(EVENT_CHECK):
                 tab = self.event_tab_find(event)
                 if tab is None:
+                    if hidden.start().reached():
+                        hidden.clear()
+                        if self.event_tab_gone(event):
+                            return False
                     continue
+                hidden.clear()
                 button, selected = tab
                 if not selected:
                     self.click_interval(button, interval=2)
                 elif self.appear(EVENT_GOTO_STAGE):
                     self.click_interval(EVENT_GOTO_STAGE, interval=3)
+                continue
+            hidden.clear()
         logger.warning(f'The stages of {event.cn} did not open')
         return False
 

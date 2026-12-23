@@ -60,6 +60,7 @@ class MainQuestClear(a.GroupBase):
 
 class Training(a.GroupBase):
     Fails: str = ''
+    Done: str = ''
 
 
 LITERAL_WorldTrial_Level100000 = t.Literal['before', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII']

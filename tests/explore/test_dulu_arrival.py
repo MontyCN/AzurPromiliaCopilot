@@ -325,7 +325,7 @@ def test_turn_only_once_and_never_drive_from_an_edge(herd, monkeypatch, case):
                 'stale_height'):
         ui.joystick.camera_turn.assert_not_called()
     else:
-        ui.joystick.camera_turn.assert_called_once_with(23.)
+        ui.joystick.camera_turn.assert_called_once_with(32.)
     flank._run.assert_not_called()
     ui.field_fight.assert_not_called()
     ui._goto.assert_not_called()

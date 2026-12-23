@@ -64,7 +64,7 @@ class TestGearJP:
     @image('planner/jp_star_char2.webp')
     def test_star_slots(self, main: UI):
         # only 轟く雷霆・輝 says 未授与, the fourth of the screen, the fourth of the table
-        states = [(Ocr(state, name='T').ocr_single_line(main.device.image), '') for state, _ in STAR_RUNES]
+        states = [(Ocr(state, name='T').ocr_single_line(main.device.image), '') for state, *_ in STAR_RUNES]
         assert '授与' in states[3][0]
         assert parse_star_state(4, states).slotted.count(False) == 1
         assert not parse_star_state(4, states).slotted[STAR_TABLE_ORDER.index(3)]

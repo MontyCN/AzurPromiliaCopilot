@@ -8,7 +8,7 @@ from assets.grow.soul.asset import (
 from module.base.button import ClickButton
 from module.base.words import has_any_word
 from module.ocr.ocr import DigitCounter, Ocr
-from tasks.base.page import SOUL_PICKER_CLOSE
+from tasks.base.page import SOUL_PICKER_CLOSE, page_character
 from tasks.grow.cells import SOUL_CELLS
 from tasks.grow.character import OCR_UNI, GrowCharacter, Panel, leading_number
 from tasks.grow.keywords import Soul
@@ -40,20 +40,24 @@ def parse_level_cap(text):
 
 
 class GrowSoul(GrowCharacter):
-    def soul_replace_enter(self, row):
+    def soul_replace_enter(self, row, fast=False):
         """
         Open 装备替换 of a character, its 灵子 selected.
 
         Args:
             row (int): Roster row of the character
+            fast (bool): Without the wait for the character, the caller compares the 灵子 on the page
 
         Pages:
-            in: page_character
+            in: Any
             out: 装备替换
         """
         logger.info(f'Soul of character {row}')
-        self.character_enter()
-        self.character_select(row)
+        if fast:
+            self.ui_ensure(page_character)
+            self.character_pick(row)
+        else:
+            self.character_show(row)
         for _ in self.loop(timeout=20):
             if self.appear(SOUL_REPLACE_CHECK):
                 break
@@ -290,13 +294,42 @@ class GrowSoul(GrowCharacter):
         self.soul_leave()
         return stock
 
-    def soul_level_up(self, row, plan_fn):
+    def soul_open(self, row, expected):
+        """
+        Open 装备替换 of a character for a level-up of its 灵子, and compare that with the one read before.
+
+        Args:
+            row (int): Roster row of the character
+            expected (tuple | None): As soul_expected(), None: nothing to compare with
+
+        Returns:
+            bool: If it is the 灵子 of the character
+
+        Pages:
+            in: Any
+            out: 装备替换 if True, page_character else
+        """
+        if expected is None:
+            self.soul_replace_enter(row)
+            return True
+        for fast in (True, False):
+            self.soul_replace_enter(row, fast=fast)
+            for _ in self.loop(timeout=3):
+                if (self.soul_replace_read(), self.soul_replace_name()) == expected:
+                    return True
+            self.character_shown = None
+            self.soul_leave()
+        logger.warning(f'装备替换 of character {row} shows another 灵子 than {expected}, nothing is given')
+        return False
+
+    def soul_level_up(self, row, plan_fn, expected=None):
         """
         Level up the 灵子 of a character with experience items, never with other 灵子.
 
         Args:
             row (int): Roster row of the character
             plan_fn (callable): (Panel with the cells of the picker) -> dict[ExpItem, int], empty to stop
+            expected (tuple | None): The 灵子 as read before, compared before anything is given
 
         Returns:
             tuple[int, int]: Level before and after, (0, 0) if there is nothing to give
@@ -305,7 +338,8 @@ class GrowSoul(GrowCharacter):
             in: page_character
             out: page_character
         """
-        self.soul_replace_enter(row)
+        if not self.soul_open(row, expected):
+            return 0, 0
         self.soul_enhance_enter()
         self.device.screenshot()
         panel, cap = self.soul_read()
@@ -330,6 +364,8 @@ class GrowSoul(GrowCharacter):
             if panel.level <= last.level:
                 break
             after = panel.level
+            if not self.wants_more(plan_fn, panel, last.cells, given):
+                break
         self.soul_leave()
         logger.attr('SoulLevel', f'{before} -> {after}')
         return before, after

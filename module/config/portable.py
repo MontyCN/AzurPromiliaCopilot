@@ -25,10 +25,10 @@ _GROUPS = {
     'Home', 'HomeCollect', 'HomeFarm', 'HomeBuild', 'HomeFeed', 'HomeLabour',
     'HomeForge', 'HomeOrder', 'HomeCook', 'HomeHatch', 'HomeProduce',
     'Freebies', 'ShopCrisis', 'ShopDusk', 'ShopStarTrack', 'ShopShiny', 'ShopEvent',
-    'SpecialExchange', 'StoryQuest',
+    'SpecialExchange', 'StoryQuest', 'SideQuest',
     'MainQuestClear', 'WorldTrial', 'ParticleFarm', 'BagBox', 'KiboGrow', 'KiboSkill', 'Affinity',
     'HomeFruitTree', 'HomeRanch', 'HomeTech', 'HomeTotem', 'HomeMill', 'WorldShop',
-    'DailyReport',
+    'DailyReport', 'EventSim',
 }
 # What a scheduled task shows and an export leaves out, each with its reason. tests/config/test_portable.py fails for
 # a new card or field that is neither portable, nor listed here, nor a record (a group with a Time)
@@ -50,8 +50,12 @@ _LOCAL_ARGS = {
                                        'Unproven')),
     # Keeps the kibo that are on the ranch of this account now, once
     ('HomeRanch', 'KeepCurrent'),
+    # Opens an event before the story it comes after: the player's own choice on each account
+    ('EventSim', 'EarlyUnlock'),
     # A plan that will spend and sell by itself: only the player switches it on, on this PC
     ('HomeLoop', 'Mode'),
+    # Where the main story of this account stands, and a switch for one try of its step
+    ('StoryQuest', 'Status'), ('StoryQuest', 'TryAgain'),
     # Where the messages of this player go; the switches of the events travel
     ('Notify', 'Channel'), ('Notify', 'Key'), ('Notify', 'Target'),
 }

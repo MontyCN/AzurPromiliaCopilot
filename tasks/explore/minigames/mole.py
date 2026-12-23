@@ -234,8 +234,7 @@ def _face_field(ui, sign, holes):
         if (previous and previous[0] == hole and math.dist(fix.position, previous[1]) < .35
                 and abs(angle_diff(fix.camera, previous[2])) < 6):
             logger.info(f'T24: facing the field from {fix.position}, yaw {fix.camera:.0f}°, error {error:+.0f}°')
-            # 20016 and 20505 turned by 1.43 and 1.37 times the requested angle
-            ui.joystick.camera_turn(max(-45., min(45., error / 1.4)))
+            ui.joystick.camera_turn(max(-63., min(63., error)))
             ui._mg_settle(.7)
             return None
         previous = hole, fix.position, fix.camera
@@ -440,8 +439,8 @@ class _Hold:
     # of the round and no hole came into view. Out of steps this close, keep the camera all the same.
     CLOSE = 1.
     BEARING = 8.
-    # 20016 and 20505 turned by 1.43 and 1.37 times the requested angle
-    GAIN = 1.4
+    # What a turn does at first, per degree asked. The round measures its own
+    GAIN = 1.
     # Steps and drags in a row before the stance counts as out of reach for this approach
     STEPS = 6
     TURNS = 4
@@ -491,13 +490,13 @@ class _Hold:
         error = angle_diff(stance.camera, camera)
         if self.turned is not None:
             before, drag = self.turned
-            gain = angle_diff(camera, before) / drag if abs(drag) >= 3. else 0.
-            if .5 <= gain <= 3.:
+            gain = angle_diff(camera, before) / drag if abs(drag) >= 4.2 else 0.
+            if .36 <= gain <= 2.14:
                 self.gain = gain
             self.turned = None
         if abs(error) <= self.BEARING or self.turns >= self.TURNS:
             return False
-        drag = max(-45., min(45., error / self.gain))
+        drag = max(-63., min(63., error / self.gain))
         ui.joystick.camera_turn(drag)
         self.turns += 1
         self.turned = camera, drag

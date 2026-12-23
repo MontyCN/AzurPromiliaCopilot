@@ -8,7 +8,10 @@ parent quest clears the dungeon (Quest.parent, parent_step).
     done = story_done(state)               # condition str -> True / False / None (unknown)
     closed_gates(100000, done)             # the walls still up for this account (tasks/map/keywords WorldGate)
 """
+from dataclasses import asdict
 from functools import lru_cache
+
+from alasio.logger import logger
 
 from tasks.story.keywords import Quest, QuestStep
 
@@ -111,10 +114,48 @@ def story_save(config, state):
         state (QuestState):
     """
     from module.config.config_file import ConfigFile
-    ConfigFile(config, STORY_FILE).save({
+    file = ConfigFile(config, STORY_FILE)
+    data = file.load() if file.exists() else {}
+    data.update({
         'quest': state.quest.id,
         'target': state.target.id if state.target is not None else 0,
     })
+    file.save(data)
+
+
+def parked_load(config):
+    """
+    Returns:
+        ParkedStep | None: The step last tried without success, parked or with tries left; None if there is none
+    """
+    from module.config.config_file import ConfigFile
+    from tasks.story.parking import ParkedStep
+    file = ConfigFile(config, STORY_FILE)
+    data = file.load().get('parked') if file.exists() else None
+    if not isinstance(data, dict):
+        return None
+    try:
+        return ParkedStep(**data)
+    except TypeError as e:
+        logger.warning(f'Parked step not readable, forgotten: {e}')
+        return None
+
+
+def parked_save(config, parked):
+    """
+    Args:
+        config (Config | str):
+        parked (ParkedStep | None): None to forget the one kept
+    """
+    from module.config.config_file import ConfigFile
+    file = ConfigFile(config, STORY_FILE)
+    data = file.load() if file.exists() else {}
+    if parked is None:
+        if data.pop('parked', None) is None:
+            return
+    else:
+        data['parked'] = asdict(parked)
+    file.save(data)
 
 
 def story_load(config):

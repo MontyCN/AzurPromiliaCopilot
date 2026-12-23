@@ -1,8 +1,9 @@
 import os
+from types import SimpleNamespace
 
-from alasio.base.image.imfile import image_load
 import numpy as np
 import pytest
+from alasio.base.image.imfile import image_load
 
 from module.config.config import Config
 from tasks.combat.boss_catch import (
@@ -356,7 +357,8 @@ class TestFieldCatchHpAndShinyGuard:
     def test_shiny_boss_aborts_with_zero_attacks(self, clock, tmp_path, monkeypatch, name):
         from tasks.combat import boss_catch as bc
         from tasks.combat import field as cf
-        monkeypatch.setattr(bc.env, 'PROJECT_ROOT', tmp_path)
+        # Only where the frame goes: the templates of the fight are read from the real folder
+        monkeypatch.setattr(bc, 'env', SimpleNamespace(PROJECT_ROOT=tmp_path))
         monkeypatch.setattr(cf, 'boss_name_ocr', lambda im: name)
 
         main = field(clock, frame('combat/field_elite'))
@@ -393,7 +395,8 @@ class TestFieldCatchHpAndShinyGuard:
     def test_shiny_boss_starlink_only_mode(self, clock, tmp_path, monkeypatch):
         from tasks.combat import boss_catch as bc
         from tasks.combat import field as cf
-        monkeypatch.setattr(bc.env, 'PROJECT_ROOT', tmp_path)
+        # Only where the frame goes: the templates of the fight are read from the real folder
+        monkeypatch.setattr(bc, 'env', SimpleNamespace(PROJECT_ROOT=tmp_path))
         monkeypatch.setattr(cf, 'boss_name_ocr', lambda im: '异色森彩灵蝶')
 
         main = field(clock, frame('combat/field_elite'))

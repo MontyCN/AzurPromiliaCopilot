@@ -181,5 +181,61 @@
         "value": "2020-01-01T00:00:00Z"
       }
     }
+  },
+  "card-EventSim-EventSim": {
+    "_info": {"group": "EventSim", "arg": "_info", "card": "card-EventSim-EventSim"},
+    "EventSim": {
+      "Event": {
+        "task": "EventSim",
+        "group": "EventSim",
+        "arg": "Event",
+        "dt": "select",
+        "value": "all",
+        "option": ["all", "60001", "60002"]
+      },
+      "Goal": {
+        "task": "EventSim",
+        "group": "EventSim",
+        "arg": "Goal",
+        "dt": "select",
+        "value": "rewards",
+        "option": ["rewards", "endings", "ending_1", "ending_2", "ending_3", "ending_4", "ending_5"]
+      },
+      "TimeLimit": {
+        "task": "EventSim",
+        "group": "EventSim",
+        "arg": "TimeLimit",
+        "dt": "input-int",
+        "value": 60,
+        "ge": 10,
+        "le": 240
+      },
+      "EarlyUnlock": {
+        "task": "EventSim",
+        "group": "EventSim",
+        "arg": "EarlyUnlock",
+        "dt": "checkbox",
+        "value": false
+      }
+    },
+    "Scheduler": {
+      "Enable": {
+        "task": "EventSim",
+        "group": "Scheduler",
+        "arg": "Enable",
+        "cls": "SchedulerU04",
+        "dt": "enable",
+        "value": false,
+        "option": ["true", "false"]
+      },
+      "NextRun": {
+        "task": "EventSim",
+        "group": "Scheduler",
+        "arg": "NextRun",
+        "cls": "SchedulerU04",
+        "dt": "datetime",
+        "value": "2020-01-01T00:00:00Z"
+      }
+    }
   }
 }

@@ -449,9 +449,9 @@ def test_hold_walks_to_the_stance_then_turns_the_camera(monkeypatch):
     ui.minimap.update = lambda *a, **k: SimpleNamespace(**{**vars(fix), 'camera': next(turned)})
     assert mole._play(ui, spec, holes, stance) == FAILED
     mole.run_pulse.assert_not_called()
-    # 40 deg at the default gain 1.4, then 12 deg left at the measured gain 28 / 28.6
+    # 40 deg, then the 12 deg left at the measured gain 28 / 40
     first, second = (c.args[0] for c in ui.joystick.camera_turn.call_args_list)
-    assert first == pytest.approx(40. / 1.4) and second == pytest.approx(12. / (28. / first), abs=.01)
+    assert first == pytest.approx(40.) and second == pytest.approx(12. / (28. / 40.), abs=.01)
 
 
 def test_hold_keeps_the_camera_when_the_walks_end_just_off_the_stance(monkeypatch):
@@ -462,7 +462,7 @@ def test_hold_keeps_the_camera_when_the_walks_end_just_off_the_stance(monkeypatc
     assert mole.run_pulse.call_count == mole._Hold.STEPS
     ui.joystick.camera_turn.assert_called()
     # 116 deg to turn: the largest drag first
-    assert ui.joystick.camera_turn.call_args_list[0].args[0] == pytest.approx(45.)
+    assert ui.joystick.camera_turn.call_args_list[0].args[0] == pytest.approx(63.)
 
 
 def test_a_mole_in_reach_comes_before_the_stance_walk(monkeypatch):
@@ -642,8 +642,8 @@ def test_t24_104024_face_the_field_before_reading_after_two_fixes(monkeypatch, b
     else:
         assert result is None
         ui.joystick.camera_turn.assert_called_once()
-        # 60 degrees off, the drag turns about 1.4 times what it asks for
-        assert ui.joystick.camera_turn.call_args.args[0] == pytest.approx(60. / 1.4, abs=1.)
+        # 60 degrees off
+        assert ui.joystick.camera_turn.call_args.args[0] == pytest.approx(60., abs=1.)
     ui.device.click.assert_not_called()
 
 

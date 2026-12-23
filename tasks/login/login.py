@@ -1,5 +1,9 @@
 import re
+import time
 
+import cv2
+import numpy as np
+from alasio.base.image.color import rgb2luma
 from alasio.base.scheduler.task_entry import alasio_task
 from alasio.base.timer import Timer
 from alasio.logger import logger
@@ -26,6 +30,8 @@ OCR_UPDATE_PROGRESS = Ocr((0, 560, 1280, 688), name='OCR_UPDATE_PROGRESS')
 UPDATE_SHARE = re.compile(r'[(（]\d{1,3}(?:\.\d+)?%[)）]')
 # Centered modal region used by Bilibili Game SDK (B服) and CN channel SDK user-agreement / one-click login cards
 OCR_CHANNEL_SDK = Ocr((180, 70, 1100, 660), name='OCR_CHANNEL_SDK')
+# Seconds until a screen without anything to press is read again though it looks the same
+SDK_SCREEN_SECONDS = 15
 SDK_AGREEMENT_SCROLL_START = (640, 390)
 SDK_AGREEMENT_SCROLL_END = (640, 220)
 
@@ -393,6 +399,7 @@ class Login(UI):
         sdk_timer = Timer(2.5).start()
         self._sdk_agree_attempts = 0
         self._sdk_unauth_frames = 0
+        self._sdk_screen, self._sdk_screen_time = None, 0.
         self._login_start_clicked = False
         self._new_version_asked = 0
         self._new_version_left = False
@@ -421,6 +428,8 @@ class Login(UI):
 
             # End
             if self.is_in_main():
+                # No update goes on in the world, its read cost 2-5 s of the confirm
+                update_timer.reset()
                 if not main_timer.started():
                     main_timer.start()
                 if main_timer.reached():
@@ -503,7 +512,9 @@ class Login(UI):
             # B服 (Bilibili SDK / Bilibili Cloud) & pre-login User Agreement modal
             # (skip heavy full-screen OCR on dark splash/epilepsy frames and once 开始旅程 transitions to loading)
             on_title = self.appear(LOGIN_AGE_RATING)
-            if sdk_timer.reached() and (
+            # Not on the world HUD: a read of the whole screen takes 3 s, and each of the frames that confirm the HUD
+            # had one (12-23: 24 s instead of 3)
+            if sdk_timer.reached() and not main_timer.started() and (
                 not self._login_start_clicked or on_title or self._has_bright_sdk_modal()
             ):
                 sdk_timer.reset()
@@ -512,9 +523,11 @@ class Login(UI):
                 if getattr(self.device, 'is_bilibili_cloud', False) and self.handle_bilibili_cloud_lobby():
                     title_timer.clear()
                     continue
-                if self._should_run_channel_sdk_ocr(on_title) and self.handle_channel_sdk_login():
-                    title_timer.clear()
-                    continue
+                if self._should_run_channel_sdk_ocr(on_title) and self._sdk_screen_changed():
+                    if self.handle_channel_sdk_login():
+                        self._sdk_screen = None
+                        title_timer.clear()
+                        continue
             if on_title:
                 if not title_timer.started():
                     title_timer.start()
@@ -575,6 +588,25 @@ class Login(UI):
         if img is None or getattr(img, 'ndim', 0) < 3 or img.shape[0] < 540 or img.shape[1] < 920:
             return False
         return float(img[180:540, 360:920].mean()) >= 110.0
+
+    def _sdk_screen_changed(self):
+        """
+        Returns:
+            bool: If the screen is another one than at the last read of handle_channel_sdk_login(), which found nothing
+                to press on it. A sign-in page is counted over several reads, SDK_SCREEN_SECONDS is for a change too
+                small to see here
+        """
+        image = getattr(self.device, 'image', None)
+        if image is None or getattr(image, 'ndim', 0) < 3:
+            return True
+        now = time.time()
+        screen = cv2.resize(rgb2luma(image), (64, 36), interpolation=cv2.INTER_AREA).astype(np.int16)
+        last = self._sdk_screen
+        if last is not None and last.shape == screen.shape and not self._sdk_unauth_frames \
+                and now - self._sdk_screen_time < SDK_SCREEN_SECONDS and np.abs(screen - last).mean() < 3:
+            return False
+        self._sdk_screen, self._sdk_screen_time = screen, now
+        return True
 
     def _should_run_channel_sdk_ocr(self, on_title: bool) -> bool:
         """

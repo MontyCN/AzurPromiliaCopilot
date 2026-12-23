@@ -167,6 +167,10 @@
     "zh-CN": "兑换码",
     "en-US": "Gift Codes"
   },
+  "EventSim": {
+    "zh-CN": "养成活动",
+    "en-US": "Event Training Sims"
+  },
   "Shop": {
     "zh-CN": "商店",
     "en-US": "Shops"
@@ -182,6 +186,10 @@
   "StoryQuest": {
     "zh-CN": "推进主线",
     "en-US": "Main Story"
+  },
+  "SideQuest": {
+    "zh-CN": "推进支线",
+    "en-US": "Side Quests"
   },
   "PresetApply": {
     "zh-CN": "一键方案配置",

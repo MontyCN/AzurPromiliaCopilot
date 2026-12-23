@@ -29,7 +29,7 @@ from module.ocr.ocr import Ocr
 from tasks.base.page import page_home_building, page_home_produce
 from tasks.home.building import HomeBuildingList
 from tasks.home.keywords import HomeBuilding
-from tasks.home.panel import OCR_PANEL_STOCK, PANEL_QUEUE, ProductionPanel, parse_material
+from tasks.home.panel import OCR_PANEL_STOCK, ProductionPanel, parse_material
 from tasks.item.keywords import Currency
 from tasks.particle.plan import CURRENCY_PARTICLE, PARTICLE_CAP
 
@@ -166,7 +166,7 @@ class ParticleUI(ProductionPanel, HomeBuildingList):
             in: Any
             out: page_home_produce of the 元素石炉, or page_home_building
         """
-        self.building_list_enter()
+        self.building_list_open()
         tile = self.building_find(HomeBuilding.find(STOVE))
         if tile is None:
             return False
@@ -178,7 +178,7 @@ class ParticleUI(ProductionPanel, HomeBuildingList):
                 continue
             if self.ui_additional():
                 continue
-        self.wait_until_stable(PANEL_QUEUE)
+        self.panel_opened()
         return True
 
     def particle_read(self):

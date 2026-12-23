@@ -11,6 +11,7 @@ from module.history import DayHistory, day_start, week_start
 from module.pause import PauseRecord
 from module.report import report, report_of
 from tasks.daily.daily_quest import DailyQuest
+from tasks.shop.keywords import ShopGoods
 
 CN = timezone(timedelta(hours=8))
 # Tuesday
@@ -149,7 +150,8 @@ class TestReport:
             account.config.cross_set(task, 'Scheduler', 'Enable', enable)
             account.config.cross_set(task, 'Scheduler', 'NextRun', YEAR_2020)
         with open(f'{account.folder}/{account.config.config_name}.duel.json', 'w', encoding='utf-8') as f:
-            json.dump({'version': 1, 'blocked': ['米砂'], 'quests': ['弗利斯强者对决·一']}, f)
+            json.dump({'version': 1, 'blocked': ['米砂'], 'quests': ['弗利斯强者对决·一'],
+                       'left': {'3006': [1, 'unstarted']}}, f)
         content = self._report(account)[1]
         assert '日常活跃 80/100，还差：收服1只奇波 0/1' in content
         assert '日渡尘影：卡在一个画面不动了' in content
@@ -159,7 +161,62 @@ class TestReport:
         assert '今天还没轮到：日常委托' in content and '野外宝箱' not in content
         assert '奇波小屋满了' in content
         assert '米砂' in content
-        assert '「弗利斯强者对决·一」' in content
+        assert '「弗利斯强者对决·一」后开放下一地区等级（任务页里还没有它）' in content
+        # What the player has to do before APC can go to the master
+        with open(f'{account.folder}/{account.config.config_name}.duel.json', 'w', encoding='utf-8') as f:
+            json.dump({'version': 1, 'quests': ['新芽山谷强者对决·一'], 'left': {'3001': [1, 'other', 1]}}, f)
+        content = self._report(account)[1]
+        assert '「新芽山谷强者对决·一」后开放下一地区等级（要先由你做完支线「奇波对决地区等级」：找忒拉拉' in content
+
+    def _file(self, account, name, data):
+        with open(f'{account.folder}/{account.config.config_name}.{name}.json', 'w', encoding='utf-8') as f:
+            json.dump(data, f)
+
+    def test_side_quests(self, account):
+        account.config.get_all_tasks = lambda: []
+        account.done(NOON)
+        skipped = {'1': {'name': '甲', 'target': 1, 'reason': 'photo_minigame'},
+                   '2': {'name': '乙', 'target': 0, 'reason': 'no_progress'}}
+        skipped.update({str(i): {'name': f'丙{i}', 'target': 0, 'reason': 'items'} for i in range(3, 9)})
+        self._file(account, 'side_story', {'day': '2026-12-22', 'skipped': skipped})
+        content = self._report(account)[1]
+        assert '支线等你来做：甲（要拍照）、丙3（背包里缺要交的物品）' in content and '丙7' not in content
+        assert '等 7 条' in content
+        assert '第二天再试：乙\n' in content
+        # Of an earlier day: the quests may be done since
+        self._file(account, 'side_story', {'day': '2026-12-21', 'skipped': skipped})
+        assert '支线' not in self._report(account)[1]
+
+    def test_events(self, account):
+        account.config.get_all_tasks = lambda: []
+        account.set(NOON, DailyActivity=100)
+        account.done(NOON)
+        end = int((NOON + timedelta(days=9)).timestamp())
+        goods = next(g for g in ShopGoods.instances.values() if g.cn == '青华幼狐的回响' and g.unlock_text)
+        records = {'10001': {'end': end, 'shop_locked': [goods.id]}, '60001': {'sim': {'left': '2026-12-22'}},
+                   '60002': {'sim': {'early': '2026-12-22'}}}
+        self._file(account, 'events', {'version': 1, 'events': records})
+        content = self._report(account)[1]
+        assert '花会缘结之约：打开的页面不是这个活动' in content
+        assert '刃鸣！狩猎盛典！：要先完成前面的剧情；也可以在「养成活动」里打开' in content
+        assert f'留着货币：青华幼狐的回响（{goods.unlock_text}）' in content
+        account.config.cross_set('EventSim', 'EventSim', 'EarlyUnlock', True)
+        assert 'APC 没有替你提前解锁' in self._report(account)[1]
+        # Another day, and the event is over
+        for ident in ('60001', '60002'):
+            records[ident]['sim'] = dict.fromkeys(records[ident]['sim'], '2026-12-21')
+        records['10001']['end'] = int(NOON.timestamp()) - 60
+        self._file(account, 'events', {'version': 1, 'events': records})
+        assert '没有落下的' in self._report(account)[1]
+
+    def test_crisis_stages_left_out(self, account):
+        account.config.get_all_tasks = lambda: []
+        account.done(NOON)
+        for day, told in (('2026-12-22', True), ('2026-12-21', False)):
+            with open(f'{account.folder}/{account.config.config_name}.tiers.json', 'w', encoding='utf-8') as f:
+                json.dump({'unproven': {'crisis': {'day': day, 'stages': ['外围清扫', '机会难得']}}}, f)
+            content = self._report(account)[1]
+            assert ('危机讨伐：自动选关跳过了「外围清扫」、「机会难得」' in content) is told
 
     def test_stations_of_the_homestead(self, account):
         account.config.get_all_tasks = lambda: []

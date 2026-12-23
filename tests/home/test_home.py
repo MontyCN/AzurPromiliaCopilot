@@ -283,3 +283,35 @@ class TestSatietyRate:
         assert main.feed_target() == 1200
         main.satiety_rate = lambda: 825.
         assert main.feed_target() == 4950
+
+
+class TestChoreDelay:
+    def minutes(self, monkeypatch, finish, hungry, hours=4):
+        from types import SimpleNamespace
+
+        from alasio.base.timer import getnow
+
+        from tasks.home import home
+        monkeypatch.setattr(home, 'home_hours', lambda config: hours)
+        targets = []
+        config = SimpleNamespace(task_delay=lambda target, server_update: targets.append(target))
+        home.chore_delay(config, finish, collect_early=hungry)
+        return round((targets[0] - getnow()).total_seconds() / 60)
+
+    def test_hungry(self, monkeypatch):
+        # the first batch is done after 80 min, half of them after 3 h
+        finish = [4800, 3 * 3600, 5 * 3600]
+        assert self.minutes(monkeypatch, finish, hungry=False) == 182
+        assert self.minutes(monkeypatch, finish, hungry=True) == 82
+
+    def test_hungry_and_short_batches(self, monkeypatch):
+        # batches of 1-2 min while the table never fills: not a run after each of them
+        assert self.minutes(monkeypatch, [0, 60, 120], hungry=True) == 62
+        assert self.minutes(monkeypatch, [60], hungry=True, hours=1) == 17
+
+    def test_nothing_cooks(self, monkeypatch):
+        assert self.minutes(monkeypatch, [], hungry=True) == 242
+
+    def test_never_later(self, monkeypatch):
+        finish = [9 * 3600, 10 * 3600]
+        assert self.minutes(monkeypatch, finish, hungry=True) == self.minutes(monkeypatch, finish, hungry=False)

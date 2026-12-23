@@ -204,6 +204,30 @@ class TestSearch:
         assert task.rare_visit(VALLEY, limit()) is False
         assert task.went.count(3) == 2 and task.rare_record.row(VALLEY)['state'] == 'none'
 
+    def test_walk_given_up(self):
+        """
+        Once more after the other points, then not on the same day. The two walks of a day are one try of the refresh
+        """
+        task = Search()
+        goto = task.world_goto
+
+        def far(plane, position, **kwargs):
+            goto(plane, position, **kwargs)
+            task.walk_given_up = 'no nearer than 300 m in 15 s' if task.went[-1] == 3 else ''
+            if task.walk_given_up:
+                task.__dict__['minimap'].position = (5000., 5000.)
+            return not task.walk_given_up
+
+        task.world_goto = far
+        assert task.rare_visit(VALLEY, limit()) is False
+        assert task.rare_visit(VALLEY, limit()) is False
+        assert task.went.count(3) == 2 and task.went[-1] == 3
+        row = task.rare_record.row(VALLEY)
+        assert row['state'] == 'seen' and row['failed'] == [3]
+        task.rare_record.row(VALLEY)['given_up']['day'] = '2026-01-01'
+        assert task.rare_visit(VALLEY, limit()) is False
+        assert task.went.count(3) == 4 and row['failed'] == [3, 3] and row['state'] == 'none'
+
     def test_other_tasks_keep_out(self, monkeypatch):
         """The mark on the census stays for days, also after the catch"""
         record = RareRecord(None, readonly=True)

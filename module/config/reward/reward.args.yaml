@@ -33,3 +33,17 @@ Redeem:
     RecordChecked:
       hide: true
       value: false
+
+EventSim:
+  args:
+    Event:
+      value: all
+      option: [ all, '60001', '60002' ]
+    Goal:
+      value: rewards
+      option: [ rewards, endings, ending_1, ending_2, ending_3, ending_4, ending_5 ]
+    TimeLimit:
+      value: 60
+      range: 10~240
+    # 提前体验 of an event whose story was not reached: it changes the order of the story
+    EarlyUnlock: false

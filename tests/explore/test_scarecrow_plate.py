@@ -197,7 +197,7 @@ def _at(x, kind):
     # The attacker is clear of it
     ([_at(200, UNKNOWN)], [_bar(700)], None),
     # The near target is beside it, another attacker is not: turn there
-    ([_at(600, UNKNOWN)], [_bar(640), _bar(1000, 40)], 20.),
+    ([_at(600, UNKNOWN)], [_bar(640), _bar(1000, 40)], pytest.approx(28.)),
     ([_at(600, UNKNOWN), _at(280, ATTACKER)], [], None),
 ])
 def test_no_strike_towards_an_unread_plate(kinds, bars, turn):

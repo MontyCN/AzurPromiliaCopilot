@@ -163,7 +163,7 @@ def test_1m_chest_needs_two_fresh_rows_and_confirmed_disappearance(monkeypatch, 
     ui.field_fight.assert_not_called()
     ui.joystick.camera_turn.assert_called_once()
     angle, = ui.joystick.camera_turn.call_args.args
-    assert 20. < abs(angle) <= 65. and (angle < 0) == (pid in (20307, 20313, 20290))
+    assert 28. < abs(angle) <= 91. and (angle < 0) == (pid in (20307, 20313, 20290))
     retries = [c for c in ui.interact_until_gone.call_args_list if c.kwargs.get('taps') == 1]
     assert len(retries) == int(bad in (None, 'stays'))
 

@@ -2,6 +2,7 @@ import os
 from datetime import timedelta
 from types import SimpleNamespace
 
+import cv2
 import numpy as np
 import pytest
 from alasio.base.image.imfile import image_load
@@ -13,9 +14,10 @@ from assets.home.scene.asset import RARE_BUY
 from module.config.config import Config
 from module.exception import GameNotRunningError
 from tasks.shop.clerk import UNTOLD, ShopReceipt
+from module.ui import draggable_list
 from tasks.shop.keywords import ShopGoods
 from tasks.shop.shiny import SHINY_BALANCE, SHINY_DIALOG, SHINY_GRID, SHINY_SHOPS, ShinyShop, guide_shiny_goods
-from tasks.shop.ui import PriceBarOcr, ShopCard, match_card, match_goods
+from tasks.shop.ui import PriceBarOcr, ShopCard, match_card, match_goods, views_overlap
 from tests.sim import SimDevice
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -282,6 +284,9 @@ class TestSpeed:
         from tasks.shop.planner import SHINY_FILTER_DEFAULT, filter_wanted
         device = ShinyMultiGrid(clock, start_idx=0)
         main = ShinyShop(Config('template'), device=device)
+        # The captures lie further apart than a drag goes, there is no distance to find between them
+        monkeypatch.setattr(draggable_list, 'view_shift', lambda before, after, distances, **kwargs:
+                            0 if np.array_equal(before, after) else None)
         calls = self._count_single_line(monkeypatch)
         wanted = filter_wanted(CANDIDATES, SHINY_FILTER_DEFAULT)
         seen = main.shop_scan(SHINY_GRID, CANDIDATES, wanted=wanted, sections=tuple(s.id for s in SHINY_SHOPS))
@@ -457,3 +462,111 @@ class TestReserve:
 
     def test_spending_of_last_week_is_over(self, monkeypatch):
         assert self.reserve(monkeypatch, 584000, getnow() - timedelta(days=8)) == 1300000
+
+
+class LongList(SimDevice):
+    """
+    闪亮奇珍 with ten rows of cards off real frames, a finger moves it as far as it goes.
+
+    Args:
+        fault (str): What happens to the second drag: '' nothing, 'missed' the game does not take it, 'late' its picture
+            comes only after the list was given up as not moved
+    """
+    ROW = 240
+
+    def __init__(self, clock, fault=''):
+        x1, self.y1, x2, self.y2 = SHINY_GRID.area
+        self.columns = slice(x1, x2)
+        rows = []
+        for file in ('shop/shiny_top', 'shop/shiny_kibo', 'home/rare_shop_sold', 'shop/shiny_cards',
+                     'shop/shiny_top_bought'):
+            self.frame = image_load(os.path.join(ROOT, 'collection', f'{file}.webp'))
+            # The first row of a list at its top starts here
+            rows.append(self.frame[self.y1 + 5:self.y1 + 5 + 2 * self.ROW, self.columns])
+        self.list = np.concatenate(rows)
+        self.fault = fault
+        self.place = self.shown = 0
+        self.shown_at = 0.
+        self.count = 0
+        super().__init__(clock)
+
+    def on_drag(self, p1, p2):
+        self.render()
+        self.count += p1[1] > p2[1]
+        if self.count == 2 and self.fault == 'missed':
+            self.count += 1
+            return
+        self.place = min(max(self.place + p1[1] - p2[1], 0), len(self.list) - (self.y2 - self.y1))
+        self.shown_at = self.clock.now
+        if self.count == 2 and self.fault == 'late':
+            self.count += 1
+            self.shown_at += 3
+
+    def render(self):
+        if self.clock.now >= self.shown_at:
+            self.shown = self.place
+        out = self.frame.copy()
+        out[self.y1:self.y2, self.columns] = self.list[self.shown:self.shown + self.y2 - self.y1]
+        return out
+
+
+class TestWhole:
+    """What proves that the scan saw the whole list: every view goes on where the one before ended"""
+
+    @pytest.fixture
+    def scan(self, clock, monkeypatch):
+        def run(fault):
+            monkeypatch.setattr(draggable_list.DragList, 'slow', False)
+            monkeypatch.setattr('tasks.shop.shiny.known_player_level', lambda config, default=0: 60)
+            main = ShinyShop(Config('template'), device=LongList(clock, fault))
+            # Only the pictures are of interest: the names are fine in every scan
+            monkeypatch.setattr(main, '_read_cards', lambda *args, **kwargs: ([], list(SHINY_SHOPS[-1].goods)))
+            monkeypatch.setattr(main, 'shop_scan_start', lambda grid: setattr(main, 'shiny_top', True))
+            main.shop_scan(SHINY_GRID, CANDIDATES)
+            assert main.device.shown == len(main.device.list) - 570
+            return main.shop_scan_whole(SHINY_GRID), len(main._shop_scan_views)
+        return run
+
+    def test_drags(self, scan):
+        whole, views = scan('')
+        assert whole and views >= 7
+
+    def test_missed_drag_repeated(self, scan):
+        whole, views = scan('missed')
+        assert whole and views >= 7
+
+    def test_skipped_row(self, scan):
+        # The picture of a drag comes late, the repeat goes on top of it
+        whole, views = scan('late')
+        assert not whole
+
+    @staticmethod
+    def compressed(view):
+        return cv2.imdecode(cv2.imencode('.jpg', view, [cv2.IMWRITE_JPEG_QUALITY, 40])[1], cv2.IMREAD_COLOR)
+
+    @pytest.mark.parametrize('order', [range(10), (4, 5, 0, 1, 2, 3, 8, 9, 6, 7), (2, 6, 1, 9, 4, 0, 7, 3, 8, 5)])
+    def test_overlap(self, clock, order):
+        rows = LongList(clock).list.reshape(10, 240, -1, 3)
+        rows = np.concatenate([rows[i] for i in order])
+        for top in range(0, 1200, 170):
+            before = self.compressed(rows[top:top + 570])
+            for distance in (0, 40, 257, 313, 440):
+                assert views_overlap(before, self.compressed(rows[top + distance:top + distance + 570])), distance
+            # Nothing in common, or too little of it to tell
+            for distance in (480, 540, 570, 600, 626):
+                assert not views_overlap(before, self.compressed(rows[top + distance:top + distance + 570])), distance
+
+    def test_empty_views(self):
+        blank = np.full((570, 1020, 3), 40, dtype=np.uint8)
+        assert not views_overlap(blank, blank)
+
+
+def test_sold_out_card_has_no_price(monkeypatch):
+    """A stray number on a card with 已售罄 must not settle which one of its name it is (audit-code-b)"""
+    device = SimDevice()
+    device.set_image(image_load(os.path.join(ROOT, 'collection', 'shop/shiny_top.webp')))
+    main = ShinyShop(Config('template'), device=device)
+    monkeypatch.setattr('tasks.shop.ui._det_state', lambda *args: '已售罄')
+    monkeypatch.setattr(PriceBarOcr, 'ocr_single_line', lambda *args, **kwargs: 7)
+    silk = [c for c in main.shop_cards(SHINY_GRID, CANDIDATES) if c.goods.cn == '追忆的丝绪']
+    assert len(silk) == 2 and all(c.sold_out and c.left == 0 and c.price == -1 for c in silk)

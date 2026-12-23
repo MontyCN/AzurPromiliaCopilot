@@ -62,6 +62,12 @@ class TestSort:
         tasks = items('Dungeon', 'DailyQuest')
         assert sort_turns(FakeConfig(), tasks) is tasks
 
+    def test_side_quests_take_turns(self):
+        """It came back every 30 min before the others: they had no time left"""
+        config = FakeConfig()
+        TurnRecord(config).add('SideQuest', 1800)
+        assert names(sort_turns(config, items('SideQuest', 'Dungeon', 'Gather'))) == ['Dungeon', 'Gather', 'SideQuest']
+
     def test_least_time_first(self):
         config = FakeConfig()
         record = TurnRecord(config)
@@ -77,6 +83,7 @@ class TestSort:
         TurnRecord(config).add('WorldExplore', 3 * 3600)
         due = items('StoryQuest', 'WorldExplore')
         assert names(sort_turns(config, due)) == ['WorldExplore', 'StoryQuest']
+        assert names(sort_turns(config, items('StoryQuest', 'SideQuest'))) == ['SideQuest', 'StoryQuest']
         # Not even its running slice is kept
         assert names(sort_turns(config, due, turn=Turn('StoryQuest'))) == ['WorldExplore', 'StoryQuest']
 

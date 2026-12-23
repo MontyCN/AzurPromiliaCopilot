@@ -7,47 +7,86 @@ A list with a scrollbar is a Scroll (module/ui/scroll.py).
     tab = EVENT_TAB_LIST.insight(self, find=self.tab_new)  # drags on until find() returns something
     EVENT_TAB_LIST.drag_to_start(self)                     # back to the start of the list
 """
-import cv2
 import numpy as np
 
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
-from module.base.base import match_image
 from module.base.button import ClickButton, get_button
 from module.device.control import random_rectangle_vector
 
+# px, a finger that goes less is a tap for some lists
+MOVE_MIN = 40
 REVERSE = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}
+# A list creeps on for 1.5 to 2.4 s after the finger lifts (live 2026-12-23, 建筑管理: 17, 5, 1 px from look to look).
+# It counts as still once two looks are this close, what is left of the way is less than that
+VIEW_STILL_PX = 6
+# How alike the edges of two views are at the right distance. Frames of the lists of the script, CN and JP: 0.58 and
+# more at one place, minutes apart and with buildings at work in the picture, 0.14 and less at another place unless some
+# whole rows away
+VIEW_SIMILARITY = 0.4
+# Mean height of the edges, lists of the script have 3.8 and more. Under it is an empty list and the noise of the video
+VIEW_PLAIN = 1.5
+# A list of whole rows is as alike one row off, more so if the views share little after a long drag (建筑管理,
+# 2026-12-23: 0.58 where it stood after 429 px, 0.54 at 173): of places this close the one nearest to the way of the
+# finger counts. A list stopped by its end is 0.2 and more ahead of the place one row on
+VIEW_CLOSE = 0.06
+VIEW_PEAK_PX = 20
+# What two views share has to be this long to tell how far a drag moved the list
+VIEW_SHIFT_OVERLAP = 40
 
-# Share of the edges that are still in their place
-EDGES_STILL = 0.9
-# Fewer edge pixels than this say nothing
-EDGES_MIN = 500
 
-
-def is_still(image, before):
+def view_edges(image, vertical=True):
     """
-    Whether the content of a list is where it was. What shines through between the rows may change meanwhile (the 3D
-    scene behind a translucent panel, a light running over a card), so the strong edges are compared: text, icons and
-    frames. On real lists 0.95 and more of them stay under a changing light, a list moved by 2 px keeps 0.84 at most.
+    Returns:
+        np.ndarray: Edges of a view along the way it moves, thinned out across it
+    """
+    image = image[..., 1] if vertical else image[..., 1].T
+    columns = image.shape[1] // 8
+    image = image[:, :columns * 8].reshape(image.shape[0], columns, 8).mean(axis=2, dtype=np.float32)
+    return np.diff(image, axis=0)
 
-    For two frames a moment apart. Not for the frames before and after a drag: rows look alike, a list moved by whole
-    rows keeps up to 0.945 (the recipes of a panel, 298 px), so this can not tell whether a drag moved it.
+
+def view_shift(before, after, distances, vertical=True, finger=None):
+    """
+    How far a list moved, from what two views of it show. Rows of one height look alike and pictures play in some of
+    them: the whole of what the views share is compared, at every distance it can have moved.
 
     Args:
-        image (np.ndarray):
-        before (np.ndarray): Of the same size
+        before (np.ndarray): Crop of the list, RGB
+        after (np.ndarray): The same crop of a later screenshot
+        distances (iterable[int]): px to try, positive if the picture went up (to the left)
+        vertical (bool): If the list moves up and down
+        finger (int): The way of the finger, on the scale of `distances`: what tells one row from the next. None if no
+            finger moved the list
 
     Returns:
-        bool:
+        int | None: px the picture went up (to the left), negative if down (to the right), None if the views share
+            nothing at any of the distances
     """
-    edges, edges_before = (cv2.Canny(cv2.cvtColor(i, cv2.COLOR_RGB2GRAY), 100, 200) for i in (image, before))
-    count = cv2.countNonZero(edges_before)
-    if count < EDGES_MIN:
-        return match_image(image, before)
-    # A pixel of tolerance for the video of the cloud game
-    near = cv2.dilate(edges, np.ones((3, 3), dtype=np.uint8))
-    return cv2.countNonZero(cv2.bitwise_and(edges_before, near)) >= count * EDGES_STILL
+    before, after = view_edges(before, vertical), view_edges(after, vertical)
+    length = len(before)
+    scores = []
+    for distance in distances:
+        if length - abs(distance) < VIEW_SHIFT_OVERLAP and distance:
+            continue
+        if distance >= 0:
+            a, b = before[distance:], after[:length - distance]
+        else:
+            a, b = before[:length + distance], after[-distance:]
+        power = np.sqrt(np.vdot(a, a) * np.vdot(b, b))
+        # Two plain views are the same
+        score = np.vdot(a, b) / power if power > VIEW_PLAIN ** 2 * a.size else float(distance == 0)
+        if score > VIEW_SIMILARITY:
+            scores.append((score, distance))
+    if not scores:
+        return None
+    best, shift = max(scores, key=lambda s: s[0])
+    if finger is not None:
+        _, near = min((s for s in scores if s[0] >= best - VIEW_CLOSE), key=lambda s: abs(s[1] - finger))
+        # The top of that place, not the edge of it
+        _, shift = max((s for s in scores if abs(s[1] - near) <= VIEW_PEAK_PX), key=lambda s: s[0])
+    return shift
 
 
 class DragList:
@@ -57,12 +96,12 @@ class DragList:
     what is in it is up to the `find` of the caller.
 
     A drag holds still before the finger lifts (Control.drag), so the list does not fling: it moves as far as the
-    finger did. After a drag the list is read once it stands still.
+    finger did. After a drag the list is read once it stands still: once the list does, what plays inside of it goes on.
     """
     # A drag is a random 65 % to 85 % of the height (width) of the list, SRC draggable_list.py:24
     drag_vector = (0.65, 0.85)
-    # The list before and after a drag at least this similar did not move
-    moved_similarity = 0.95
+    # The game missed a normal drag and took the slow one. Of the device, so kept for all lists until the script ends
+    slow = False
 
     def __init__(self, name, area, direction='down', drag_vector=None, drag_area=None):
         """
@@ -90,6 +129,13 @@ class DragList:
         if drag_vector is not None:
             self.drag_vector = drag_vector
         self.drag_area = tuple(drag_area) if drag_area is not None else area
+        # Where the view is, in px from where the caller set it to 0 (the start of the list, when its page opens): every
+        # drag is measured from then on. None if it is not known, a list whose place nobody asks for is not measured
+        self.offset = None
+
+    @property
+    def vertical(self):
+        return self.direction in ('up', 'down')
 
     def __str__(self):
         return f'DragList({self.name})'
@@ -112,6 +158,9 @@ class DragList:
         """
         vector = np.random.uniform(*self.drag_vector)
         width, height = self.area[2] - self.area[0], self.area[3] - self.area[1]
+        if self.offset is not None:
+            # A long drag and what the list creeps on after it would leave too little of the view to measure by
+            vector = min(vector, 1 - 2 * VIEW_SHIFT_OVERLAP / (height if self.vertical else width))
         direction = self.direction if forward else REVERSE[self.direction]
         # The finger goes the other way than the view: up to see the rows below
         if direction == 'down':
@@ -131,6 +180,11 @@ class DragList:
         A drag that moved the list leaves the click record: it was no click repeated on a stuck screen,
         and a long list takes more drags than GameTooManyClickError allows. One that did not move stays in it.
 
+        A drag that did nothing is repeated slowly before it counts as the end, twice on a device known as slow: a game
+        that draws few frames misses normal ones (the bag 12-05, 建筑管理 12-17: a scan stopped in the middle and the
+        rest was "not there").
+        So callers need no repeat of their own.
+
         Args:
             main (ModuleBase):
             forward (bool): True to show what comes after the view, False what comes before it
@@ -138,39 +192,144 @@ class DragList:
         Returns:
             bool: If the list moved, False at its end
         """
-        before = main.image_crop(self.area)
-        p1, p2 = self.drag_points(forward)
-        name = f'{self.name}_DRAG'
-        main.device.drag(p1, p2, name=name)
-        self.wait_still(main)
-        after = main.image_crop(self.area)
-        moved = not match_image(after, before, similarity=self.moved_similarity)
-        logger.attr(self.name, 'moved' if moved else 'not moved')
-        if moved:
-            main.device.click_record_remove(name)
+        return self._drag_or_slow(main, lambda: self.drag_points(forward)) is not None
+
+    def _drag_or_slow(self, main, points):
+        """
+        Args:
+            main (ModuleBase):
+            points (callable): () -> start and end of a drag. The slow one starts somewhere else, what is under the
+                finger may have taken the first one
+
+        Returns:
+            int | None: As _drag()
+        """
+        moved = self._drag(main, *points(), slow=DragList.slow)
+        # Slow drags get lost too where normal ones do, 1 in 44: one more there
+        for _ in range(2 if DragList.slow else 1):
+            if moved is not None:
+                break
+            # One end of the list is one click in the record
+            main.device.click_record_pop(f'{self.name}_DRAG')
+            moved = self._drag(main, *points(), slow=True)
+            if moved is not None and not DragList.slow:
+                logger.info(f'{self} missed a drag and took a slow one, slow ones in every list from here on')
+                DragList.slow = True
         return moved
 
-    def wait_still(self, main):
+    def _drag(self, main, p1, p2, slow=False):
         """
-        Wait until the list stands still, at most 6 s: 闪亮奇珍 glides on for 2 s after a drag (live 12-22), for 3 s
-        with a screenshot every 0.7 s to 1.4 s on a busy host (recorded 12-23)
+        Returns:
+            int | None: px the list went on, negative if back; 0 if it moved and its place is not known, None if it did
+                not move
         """
         before = main.image_crop(self.area)
-        still = Timer(0.3, count=1).start()
-        for _ in main.loop(timeout=Timer(6, count=5), skip_first=False):
+        name = f'{self.name}_DRAG'
+        main.device.drag(p1, p2, name=name, slow=slow)
+        # Nothing moved yet: the picture may lag behind the finger, up to 2 s on a busy host and more than two looks (JP
+        # and CN cloud, 2026-12-23). A drag on top of one that is only late would skip a view
+        self.wait_until_still(main, before, late=Timer(0.8, count=3))
+        after = main.image_crop(self.area)
+        # Moved by whole rows of one height a list looks much like it did: 0.61 in 神奇动物商店, 0.69 in 祖灵战歌, and
+        # 0.75 is what buildings at work leave of a list at rest. So it did not move only if no distance the finger can
+        # have moved it fits better. A third more than the finger, it may glide
+        finger = p1[1] - p2[1] if self.vertical else p1[0] - p2[0]
+        reach = int(abs(finger) * 1.3) + VIEW_STILL_PX
+        distances = range(-VIEW_STILL_PX, reach) if finger > 0 else range(VIEW_STILL_PX, -reach, -1)
+        shift = view_shift(before, after, distances, vertical=self.vertical, finger=finger)
+        if shift is not None and abs(shift) <= VIEW_STILL_PX:
+            logger.attr(self.name, 'not moved')
+            return None
+        main.device.click_record_remove(name)
+        if shift is None:
+            logger.warning(f'{self} moved, but the views share nothing: what is between them was not seen')
+        if self.offset is None:
+            logger.attr(self.name, 'moved')
+            return 0
+        if shift is None:
+            logger.attr(self.name, 'moved, no telling how far')
+            self.offset = None
+            return 0
+        if self.direction in ('up', 'left'):
+            # on is where the picture goes down (to the right)
+            shift = -shift
+        self.offset += shift
+        logger.attr(self.name, f'moved {shift} to {self.offset}')
+        return shift
+
+    def move(self, main, distance, near=MOVE_MIN):
+        """
+        Move the list by a distance, to go to a place that is known instead of looking for it view by view. `offset`
+        has to be known.
+
+        Args:
+            main (ModuleBase):
+            distance (int): px to go on, negative to go back. Not past the start of the list
+            near (int): px from there that will do, no drag is spent on them. A finger does not go under MOVE_MIN
+
+        Returns:
+            bool: If `offset` tells where the list is now: there, or at its end before that. False if a view could not
+                be told from the one before
+        """
+        length = self.area[3] - self.area[1] if self.vertical else self.area[2] - self.area[0]
+        # Enough of the view stays in view to measure by
+        reach = min(int(length * self.drag_vector[1]), length - 2 * VIEW_SHIFT_OVERLAP)
+        target = max(self.offset + distance, 0)
+        while self.offset is not None and abs(target - self.offset) >= max(near, MOVE_MIN):
+            step = int(np.clip(target - self.offset, -reach, reach))
+            # The finger goes the other way than the view
+            finger = -step if self.direction in ('down', 'right') else step
+            vector = (0, finger) if self.vertical else (finger, 0)
+            if self._drag_or_slow(main, lambda: random_rectangle_vector(vector, self.drag_area)) is None:
+                # Its end
+                break
+        return self.offset is not None
+
+    def is_same_view(self, before, after):
+        """
+        Args:
+            before (np.ndarray): Crop of the list
+            after (np.ndarray):
+
+        Returns:
+            bool: If the list stands at the same place in both, or as good as. Two looks of one wait, `_drag` tells
+                a list that moved by whole rows
+        """
+        # 0 first: on a view of straight lines every distance is as good
+        distances = sorted(range(-VIEW_STILL_PX, VIEW_STILL_PX + 1), key=abs)
+        return view_shift(before, after, distances, vertical=self.vertical) is not None
+
+    def wait_until_still(self, main, before=None, late=None):
+        """
+        Take screenshots until the list stands still after a drag. A look takes 0.3 s on the cloud and up to 1 s on a
+        busy host, so none is spent that tells nothing.
+
+        A list dragged past its end springs back (the order board, live 2026-12-23: 85 px on in the first look, back in
+        the second), so it is still once two looks in a row show the same place, whatever the first one shows.
+
+        Args:
+            main (ModuleBase):
+            before (np.ndarray): Crop of the list before the drag, default the current screenshot
+            late (Timer): How long to wait for the first move
+        """
+        if before is None:
+            before = main.image_crop(self.area)
+        still = (late or Timer(0.2, count=1)).start()
+        for _ in main.loop(skip_first=False, timeout=Timer(3, count=10)):
             image = main.image_crop(self.area)
-            if not is_still(image, before):
+            if not self.is_same_view(before, image):
                 before = image
-                still.reset()
+                still = Timer(0.2).start()
             elif still.reached():
-                return
-        logger.warning(f'{self} does not stand still')
+                break
+        else:
+            # No list of the script moves that long by itself: a defect to look into, not a wait to live with
+            logger.warning(f'{self} did not come to rest')
 
     def insight(self, main, find, forward=True, skip_first_screenshot=True):
         """
         Drag the list on until `find()` returns something (SRC draggable_list.py:157 insight_row): look, drag,
-        wait until it stands still, look again; the list ended once two consecutive drags stop moving it.
-        Skips re-running `find()` on an unchanged view when `drag()` returns False.
+        wait until it stands still, look again; the list ended once drag() does not move it.
 
         Args:
             main (ModuleBase):
@@ -182,17 +341,11 @@ class DragList:
             What find() returned, None if the list ended without it. The list stays where it was found.
         """
         logger.info(f'Insight {self}, forward={forward}')
-        end = Timer(0.5, count=1)
-        moved = True
         for _ in main.loop(skip_first=skip_first_screenshot):
-            if moved:
-                found = find()
-                if found is not None:
-                    return found
-            moved = self.drag(main, forward=forward)
-            if moved:
-                end.clear()
-            elif end.start().reached():
+            found = find()
+            if found is not None:
+                return found
+            if not self.drag(main, forward=forward):
                 logger.info(f'{self} ended without a find')
                 return None
 
@@ -206,3 +359,4 @@ class DragList:
         """
         logger.info(f'{self} drag to start')
         self.insight(main, find=lambda: None, forward=False, skip_first_screenshot=skip_first_screenshot)
+        self.offset = 0

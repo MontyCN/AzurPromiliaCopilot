@@ -186,7 +186,7 @@ def test_11025_eastern_coast_only_turns_and_discards_the_first_two_new_views(mon
     result = bank.observe_upper_guard(ui, spec, fix.position, guard, (0, 0), 12.)
     assert result == ('watch' if bad is None else SKIP if bad in ('post_wild', 'plate', 'close') else FAILED)
     if bad in (None, 'post_one', 'post_frozen', 'miss', 'stale', 'moved', 'post_hp', 'post_wild', 'new_count'):
-        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(108.8, abs=1.))
+        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(126.))
     else:
         ui.joystick.camera_turn.assert_not_called()
     bank.walk_pulse.assert_not_called()
@@ -257,7 +257,7 @@ def test_20093_centre_can_never_start_the_eastern_detour(monkeypatch, bad):
     ui.loop.side_effect = frames
     assert sh.clear_stronghold(ui, spec) == (SKIP if bad == 'wild' else FAILED)
     if bad in (None, 'no_hud', 'timed_out', 'one_after'):
-        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-62., abs=1.))
+        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-86.3, abs=1.4))
     else:
         ui.joystick.camera_turn.assert_not_called()
     ui._mg_move_to.assert_not_called()

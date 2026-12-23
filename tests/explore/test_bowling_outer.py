@@ -102,7 +102,7 @@ def test_outer_pair_only_allows_a_camera_turn_until_both_bank_views_are_verified
     plan = bank.BankAim(minigame_spec(20095))
     result = plan.aim(ui, 2 if case == 'second' else 3, 0)
     if case in ('ok', 'first_only', 'side_single', 'side_frozen', 'not_corner', 'wrong_side'):
-        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(33.49, abs=.2))
+        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(45.2, abs=.3))
     else:
         ui.joystick.camera_turn.assert_not_called()
     if case == 'ok':

@@ -29,6 +29,7 @@ from tasks.base.page import Page
 from tasks.combat.chest_goal import CombatChestGoal
 from tasks.combat.enemy import enemy_bars
 from tasks.combat.field import FieldCombat
+from tasks.combat.marker_walk import ApproachWalk
 from tasks.combat.stamina import CHEST_MULTI_MAX, CombatStamina
 from tasks.combat.state import JOYSTICK_RADIUS, WALK_SPIRAL
 from tasks.daily.calls import quests_call
@@ -55,7 +56,7 @@ AUTO_CHEST = 20
 MANUAL_SEEK = 6
 
 
-class Combat(FieldCombat, CombatStamina, CombatChestGoal):
+class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
     """
     One stage of the commissions, from its catalog (the page with 单人挑战) to its
     catalog again, as many times as wanted and affordable:
@@ -256,6 +257,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
         self.device.screenshot_interval_set('combat')
         self.combat_approach_reset()
         self.combat_progress_reset()
+        self.approach_walk_begin()
         self.combat_chest_reset()
         self.combat_result = None
         stuck_timer = Timer(10).start()
@@ -271,6 +273,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
         finally:
             if self.combat_manual:
                 self.control_end()
+                self.approach_walk_end()
         self.device.screenshot_interval_set()
         if self.combat_result is None:
             self.combat_result = 'won' if win else 'lost'
@@ -312,7 +315,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
                         break
                     continue
                 auto_chest.clear()
-                stalled = self.combat_progress_update()
+                stalled = self.combat_progress_update(read=not self._approach_seen)
                 if stalled > self.combat_stall:
                     logger.warning(f'No damage dealt for {int(stalled)}s, the fight does not progress, leave it')
                     self.combat_leave()
@@ -362,6 +365,9 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
             if self.handle_story_skip():
                 continue
             if self.handle_combat_popup():
+                continue
+            # The card of a reward over the chest popup, a tap on the chest came late
+            if self.handle_item_detail():
                 continue
             # Loading screens and skill cut-ins have no HUD, just wait. A held attack is lifted until the HUD is back
             if self.combat_manual:
@@ -452,10 +458,14 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
             in: dungeon HUD
         """
         bars = enemy_bars(self.device.image)
-        if not bars and self.is_combat_approach():
-            # The place to investigate is ahead of the character when the fight begins
-            self.control_step(bars, approach=True)
+        if not bars and self.is_approach_goal():
+            self.control_release()
+            self._manual_seek.reset()
+            if not self.approach_walk_step():
+                # No marker seen yet. The place to investigate is ahead of the character when the fight begins
+                self.control_step(bars, approach=True)
             return
+        self.approach_walk_end()
         # In a fight: an enemy bar, the COMBO counter, or damage dealt a moment ago. The bar of a big enemy close by
         # is often cut at the top of the screen or drawn with its level beside it (苍雷之卫 I, live 12-03)
         if bars or self.is_combo() or time.time() - self._progress_time < MANUAL_SEEK:
@@ -549,7 +559,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
         Returns:
             bool: False, for _combat_chest_decide()
         """
-        from module.main import privacy_mask
+        from module.base.private import privacy_mask
         logger.warning(f'Leave the chest: {reason}')
         save_frame(privacy_mask(self.device.image), 'combat', 'chest_left')
         self.combat_done += 1

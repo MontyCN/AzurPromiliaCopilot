@@ -37,7 +37,8 @@ class TestCookJP:
     def test_queue_rows(self, main: HomeCookTask):
         assert main.panel_idle_rows() == 2
         # 06秒 left, and a row that waits (開始待ち)
-        assert main.panel_finish_times() == [6, 60]
+        # the second row waits for the first
+        assert main.panel_finish_times() == [6, 66]
         assert main.panel_finished_rows() == []
 
     def test_counter_with_k(self):

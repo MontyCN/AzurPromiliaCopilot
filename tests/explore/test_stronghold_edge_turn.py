@@ -49,7 +49,7 @@ def test_153423_stationary_pair_then_two_new_bar_views(plateau):
     assert frame(0., 22)
     ui.current.position = (884.88, 1118.2)
     assert frame(.68, 70)
-    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-59.2, abs=1.))
+    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-82.9, abs=1.4))
     assert guard.missing == 0.
     # Even a new bar cannot use the pre-turn view.
     assert frame(.86, 70, BAR)

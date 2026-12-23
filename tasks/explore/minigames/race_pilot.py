@@ -458,8 +458,6 @@ class Pilot:
     VIEW_ANGLE = 35.
     VIEW_BEHIND = 110.
     VIEW_INTERVAL = 1.2
-    # View turn per degree asked of the drag
-    VIEW_GAIN = 1.3
     # Largest push off the view the mount follows
     BANK = 110.
     # Circling within ORBIT metres for ORBIT_TIME seconds: fly out to LEAVE metres, LEAVE_TIME at most
@@ -832,8 +830,7 @@ class Pilot:
         PL20116 08:25:07-08:26:22: the mount flew along the camera's view while the stick pushed 90
         degrees off it, the view still for seconds at a time, round orb 4 at 13-37 m for 100 s. A
         flying mount goes where the view looks, and turns only on a wide arc off it, so the view is
-        the wheel: turn it onto the seed while the stick stays pushed. A drag asked for 90 degrees
-        turned the view by 93-167, 1.3 times on average (PL20039 08:19:27-08:20:08).
+        the wheel: turn it onto the seed while the stick stays pushed.
         """
         target = self._waypoint(here, seed)
         error = angle_diff(bearing(here, target), camera)
@@ -842,15 +839,13 @@ class Pilot:
         if (abs(error) <= limit or distance < .5
                 or (self.view is not None and now - self.view < self.VIEW_INTERVAL)):
             return None
-        degree = max(-90., min(90., error / self.VIEW_GAIN))
+        degree = max(-126., min(126., error))
         self.stick.camera_turn(degree)
-        # The joystick books the degrees asked, the view turned by about VIEW_GAIN times them
-        self.stick.camera = (self.stick.camera + degree * (self.VIEW_GAIN - 1.)) % 360
         self.view = now
         # Expect the view where the turn should have put it. PL10053 17:35:15-45: taking the next cone
         # reading as it came, misread or flipped by 110-150 degrees, set off the next 90 degree turn,
         # round and round 25-38 m from orb 4 for 30 s. A reading far off it needs AGREE frames.
-        self.camera.camera = (camera + degree * self.VIEW_GAIN) % 360
+        self.camera.camera = (camera + degree) % 360
         self.camera.pending = []
         self.stall = None
         return True
@@ -971,10 +966,9 @@ class Pilot:
         # The view first, the stick then pushes along the new one
         turned = ''
         if abs(error) > 8. and planar > 1.2 and (self.view is None or now - self.view >= .4):
-            degree = max(-100., min(100., error / self.VIEW_GAIN))
+            degree = max(-126., min(126., error))
             self.stick.camera_turn(degree)
-            self.stick.camera = (self.stick.camera + degree * (self.VIEW_GAIN - 1.)) % 360
-            self.camera.camera = (camera + degree * self.VIEW_GAIN) % 360
+            self.camera.camera = (camera + degree) % 360
             self.camera.pending = []
             self.view = now
             turned = '+view'

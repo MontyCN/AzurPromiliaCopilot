@@ -91,6 +91,19 @@ def gate_quests(looked):
     return out
 
 
+def gates_opened(looked):
+    """
+    Args:
+        looked (list[tuple[int, list[tuple[str, bool]]]]): (tier, rows) of each duel map list
+
+    Returns:
+        list[DuelArea]: The region levels whose quest is done, their region was seen at a higher level
+    """
+    levels = [level_of([name for name, _ in rows]) for _, rows in looked if rows]
+    return [gate for gate in DuelArea.instances.values()
+            if gate.quest and any(area == gate.area and level > gate.level for area, level in levels)]
+
+
 def on_plane(names, plane):
     """
     Args:

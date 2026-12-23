@@ -138,6 +138,90 @@ STAR_ONE_KEY = Asset(
         ),
     )
 )
+# 星赐: the 临阶度 over the runes, white over the scene: matched by its white shape (match_template_white), CN and JP alike
+STAR_RANK_1 = Asset(
+    path=_path_, name='STAR_RANK_1',
+    template=lambda: (
+        Template(
+            area=(878, 77, 942, 105), color=(63, 96, 88)
+            # source='~star_rank_ready.webp'
+        ),
+    )
+)
+STAR_RANK_2 = Asset(
+    path=_path_, name='STAR_RANK_2',
+    template=lambda: (
+        Template(
+            area=(878, 77, 942, 105), color=(82, 109, 130)
+            # source='~star_rank_reward.webp'
+        ),
+    )
+)
+STAR_RANK_3 = Asset(
+    path=_path_, name='STAR_RANK_3',
+    template=lambda: (
+        Template(
+            area=(878, 77, 942, 105), color=(196, 177, 161)
+            # source='~star_tab.webp'
+        ),
+    )
+)
+STAR_RANK_4 = Asset(
+    path=_path_, name='STAR_RANK_4',
+    template=lambda: (
+        Template(
+            area=(878, 77, 942, 105), color=(115, 121, 140)
+            # source='~star_tab_partial.webp'
+        ),
+    )
+)
+STAR_RANK_5 = Asset(
+    path=_path_, name='STAR_RANK_5',
+    template=lambda: (
+        Template(
+            area=(878, 77, 942, 105), color=(102, 146, 214)
+            # source='~star_tab_full.webp'
+        ),
+    )
+)
+STAR_RANK_UP = Asset(
+    path=_path_, name='STAR_RANK_UP',
+    button=(1013, 585, 1225, 622),
+    template=lambda: (
+        Template(
+            area=(1097, 592, 1139, 614), color=(211, 181, 93)
+            # source='~200311_star_lan_before.webp'
+        ),
+    )
+)
+STAR_RANK_UP_CANCEL = Asset(
+    path=_path_, name='STAR_RANK_UP_CANCEL',
+    template=lambda: (
+        Template(
+            area=(1154, 213, 1178, 236), color=(86, 86, 90)
+            # source='~200406_rankup_dialog_2.webp'
+        ),
+    )
+)
+STAR_RANK_UP_CHECK = Asset(
+    path=_path_, name='STAR_RANK_UP_CHECK',
+    template=lambda: (
+        Template(
+            area=(167, 232, 246, 254), color=(168, 173, 175)
+            # source='~200406_rankup_dialog_2.webp'
+        ),
+    )
+)
+STAR_RANK_UP_CONFIRM = Asset(
+    path=_path_, name='STAR_RANK_UP_CONFIRM',
+    button=(965, 522, 1140, 544),
+    template=lambda: (
+        Template(
+            area=(1034, 522, 1072, 543), color=(108, 110, 112)
+            # source='~200406_rankup_dialog_2.webp'
+        ),
+    )
+)
 # The result of 一键赐予: LEVEL UP of the rune, 技能提升 / 属性提升, closed by a tap below
 STAR_RESULT = Asset(
     path=_path_, name='STAR_RESULT',
@@ -149,6 +233,20 @@ STAR_RESULT = Asset(
         Template(
             lang='jp', area=(596, 186, 684, 206), color=(81, 158, 183)
             # source='~jp_star_result.webp'
+        ),
+        Template(
+            frame=2, area=(606, 299, 674, 318), color=(189, 190, 192)
+            # source='~200426_rankup_result_3.webp'
+        ),
+    )
+)
+STAR_REWARD_READY = Asset(
+    path=_path_, name='STAR_REWARD_READY',
+    match=Template.match_template_color,
+    template=lambda: (
+        Template(
+            area=(693, 593, 746, 612), color=(217, 193, 135)
+            # source='~200453_star_lan_II.webp'
         ),
     )
 )

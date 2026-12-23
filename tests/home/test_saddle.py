@@ -1,7 +1,8 @@
 """Unit tests for automatic homestead mount saddle crafting."""
 from module.config.config_file import ConfigFile
-from tasks.home.keywords import HomeBuilding, HomeSaddleRecipe
+from tasks.home.keywords import HomeBuilding, HomeProduct, HomeSaddleRecipe
 from tasks.home.panel import ProductionPanel
+from tasks.home.produce import HomeProduce
 from tasks.home.saddle import (
     WORKBENCH_ID,
     WORKSHOP_ID,
@@ -63,6 +64,37 @@ def test_saddle_record_persistence_and_home_level_unlock(tmp_path):
     assert 600008 not in reloaded.locked_recipes(home_level=25, now=2000)
     # TTL expiry also clears locked recipes
     assert 600008 not in reloaded.locked_recipes(home_level=20, now=1000 + 13 * 3600)
+
+
+def test_a_saddle_short_of_materials_waits_for_them(tmp_path):
+    record = SaddleRecord(ConfigFile('saddles_short', 'saddles', folder=str(tmp_path)))
+    copper, horn = ('common_item', 300001), ('common_item', 999)
+    plank = HomeProduct.find(302001).output[:2]
+    record.mark_short(600001, [(plank, 4)], now=1000)
+    record.mark_short(600002, [(plank, 4), (horn, 2)], now=1000)
+    # The counter fits no material of the recipe: nothing to wait for but the time
+    record.mark_short(600003, [(None, 2)], now=1000)
+    record.save()
+    record = SaddleRecord(ConfigFile('saddles_short', 'saddles', folder=str(tmp_path)))
+
+    def waiting(stock, now=2000, reserves=None):
+        return record.waiting(HomeProduce.saddle_stock(stock, reserves, reserve=100), now=now)
+
+    assert waiting({}) == {600001, 600002, 600003}
+    assert waiting({plank: 3, copper: 5000}) == {600001, 600002, 600003}
+    # What it lacked is there, the horn of the other one is still not known
+    assert waiting({plank: 4}) == {600002, 600003}
+    # An order needs the plank first
+    assert waiting({plank: 6}, reserves={plank: 5}) == {600001, 600002, 600003}
+    assert waiting({plank: 9}, reserves=lambda: {plank: 5}) == {600002, 600003}
+    # In any case after 8 h
+    assert waiting({}, now=1000 + 8 * 3600) == set()
+
+    bench = HomeBuilding.find(1000)
+    every = saddle_candidates_for_building(bench, record, home_level=65)
+    assert len(every) > 1
+    left = saddle_candidates_for_building(bench, record, home_level=65, waiting={every[0].id})
+    assert left == every[1:]
 
 
 def test_saddle_buildings_needed_respects_workbench_and_workshop(tmp_path):

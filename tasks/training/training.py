@@ -9,6 +9,9 @@ Stage 1 plays 战斗训练. Each lesson is fought by ObjectiveFight (tasks/comba
 for, the walk to the blue marker, the fight of Combat where a step asks for none. Team strength does not matter (a
 trial team); a lesson whose step does not move for LESSON_STALL seconds is left and waits for a new version of the
 solver (Training.Fails, a week), the run goes on with the next one.
+
+Lessons seen cleared are kept in Training.Done. A day with every lesson done or waiting does not open the page (12-23:
+378 s of reading the row of characters again for each of them).
 """
 import time
 from datetime import date
@@ -66,7 +69,9 @@ TRAINING_GROUPS = (1, 2)
 LESSON_STALL = 180
 # A lesson that goes on longer than this is left at its next stall
 LESSON_MAX = 600
-# Days a lesson that was not finished waits before it is tried again
+# Seconds to read the row of characters, from the card selected to its end and back
+HERO_SCAN = 120
+# Days a lesson that was not finished waits before it is tried again, and Training.Done holds
 FAIL_DAYS = 7
 
 
@@ -123,6 +128,37 @@ def parse_fails(text):
 
 def dump_fails(fails):
     return ';'.join(f'{ident}:{day}' for ident, day in sorted(fails.items()))
+
+
+def parse_done(text, today):
+    """
+    Args:
+        text (str): Training.Done, "2026-12-23:201;202": the day of the look and the lessons with nothing to play
+        today (str): The game day
+
+    Returns:
+        tuple[str, set[int]]: Today and nothing if the look is a week old: a new client may have changed the lessons
+    """
+    day, _, idents = str(text or '').partition(':')
+    if not fail_waits(day, today):
+        return today, set()
+    return day, {int(ident) for ident in idents.split(';') if ident.isdigit()}
+
+
+def dump_done(day, done):
+    return f'{day}:' + ';'.join(str(ident) for ident in sorted(done))
+
+
+def lessons_of(group):
+    """
+    Returns:
+        list[TrainingLesson]: The lessons of a tab in its order. 星临者 has one for each avatar, an account sees one of
+            them and both have one name: one is enough
+    """
+    out = {}
+    for lesson in sorted((x for x in TrainingLesson.instances.values() if x.group == group), key=lambda x: x.sort):
+        out.setdefault(lesson.cn, lesson)
+    return list(out.values())
 
 
 def fail_waits(day, today):
@@ -205,7 +241,7 @@ class Training(TrainingFight):
         Returns:
             dict[TrainingLesson, ClickButton]: The character cards of 角色训练 on screen, the name is the button
         """
-        candidates = [lesson for lesson in TrainingLesson.instances.values() if lesson.group == 2]
+        candidates = lessons_of(2)
         out = {}
         for result in OCR_HERO_NAMES.detect_and_ocr(self.device.image):
             lesson = match_hero_name(result.ocr_text, candidates)
@@ -314,7 +350,7 @@ class Training(TrainingFight):
         Bring the card of a 角色训练 lesson on screen: the row scrolls sideways, forward to its end, then back
 
         Returns:
-            ClickButton | None: The card, None if it is not in the row (a lesson of the other avatar)
+            ClickButton | None: The card, None if it is not in the row
         """
         before = None
         forward = True
@@ -353,7 +389,82 @@ class Training(TrainingFight):
         self.device.click_record_clear()
         return None
 
-    def training_group(self, group, fails, today):
+    def training_hero_scan(self, wanted, skip_first_screenshot=True):
+        """
+        Read the row of 角色训练 once, from where it stands to its end and back, until every lesson wanted was seen
+
+        Args:
+            wanted (list[TrainingLesson]):
+
+        Returns:
+            tuple[dict[TrainingLesson, bool], bool]: Lessons seen and if one is cleared, and if the row was read whole.
+                A card that is cut or still slides hides its ribbon: cleared is certain, not cleared is looked at again
+                by training_hero_find() before it is played
+        """
+        seen = {}
+        before = None
+        forward = True
+        turns = 0
+        still = 0
+        moved = True
+        for _ in self.loop(skip_first=skip_first_screenshot, timeout=HERO_SCAN):
+            cards = self.training_hero_cards()
+            if not cards:
+                continue
+            for lesson, card in cards.items():
+                seen[lesson] = seen.get(lesson, False) or card.cleared
+            if all(lesson in seen for lesson in wanted):
+                break
+            # An end of the row is where the row does not move, or two drags in a row show nothing new: behind the cards
+            # the scene plays on
+            still = still + 1 if set(cards) == before else 0
+            if still >= (2 if moved else 1):
+                turns += 1
+                if turns >= 2:
+                    break
+                forward = not forward
+                still = 0
+            before = set(cards)
+            moved = HERO_CARD_LIST.drag(self, forward=forward)
+        self.device.click_record_clear()
+        return seen, turns >= 2
+
+    def training_open(self, group):
+        """
+        Returns:
+            list[TrainingLesson]: Lessons of a tab that are not known as done and do not wait
+        """
+        return [lesson for lesson in lessons_of(group)
+                if lesson.id not in self._done and not fail_waits(self._fails.get(lesson.id), self._today)]
+
+    def training_done(self, lessons):
+        """
+        Keep lessons that have nothing to play: cleared, or not on the page
+        """
+        new = {lesson.id for lesson in lessons}
+        if not new <= self._done:
+            self._done |= new
+            self.config.Training.Done = dump_done(self._done_day, self._done)
+        if new & set(self._fails):
+            for ident in new:
+                self._fails.pop(ident, None)
+            self.config.Training.Fails = dump_fails(self._fails)
+
+    def training_battle_scan(self, wanted):
+        """
+        Returns:
+            tuple[dict[TrainingLesson, bool], bool]: See training_hero_scan(), the five cards are on one screen. One
+                without a card is read again the next day
+        """
+        seen = {}
+        for _ in self.loop(timeout=5):
+            for lesson, card in self.training_cards(1).items():
+                seen[lesson] = seen.get(lesson, False) or card.cleared
+            if all(lesson in seen for lesson in wanted):
+                break
+        return seen, False
+
+    def training_group(self, group):
         """
         Play the lessons of a tab that are not cleared, the tab's chest claimed after each
 
@@ -361,37 +472,57 @@ class Training(TrainingFight):
             in: page_training
             out: page_training
         """
+        wanted = self.training_open(group)
+        if not wanted:
+            return
         self.training_tab_set(group)
         self.training_chest()
-        for lesson in sorted((x for x in TrainingLesson.instances.values() if x.group == group),
-                             key=lambda x: x.sort):
-            if fail_waits(fails.get(lesson.id), today):
-                logger.info(f'{lesson.cn} was not finished on {fails[lesson.id]}, it waits a week')
+        seen, whole = self.training_hero_scan(wanted) if group == 2 else self.training_battle_scan(wanted)
+        self.training_done(lesson for lesson, cleared in seen.items() if cleared)
+        missing = [lesson for lesson in wanted if lesson not in seen]
+        if missing:
+            logger.warning(f'No card on the page: {[lesson.cn for lesson in missing]}')
+            if whole:
+                self.training_done(missing)
+        for lesson in self.training_open(group):
+            if lesson not in seen:
                 continue
             self.device.screenshot()
-            if group == 2:
-                card = self.training_hero_find(lesson)
-            else:
-                card = self.training_cards(group).get(lesson)
+            card = self.training_hero_find(lesson) if group == 2 else self.training_cards(group).get(lesson)
             if card is None:
                 logger.info(f'{lesson.cn}: no card on the page')
                 continue
             if card.cleared:
-                if fails.pop(lesson.id, None) is not None:
-                    self.config.Training.Fails = dump_fails(fails)
+                self.training_done([lesson])
                 continue
             if self.training_lesson(lesson, card) is False:
-                fails[lesson.id] = today
-                self.config.Training.Fails = dump_fails(fails)
+                self._fails[lesson.id] = self._today
+                self.config.Training.Fails = dump_fails(self._fails)
             self.training_tab_set(group)
             self.training_chest()
 
+    # State of a run: Training.Fails, Training.Done with the day of its look, and the game day
+    _fails = {}
+    _done = frozenset()
+    _done_day = ''
+    _today = ''
+
+    def training_state_load(self):
+        self._today = server_day()
+        self._fails = parse_fails(self.config.Training.Fails)
+        self._done_day, self._done = parse_done(self.config.Training.Done, self._today)
+
     @alasio_task('Training')
     def run(self):
+        self.training_state_load()
+        if not any(self.training_open(group) for group in TRAINING_GROUPS):
+            waits = [lesson.cn for group in TRAINING_GROUPS for lesson in lessons_of(group)
+                     if lesson.id not in self._done]
+            logger.info(f'No lesson open, not finished within a week: {waits}')
+            self.config.task_delay(server_update=True)
+            return
         self.combat_leftover()
         self.ui_ensure(page_training)
-        fails = parse_fails(self.config.Training.Fails)
-        today = server_day()
         for group in TRAINING_GROUPS:
-            self.training_group(group, fails, today)
+            self.training_group(group)
         self.config.task_delay(server_update=True)

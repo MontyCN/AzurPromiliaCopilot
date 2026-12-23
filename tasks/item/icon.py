@@ -23,6 +23,7 @@ import os
 import cv2
 import numpy as np
 
+from alasio.base.image.imfile import crop
 from alasio.ext import env
 
 from module.base.button import ClickButton
@@ -120,6 +121,31 @@ class ItemIcon:
         # A flat area under the mask has no variance
         res[~np.isfinite(res)] = 0
         return res
+
+    def opacity(self, image, center, scale, shift=5):
+        """
+        How opaque the icon is drawn at a known place: a game greys an icon out by drawing it half transparent.
+
+        Args:
+            image: Screenshot in RGB
+            center (tuple[int, int]):
+            scale (float): See SCALE_*
+            shift (int): Pixels it may be off its place
+
+        Returns:
+            tuple[float, float]: Similarity (0 to 1), and the contrast on screen as a part of the contrast of the icon,
+                about 1 for an opaque one. Says nothing where the similarity is low
+        """
+        rgb, mask = self.template(scale)
+        height, width = rgb.shape[:2]
+        x, y = center[0] - width // 2, center[1] - height // 2
+        cropped = crop(image, (x - shift, y - shift, x + width + shift, y + height + shift), copy=False)
+        _, sim, _, (dx, dy) = cv2.minMaxLoc(self._match(cropped, rgb, mask))
+        shown = mask > 0
+        icon = rgb[shown].astype(np.float32)
+        seen = cropped[dy:dy + height, dx:dx + width][shown].astype(np.float32)
+        icon -= icon.mean()
+        return float(sim), float((icon * (seen - seen.mean())).sum() / max(float((icon ** 2).sum()), 1.))
 
     def _candidates(self, cropped, scale, count=3):
         """

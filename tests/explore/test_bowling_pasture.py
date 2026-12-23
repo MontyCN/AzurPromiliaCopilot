@@ -53,7 +53,7 @@ def test_refuse_ambiguous_or_incomplete_projection(bad):
     assert pasture._pose(pasture.PastureAim().layout, hits) is None
 
 
-@pytest.mark.parametrize('first,aligned,turn', [(EVENING, LEFT, -7.), (AFTERNOON, RIGHT, -11.8)])
+@pytest.mark.parametrize('first,aligned,turn', [(EVENING, LEFT, -9.8), (AFTERNOON, RIGHT, -16.5)])
 def test_pasture_rechecks_the_same_column_after_a_measured_turn(monkeypatch, first, aligned, turn):
     monkeypatch.setattr(bowling, 'read_rolls', lambda *args: (0, 3))
     # Two frames with fresh grass but the old camera angle must not request a second drag.
@@ -61,7 +61,7 @@ def test_pasture_rechecks_the_same_column_after_a_measured_turn(monkeypatch, fir
     ui = _lane_ui(frames)
     result = bowling.aim_roll(ui, 6, 3, 0, board=20203)
     assert result[:2] == pytest.approx((0, 640), abs=1)
-    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(turn, abs=.1))
+    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(turn, abs=.15))
     ui.device.touch.down.assert_not_called()
 
 
@@ -203,5 +203,5 @@ def test_20203_edge_turn_requires_two_new_regular_aligned_views(monkeypatch, cas
     if case in ('one', 'frozen'):
         ui.joystick.camera_turn.assert_not_called()
     else:
-        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-21., abs=.3))
+        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-29.5, abs=.4))
     ui.device.touch.down.assert_not_called()

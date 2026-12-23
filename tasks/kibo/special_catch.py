@@ -367,6 +367,7 @@ class SpecialKiboCatch(KiboCatch):
             return marker
         for _ in range(3):
             self.joystick.camera_turn(90)
+            self.joystick.camera_rest()
             marker = self.special_marker(seconds=0.8)
             if marker is not None:
                 return marker
@@ -401,6 +402,7 @@ class SpecialKiboCatch(KiboCatch):
                                                        high=marker.side == 'up')
                 return
             self.joystick.camera_turn(turn)
+            self.joystick.camera_rest()
 
     def special_sign(self, seconds=1.2):
         """
@@ -533,12 +535,14 @@ class SpecialKiboCatch(KiboCatch):
             if turn and turns < 4:
                 turns += 1
                 self.joystick.camera_turn(turn)
+                self.joystick.camera_rest()
                 continue
             turns = 0
             bearing, metres, camera = self.special_locate(marker)
             here = self.minimap.position
             if camera is None:
                 self.joystick.camera_turn(30)
+                self.joystick.camera_rest()
                 continue
             self.special_place = special_where(marker.distance, bearing, high=marker.side == 'up')
             if metres <= CATCH_METRES or (blocked and metres <= CATCH_REACH):
@@ -763,7 +767,7 @@ class SpecialKiboCatch(KiboCatch):
 
     def _special_catch(self):
         limit = Timer(SPECIAL_SECONDS).start()
-        escapes = lost = unlocked = 0
+        escapes = lost = unlocked = unreadable = 0
         while not limit.reached():
             if self._rare and self.special_near():
                 logger.warning('A special kibo is here: cards only')
@@ -785,8 +789,13 @@ class SpecialKiboCatch(KiboCatch):
                     if self.special_sign(seconds=2. if same else FIGHT_HIDES + GONE_SECONDS) is None:
                         return 'caught'
                     logger.warning('A special kibo is still here: another one, or another kibo was caught')
-                elif result in ('no_card', 'card_unreadable'):
+                elif result == 'no_card':
                     return 'no_card'
+                elif result == 'card_unreadable':
+                    unreadable += 1
+                    if unreadable >= 3:
+                        return 'no_card'
+                    logger.warning(f'Special kibo: card_unreadable ({unreadable}/3), retrying')
                 elif result == 'box_full':
                     return 'box_full'
                 elif result == 'low_rate':
@@ -798,6 +807,8 @@ class SpecialKiboCatch(KiboCatch):
                 around = unlocked >= 2
                 if around:
                     unlocked = 0
+            if result != 'card_unreadable':
+                unreadable = 0
             if self.special_approach(around=around) is not None:
                 lost = 0
                 continue

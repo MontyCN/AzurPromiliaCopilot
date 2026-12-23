@@ -233,6 +233,15 @@ class TestWalk:
         assert main.combat_chest_step() == 'interact'
         assert len(main.device.clicks) == 1
 
+    def test_row_waits_for_the_popup(self, monkeypatch, clock):
+        monkeypatch.setattr(chest_goal, 'chest_indicators', lambda main: [])
+        main = fighter(with_row())
+        # Seconds since the look before, taps so far
+        for seconds, taps in ((0, 1), (2.3, 1), (2, 1), (2, 2)):
+            clock.sleep(seconds)
+            assert main.combat_chest_step() == 'interact'
+            assert len(main.device.clicks) == taps, seconds
+
     def test_a_row_far_from_the_chest_is_not_tapped(self):
         # 21 m away: the row belongs to something else
         main = fighter(with_row())
@@ -243,7 +252,7 @@ class TestWalk:
         monkeypatch.setattr(chest_goal, 'chest_indicators', lambda main: [ChestIndicator((660, 300), 12)])
         main = fighter(frame('combat/manual_cleared'))
         main.combat_chest_step()
-        main._chest_walked = 5
+        main._chest_walk.walked = 5
         main.combat_chest_step()
         assert ('jump',) in main.joystick.moves
 
@@ -275,6 +284,24 @@ class TestExecute:
         main.combat_stall = 120
         assert main.combat_execute() is True
         assert main.combat_result == 'won'
+
+    def test_card_of_a_reward_over_the_popup(self, monkeypatch):
+        """
+        12-23 08:54:58, 10202: won, the second tap on the chest opened the card before the loop saw the popup. Nothing
+        in it closed the card, GameStuckError a minute later
+        """
+        cleared, card, chest = frame('combat/manual_cleared'), frame('kibo_grow/tip_uni'), frame('combat/chest')
+        main = fighter(*[cleared] * 4, card)
+        real = main.device.click
+
+        def click(button):
+            real(button)
+            if str(button) == 'ITEM_DETAIL_CLOSE':
+                main.device.frames = [chest]
+        monkeypatch.setattr(main.device, 'click', click)
+        assert main.combat_execute() is True
+        assert main.combat_result == 'won'
+        assert 'ITEM_DETAIL_CLOSE' in [str(b) for b in main.device.clicks]
 
     def test_no_stall_at_the_goal(self, monkeypatch):
         main = fighter(*[frame('combat/manual_cleared')] * 8, frame('combat/chest'))

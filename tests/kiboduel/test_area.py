@@ -195,10 +195,23 @@ class TestPick:
         lists = {**self.LISTS, 'sprout': (3, [(name, True) for name in SPROUT_3])}
         record = DuelRecord(FakeFile())
         main = Duelists('map', 'sprout', lists, closed=('floris',))
-        stage, located, looked = main.duel_pick(record)
+        stage, located, looked = main.duel_pick(record, skip={3001})
         assert stage is None and located is None and [tier for tier, _ in looked] == [3, 2]
         main.duel_blocked_report(looked, record)
         assert record.blocked == [] and DuelRecord(record.file).quests == ['新芽山谷强者对决·一']
+
+    def test_quest_before_the_next_area(self):
+        # 新芽山谷 Ⅲ is beaten: its quest first, not the duelists of 弗利斯
+        lists = {**self.LISTS, 'sprout': (3, [(name, True) for name in SPROUT_3])}
+        main = Duelists('map', 'sprout', lists)
+        stage, _, looked = main.duel_pick(DuelRecord(FakeFile()))
+        assert stage is None and main.visited == [] and [tier for tier, _ in looked] == [3]
+        # Played or not found in this run, or not found today: on to the next area
+        stage, _, _ = main.duel_pick(DuelRecord(FakeFile()), skip={3001})
+        assert stage.area == 2
+        record = DuelRecord(FakeFile())
+        record.absent(3001)
+        assert Duelists('map', 'sprout', lists).duel_pick(record)[0].area == 2
 
     def test_area_not_known(self):
         main = Duelists('floris', '', self.LISTS)
@@ -272,6 +285,7 @@ class Seeker(Walker):
 
     def __init__(self, monkeypatch, seconds, found=None):
         super().__init__()
+        self.minimap = SimpleNamespace(position=None)
         self.now, self.seconds, self.found, self.talks = 1000., seconds, found, 0
         monkeypatch.setattr('alasio.base.timer.time.perf_counter', lambda: self.now)
 
@@ -286,7 +300,7 @@ class Seeker(Walker):
         self.now += self.seconds if self.talks else 600
         return True
 
-    def duel_talk(self, name=None, timeout=30, chase=False):
+    def duel_talk(self, name=None, timeout=30, gait='', limit=0):
         self.talks += 1
         return self.talks == self.found
 

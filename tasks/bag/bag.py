@@ -286,7 +286,7 @@ class BagBox(Planner):
         # 源金果 is on the second sub tab among a hundred materials: found by its picture
         BAG_SUB_TAB.set('material', main=self)
         fruit = Item.find(FRUIT_BOX)
-        found = self.bag_scan([fruit])
+        found, _ = self.bag_scan([fruit])
         if found.get(fruit):
             boxes[GiftBox.find(FRUIT_BOX)] = found[fruit]
         logger.attr('BagBoxes', {box.cn: n for box, n in boxes.items()})

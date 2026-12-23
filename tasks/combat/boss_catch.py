@@ -22,6 +22,7 @@ from alasio.ext import env
 from alasio.logger import logger
 
 from assets.kibo.catch.asset import STARLINK_SUCCESS
+from module.base.private import privacy_mask
 from module.base.words import has_any_word
 from module.ocr.ocr import Ocr
 from tasks.kibo.card import CARDS, FAMILIES
@@ -395,7 +396,7 @@ def mask_and_save_boss_screenshot(image, prefix='shiny_boss'):
         folder = os.path.join(str(env.PROJECT_ROOT), 'log', 'bug')
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, f'{prefix}_{time.strftime("%Y%m%d_%H%M%S")}.webp')
-        image_save(path, masked)
+        image_save(path, privacy_mask(masked))
         logger.warning(f'Saved masked boss screenshot: {path}')
         return path
     except Exception as e:

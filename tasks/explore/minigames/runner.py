@@ -653,7 +653,9 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
         img = getattr(getattr(self, 'device', None), 'image', None)
         if img is None or not isinstance(getattr(img, 'ndim', None), int):
             return
-        save_frame(img, 'minigames', f'T{spec.type:02d}_pl{spec.id}_{tag}', keep=1000)
+        # The strip of the team names is part of the field, but only while the round runs
+        save_frame(img, 'minigames', f'T{spec.type:02d}_pl{spec.id}_{tag}', keep=1000,
+                   playing=self._mg_is_challenge_hud())
 
     def _mg_is_challenge_hud(self) -> bool:
         """True when top-left active challenge HUD (`MG_EXIT` / `MG_CHALLENGE_CHECK`) replaces `MAIN_GOTO_MENU`."""
@@ -915,7 +917,8 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
         if cur_cam is not None and hasattr(self.joystick, 'camera_turn'):
             delta = ((target_deg - cur_cam + 180.0) % 360.0) - 180.0
             if abs(delta) >= 4.0:
-                self.joystick.camera_turn(delta)
+                # What it really turned in the rounds played so far. The plain angle waits for a round to show it
+                self.joystick.camera_turn(max(-126., min(126., delta * 1.4)))
                 self._mg_settle(0.25)
             self._mg_dr_cam = target_deg
             joy_deg = 0.0

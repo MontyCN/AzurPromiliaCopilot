@@ -102,7 +102,7 @@ def sweep(ui, spec, bird):
         fix = _steady(ui, spec, camera=False)
         if fix is None or not _safe(ui) or not .6 <= math.dist(fix.position, bird[:2]) <= REACH:
             return False
-        ui.joystick.camera_turn(45.)
+        ui.joystick.camera_turn(63.)
         ui._mg_settle(.5)
         if _tap_transform(ui, spec):
             logger.info(f'T05 pl={spec.id}: transformation row after turning the camera')

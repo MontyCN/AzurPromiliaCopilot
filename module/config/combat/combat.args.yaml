@@ -71,6 +71,12 @@ Training:
       dt: input
       hide: true
       value: ""
+    # State, not shown: lessons with nothing to play and the day they were read, "2026-12-23:201;202". Read again a week
+    # later and after a maintenance or an update of the client; a lesson not in it is open
+    Done:
+      dt: input
+      hide: true
+      value: ""
 
 # 群星的试炼 (tasks/trial/trial.py): the trials that open the map levels; finishing one raises the map by itself
 WorldTrial:

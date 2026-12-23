@@ -125,11 +125,37 @@
     "TeamStar": {
       "zh-CN": {
         "name": "队伍星赐",
-        "help": "给编队成员一键赐予可赐予的星赐（技能等级和属性），消耗元素微粒和尤尼"
+        "help": "给编队成员一键赐予可赐予的星赐（技能等级和属性），消耗元素微粒和尤尼；已可领取的临阶奖励会一并领取"
       },
       "en-US": {
         "name": "Team 星赐",
-        "help": "Gives the team members every 星赐 rune they can take (skill levels and stats), for element particles and 尤尼"
+        "help": "Gives the team members every 星赐 rune they can take (skill levels and stats), for element particles and 尤尼. 临阶 rewards that are ready are claimed as well"
+      }
+    },
+    "TeamRankUp": {
+      "zh-CN": {
+        "name": "队伍临阶",
+        "help": [
+          "需要同时打开「队伍星赐」。成员当前阶的五个星赐都已赐予、角色等级也够时临阶，领取临阶奖励，再赐予下一阶的星赐。",
+          "临阶不能撤销：每次花 4,000 到 50,000 尤尼，从 VI 阶起还要 1 到 8 个往厄残影的首领材料。尤尼始终留下设定的数量；首领材料先留给养成规划里排在前面的角色。每一阶的全部花费会先写进日志"
+        ]
+      },
+      "en-US": {
+        "name": "Team 临阶 (rank up)",
+        "help": [
+          "Needs \"Team 星赐\" on as well. A member with all five runes of its rank given and a high enough level rises to the next 临阶 rank, the reward of the rank is claimed and the runes of the next rank follow.",
+          "This cannot be undone. Each rank costs 4,000 to 50,000 尤尼 and, from rank VI on, 1 to 8 boss materials of 往厄残影. The 尤尼 you keep in reserve stay, and boss materials are kept first for characters earlier in the growth plan. The whole cost of a rank is written to the log beforehand"
+        ]
+      }
+    },
+    "RankUpBoss": {
+      "zh-CN": {
+        "name": "临阶可用首领材料",
+        "help": "关闭时「队伍临阶」最高升到 VI 阶，不花往厄残影的首领材料。打开后 VI 阶以后也会继续临阶，每阶花 1 到 8 个"
+      },
+      "en-US": {
+        "name": "临阶 with Boss Materials",
+        "help": "Off: Team 临阶 stops at rank VI and spends no boss material of 往厄残影. On: it goes on after rank VI, 1 to 8 of them for each rank"
       }
     },
     "TargetLevel": {

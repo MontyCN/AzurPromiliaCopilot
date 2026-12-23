@@ -34,8 +34,8 @@ from tasks.map.world.world import DONE, FAILED, SKIP
 # Provoked bouts per visit (answering ones last while the guards attack), and seconds of one
 BOUTS = 4
 BOUT_SECONDS = 90.
-# Camera steps of the look for guards out of view, degrees, and how many (one full turn)
-LOOK_STEP = 60.
+# Camera steps of the look for guards out of view, degrees, and how many
+LOOK_STEP = 84.
 LOOK_STEPS = 6
 # Before a provoke the nearest guard's tag must be this tall, px, reached by up to CLOSE_STEPS runs of CLOSE_PULSE s,
 # each followed by a reading of up to CLOSE_READ s. PL20288: 14-20 px out of reach, 30-35 px beside the character

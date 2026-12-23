@@ -3,21 +3,81 @@
     "_info": {
       "zh-CN": {
         "name": "推进主线",
-        "help": "像玩家一样推进主线「星之旅谣」：看任务追踪，去任务标记的目标，对话和剧情自动跳过，需要在某个时间段继续的步骤自动调整游戏时间，路上的战斗自动打。做不了的步骤（小游戏、打不过的战斗、缺少物品）会留下截图并停在那一步，下次运行再试。不花秘虹晶、不买体力、不改队伍。"
+        "help": "空闲时推进主线「星之旅谣」：没有其他任务要做时才运行，有任务到点就在这一步做完后让开。会做：按任务追踪走到目标、对话、跟随、普通战斗、调整游戏时间、交出背包里有的任务物品；对话和剧情默认跳过，想看的话在下面改成自动播放。做不了或不保证：剧情副本、解谜和小游戏、打不过的战斗、物品不够的步骤、需要你做决定的地方。遇到这些会停在那一步并在下面写明，手动做完后第二天起自动接着做。不花秘虹晶、不买体力、不改队伍。"
       },
       "en-US": {
         "name": "Main Story",
-        "help": "Advance the main story 星之旅谣 like a player: follow the quest tracker to the target the game marks, skip dialogues and cutscenes, set the game clock for steps that wait for a time of day, fight what comes. A step APC cannot do (a mini-game, a fight that is lost, missing items) is left with a screenshot and tried again next run. No premium currency, no stamina purchases, no team changes."
+        "help": "Advances the main story 星之旅谣 in idle time: it runs only when no other task is due, and gives way after the current step once one is. It can: walk to the tracked target, talk, follow a character, fight ordinary fights, set the game clock, hand in the items a quest asks for. Dialogues and cutscenes are skipped by default, set Scenes below to play them. Not possible or not reliable: story dungeons, puzzles and mini-games, fights your team loses, steps whose items are missing, decisions that are yours. It then stops at that step and says so below; do the step by hand and it goes on by itself from the next day. No premium currency, no stamina purchases, no team changes."
+      }
+    },
+    "Status": {
+      "zh-CN": {
+        "name": "进度",
+        "help": "上次运行时主线停在哪里；需要手动做的步骤会写在这里。"
+      },
+      "en-US": {
+        "name": "Progress",
+        "help": "Where the main story stood after the last run; a step you have to do by hand is named here."
+      }
+    },
+    "TryAgain": {
+      "zh-CN": {
+        "name": "再试一次",
+        "help": "停下的那一步下次运行时再试（比如队伍变强了、物品备齐了）。勾选后运行一次本任务，会自动取消勾选。"
+      },
+      "en-US": {
+        "name": "Try Again",
+        "help": "Try the step it stopped at once more on the next run, for example with a stronger team or the items ready. Tick it and run the task; it unticks itself."
+      }
+    },
+    "Scenes": {
+      "zh-CN": {
+        "name": "剧情",
+        "help": "跳过剧情：对话和过场全部跳过。自动播放：用游戏自己的 AUTO 播放，可以看完剧情，花的时间会多很多。对话里要选回答时，两种方式都选第一项并记在日志里。",
+        "option_i18n": {
+          "skip": "跳过剧情",
+          "auto": "自动播放"
+        }
+      },
+      "en-US": {
+        "name": "Scenes",
+        "help": "Skip: every dialogue and cutscene is skipped. Play: the game's own AUTO plays them so you can watch, which takes much longer. Where a dialogue asks for an answer, both take the first one and write it to the log.",
+        "option_i18n": {
+          "skip": "Skip",
+          "auto": "Play with AUTO"
+        }
       }
     },
     "TimeLimit": {
       "zh-CN": {
         "name": "时间上限",
-        "help": "每次最多推进多少分钟，到时间后先让其他任务运行，之后接着推进。"
+        "help": "每次最多推进多少分钟，做完手上的一步后结束。空闲的话几分钟后接着推进。"
       },
       "en-US": {
         "name": "Time Limit",
-        "help": "Minutes one run may take at most; the story goes on after the other tasks had their turn."
+        "help": "Minutes one run may take at most, it ends after the step at hand. If nothing else is due it goes on a few minutes later."
+      }
+    }
+  },
+  "SideQuest": {
+    "_info": {
+      "zh-CN": {
+        "name": "推进支线",
+        "help": "推进已经接取的「长路余音」支线，先做能自动做完的，再看奖励。对话会直接跳过；任务要交的物品背包里有就会交出去。拍照、奇波对决、剧情副本等做不了的步骤留一张截图并跳过，第二天 04:00 后再试。群星的试炼由单独的任务处理。"
+      },
+      "en-US": {
+        "name": "Side Quests",
+        "help": "Advances the 长路余音 side quests you have accepted, first those it can finish by itself, then by reward. Dialogues are skipped, and items a quest asks for are handed in when they are in the bag. Steps it cannot do (photos, kibo duels, story dungeons) leave a screenshot and are tried again after 04:00 the next day. World Trials are handled by their own task."
+      }
+    },
+    "TimeLimit": {
+      "zh-CN": {
+        "name": "时间上限",
+        "help": "每次最多做多少分钟，到时间后让其他任务先运行，稍后接着做。"
+      },
+      "en-US": {
+        "name": "Time Limit",
+        "help": "Minutes one turn may take. Then other tasks have their turn and the side quests go on later."
       }
     }
   }

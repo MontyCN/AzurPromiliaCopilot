@@ -1,6 +1,7 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, List
 
+import numpy as np
 from alasio.base.timer import Timer
 from alasio.ext.cache import cached_property
 from alasio.logger import logger
@@ -11,6 +12,7 @@ from assets.grow.character.asset import (
 from assets.grow.kibo.asset import FEED_REFUND
 from assets.grow.level.asset import CELL_MINUS, LEVEL_CAPPED, LEVEL_CHECK, LEVEL_CONFIRM, LEVEL_UP_POPUP
 from module.base.button import ClickButton, get_button
+from module.exception import GameStuckError
 from module.ocr.ocr import Digit, DigitCounter, Ocr
 from tasks.base.account import player_level_save
 from tasks.base.page import page_character, page_menu
@@ -28,6 +30,8 @@ ROSTER_X = 68
 ROSTER_Y = 138
 ROSTER_PITCH = 80
 ROSTER_VISIBLE = 7
+# Below it the last portrait in sight fades out
+ROSTER_BOTTOM = 620
 TEAM_BADGES = (TEAM_BADGE_1, TEAM_BADGE_2, TEAM_BADGE_3)
 # Selected character: level and exp on the bar at the right, "33" and "46/2400"
 OCR_CHAR_LEVEL = Digit((930, 220, 970, 243), name='OCR_CHAR_LEVEL')
@@ -50,13 +54,46 @@ OCR_PANEL_EXP = DigitCounter((1000, 168, 1078, 188), name='OCR_PANEL_EXP')
 OCR_UNI = OcrBagUni((1095, 24, 1175, 50), name='OCR_UNI')
 # LEVEL UP after a level-up is closed by a tap anywhere
 POPUP_BLANK = ClickButton((560, 600, 720, 660), name='POPUP_BLANK')
+# Taps on an item to give before its count is read again
+GIVE_BURST = 10
 # 尤尼 a level-up costs per exp (measured: 100 exp cost 20, 55100 cost 11020)
 UNI_PER_EXP = 0.2
 
 
 def roster_button(row):
     y = ROSTER_Y + ROSTER_PITCH * row
-    return ClickButton((ROSTER_X - 25, y - 25, ROSTER_X + 25, y + 25), name=f'ROSTER_{row}')
+    # The game does not take a tap on the faded part of the last portrait (12-23: one at y 631)
+    return ClickButton((ROSTER_X - 25, y - 25, ROSTER_X + 25, min(y + 25, ROSTER_BOTTOM)), name=f'ROSTER_{row}')
+
+
+# The portrait selected has a white ring around it, 33 to 39 px from its center. The share of white pixels on the best
+# circle of it is 0.66 to 0.93 and the space outside of it is darker by 0.47 or more; beside a white background both
+# are white, up to 0.19 apart (97 frames of three accounts).
+ROSTER_RING = (33, 39)
+ROSTER_RING_OUTSIDE = 45
+ROSTER_RING_WHITE = 0.6
+ROSTER_RING_CONTRAST = 0.35
+ROSTER_RING_Y = 136
+ROSTER_RING_PITCH = 81.5
+
+
+def roster_selected(image):
+    """
+    Returns:
+        int | None: Roster row of the character selected, on every tab of 角色; None if it is not one of the rows in
+            sight or cannot be told
+    """
+    top = ROSTER_RING_Y - 50
+    white = image[top:ROSTER_BOTTOM, ROSTER_X - 50:ROSTER_X + 50].min(axis=2) > 205
+    ys, xs = np.ogrid[:white.shape[0], :white.shape[1]]
+    found = []
+    for row in range(ROSTER_VISIBLE):
+        distance = np.hypot(ys - 50 - ROSTER_RING_PITCH * row, xs - 50)
+        ring = max(white[abs(distance - radius) <= 1].mean() for radius in range(ROSTER_RING[0], ROSTER_RING[1] + 1))
+        outside = white[abs(distance - ROSTER_RING_OUTSIDE) <= 2].mean()
+        if ring > ROSTER_RING_WHITE and ring - outside > ROSTER_RING_CONTRAST:
+            found.append(row)
+    return found[0] if len(found) == 1 else None
 
 
 def leading_number(text):
@@ -220,16 +257,33 @@ class GrowCharacter(UI):
             row (int): Roster row from the top, 0 to ROSTER_VISIBLE - 1
 
         Returns:
-            tuple[int, int, int]: (level, exp, exp to the next level)
+            tuple[int, int, int]: (level, exp, exp to the next level), all 0 if another one stays selected: the roster
+                has no character there. On 12-23 a tap was not taken, the 枫糖 Lv34 of that row was read as the Lv70
+                selected before and that one got the level-up of the day.
 
         Pages:
             in: page_character, tab 详情
         """
         self.device.click(roster_button(row))
+        self.character_shown = None
         # The detail of the new character slides in: wait for two equal reads
-        last, now = None, None
+        last, now = None, (0, 0, 0)
         stable = Timer(0.5, count=2).start()
+        again = Timer(2, count=3).start()
+        clicks = 1
         for _ in self.loop(timeout=8):
+            selected = roster_selected(self.device.image)
+            if selected is not None and selected != row:
+                last = None
+                stable.reset()
+                if again.reached():
+                    if clicks >= 2:
+                        logger.warning(f'Roster row {selected} stays selected, no character in row {row}')
+                        return 0, 0, 0
+                    self.device.click(roster_button(row))
+                    clicks += 1
+                    again.reset()
+                continue
             level = OCR_CHAR_LEVEL.ocr_single_line(self.device.image)
             exp, _, total = OCR_CHAR_EXP.ocr_single_line(self.device.image)
             now = (level, exp, total)
@@ -241,6 +295,66 @@ class GrowCharacter(UI):
                 break
         logger.attr(f'Character {row}', f'Lv{now[0]} {now[1]}/{now[2]}')
         return now
+
+    # Roster row whose character is known to be on the tabs too, see character_show()
+    character_shown = None
+
+    def character_show(self, row):
+        """
+        Select a character and wait for its texts on 详情: what the other tabs show has followed by then. For
+        everything that reads a character or spends on it without a look at what is open.
+
+        Args:
+            row (int): Roster row from the top, 0 to ROSTER_VISIBLE - 1
+
+        Pages:
+            in: Any
+            out: page_character, the character selected
+        """
+        self.ui_ensure(page_character)
+        if self.character_shown == row and roster_selected(self.device.image) == row:
+            return
+        self.character_enter()
+        self.character_select(row)
+        if roster_selected(self.device.image) not in (None, row):
+            # What comes next would go to another character
+            raise GameStuckError(f'Roster row {row} cannot be selected')
+        self.character_shown = row
+
+    def character_pick(self, row):
+        """
+        Select a character without reading it, on the tab that is open: its portrait gets the ring. What the tab shows
+        follows a moment later, how long is not known: only for what is compared with the piece expected before
+        anything is spent (gear_enhance(), soul_level_up()), character_show() for all else.
+
+        Args:
+            row (int): Roster row from the top, 0 to ROSTER_VISIBLE - 1
+
+        Pages:
+            in: page_character
+            out: page_character, the character selected
+        """
+        clicked = False
+        settle = Timer(1.2, count=2)
+        for _ in self.loop(timeout=8):
+            # The white of other pages can look like a ring
+            if not self.appear(CHARACTER_CHECK):
+                settle.clear()
+                continue
+            if roster_selected(self.device.image) == row:
+                if not clicked:
+                    return
+                if not settle.started():
+                    settle.start()
+                if settle.reached():
+                    return
+                continue
+            settle.clear()
+            if self.click_interval(roster_button(row), interval=2.5):
+                clicked = True
+                self.character_shown = None
+        logger.info('No ring on the roster, read the character')
+        self.character_show(row)
 
     def character_stats_read(self):
         """
@@ -292,6 +406,25 @@ class GrowCharacter(UI):
     Giving items
     """
 
+    def wants_more(self, plan_fn, panel, cells, given):
+        """
+        If plan_fn would give more after a level-up: asked with the items left by what was given, so that they are not
+        opened again only to give nothing.
+
+        Args:
+            plan_fn (callable): Panel -> dict[ExpItem, int]
+            panel (Panel): As read after the level-up, without cells
+            cells (list[Cell]): As read before it
+            given (dict[ExpItem, int]):
+
+        Returns:
+            bool:
+        """
+        if panel.capped or not panel.level:
+            return False
+        left = [replace(cell, count=cell.count - given.get(cell.item, 0), given=0) for cell in cells]
+        return bool(plan_fn(replace(panel, cells=left)))
+
     def cell_given(self, cell, minus):
         """
         Args:
@@ -307,8 +440,9 @@ class GrowCharacter(UI):
 
     def items_give(self, plan, read_cells, minus):
         """
-        Tap the cells one tap at a time until the given counts are the plan. The next tap waits until the screen
-        shows the last one, a tap the game refuses (the exp at its cap) ends the giving of that item. The cells
+        Tap the cells until the given counts are the plan, up to GIVE_BURST taps in a row and never more than are
+        missing. The next taps wait until the screen shows all of the last ones. If it does not, the item goes on one
+        tap at a time, and a single tap the game refuses (the exp at its cap) ends the giving of that item. The cells
         are read once, then only the count of the cell tapped.
 
         Args:
@@ -323,19 +457,28 @@ class GrowCharacter(UI):
         cells = {cell.item: cell for cell in read_cells()}
         given = {item: cell.given for item, cell in cells.items()}
         refused = set()
-        # The item of the tap the screen does not show yet
-        pending = None
+        slow = set()
+        # The item of the taps the screen does not show yet, and how many they are
+        pending, taps = None, 0
+        shown = 0
         pending_timer = Timer(1.5, count=3)
         for _ in self.loop(skip_first=True, timeout=120):
             if pending is not None:
                 now = self.cell_given(cells[pending], minus)
+                # Still counting up: none of the taps is lost yet
+                if now > shown:
+                    shown = now
+                    pending_timer.reset()
                 # A lower read is a frame mid-update, wait for the next one
-                if now <= given[pending]:
-                    if not pending_timer.reached():
-                        continue
+                if now < given[pending] + taps and not pending_timer.reached():
+                    continue
+                if now <= given[pending] and taps == 1:
                     logger.info(f'Tap on {pending.cn} not taken')
                     refused.add(pending)
-                else:
+                elif now < given[pending] + taps:
+                    logger.info(f'{taps} taps on {pending.cn}: {given[pending]} -> {now}, one at a time')
+                    slow.add(pending)
+                if now > given[pending]:
                     given[pending] = now
                     # One item per tap: 26 taps on one cell are no stuck loop. A tap that is not taken stays in the
                     # record, so a cell that never counts up still ends in an error
@@ -348,8 +491,12 @@ class GrowCharacter(UI):
                     break
             if todo is None:
                 break
-            self.device.click(cells[todo].button)
-            pending = todo
+            taps = 1 if todo in slow else min(plan[todo] - given[todo], GIVE_BURST)
+            if taps > 1:
+                self.device.multi_click(cells[todo].button, taps)
+            else:
+                self.device.click(cells[todo].button)
+            pending, shown = todo, given[todo]
             pending_timer.reset()
         self.device.screenshot()
         given = {cell.item: cell.given for cell in read_cells() if cell.given}

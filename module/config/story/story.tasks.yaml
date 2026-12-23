@@ -4,3 +4,10 @@ StoryQuest:
     StoryQuest:
   displays:
     - [ StoryQuest, Scheduler ]
+
+SideQuest:
+  groups:
+    Scheduler: SchedulerU04
+    SideQuest:
+  displays:
+    - [ SideQuest, Scheduler ]

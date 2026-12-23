@@ -200,7 +200,7 @@ class Walker(SpecialKiboCatch):
         minimap = SimpleNamespace(plane=100000, position=position)
         minimap.update = lambda image: SimpleNamespace(position=minimap.position, camera=camera)
         self.__dict__['minimap'] = minimap
-        self.__dict__['joystick'] = SimpleNamespace(camera_turn=self.turns.append)
+        self.__dict__['joystick'] = SimpleNamespace(camera_turn=self.turns.append, camera_rest=lambda: None)
 
     def special_sign(self, seconds=1.2):
         return self.signs.pop(0) if len(self.signs) > 1 else self.signs[0]

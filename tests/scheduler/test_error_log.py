@@ -13,7 +13,8 @@ from alasio.ext.path import PathStr
 
 from module.error_zip import error_header
 from module.exception import GameStuckError
-from module.main import PRIVACY_AREAS, Scheduler, privacy_mask
+from module.base.private import PRIVACY_AREAS, privacy_mask
+from module.main import Scheduler
 
 
 class ErrorDevice:

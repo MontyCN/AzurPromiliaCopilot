@@ -7,7 +7,7 @@ from alasio.testing.screenshot_device import ScreenshotDevice
 
 from module.config.config import Config
 from module.ocr.ocr import BoxedResult
-from tasks.combat import tiers
+from tasks.combat import stage_route, tiers
 from tasks.combat.tiers import TierMemory
 from tasks.base.page import page_crisis
 from tasks.crisis.crisis import ROMAN, TIER_CLICKS, Crisis
@@ -372,7 +372,22 @@ def day(monkeypatch):
     monkeypatch.setattr('tasks.crisis.crisis.server_date', lambda: date.fromisoformat(state['day']))
     monkeypatch.setattr(tiers, 'server_day', lambda: state['day'])
     monkeypatch.setattr(type(Config('template', task='Crisis').CrisisRunsToday), 'update', lambda self: None)
+    # The stages of 620 are any stages with a walk here, those of 637 the ones whose way is not proven
+    monkeypatch.setattr(stage_route, 'UNPROVEN', {637})
     return state
+
+
+@pytest.fixture
+def memory(monkeypatch, tmp_path):
+    out = TierMemory(Config('template'), folder=str(tmp_path))
+    monkeypatch.setattr('tasks.crisis.crisis.TierMemory', lambda config: out)
+    return out
+
+
+def test_unproven_scenes():
+    # 10402 on 12-23: she fell on the way to the third place
+    unproven = {stage.id for stage in CrisisStage.all() if stage_route.StageRoute.unproven(stage.dungeon_id)}
+    assert unproven == {10101, 10201, 10302, 10402, 10501, 10601, 10304, 10404, 10506, 10606}
 
 
 class TestAuto:
@@ -408,7 +423,60 @@ class TestAuto:
         main = StubCrisis({5: {10501: False, 10502: False, 10503: False, 10504: False, 10506: False}}, keys=10)
         main.config.Crisis.KeyUse, main.config.Crisis.DailyRuns = 'fixed', 5
         main.run()
-        assert [stage for stage, _ in main.runs] == [10503, 10504, 10501, 10502, 10506]
+        assert [stage for stage, _ in main.runs][:4] == [10503, 10504, 10501, 10502]
+
+    def test_unproven_way(self, day):
+        # 10506, 10606, 10404: the way to their second place is over boulders, no fight walked it yet
+        main = StubCrisis({6: {10606: False, 10602: False}}, keys=9)
+        main.run()
+        assert main.runs[0] == (10602, 1)
+        assert not [stage for stage, _ in main.runs if stage == 10606]
+        # Nothing else on the tier: the one below, not given up as lost
+        main = StubCrisis({6: {10606: False}, 5: {10501: True}}, keys=9)
+        main.run()
+        assert main.runs == [(10501, 4)]
+        # Cleared before, it is not farmed either: a stall pays nothing, the tier below does
+        main = StubCrisis({6: {10606: True, 10603: True}}, keys=9)
+        main.run()
+        assert main.runs == [(10603, 4)]
+        main = StubCrisis({6: {10606: True}, 5: {10506: True}, 4: {10403: True}}, keys=9)
+        main.run()
+        assert main.runs == [(10403, 4)]
+        main = StubCrisis({6: {10606: True}}, keys=9)
+        main.run()
+        assert main.runs == [] and main.delays == [{'server_update': True}]
+
+    def test_only_proven_stages_of_the_list(self, day, monkeypatch, memory):
+        monkeypatch.setattr(stage_route, 'UNPROVEN', {620, 637})
+        rows = {tier: {stage.id: False for stage in CrisisStage.all()
+                       if stage.kind == 'regular' and stage.difficulty == tier} for tier in range(1, 7)}
+        main = StubCrisis(rows, keys=10)
+        main.config.Crisis.KeyUse = 'fixed'
+        main.config.Crisis.LowerFirstClears = True
+        main.run()
+        fought = [CrisisStage.find(f'CrisisStage_{stage}') for stage, _ in main.runs]
+        assert fought and not [stage for stage in fought if stage_route.StageRoute.unproven(stage.dungeon_id)]
+        left_out = memory.unproven['crisis']['stages']
+        assert '外围清扫' in left_out and '别怪我没拦着' in left_out
+
+    def test_unproven_way_by_hand(self, day, monkeypatch):
+        # The player's own choice is played, with one line that says so
+        monkeypatch.setattr(stage_route, 'UNPROVEN', {620, 637})
+        lines = []
+        monkeypatch.setattr('tasks.crisis.crisis.logger.warning', lines.append)
+        for stage, warned in ((10402, 1), (10403, 0)):
+            main = StubCrisis({4: {stage: False}}, keys=9)
+            main.config.Crisis.Stage = f'CrisisStage_{stage}'
+            main.run()
+            assert [ident for ident, _ in main.runs] == [stage]
+            assert len([line for line in lines if '实战走通过' in line]) == warned
+            lines.clear()
+
+    def test_unproven_way_below(self, day):
+        main = StubCrisis({6: {10601: True}, 4: {10404: False}}, keys=9)
+        main.config.Crisis.LowerFirstClears = True
+        main.run()
+        assert main.runs == [(10601, 4)]
 
     def test_first_clears_below_off(self, day):
         main = StubCrisis({6: {10601: True}, 5: {10501: False}}, keys=9)

@@ -1,8 +1,10 @@
 """
-The nickname of the player: blacked out on kept frames and kept out of the log. Players attach both to issues.
+The nickname and the account of the player: blacked out on kept frames and kept out of the log. Players attach both
+to issues.
 
-It is on the pages after a won 危机讨伐, whoever the MVP is, and on the card of the protagonist in 快捷编队. What was
-read there is known until APC ends and is never written anywhere.
+The nickname is on the pages after a won 危机讨伐, whoever the MVP is, and on the card of the protagonist in 快捷编队.
+What was read there is known until APC ends and is never written anywhere. The banner of the login SDK has digits of
+the phone number of the account; module/base/redact.py keeps it out of the log.
 """
 import re
 from functools import lru_cache
@@ -11,6 +13,25 @@ import cv2
 from alasio.base.image.color import rgb2luma
 from alasio.base.image.imfile import crop
 
+TEAM_AREA = (650, 552, 1175, 590)
+# Areas blacked out on every screenshot below log/, (x1, y1, x2, y2) at 1280x720.
+# Users attach log/error/<time>_<config>.zip to bug reports, the screenshots must not tell who the player is.
+PRIVACY_AREAS = (
+    # UID:xxxxxxxxxxx at the bottom left of every page, at the same place whatever the latency on its left
+    (98, 690, 244, 720),
+    # Nickname of the player in the main menu
+    (116, 40, 396, 86),
+    # Nickname in the damage row of the combat HUD, "1P <nickname> <damage>"
+    (16, 276, 256, 310),
+    # Names under the three team cards of 单人挑战, the setup page of commissions:
+    # the protagonist carries the nickname, in whichever slot it is
+    TEAM_AREA,
+    # Kibo duel: the name plate of the prep page, the name pill of the loading and first-kibo screens,
+    # the name over the HP bar of the duel
+    (30, 655, 270, 697),
+    (0, 108, 160, 142),
+    (170, 8, 330, 36),
+)
 # Where the pages after 危机讨伐 have it, (x1, y1, x2, y2) at 1280x720: under the big MVP, under the small one
 RESULT_PLATES = (
     (830, 388, 1170, 428),
@@ -18,6 +39,11 @@ RESULT_PLATES = (
 )
 # Lower than for a click: a page taken for one of them by mistake loses two plates of its frame, a missed one a name
 PLATE_SIMILARITY = 0.6
+# "<phone number, its middle hidden> 欢迎回来" and the yellow 切换账号, over the first pages of the game after a start
+LOGIN_BANNER = (110, 0, 1170, 124)
+# The yellow button in it, and the white left of the button. From the top edge: it may be on its way in or out
+LOGIN_BANNER_BUTTON = (940, 0, 1110, 124)
+LOGIN_BANNER_WHITE = (720, 0, 900, 124)
 HIDDEN = '***'
 # Nicknames read since APC started
 _names = set()
@@ -63,6 +89,73 @@ def mask_result_plates(image):
     """
     for x1, y1, x2, y2 in RESULT_PLATES:
         image[y1:y2, x1:x2] = 0
+
+
+def is_login_banner(image):
+    """
+    Told by its colours: there is no text on it that is there on every start
+
+    Args:
+        image (np.ndarray):
+
+    Returns:
+        bool: If the banner of the login SDK is on the screenshot
+    """
+    if image.shape[:2] != (720, 1280):
+        return False
+    button = crop(image, LOGIN_BANNER_BUTTON, copy=False)
+    yellow = (button[..., 0] > 215) & (button[..., 1] > 195) & (button[..., 2] < 150)
+    white = crop(image, LOGIN_BANNER_WHITE, copy=False).min(axis=2) > 225
+    rows = (yellow.mean(axis=1) > 0.5) & (white.mean(axis=1) > 0.9)
+    return int(rows.sum()) >= 12
+
+
+def mask_login_banner(image):
+    """
+    Args:
+        image (np.ndarray): Changed in place
+    """
+    x1, y1, x2, y2 = LOGIN_BANNER
+    image[y1:y2, x1:x2] = 0
+
+
+def mask_private_pages(image):
+    """
+    Black out what only some pages show: the nickname after 危机讨伐, the phone number on the login banner
+
+    Args:
+        image (np.ndarray): Changed in place
+    """
+    if result_plate(image) is not None:
+        mask_result_plates(image)
+    if is_login_banner(image):
+        mask_login_banner(image)
+
+
+def privacy_mask(image, plates=False, banner=False, *, playing=False):
+    """
+    Args:
+        image (np.ndarray): Screenshot
+        plates (bool): True if this is one of the pages after 危机讨伐, whether it is recognised or not
+        banner (bool): True if the login banner may be on it, whether it is recognised or not
+        playing (bool): True if a minigame is seen running, only then TEAM_AREA is left out: it is part of the field,
+            and these frames are replayed to fix the recognition. dev_tools/check_apc.py knows who may say so
+
+    Returns:
+        np.ndarray: A copy with the UID, the nickname and the phone number blacked out
+    """
+    image = image.copy()
+    mask_private_pages(image)
+    if plates:
+        mask_result_plates(image)
+    if banner:
+        mask_login_banner(image)
+    for area in PRIVACY_AREAS:
+        if playing and area == TEAM_AREA:
+            continue
+        x1, y1, x2, y2 = area
+        image[y1:y2, x1:x2] = 0
+    return image
 
 
 def learn_name(text):

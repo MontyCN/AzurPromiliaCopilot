@@ -8,7 +8,7 @@ from alasio.logger import logger
 from module.base.server_day import server_day
 from tasks.base.page import page_home, page_home_cook, page_home_produce
 from tasks.daily.calls import quests_call
-from tasks.home.base import home_coin_guide, home_hours
+from tasks.home.base import home_arg, home_coin_guide, home_hours
 from tasks.home.collect import HomeCollect
 from tasks.home.construct import HomeConstruct
 from tasks.home.cook import HomeCook
@@ -28,6 +28,8 @@ from tasks.home.scene import HomeExpand
 from tasks.home.tech import HomeTech
 from tasks.home.totem import HomeTotem
 
+# With an empty table the first batch is collected early, at most this many times in the pace of the Home task
+HUNGRY_RUNS = 4
 # A batch ends a little later than its timer
 CHORE_MARGIN = timedelta(minutes=2)
 
@@ -54,7 +56,7 @@ def chore_wait(finish, hours):
     return min(max(half, pace // 2), max(pace, rows[0]))
 
 
-def chore_delay(config, finish):
+def chore_delay(config, finish, *, collect_early=False):
     """
     Delay a chore to when half of its batches are done, see chore_wait(); if none works, to the pace of the Home task
     (Home.RunInterval).
@@ -62,8 +64,13 @@ def chore_delay(config, finish):
     Args:
         config (Config):
         finish (list[int]): Seconds until each working row is done
+        collect_early (bool): Collect the first available batch when the feeding table needs food. Only the Home task
+            fills the table and a cook without materials never does: not after every batch of a minute or two
     """
-    wait = chore_wait(finish, home_hours(config))
+    hours = home_hours(config)
+    wait = chore_wait(finish, hours)
+    if collect_early and finish:
+        wait = min(wait, max(min(finish), int(hours * 3600) // HUNGRY_RUNS))
     target = getnow() + timedelta(seconds=wait) + CHORE_MARGIN
     logger.info(f'Next run: {target.astimezone()} ({len(finish)} rows working)')
     config.task_delay(target=target, server_update=True)
@@ -163,7 +170,10 @@ class HomeCookTask(HomeLoopNotes, HomeCook):
             # a cooking counts for the daily quests
             quests_call(self.config)
         self.loop_end('HomeCook')
-        chore_delay(self.config, finish)
+        current, capacity = self.hub_satiety
+        hungry = (home_arg(self.config, 'HomeFeed', 'Enable', True) and capacity > 0
+                  and current < min(self.feed_target(), capacity))
+        chore_delay(self.config, finish, collect_early=hungry)
 
 
 class HomeMillTask(HomeLoopNotes, HomeMill):
@@ -221,7 +231,7 @@ class HomeProduceTask(HomeLoopNotes, HomeProduce):
         # the goods the last batches made complete orders: submit them before the board is read
         submitted = 0
         if self.config.cross_get('Home', 'HomeOrder', 'Enable', default=True):
-            submitted = self.order_submit_all()
+            submitted = self.order_submit_all(read=True)
         finish = self.produce()
         self.home_needs_save('orders')
         if self.produce_made or submitted:

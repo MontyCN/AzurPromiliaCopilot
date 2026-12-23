@@ -484,14 +484,14 @@ def crate_camera_turn(camera, here, target, previous_turn):
         # verified picks on PL20242/43 were within 51 degrees already.
         if abs(error) < 82.:
             return None
-        damping = .48
+        damping = .67
     else:
         if abs(error) < 23.:
             return None
         before, requested = previous_turn
         gain = abs(angle_diff(camera, before) / requested)
-        damping = .8 / max(1.3, min(gain, 3.5))
-    return max(-72., min(72., error * damping))
+        damping = .8 / max(.93, min(gain, 2.5))
+    return max(-100., min(100., error * damping))
 
 
 def isolated_highlight(image, fix, crates, target):

@@ -166,5 +166,85 @@
         "help": "Written by APC: one line per submitted code with the answer of the game and the date, e.g. 兑换成功 (redeemed), 兑换码无效 (invalid), 兑换码已被使用 (already used). Delete a line to have the code tried again"
       }
     }
+  },
+  "EventSim": {
+    "_info": {
+      "zh-CN": {
+        "name": "养成活动",
+        "help": "自动玩活动「花会缘结之约」和「刃鸣！狩猎盛典！」：选修行、休息、游历和选项，打考核，买局内商店，领取限时任务奖励，一局接一局直到目标完成。已经开始的一局会接着玩。一局约 30 到 60 分钟，中途可以停下，下次接着玩。不花秘虹晶，不动活动商店。"
+      },
+      "en-US": {
+        "name": "Event Training Sims",
+        "help": "Plays the events 花会缘结之约 (Blossom Meet) and 刃鸣！狩猎盛典！ (Hunting Festival): training, rest, outings and their choices, the trials, the shops inside a run, then the rewards of the event missions, run after run until the goal is reached. A run in progress goes on. A run takes 30 to 60 minutes and may be left in between. No premium currency is spent and the event shop is not touched."
+      }
+    },
+    "Event": {
+      "zh-CN": {
+        "name": "活动",
+        "help": "玩哪个活动。选全部时先补齐每个活动的结局，再为剩下的任务多玩几局。",
+        "option_i18n": {
+          "all": "全部",
+          "60001": "花会缘结之约",
+          "60002": "刃鸣！狩猎盛典！"
+        }
+      },
+      "en-US": {
+        "name": "Event",
+        "help": "Which event to play. With all of them the endings of each event come first, then more runs for the missions that are left.",
+        "option_i18n": {
+          "all": "All",
+          "60001": "花会缘结之约",
+          "60002": "刃鸣！狩猎盛典！"
+        }
+      }
+    },
+    "Goal": {
+      "zh-CN": {
+        "name": "目标",
+        "help": "全部奖励：一直玩到限时任务的奖励全部领完，包括五个结局。全部结局：只补还没有达成的结局。指定结局：只玩到那个结局达成；括号里依次是「花会缘结之约」和「刃鸣！狩猎盛典！」的结局名。",
+        "option_i18n": {
+          "rewards": "全部奖励",
+          "endings": "全部结局",
+          "ending_1": "第一个结局（退敌 / 利刃出鞘）",
+          "ending_2": "第二个结局（狐拳 / 枪剑合璧）",
+          "ending_3": "第三个结局（解缘 / 擂台冠军）",
+          "ending_4": "第四个结局（破阵 / 纳刀入鞘）",
+          "ending_5": "第五个结局（根除 / 万物为剑）"
+        }
+      },
+      "en-US": {
+        "name": "Goal",
+        "help": "All rewards: until every event mission is claimed, the five endings are part of them. All endings: only the endings still missing. One ending: until that one is reached; the names in brackets are those of 花会缘结之约 and 刃鸣！狩猎盛典！.",
+        "option_i18n": {
+          "rewards": "All rewards",
+          "endings": "All endings",
+          "ending_1": "First ending (退敌 / 利刃出鞘)",
+          "ending_2": "Second ending (狐拳 / 枪剑合璧)",
+          "ending_3": "Third ending (解缘 / 擂台冠军)",
+          "ending_4": "Fourth ending (破阵 / 纳刀入鞘)",
+          "ending_5": "Fifth ending (根除 / 万物为剑)"
+        }
+      }
+    },
+    "TimeLimit": {
+      "zh-CN": {
+        "name": "时间上限",
+        "help": "每次最多玩多少分钟，到时间后玩完当天再让其他任务运行，之后接着玩。"
+      },
+      "en-US": {
+        "name": "Time Limit",
+        "help": "Minutes one turn may take. The day of the run is finished, then other tasks have their turn and the run goes on later."
+      }
+    },
+    "EarlyUnlock": {
+      "zh-CN": {
+        "name": "提前解锁活动",
+        "help": "活动需要先完成某段剧情时，用「提前体验」提前开放。注意：这会改变剧情的先后顺序。只有活动所在的地图（弗利斯城邦）已经开放、并且探索任务读取过它的探索度时才会确认。"
+      },
+      "en-US": {
+        "name": "Unlock Events Early",
+        "help": "If an event asks for a part of the story first, open it early with 提前体验. Note that this changes the order of the story. It is only confirmed if the map of the event (弗利斯城邦) is already open and an exploration task has read its progress."
+      }
+    }
   }
 }

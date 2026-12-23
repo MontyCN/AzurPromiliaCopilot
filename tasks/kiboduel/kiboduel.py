@@ -6,17 +6,18 @@ from alasio.logger import logger
 
 from assets.kiboduel.asset import (
     DUEL_DEFEAT, DUEL_EDIT, DUEL_FORFEIT_CHECK, DUEL_GUIDE_DRAG, DUEL_GUIDE_NEXT, DUEL_GUIDE_REPLACE, DUEL_PAUSE,
-    DUEL_VICTORY)
+    DUEL_ROW, DUEL_VICTORY)
 from module.base.lang import game_lang
 from tasks.base.page import page_duel_editor, page_duel_prep
 from tasks.daily.calls import quests_call
-from tasks.kiboduel.duel import MAP_AREAS, KiboDuelUI
+from tasks.kiboduel.duel import CHASE_WAIT, MAP_AREAS, ROW_OPEN
 from tasks.kiboduel.keywords import DuelStage_1001
-from tasks.kiboduel.plan import blocked_duelists, choose_stage, gate_quests, stage_of
+from tasks.kiboduel.master import MASTER_AFTER_DUEL, MASTER_ROWS, DuelMaster, master_of, quests_listed
+from tasks.kiboduel.plan import blocked_duelists, choose_stage, gate_quests, gates_opened, stage_of
 from tasks.kiboduel.record import DuelRecord
+from tasks.login.login import Login
 from tasks.map.control.waypoint import Waypoint
 from tasks.map.keywords import MapPlane
-from tasks.map.world.world import World
 
 # 燎焰, a duelist of 新芽山谷 a short walk from the landing 狼嚎平原·星脉节点: his first challenge (kibo_duel 1001)
 # can always be taken again, the duel the quotas are taken part in when no challenge is left
@@ -24,19 +25,29 @@ FORFEIT_DUELIST = DuelStage_1001
 # Taking part is what the quests count, a given up duel counts (seen live): 参与1次 (daily), 参与3次 (weekly,
 # activity and battle pass)
 WEEKLY_RESET = 'weekday1-04:00'
-# Where to stand to talk to a duelist, (dx, dz) metres from his place: standing inside him shows no row
-# (拉拉卡, live 12-17), 1.7 m off him does; the position read from the minimap can be a metre or two off
-# (赤牙 in 夏露露村): a ring of 2.5 m around him, and of 4.5 m for one who strolls about (尼多 around his boat)
+# A duelist is walked up to until his row shows, it reaches 3 m (world_interact 34) and wants the character to face
+# him: the walk to his place ends short of it, facing it (standing inside him shows no row, 拉拉卡 live 12-17)
+TALK_THRESHOLD = 1.6
+
+
 def ring(radius):
     return tuple((round(radius * math.cos(a * math.pi / 4), 1), round(radius * math.sin(a * math.pi / 4), 1))
                  for a in range(8))
 
 
+# Where to look on from when he is not there, (dx, dz) metres from his place: the position read from the minimap can
+# be a metre or two off (赤牙 in 夏露露村)
 TALK_SPOTS = ((-1.2, -1.2), (1.2, 1.2)) + ring(2.5)
-WANDER_SPOTS = ring(4.5)
-# Where the duel map shows a duelist is trusted when it is this close to one of his places in the data
-# (阿拿 stands 12 m from his nearest one; a misread glow lands far off)
+# Where the duel map shows a duelist is tried first when it is more than the first off all of his places in the data
+# (his mark lies up to 3 m off them) and less than the second (a misread glow lands far off)
+LOCATE_OFF = 5.
 LOCATE_RANGE = 30.
+# Seconds to look for him at a spot, and at the points of one who walks from one to the other, round by round: he
+# stands at each for 20 s and more, so a quick round meets him unless he is on his way
+SPOT_LOOK = 3
+ROUND_LOOKS = (2, 6, 6, 6)
+# Seconds to look for him where his row was seen
+SEEN_LOOK = 10
 # Stage id -> (x, y, z) on the way up to a duelist who stands above other ground, walked one by one. 赫露娅 stands on
 # the plaza of a wooden bridge at y 161.8, the ground below it is at 157.5: the plan cuts the corner of the ramp, which
 # is 3 m wide at its foot, and the walk goes on underneath (12-17 and 12-22). These are the middle of the ramp
@@ -48,8 +59,10 @@ APPROACH_THRESHOLD = 0.9
 # A spot belongs to the level of a duelist if there is ground this close to his height, metres
 LEVEL_RANGE = 2.
 # Seconds to look for a duelist from the first spot reached on, the ride to him not counted. 莱拉伊 was looked for on 18
-# spots around each of her places for 16 minutes (12-23)
+# spots around each of her places for 16 minutes (12-23), she stood at none of them
 SEARCH_SECONDS = 300
+# Duels against one duelist in a visit
+DUELS_PER_VISIT = 3
 # Duelists missed one after the other before the challenges of a run end
 MISSED_PER_RUN = 2
 # Seconds a duel lesson may take (its guide holds the duel for minutes)
@@ -60,6 +73,14 @@ BLOCKED_TEXT = {
     'away': 'not reached, looked for again on a later day, or beat him by hand',
     'unknown': 'no place known for him, beat him by hand',
     '': 'not challenged in this run',
+}
+# Why a side quest is left to the player (DuelRecord.left)
+LEFT_TEXT = {
+    'unstarted': 'not in the quest log, it is not started yet',
+    'other': 'an earlier quest with the same row is still open, that one first',
+    'choice': 'its dialogue has a choice for the player, play it by hand',
+    'unknown': 'a page came up that is not known, play it by hand',
+    'over': 'not in the quest log, no duelists come after this level: played already, or not started yet',
 }
 # KiboDuel.Area -> the areas of the duel map challenged first. 夏露露村 has duelists of 新芽山谷 on a map of its own
 AREA_FIRST = {'floris': ('floris',), 'sprout': ('sprout', 'village')}
@@ -95,7 +116,16 @@ def area_order(first, shown):
     return list(dict.fromkeys((*AREA_FIRST.get(first, ()), shown, *MAP_AREAS)))
 
 
-class KiboDuel(KiboDuelUI, World):
+class KiboDuel(DuelMaster):
+    # The duelist walked to, whose row ends the walk, if it did, where the character was then (None if not known), and
+    # the pause after the row of another one was read
+    duel_target = None
+    duel_seen = False
+    duel_seen_at = None
+    duel_other = Timer(1)
+    # Started at the first spot reached
+    duel_search = Timer(SEARCH_SECONDS)
+
     def duel_need(self):
         """
         Returns:
@@ -141,13 +171,86 @@ class KiboDuel(KiboDuelUI, World):
         self.duel_exit()
         return True
 
+    def nav_interrupts(self):
+        return super().nav_interrupts() + ([self.is_duelist_near] if self.duel_target is not None else [])
+
+    def is_duelist_near(self):
+        """
+        Ends the walk to a duelist as soon as his row shows, checked on every frame: a look is a few ms unless the row
+        of a duelist is there, another one's is read once a second.
+
+        Returns:
+            bool:
+        """
+        if not self.duel_other.reached() or not self.match_multi(DUEL_ROW, search=None):
+            return False
+        if self.duel_rows(self.duel_target):
+            self.duel_seen, self.duel_seen_at = True, self.minimap.position
+            return True
+        self.duel_other.reset()
+        return False
+
+    def duel_walk(self, stage, position, height, threshold):
+        """
+        Args:
+            stage (DuelStage):
+            position (tuple[float, float]):
+            height (float): None if not known
+            threshold (float):
+
+        Returns:
+            bool: If the character stands there, or his row showed on the way (`duel_seen`)
+        """
+        self.duel_target, self.duel_other = stage, Timer(1)
+        self.duel_seen, self.duel_seen_at = False, None
+        try:
+            arrived = self.world_goto(stage.plane, position, threshold=threshold, height=height)
+        finally:
+            self.duel_target = None
+        return arrived or self.duel_seen
+
+    def duel_visit(self, stage, position, height, threshold=TALK_THRESHOLD, timeout=SPOT_LOOK):
+        """
+        Look for a duelist at a place, and longer where his row was seen if the character ran on past it.
+
+        Returns:
+            bool | None: If the prep page is open, None if the place was not reached
+        """
+        if not self.duel_walk(stage, position, height, threshold):
+            return None
+        if not self.duel_search.started():
+            self.duel_search.start()
+        if self.duel_talk(stage, timeout=timeout, gait=stage.gait, limit=self.duel_search_left()):
+            return True
+        # Seen while standing there and gone: he walked away, to one of his other places
+        if self.duel_seen_at is None or self.duel_row_seen:
+            return False
+        logger.info(f'Duelist {stage.cn}: back to where his row was seen')
+        return self.duel_walk(stage, self.duel_seen_at, None, 1.) and self.duel_talk(
+            stage, timeout=max(timeout, SEEN_LOOK), gait=stage.gait, limit=self.duel_search_left())
+
+    def duel_search_over(self, stage):
+        if self.duel_search.started() and self.duel_search.reached():
+            logger.warning(f'Duelist {stage.cn} not found in {SEARCH_SECONDS}s')
+            return True
+        return False
+
+    def duel_search_left(self):
+        """
+        Returns:
+            float: Seconds the talk at a place reached may take: what is left of the search, a tap on his row has the
+                time to open the prep page
+        """
+        return max(SEARCH_SECONDS - self.duel_search.current_time(), ROW_OPEN)
+
     def duel_reach(self, stage, located=None):
         """
         Walk to a duelist and open his prep page.
 
         Args:
             stage (DuelStage):
-            located (tuple[float, float]): Where the duel map shows him, tried before his places in the data
+            located (tuple[float, float]): Where the duel map shows him, for one who stands still: tried first if it
+                is none of his places in the data
 
         Returns:
             bool: If the prep page is open
@@ -158,34 +261,72 @@ class KiboDuel(KiboDuelUI, World):
         """
         if self.ui_page_appear(page_duel_prep) or self.ui_page_appear(page_duel_editor):
             return True
-        places = [(p, stage.wanders) for p in stage.positions]
+        self.duel_search = Timer(SEARCH_SECONDS)
+        if stage.gait == 'walk':
+            found = self.duel_reach_walker(stage)
+        elif stage.gait == 'run':
+            found = self.duel_reach_runner(stage)
+        else:
+            found = self.duel_reach_standing(stage, located)
+        if not found:
+            logger.warning(f'Duelist {stage.cn} not found')
+        return found
+
+    def duel_reach_walker(self, stage):
+        """
+        One who goes from point to point (莱拉伊, 蒂莫, 巴纳比, 奥利弗): from one to the next until he is met.
+        """
+        for look in ROUND_LOOKS:
+            reached = False
+            for position, height in zip(stage.positions, stage.heights):
+                if self.duel_search_over(stage):
+                    return False
+                found = self.duel_visit(stage, position, height, timeout=look)
+                if found:
+                    return True
+                reached = reached or found is not None
+            if not reached:
+                break
+        return False
+
+    def duel_reach_runner(self, stage):
+        """
+        One who runs along a path (阿拿): stand on it and wait for him to come by, on the far side after that.
+        """
+        for index in dict.fromkeys((0, len(stage.positions) // 2)):
+            if self.duel_search_over(stage):
+                break
+            if self.duel_visit(stage, stage.positions[index], stage.heights[index], timeout=CHASE_WAIT):
+                return True
+        return False
+
+    def duel_reach_standing(self, stage, located=None):
+        places = list(zip(stage.positions, stage.heights))
+        offsets, first, others = ((0., 0.), *TALK_SPOTS), TALK_THRESHOLD, 1.
         if stage.id in APPROACH:
             # The map shows him metres off, over other ground
             if not self.duel_approach(stage):
                 logger.warning(f'Duelist {stage.cn}: the way up was not walked')
                 return False
-        elif located is not None and min(math.dist(located, p) for p in stage.positions) < LOCATE_RANGE:
-            # Read off the map a few metres off at times (the player's glow next to his): the wide ring too
-            places.insert(0, (located, True))
-        search = Timer(SEARCH_SECONDS)
-        for (x, z), wide in places:
+            offsets, first, others = TALK_SPOTS, 0.6, 0.6
+        elif located is not None:
+            places.sort(key=lambda place: math.dist(place[0], located))
+            if LOCATE_OFF < math.dist(places[0][0], located) < LOCATE_RANGE:
+                places.insert(0, (located, None))
+        for (x, z), height in places:
             missed = 0
-            for dx, dz in self.duel_spots(stage, (x, z), TALK_SPOTS + (WANDER_SPOTS if wide else ())):
-                if search.started() and search.reached():
-                    logger.warning(f'Duelist {stage.cn} not found in {SEARCH_SECONDS}s')
+            for dx, dz in self.duel_spots(stage, (x, z), offsets):
+                if self.duel_search_over(stage):
                     return False
                 # A spot in a wall or on a ledge is not reached, the next one may be
-                if not self.world_goto(stage.plane, (x + dx, z + dz), threshold=0.6, height=stage.height):
-                    missed += 1
-                    if missed >= 3:
-                        logger.warning(f'Duelist {stage.cn}: no spot reached around ({x}, {z})')
-                        break
-                    continue
-                if not search.started():
-                    search.start()
-                if self.duel_talk(stage, timeout=5, chase=wide and (dx, dz) == TALK_SPOTS[0]):
+                found = self.duel_visit(stage, (x + dx, z + dz), height,
+                                        first if (dx, dz) == offsets[0] else others)
+                if found:
                     return True
-        logger.warning(f'Duelist {stage.cn} not found')
+                missed += found is None
+                if missed >= 3:
+                    logger.warning(f'Duelist {stage.cn}: no spot reached around ({x}, {z})')
+                    break
         return False
 
     def duel_approach(self, stage):
@@ -274,8 +415,29 @@ class KiboDuel(KiboDuelUI, World):
         if not self.duel_start():
             self.ui_goto_main()
             return 'failed', 0
+        result, joined = self.duel_fight(stage, record)
+        logger.attr('DuelChallenge', f'{stage.cn}: {result} after {joined} duels')
+        self.duel_exit()
+        return result, joined
+
+    def duel_fight(self, stage, record):
+        """
+        Play a duel that has started, and on a defeat the same one again until its stage is parked.
+
+        Args:
+            stage (DuelStage | int):
+            record (DuelRecord):
+
+        Returns:
+            tuple[str, int]: 'victory', 'defeat' or 'failed' (no result in time), and the duels taken part in
+
+        Pages:
+            in: DUEL_FIRST, or the duel
+            out: DUEL_VICTORY or DUEL_DEFEAT
+        """
         joined = 0
-        while 1:
+        result = 'failed'
+        for _ in range(DUELS_PER_VISIT):
             result = self.duel_play()
             joined += 1
             self.duel_joined()
@@ -284,18 +446,158 @@ class KiboDuel(KiboDuelUI, World):
                 record.won(stage)
                 break
             record.lost(stage, sum(self.duel_deck))
-            if not result or record.parked(stage) or not self.duel_retry():
+            # Not parked for ever with a deck that was not read, its power is 0
+            if not result or record.parked(stage) or joined >= DUELS_PER_VISIT or not self.duel_retry():
                 result = result or 'failed'
                 break
-        logger.attr('DuelChallenge', f'{stage.cn}: {result} after {joined} duels')
-        self.duel_exit()
         return result, joined
+
+    def duel_master(self, master, record):
+        """
+        Play the side quest that opens the next region level: the row the master shows tells how far it is.
+
+        Args:
+            master (Master):
+            record (DuelRecord):
+
+        Returns:
+            tuple[bool, int]: If the quest is done (talked to him to the end, and the quest is gone from the log), and
+                the duels taken part in
+
+        Pages:
+            in: Any
+            out: page_main
+        """
+        logger.hr(f'Duel master {master.cn}', level=1)
+        before = record.left.get(master.stage)
+        listed = self.master_journal()
+        if listed is None:
+            self.ui_goto_main()
+            return False, 0
+        reason = 'other' if quests_listed(listed, master.others) else '' if quests_listed(listed, master.names) \
+            else 'over' if master.final else 'unstarted'
+        if reason:
+            logger.warning(f'{master.cn}: {LEFT_TEXT[reason]}')
+            record.left_to_player(master.stage, reason)
+            self.ui_goto_main()
+            return False, 0
+        joined = 0
+        talked = won = pending = False
+        self.master_skipped = False
+        kind = self.duel_master_reach(master)
+        if self.master_skip_take():
+            self.master_skip_log(master)
+        if kind:
+            record.reached(master.stage)
+        elif not self.master_left:
+            logger.warning(f'{master.cn}: no row of the quest at ({master.position[0]:.0f}, {master.position[1]:.0f})')
+            record.absent(master.stage)
+        for _ in range(MASTER_ROWS):
+            if not kind:
+                break
+            talked = False
+            page = self.master_tap(master, kind)
+            if self.master_skip_take():
+                if kind != 'talk':
+                    self.master_skip_log(master)
+                elif won or page == 'prep':
+                    self.master_skip_log(master, master.last if won else master.first)
+                else:
+                    # The next row tells which talk it was
+                    pending = True
+            if page == 'prep':
+                if not self.duel_start():
+                    break
+                result, count = self.duel_fight(master.stage, record)
+                joined += count
+                if result != 'victory':
+                    self.duel_exit()
+                    break
+                won = True
+                kind = self.master_row_wait(master, MASTER_AFTER_DUEL)
+                if self.master_skip_take():
+                    self.master_skip_log(master)
+            elif page:
+                talked = True
+                # A talk of two dialogues may show the world between them
+                own = len(master.last if won else master.first) > 1
+                kind = self.master_row_wait(master, own=own)
+                if self.master_skip_take():
+                    if own:
+                        pending = pending or not won
+                    else:
+                        self.master_skip_log(master)
+                if pending and kind == 'duel':
+                    self.master_skip_log(master, master.first)
+                    pending = False
+            else:
+                break
+        if self.master_left:
+            if pending:
+                self.master_skip_log(master, master.first, master.last)
+            # Going back to the world HUD would press SKIP or answer the page: a restart leaves the step as it was
+            logger.warning(f'{master.cn}: {LEFT_TEXT[self.master_left]}')
+            record.left_to_player(master.stage, self.master_left, before=before)
+            Login(self.config, device=self.device).app_restart()
+            return False, joined
+        done = False
+        if talked:
+            listed = self.master_journal()
+            done = listed is not None and not quests_listed(listed, master.names)
+        if done and master.final:
+            # The duel map does not go on: it would name him again
+            record.left_to_player(master.stage, 'over')
+        if pending:
+            self.master_skip_log(master, *([master.last] if done else [master.first, master.last]))
+        logger.attr('DuelMaster', f'{master.cn}: {"done" if done else "not done"} after {joined} duels')
+        self.ui_goto_main()
+        return done, joined
+
+    def duel_master_reach(self, master):
+        """
+        Returns:
+            str: 'talk' or 'duel', the row of the quest he shows, '' if he was not found or the visit ends
+        """
+        self.master_left = ''
+        self.duel_search = Timer(SEARCH_SECONDS)
+        x, z = master.position
+        missed = 0
+        for dx, dz in ((0., 0.), *TALK_SPOTS):
+            if missed >= 3 or self.duel_search_over(master):
+                break
+            if not self.world_goto(master.plane, (x + dx, z + dz), threshold=1. if dx or dz else TALK_THRESHOLD,
+                                   height=master.height):
+                missed += 1
+                continue
+            if not self.duel_search.started():
+                self.duel_search.start()
+            kind = self.master_row_wait(master)
+            if kind or self.master_left:
+                return kind
+        return ''
+
+    def duel_master_next(self, looked, record, skip=()):
+        """
+        Args:
+            looked (list[tuple[int, list[tuple[str, bool]]]]): (tier, rows) of each duel map list
+            record (DuelRecord):
+            skip (Iterable[int]): kibo_duel ids left out
+
+        Returns:
+            Master | None: The master whose quest opens a level and who is not waiting for a stronger deck
+        """
+        for gate in gate_quests(looked):
+            master = master_of(gate)
+            if master is not None and master.stage not in skip and not record.parked(master.stage) \
+                    and not record.away(master.stage):
+                return master
+        return None
 
     def duel_challenges(self):
         """
         Beat the duelists of the region levels one after the other, the easiest of an area first
         (tasks/kiboduel/plan.py). The area is the player's choice (KiboDuel.Area) or the one the duel map opens on,
-        the other ones are looked at when it has nobody left to beat.
+        the other ones are looked at when it has nobody left to beat and no quest to play that opens its next level.
 
         Returns:
             int: Duels taken part in
@@ -306,7 +608,7 @@ class KiboDuel(KiboDuelUI, World):
         """
         record = DuelRecord.for_config(self.config)
         joined = 0
-        # Duelists not found or whose duel did not start, left for the next run
+        # Duelists not found or whose duel did not start, left for the next run, and the masters visited
         skip = set()
         missed = 0
         for _ in range(CHALLENGES_PER_RUN):
@@ -317,6 +619,12 @@ class KiboDuel(KiboDuelUI, World):
             stage, located, looked = self.duel_pick(record, skip)
             self.duel_map_leave()
             if stage is None:
+                master = self.duel_master_next(looked, record, skip)
+                if master is not None:
+                    # Once a run; the duel map tells after it if the level opened
+                    skip.add(master.stage)
+                    joined += self.duel_master(master, record)[1]
+                    continue
                 logger.info('No duel challenge left to win now')
                 self.duel_blocked_report(looked, record)
                 break
@@ -342,7 +650,8 @@ class KiboDuel(KiboDuelUI, World):
 
         Returns:
             tuple[DuelStage | None, tuple[float, float] | None, list]: The stage, where the map shows the duelist,
-                and (tier, rows) of the areas looked at
+                and (tier, rows) of the areas looked at. No stage if nobody is left to beat, or an area waits for the
+                quest of duel_master_next()
 
         Pages:
             in: page_duel_map
@@ -365,6 +674,9 @@ class KiboDuel(KiboDuelUI, World):
             if stage is not None:
                 index = [stage_of(name, tier) for name, _ in rows].index(stage)
                 return stage, self.duel_map_locate(index), looked
+            if self.duel_master_next(looked, record, skip) is not None:
+                # The quest opens the next level of this area, before the duelists of the next area
+                break
         return None, None, looked
 
     def duel_blocked_report(self, looked, record):
@@ -387,10 +699,14 @@ class KiboDuel(KiboDuelUI, World):
                     place = f'{stage.position[0]:.0f}, {stage.position[1]:.0f}'
                 logger.warning(f'Duelist {name} ({place}) holds the region level up: {BLOCKED_TEXT[reason]}')
         for gate in gate_quests(looked):
+            master = master_of(gate)
+            if master is not None and record.left.get(master.stage, [0, ''])[1] == 'over':
+                continue
             quest = gate.quest_jp if game_lang() == 'jp' else gate.quest_cn
             quests.append(quest)
             logger.warning(f'{gate.cn}: every duelist is beaten, the next level opens with the side quest {quest}')
-        record.blocked_set(names, quests)
+        opened = [master.stage for master in map(master_of, gates_opened(looked)) if master is not None]
+        record.blocked_set(names, quests, opened)
 
     def duel_lessons(self, record):
         """

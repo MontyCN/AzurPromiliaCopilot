@@ -808,6 +808,28 @@
         "help": "Star-link catches wanted of each species. The first pays 100 星识经验, the second to fifth 50 each, later ones nothing. No trip is made for a second one while a species is left that was never caught. 1 is enough for the exploration panel and costs the fewest cards"
       }
     },
+    "Area": {
+      "zh-CN": {
+        "name": "去哪张地图",
+        "help": "只在选中的大地图上抓。选了一张时，只在其他地图出没的奇波不会去抓，日志会写明还剩哪些",
+        "option_i18n": {
+          "all": "全部地图",
+          "valley": "只去新芽山谷",
+          "village": "只去夏露露村",
+          "city": "只去弗利斯城邦"
+        }
+      },
+      "en-US": {
+        "name": "Map",
+        "help": "Kibo are caught on the chosen map only. With one map chosen, those that live on other maps only are left out, the log names them",
+        "option_i18n": {
+          "all": "All maps",
+          "valley": "新芽山谷 only",
+          "village": "夏露露村 only",
+          "city": "弗利斯城邦 only"
+        }
+      }
+    },
     "MapOrder": {
       "zh-CN": {
         "name": "地图顺序",
@@ -1063,11 +1085,11 @@
     "Challenge": {
       "zh-CN": {
         "name": "挑战对决者",
-        "help": "开启后先挑战还没打赢的地区对决者，再用放弃对决补足每日/每周次数；关闭则只放弃对决拿参与次数"
+        "help": "开启后先挑战还没打赢的地区对决者，再用放弃对决补足每日/每周次数；开放下一地区等级的强者对决支线也会去打，支线里的对话会直接跳过，包括其中的回答；关闭则只放弃对决拿参与次数"
       },
       "en-US": {
         "name": "Challenge duelists",
-        "help": "On: first duels the region duelists not beaten yet to win, then gives duels up for the daily / weekly counts. Off: only gives duels up for the counts"
+        "help": "On: first duels the region duelists not beaten yet to win, then gives duels up for the daily / weekly counts. The side quests that open the next region level are played, too: the duel quests' dialogues are skipped, their answers included. Off: only gives duels up for the counts"
       }
     },
     "Area": {

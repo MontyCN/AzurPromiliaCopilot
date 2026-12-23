@@ -13,12 +13,12 @@ from module.base.words import has_word
 from module.ocr.ocr import DigitCounter, Ocr
 from tasks.base.page import page_home_building, page_home_cook, page_home_produce
 from tasks.home.base import GUIDE_GOLD_LEVEL, home_arg, known_player_level
-from tasks.home.building import BUILDING_LIST_DRAG, HomeBuildingList
+from tasks.home.building import BUILDING_LIST_DRAG, LIST_COLUMNS, HomeBuildingList
 from tasks.home.feed import HomeFeed, food_icons
 from tasks.home.keywords import HomeBuilding, HomeCooking, HomeFood
 from tasks.home.needs import needs_save
 from tasks.home.panel import (
-    OCR_PANEL_NAME, PANEL_QUEUE, PANEL_ROW_PITCH, PANEL_ROW_Y, PANEL_ROWS, PanelTabs, ProductionPanel,
+    OCR_PANEL_NAME, PANEL_ROW_PITCH, PANEL_ROW_Y, PANEL_ROWS, PanelTabs, ProductionPanel,
 )
 from tasks.item.keywords import Item
 
@@ -104,6 +104,15 @@ class HomeCook(ProductionPanel, HomeBuildingList, HomeFeed):
                         return tile
             return found[0][1]
 
+        # The one the scan from the top finds: the first in the list, the pot if both are in one view
+        known = [(slots[0], building) for building in targets if (slots := layout.slots_of(building.id))]
+        if known:
+            first = min(slot for slot, _ in known)
+            building = next(b for slot, b in known if (slot - 1) // LIST_COLUMNS <= (first - 1) // LIST_COLUMNS + 1)
+            if (tile := self.building_goto(building)) is not None:
+                layout.save()
+                return tile
+        self.building_list_enter()
         tile = BUILDING_LIST_DRAG.insight(
             self,
             find=lambda: _pick(self.building_view_scan(targets=targets, layout=layout)[0]),
@@ -119,7 +128,6 @@ class HomeCook(ProductionPanel, HomeBuildingList, HomeFeed):
         layout.save()
         if tile is None:
             logger.warning('No 烹饪锅 or 料理铺 in the building list')
-            self.building_list_enter()
         return tile
 
     def cook_open(self, building_id=None) -> bool:
@@ -133,7 +141,7 @@ class HomeCook(ProductionPanel, HomeBuildingList, HomeFeed):
             return True
         if building_id is None and self.ui_page_appear(page_home_cook):
             return True
-        self.building_list_enter()
+        self.building_list_open()
         self.building_collect()
         tile = self.cook_find_tile() if building_id is None else self.cook_find_tile(building_id)
         if tile is None:
@@ -141,7 +149,7 @@ class HomeCook(ProductionPanel, HomeBuildingList, HomeFeed):
         wrong_panel = Timer(4.0, count=6)
         for _ in self.loop(skip_first=False, timeout=20):
             if self.ui_page_appear(page_home_cook) or self.ui_page_appear(page_home_produce):
-                self.wait_until_stable(PANEL_QUEUE)
+                self.panel_opened()
                 return True
             if self.ui_page_appear(page_home_building):
                 wrong_panel.clear()

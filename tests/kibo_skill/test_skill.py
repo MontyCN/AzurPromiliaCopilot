@@ -1,8 +1,11 @@
+import numpy as np
 import pytest
 from alasio.testing.screenshot import image
+from alasio.testing.screenshot_device import ScreenshotDevice
 
 from assets.kibo_skill.asset import CODEX_DETAIL_CHECK
 from assets.team.asset import KIBO_PICK_CHECK
+from module.config.config import Config
 from module.config.config_file import ConfigFile
 from tasks.combat.field import ring_fill
 from tasks.kibo_skill.plan import SkillProgress, SkillRecord, band_rate, choose, goals, parse_counter
@@ -12,6 +15,8 @@ from tasks.kibo_skill.skill import (
 from tasks.kibo_skill.survey import LEVEL_EXP, LEVEL_UNI, SKILL_SPECIES, SKILL_TIERS, TASK_EXP
 from tasks.tool.team import KIBO_NEXT, KIBO_PREV
 from tests.jp_util import jp
+
+BLACK = np.zeros((720, 1280, 3), dtype=np.uint8)
 
 
 class TestSurvey:
@@ -243,3 +248,60 @@ class TestLeave:
         monkeypatch.setattr(main.device, 'click', lambda button: clicks.append(str(button)))
         assert main.ui_additional() is True
         assert clicks == ['POPUP_CONFIRM']
+
+
+class TestRefused:
+    @pytest.fixture
+    def field(self, monkeypatch, tmp_path):
+        """12-23 08:00:47: 编队 refused right after KiboCatch, 战斗中不可调整编队"""
+        main = KiboSkill(Config('template', task='KiboSkill'), device=ScreenshotDevice(BLACK))
+        main.steps, main.delays = [], []
+        # Looks for a fight until it is over; None: it never is
+        main.fight = 1
+        record = SkillRecord(ConfigFile('apc', 'kiboskill', folder=str(tmp_path)))
+        monkeypatch.setattr(SkillRecord, 'for_config', classmethod(lambda cls, name: record))
+        monkeypatch.setattr(main, 'team_land', lambda: main.steps.append('land') or True)
+
+        def leave(seconds=40, clear_frames=3, *, check_challenge=False, fight=False):
+            assert fight
+            main.steps.append('challenge' if check_challenge else 'leave')
+            if check_challenge and main.fight:
+                main.fight = 0
+            return True
+
+        def goto():
+            main.steps.append('team')
+            return main.fight == 0
+
+        monkeypatch.setattr(main, 'field_leave_combat', leave)
+        monkeypatch.setattr(main, 'team_goto', goto)
+        monkeypatch.setattr(main, 'codex_claim', lambda: True)
+        monkeypatch.setattr(main, 'skill_team_restore', lambda: True)
+        monkeypatch.setattr(main.config, 'task_delay', lambda **kwargs: main.delays.append(kwargs))
+        main.record = record
+        return main
+
+    def test_out_of_the_fight_first(self, field):
+        field.fight = 0
+        assert field.skill_team_goto()
+        assert field.steps == ['land', 'leave', 'team']
+        assert not field.skill_team_refused
+
+    def test_enemies_behind_the_camera(self, field):
+        assert field.skill_team_goto()
+        assert field.steps == ['land', 'leave', 'team', 'land', 'challenge', 'team']
+        assert not field.skill_team_refused
+
+    def test_comes_back_three_times_a_day(self, field):
+        field.fight = None
+        for _ in range(4):
+            field.run()
+        assert field.delays == [{'minute': 30, 'server_update': True}] * 3 + [{'server_update': True}]
+        # kept over a restart, new the next day
+        assert SkillRecord(field.record.file).retries == 3
+        assert field.record.retry('2099-01-01') and field.record.retries == 1
+
+    def test_a_run_that_was_not_refused_waits_for_the_next_day(self, field, monkeypatch):
+        monkeypatch.setattr(field, 'skill_batches', lambda *args: None)
+        field.run()
+        assert field.delays == [{'server_update': True}]

@@ -79,8 +79,8 @@ class GrowKibo(GrowCharacter):
             out: 奇波喂食 of that kibo
         """
         logger.info(f'Kibo of character {row}')
+        self.character_show(row)
         self.character_enter()
-        self.character_select(row)
         for _ in self.loop(timeout=30):
             if self.appear(FEED_CHECK):
                 break
@@ -306,6 +306,8 @@ class GrowKibo(GrowCharacter):
             panel, _ = self.kibo_read()
             after = panel.level
             self.spending.add(what, last.level, after, given)
+            if not self.wants_more(plan_fn, panel, last.cells, given):
+                break
         logger.attr('KiboLevel', f'{before} -> {after}')
         return before, after
 

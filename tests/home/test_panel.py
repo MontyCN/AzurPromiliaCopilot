@@ -9,10 +9,12 @@ import pytest
 from alasio.base.image.imfile import image_load
 from alasio.testing.screenshot_device import ScreenshotDevice
 
+from module.base.button import ClickButton
 from module.base.lang import set_game_lang
 from module.config.config import Config
 from tasks.home.cook import COOK_TAB_ALL, COOK_TABS, HomeCook
-from tasks.home.panel import PanelTabs, ProductionPanel
+from tasks.home.keywords import HomeBuilding
+from tasks.home.panel import PANEL_RECIPE_TAPS, PANEL_RECIPES, PanelTabs, ProductionPanel
 from tests.sim import SimDevice
 
 FOLDER = os.path.join(os.path.dirname(__file__), '..', '..', 'collection', 'home')
@@ -102,6 +104,35 @@ class SimQuality(SimDevice):
             self.high = not self.high
 
 
+class SimRecipes(SimDevice):
+    """
+    A grid of recipes longer than the panel, put together from two of them; a tap on a cell shows its card
+    """
+
+    def __init__(self, clock):
+        self.frame = frame('produce_quantity_29')
+        x1, y1, x2, y2 = PANEL_RECIPES.area
+        self.content = np.concatenate([self.frame[y1:606, x1:x2], frame('produce_saddle_busy')[y1:y2, x1:x2]])
+        self.offset = 0
+        self.card = ''
+        self.dead = False
+        super().__init__(clock)
+
+    def render(self):
+        x1, y1, x2, y2 = PANEL_RECIPES.area
+        image = self.frame.copy()
+        image[y1:y2, x1:x2] = self.content[self.offset:self.offset + y2 - y1]
+        return image
+
+    def on_click(self, button):
+        if button.name.startswith('RECIPE_') and not self.dead:
+            self.card = button.name[len('RECIPE_'):]
+
+    def on_drag(self, p1, p2):
+        end = len(self.content) - (PANEL_RECIPES.area[3] - PANEL_RECIPES.area[1])
+        self.offset = min(max(self.offset + p1[1] - p2[1], 0), end)
+
+
 def panel(device):
     return ProductionPanel(Config('template'), device=device)
 
@@ -154,6 +185,132 @@ class TestSelect:
         PanelTabs(COOK_TABS).set(COOK_TAB_ALL, main=main)
         assert names(device) == ['PANEL_TAB_1']
         assert main.panel_select('玉米煎饼', tab=COOK_TAB_ALL, tabs=COOK_TABS)
+
+
+class TestRecipesKnown:
+    def test_read_once(self, clock, monkeypatch):
+        device = SimRecipes(clock)
+        main = panel(device)
+        reads = []
+        read = main._panel_read_cells
+        monkeypatch.setattr(main, '_panel_read_cells', lambda grid=True: reads.append(device.offset) or read(grid=grid))
+        monkeypatch.setattr(main, 'panel_selected', lambda name: device.card == name)
+        main.panel_opened()
+        names = ['火元素微粒', '光元素微粒', '绒绒云鞍具', '叶冠驼鞍具']
+        assert main.panel_visible_recipes(names) == set(names)
+        scan = len(reads)
+        # Seen once: each is one tap away in any order, back up the list too, without reading it again
+        for name in ('叶冠驼鞍具', '火元素微粒', '绒绒云鞍具', '光元素微粒'):
+            assert main.panel_select(name)
+            assert device.card == name
+        assert len(device.clicks) == 4
+        assert len(reads) == scan
+
+    @pytest.mark.parametrize('name, grid, recipes', [
+        # The first row is as high as the tabs of other panels: tapped where it is, no drag against the top of the list
+        ('produce_furnace_bronze', False, ['木炭', '尘石砖', '风铜锭', '木炭']),
+        ('produce_stove', True, ['暗元素微粒', '地元素微粒', '水元素微粒', '闪锡矿']),
+    ])
+    def test_first_row(self, clock, monkeypatch, name, grid, recipes):
+        device = SimDevice(clock)
+        image = frame(name)
+        device.render = lambda: image
+        device.screenshot()
+        main = panel(device)
+        monkeypatch.setattr(main, 'panel_selected',
+                            lambda recipe: bool(device.clicks) and device.clicks[-1].name == f'RECIPE_{recipe}')
+        main.panel_opened()
+        for recipe in recipes:
+            assert main.panel_select(recipe, grid=grid)
+        assert device.drags == []
+        assert len(device.clicks) == len(recipes)
+
+    def test_sorted_anew(self, clock, monkeypatch):
+        # What was known is wrong: it is read again, and a recipe that never opens is given up
+        device = SimRecipes(clock)
+        main = panel(device)
+        monkeypatch.setattr(main, 'panel_selected', lambda name: device.card == name)
+        main.panel_opened()
+        assert main.panel_select('火元素微粒')
+        device.dead = True
+        assert not main.panel_select('光元素微粒')
+        # where it was known, there again after a read that tells where the list is, and the taps of the search
+        assert len(device.clicks) == 1 + 2 + PANEL_RECIPE_TAPS
+        # Another building: nothing is known of it
+        main.panel_opened()
+        assert main._panel_known == [] and PANEL_RECIPES.offset == 0
+
+    def test_known_from_the_visit_before(self, clock, monkeypatch):
+        device = SimRecipes(clock)
+        main = panel(device)
+        reads = []
+        read = main._panel_read_cells
+        monkeypatch.setattr(main, '_panel_read_cells', lambda grid=True: reads.append(device.offset) or read(grid=grid))
+        monkeypatch.setattr(main, 'panel_selected', lambda name: device.card == name)
+        building = HomeBuilding.find('炼金台')
+        names = {'火元素微粒', '光元素微粒', '绒绒云鞍具', '叶冠驼鞍具'}
+        main.panel_opened(building)
+        # One that is not in the list: read to its end
+        assert main.panel_visible_recipes(names | {'雷雷云鞍具x'}) == names
+        # The next visit reads nothing. What is not in the list is known too, for one who does not note it as locked
+        device.offset, device.card = 0, ''
+        device.screenshot()
+        reads.clear()
+        main.panel_opened(building)
+        assert main.panel_visible_recipes(names) == names
+        assert main.panel_visible_recipes(names | {'雷雷云鞍具x'}, today=True) == names
+        assert main.panel_select('绒绒云鞍具') and main.panel_select('火元素微粒')
+        assert reads == [] and len(device.clicks) == 2
+        # The view is not where it was measured, by a row: one read puts it right
+        PANEL_RECIPES.offset += 128
+        assert main.panel_select('叶冠驼鞍具')
+        assert len(reads) <= 1
+        # Another building is another list
+        main.panel_opened(HomeBuilding.find('工作台'))
+        main.panel_tab(None, 1)
+        assert main._panel_known == []
+
+        # A level gained since then may have added it: looked for
+        main.panel_opened(building)
+        main.panel_visible_recipes(names | {'雷雷云鞍具x'})
+        assert reads
+
+    def test_list_grew(self, clock, monkeypatch):
+        # Rows added over the ones known, and a name misread after that: every visit finds what it sees
+        main = panel(SimDevice(clock))
+        building = HomeBuilding.find('炼金台')
+
+        def cells(names, top=270):
+            return [(name, ClickButton((402, top + 100 * i - 70, 462, top + 100 * i - 20), name=f'RECIPE_{name}'),
+                     432, top + 100 * i, 390, 474) for i, name in enumerate(names)]
+
+        view = cells(['烈豹鞍具', '铁鬃霸主鞍具', '盖娅鞍具'])
+        monkeypatch.setattr(main, '_panel_read_cells', lambda grid=True: view)
+        main.panel_opened(building)
+        main.panel_tab(None, 1)
+        main._panel_recipe_cells()
+        view = cells(['浮云鞍具', '烈豹鞍具', '铁景霸主鞍具', '盖娅鞍具'])
+        main.panel_opened(building)
+        main.panel_tab(None, 1)
+        main._panel_recipe_cells()
+        assert PANEL_RECIPES.offset == 0
+        for _ in range(2):
+            main.panel_opened(building)
+            main.panel_tab(None, 1)
+            for index, name in enumerate(['浮云鞍具', '烈豹鞍具', '铁鬃霸主鞍具', '盖娅鞍具']):
+                cell = main._panel_known_cell(name)
+                assert cell is not None and abs(cell.area[3] - (250 + 100 * index)) <= 2, name
+
+    def test_offset_by_names(self, clock, monkeypatch):
+        # The drags lost count: the names in view tell where the list is
+        device = SimRecipes(clock)
+        main = panel(device)
+        main.panel_opened(HomeBuilding.find('炼金台'))
+        main.panel_visible_recipes(['不在这里'])
+        for lost in (None, 9999):
+            PANEL_RECIPES.offset = lost
+            main._panel_recipe_cells()
+            assert abs(PANEL_RECIPES.offset - device.offset) <= 6
 
 
 class TestQuantity:

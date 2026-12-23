@@ -187,10 +187,10 @@ class BankAim:
             previous = state, yaw, outer
             if not stable:
                 continue
-            gain = 1.35
+            gain = 1.
             if sent is not None:
                 gain = (yaw - sent[0]) / sent[1]
-                if not .45 <= gain <= 2.2:
+                if not .35 <= gain <= 1.6:
                     return None
                 if abs(target - yaw) <= 2.:
                     logger.info(f'T19 pl=20095: confirmed bank angle {yaw:.1f}° for {target:.1f}°')
@@ -200,7 +200,7 @@ class BankAim:
             if turns >= 3:
                 return None
             delta = (target - yaw) / gain
-            if not 1.5 <= abs(delta) <= 35.:
+            if not 2. <= abs(delta) <= 48.:
                 return None
             logger.info(f'T19 pl=20095: launch line at {yaw:.1f}°, turning {delta:.1f}° towards side rail')
             ui.joystick.camera_turn(delta)

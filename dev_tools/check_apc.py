@@ -691,6 +691,59 @@ def check_conflict_markers(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
     return [f'{":".join(line.split(":", 2)[:2])}: conflict marker of a merge' for line in result.stdout.splitlines()]
 
 
+# They draw maps, no screenshot is in the picture
+IMAGE_WRITE_ALLOWLIST = {'tasks/explore/report.py', 'tasks/map/bigmap/generate.py', 'tasks/stroll/draw.py'}
+IMAGE_WRITERS = {'image_save', 'imwrite'}
+# The one exception of the mask, `playing=`: passed on by save_frame(), said by a look at the HUD of the minigame
+PLAYING_PASSED_ON = 'module/base/frames.py'
+PLAYING_CHECK = '_mg_is_challenge_hud'
+
+
+def check_saved_screenshots(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
+    """
+    Fail if tasks/ or module/ write a picture that is not `privacy_mask(...)`, written right in the call.
+
+    Players attach what is below log/ to issues: the UID, the nickname and the phone number must not be on it.
+    `save_frame()` of module/base/frames.py does it for its callers.
+    """
+    errors: List[str] = []
+    hint = 'use `save_frame()`, or `image_save(file, privacy_mask(image))`: players post what is below log/'
+    for folder in ('module', 'tasks'):
+        for py in sorted((root / folder).rglob('*.py')):
+            rel = py.relative_to(root).as_posix()
+            if rel in IMAGE_WRITE_ALLOWLIST:
+                continue
+            text = py.read_text(encoding='utf-8')
+            if not any(word in text for word in (*IMAGE_WRITERS, 'fromarray', 'privacy_mask', 'save_frame')):
+                continue
+            for node in ast.walk(ast.parse(text, filename=str(py))):
+                if isinstance(node, ast.ImportFrom):
+                    if any(alias.name in IMAGE_WRITERS and alias.asname for alias in node.names):
+                        errors.append(f'{rel}:{node.lineno}: a picture writer under another name; {hint}')
+                    continue
+                if not isinstance(node, ast.Call):
+                    continue
+                name = _called(node)
+                if name in ('privacy_mask', 'save_frame') and rel != PLAYING_PASSED_ON:
+                    for keyword in node.keywords:
+                        # **options could hide it
+                        if keyword.arg is None or (keyword.arg == 'playing' and not (
+                                isinstance(keyword.value, ast.Call) and _called(keyword.value) == PLAYING_CHECK)):
+                            errors.append(f'{rel}:{node.lineno}: `playing` of `{name}` has to be `{PLAYING_CHECK}()`, '
+                                          f'the names of the team are readable otherwise')
+                if name == 'fromarray':
+                    errors.append(f'{rel}:{node.lineno}: `fromarray` can save a screenshot unmasked; {hint}')
+                elif name in IMAGE_WRITERS:
+                    picture = node.args[1] if len(node.args) > 1 else None
+                    if not (isinstance(picture, ast.Call) and _called(picture) == 'privacy_mask'):
+                        errors.append(f'{rel}:{node.lineno}: `{name}` of a picture without `privacy_mask`; {hint}')
+    return errors
+
+
+def _called(node: ast.Call) -> str:
+    return getattr(node.func, 'attr', getattr(node.func, 'id', ''))
+
+
 def run_all_checks(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
     return (
         check_click_button_in_appear(root)
@@ -701,6 +754,7 @@ def run_all_checks(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
         + check_timer_api(root)
         + check_cn_text(root)
         + check_conflict_markers(root)
+        + check_saved_screenshots(root)
     )
 
 
@@ -714,7 +768,7 @@ def main() -> int:
     print(
         'APC static guards passed: 0 ClickButton->appear bugs, 0 forbidden sleeps in tasks/, '
         '0 invalid boxes, 0 OCR discipline violations, 0 invalid Timer API calls, 0 new CN-only text comparisons, '
-        '0 conflict markers.'
+        '0 conflict markers, 0 unmasked screenshots.'
     )
     return 0
 

@@ -172,7 +172,7 @@ def test_013555_two_new_pairs_and_a_checked_rear_are_required(field, monkeypatch
         assert result is None and ui.map_camera is None
     if bad in (None, 'wrong_turn', 'one_after', 'locked', 'no_hud', 'late_plate', 'late_combat',
                'late_counter', 'drift', 'new_range', 'off_axis', 'double', 'obstacle'):
-        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(5.55, abs=.1))
+        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(7.77, abs=.14))
     else:
         ui.joystick.camera_turn.assert_not_called()
 

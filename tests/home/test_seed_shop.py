@@ -108,6 +108,13 @@ class TestSeedShop:
         shop = HomeSeedShop(Config('template'), device=dev)
         shop.seed_shop_panel = lambda: ('金麦种子10', dev.qty, dev.qty * 10, 400000)
 
-        # Stepping 1 -> 19 packs takes >12s of virtual time; must settle cleanly instead of timing out at 6s
         res = shop.seed_shop_settle(wheat_10x, 19)
         assert res == ('金麦种子10', 19, 190, 400000)
+        # Tapped by what it is off, not one tap and a read for each pack
+        assert dev.qty == 19 and clock.now - 1000 < 6
+
+        # The game takes only every second tap: the count is read again and the rest tapped
+        dev.qty = 1
+        taps = iter(range(99))
+        dev.on_click = lambda button: setattr(dev, 'qty', dev.qty + (next(taps) % 2 if button == PACK_PLUS else -1))
+        assert shop.seed_shop_settle(wheat_10x, 12) == ('金麦种子10', 12, 120, 400000)

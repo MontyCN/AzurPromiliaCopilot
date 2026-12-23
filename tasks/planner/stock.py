@@ -24,6 +24,8 @@ BAG_VIEW_TOP = 140
 BAG_VIEW_BOTTOM = 660
 BAG_GRID = ClickButton((100, 130, 900, 666), name='BAG_GRID')
 # Wait two consecutive non-moving drags (~1.5s+) before deciding the bag grid is at the bottom
+# More views than any bag has (6 to 8 of them in 2026-12), the limit of a list that never stops moving
+BAG_VIEWS = 40
 BAG_LIST = DragList('BAG_LIST', area=(105, 138, 895, 660), direction='down', drag_vector=(0.65, 0.78))
 
 # common_item.type of what kibo growth takes, all on the material sub tab: potential fruits, 源脉果, factor fruits,
@@ -193,12 +195,15 @@ class PlannerStock(UI):
     def bag_scan(self, items):
         """
         Scroll down the current 道具 grid until every requested item has been read unclipped or the list ends.
+        The end of the list ends the scan, not the clock: on a busy host one view takes 40 s to search, and a scan cut
+        off by a time limit looks like a bag without the runes of its last views. The guard counts views.
 
         Args:
             items (list[Item]):
 
         Returns:
-            dict[Item, int]:
+            tuple[dict[Item, int], bool]: The counts, and if the scan is a full one: False if it was given up before
+                the end of the list, an item without a count is then not known to be missing
 
         Pages:
             in: page_bag
@@ -206,25 +211,29 @@ class PlannerStock(UI):
         targets = [item for item in items if item.icon_file]
         counts = {}
         if not targets:
-            return counts
-        end = Timer(1.5, count=1).start()
-        for _ in self.loop(timeout=Timer(90, count=0)):
+            return counts, True
+        for _ in self.loop(timeout=Timer(0, count=BAG_VIEWS)):
             remaining = [item for item in targets if not counts.get(item)]
             for item, n in self.bag_counts(remaining).items():
                 counts[item] = max(counts.get(item, 0), n)
             if len(counts) >= len(targets):
                 break
-            if BAG_LIST.drag(self):
-                end.reset()
-            elif end.reached():
+            if not BAG_LIST.drag(self):
                 break
-        return counts
+        else:
+            logger.warning(f'The bag did not end within {BAG_VIEWS} views, items may be missing')
+            return counts, False
+        return counts, True
 
     def bag_box_read(self, button):
         """
         Click a suitcase box cell on sub-tab 1 of 道具 and read its RuneBox keyword and stack count.
         Only clicks the grid cell on the left; never touches the right-panel 打开 button.
+
+        Returns:
+            tuple[RuneBox | None, int]: (None, 0) for something else than a 星赐礼盒, (None, -1) if not read
         """
+        title = ''
         self.interval_clear(button)
         last = None
         stable = Timer(0.4, count=2).start()
@@ -236,7 +245,8 @@ class PlannerStock(UI):
                     self.device.click(button)
                     self.interval_reset(button, interval=1.5)
                 continue
-            box = resolve_rune_box(OCR_BAG_DETAIL_TITLE.ocr_single_line(self.device.image))
+            title = OCR_BAG_DETAIL_TITLE.ocr_single_line(self.device.image)
+            box = resolve_rune_box(title)
             if box is None or box != last:
                 last = box
                 stable.reset()
@@ -244,7 +254,7 @@ class PlannerStock(UI):
             if stable.reached():
                 break
         else:
-            return None, 0
+            return None, 0 if title and last is None else -1
         return last, Digit(count_area(button), name='BagCount').ocr_single_line(self.device.image)
 
     def bag_scan_boxes(self):
@@ -252,7 +262,7 @@ class PlannerStock(UI):
         Read counts of selectable 星赐礼盒 on sub-tab 1 of 道具 without opening any box.
 
         Returns:
-            dict[Item, int]:
+            tuple[dict[Item, int], bool]: The counts, and if every box was read
         """
         BAG_SUB_TAB.set('special', main=self)
         self.wait_until_stable(BAG_GRID)
@@ -262,14 +272,17 @@ class PlannerStock(UI):
              if is_cell_visible(b)),
             key=lambda b: (b.area[1] // 40, b.area[0]),
         )
-        counts = {}
+        counts, full = {}, True
         for index, button in enumerate(buttons):
             cell = ClickButton(button.area, name=f'BAG_BOX_{index}')
             box, count = self.bag_box_read(cell)
             if box is not None and count > 0:
                 kw = Item.find(box.id)
                 counts[kw] = counts.get(kw, 0) + count
-        return counts
+            elif box is not None or count < 0:
+                logger.warning(f'星赐礼盒 {index} of the bag not read')
+                full = False
+        return counts, full
 
     def planner_stock(self, extra_items=(), boxes=False):
         """
@@ -278,16 +291,17 @@ class PlannerStock(UI):
             boxes (bool): True to also inspect selectable 星赐礼盒 on sub-tab 1
 
         Returns:
-            dict[tuple, int]: Plan item -> amount owned above Grow's reserves
+            tuple[dict[tuple, int], bool]: Plan item -> amount owned above Grow's reserves, and if the whole bag was
+                read: a partial one says nothing about the items it lacks
 
         Pages:
             in: Any
             out: page_bag
         """
         self.ui_ensure(page_bag)
-        counts = {}
+        counts, full = {}, True
         if boxes:
-            counts.update(self.bag_scan_boxes())
+            counts, full = self.bag_scan_boxes()
         BAG_SUB_TAB.set('material', main=self)
         self.wait_until_stable(BAG_GRID)
         uni = 0
@@ -299,11 +313,12 @@ class PlannerStock(UI):
         for item in extra_items:
             if item.id not in by_id and RuneBox.find_or_none(item.id) is None:
                 by_id[item.id] = item
-        for item, count in self.bag_scan(list(by_id.values())).items():
+        found, ended = self.bag_scan(list(by_id.values()))
+        for item, count in found.items():
             counts[item] = counts.get(item, 0) + count
         logger.attr('BagCounts', {item.cn: n for item, n in counts.items()})
         conf = self.config
         stock = stock_of(counts, conf.cross_get('Grow', 'Grow', 'CrystalReserve', 0),
                          conf.cross_get('Grow', 'Grow', 'FruitReserve', 0))
         stock[UNI] = max(uni - conf.cross_get('Grow', 'Grow', 'UniReserve', 0), 0)
-        return stock
+        return stock, full and ended
