@@ -8,6 +8,7 @@ species: the ring is lit by a fifth per catch. A species that was never caught h
 
     plates = kibo_plates(self.device.image)         # those with the icon
     plates = kibo_level_plates(self.device.image)   # every plate, by its Lv.
+    plates = guard_plates(self.device.image)        # both, before anything is attacked
     plates[0].body  # where to put the crosshair
 
 The body of the kibo is below the icon, a little to the left (PLATE_BODY, measured on 嘟噜 and 萤萤 at 5-20 m, day and
@@ -23,6 +24,7 @@ from alasio.base.image.color import rgb2luma
 
 from assets.kibo.plate.asset import KIBO_PLATE_ICON, KIBO_PLATE_LEVEL
 from module.base.button import get_button
+from tasks.combat.enemy import enemy_bars
 
 
 # The body of a kibo from the centre of the icon of its plate, screen px: measured on 10 labelled frames of
@@ -156,19 +158,32 @@ LEVEL_SCALES = (.4, .46, .53, .61, .7, .81, .93, 1.07)
 LEVEL_FAR = .41
 # The scene is made smaller instead of the template larger: the template is matched at this size
 LEVEL_SEARCH = .52
+# The first look is smaller, and takes less for a 「Lv.」; from one size to the next in LEVEL_SCALES
+LEVEL_COARSE = .42
+LEVEL_PRE = .56
+LEVEL_STEP = 1.15
 # From the middle of the 「Lv.」 to that of the icon, on a far plate
 LEVEL_ICON = (24, -2)
 # The tracker of the quests names levels too (「Lv.77呼姆猴」)
 TRACKER_AREA = (40, 150, 300, 300)
+# The HP bar of an enemy from the middle of its 「Lv.」, on a far one
+BAR_X = (-18, 45)
+BAR_Y = (7, 19)
+# It begins under the emblems of the elements, up to two of them
+BAR_LEFT = -50
+BAR_EDGE = 24
+# All ten bars of old frames had 1.0 of the width, the most of 49 plates of kibo .87
+BAR_SHARE = .95
 
 
 def kibo_level_plates(image, area=PLATE_AREA, similarity=None):
     """
-    The plates of every wild kibo, also of a species that was never caught: by the 「Lv.」 at any size. Costs about
-    twice kibo_plates(), for a look round, not for every frame of a walk.
+    The plates of every wild kibo, also of a species that was never caught: by the 「Lv.」 at any size. A small picture
+    first, on every second size, then the places that look like it at LEVEL_SEARCH: 90 ms against 430 for every size at
+    once, the same 35 plates of 35 on old frames.
 
-    An enemy with an HP bar has a 「Lv.」 too, and a word of the scene may look like one: read the name before anything
-    is done about a kibo.
+    An enemy with an HP bar has a 「Lv.」 too, see has_bar(), and a word of the scene may look like one: read the name
+    before a kibo is walked to.
 
     Args:
         image: Screenshot, RGB
@@ -180,36 +195,108 @@ def kibo_level_plates(image, area=PLATE_AREA, similarity=None):
     """
     button = get_button(KIBO_PLATE_LEVEL).templates[0]
     similarity = button.similarity if similarity is None else similarity
-    template = cv2.resize(button.image_luma, None, fx=LEVEL_SEARCH, fy=LEVEL_SEARCH, interpolation=cv2.INTER_AREA)
-    th, tw = template.shape[:2]
+    small, exact = (cv2.resize(button.image_luma, None, fx=size, fy=size, interpolation=cv2.INTER_AREA)
+                    for size in (LEVEL_COARSE, LEVEL_SEARCH))
+    th, tw = small.shape[:2]
+    eh, ew = exact.shape[:2]
     x1, y1, x2, y2 = area
     luma = rgb2luma(np.ascontiguousarray(image[y1:y2, x1:x2]))
     found = []
-    for scale in LEVEL_SCALES:
-        zoom = LEVEL_SEARCH / scale
-        scene = cv2.resize(luma, None, fx=zoom, fy=zoom, interpolation=cv2.INTER_AREA if zoom < 1 else cv2.INTER_LINEAR)
+    for scale in LEVEL_SCALES[::2]:
+        zoom = LEVEL_COARSE / scale
+        scene = _zoomed(luma, zoom)
         if scene.shape[0] < th or scene.shape[1] < tw:
             continue
-        res = cv2.matchTemplate(scene, template, cv2.TM_CCOEFF_NORMED)
+        res = cv2.matchTemplate(scene, small, cv2.TM_CCOEFF_NORMED)
         res[~np.isfinite(res)] = -1
-        while True:
+        for _ in range(12):
             _, sim, _, (x, y) = cv2.minMaxLoc(res)
-            if sim < similarity:
+            if sim < LEVEL_PRE:
                 break
             res[max(y - th, 0):y + th + 1, max(x - tw, 0):x + tw + 1] = -1
-            size = scale / LEVEL_FAR
-            icon = (int(round((x + tw / 2) / zoom + x1 + LEVEL_ICON[0] * size)),
-                    int(round((y + th / 2) / zoom + y1 + LEVEL_ICON[1] * size)))
+            cx, cy = (x + tw / 2) / zoom, (y + th / 2) / zoom
+            best = None
+            for near in (scale / LEVEL_STEP, scale, scale * LEVEL_STEP):
+                size = LEVEL_SEARCH / near
+                left, top = max(int(cx - ew / size / 2 - 6), 0), max(int(cy - eh / size / 2 - 6), 0)
+                part = _zoomed(luma[top:int(cy + eh / size / 2 + 6), left:int(cx + ew / size / 2 + 6)], size)
+                if part.shape[0] < eh or part.shape[1] < ew:
+                    continue
+                close = cv2.matchTemplate(part, exact, cv2.TM_CCOEFF_NORMED)
+                close[~np.isfinite(close)] = -1
+                _, sim, _, (px, py) = cv2.minMaxLoc(close)
+                if best is None or sim > best[0]:
+                    best = sim, near, left + (px + ew / 2) / size, top + (py + eh / 2) / size
+            if best is None or best[0] < similarity:
+                continue
+            sim, near, cx, cy = best
+            size = near / LEVEL_FAR
+            icon = (int(round(cx + x1 + LEVEL_ICON[0] * size)), int(round(cy + y1 + LEVEL_ICON[1] * size)))
             found.append(KiboPlate(icon=icon, similarity=round(float(sim), 3), scale=round(size, 2), level=True))
     plates = []
     for plate in sorted(found, key=lambda p: -p.similarity):
         x, y = plate.icon
         if TRACKER_AREA[0] <= x <= TRACKER_AREA[2] and TRACKER_AREA[1] <= y <= TRACKER_AREA[3]:
             continue
-        if all(abs(plate.icon[0] - p.icon[0]) > 24 * p.scale or abs(plate.icon[1] - p.icon[1]) > 14 * p.scale
-               for p in plates):
+        if all(not _same_plate(plate, p) for p in plates):
             plates.append(plate)
     return plates
+
+
+def _zoomed(luma, zoom):
+    return cv2.resize(luma, None, fx=zoom, fy=zoom, interpolation=cv2.INTER_AREA if zoom < 1 else cv2.INTER_LINEAR)
+
+
+def _same_plate(plate, other):
+    scale = max(plate.scale, other.scale)
+    return (abs(plate.icon[0] - other.icon[0]) <= 24 * scale
+            and abs(plate.icon[1] - other.icon[1]) <= 14 * scale)
+
+
+def has_bar(image, plate, bars=()):
+    """
+    If the 「Lv.N」 of a plate stands over an HP bar: an enemy that fights, no kibo. A straight line right under it,
+    wider than the text, whatever its colour (red, green, nearly empty). A kibo has its name there.
+
+    Args:
+        image: Screenshot, RGB
+        plate (KiboPlate): Of kibo_level_plates()
+        bars (list[EnemyBar]): enemy_bars() of the screenshot: a hit may cover all but a piece of a bar
+    """
+    scale = plate.scale
+    x = plate.icon[0] - LEVEL_ICON[0] * scale
+    y = plate.icon[1] - LEVEL_ICON[1] * scale
+    if any(BAR_Y[0] * scale <= bar.y - y <= BAR_Y[1] * scale
+           and x + BAR_LEFT * scale <= bar.x <= x + 20 * scale and bar.x + bar.w >= x for bar in bars):
+        return True
+    x1, x2 = int(x + BAR_X[0] * scale), int(x + BAR_X[1] * scale)
+    y1, y2 = int(y + BAR_Y[0] * scale) - 2, int(y + BAR_Y[1] * scale) + 5
+    if x1 < 0 or y1 < 0 or x2 > image.shape[1] or y2 > image.shape[0]:
+        return False
+    part = image[y1:y2, x1:x2].astype(np.int16)
+    # Share of the width with an edge at each height
+    edges = (np.abs(part[2:] - part[:-2]).max(axis=2) > BAR_EDGE).mean(axis=1)
+    # Its upper and its lower edge
+    return any(min(upper, edges[k + 2:k + 3 + int(7 * scale)].max(initial=0.)) >= BAR_SHARE
+               for k, upper in enumerate(edges))
+
+
+def guard_plates(image, area=PLATE_AREA):
+    """
+    For everything that must not hit a kibo: the plates with the icon, and those that only have their 「Lv.」.
+
+    Args:
+        image: Screenshot, RGB
+        area (tuple): (x1, y1, x2, y2) to look in
+
+    Returns:
+        list[KiboPlate]:
+    """
+    plates = kibo_plates(image, area=area)
+    levels = [level for level in kibo_level_plates(image, area=area)
+              if not any(_same_plate(level, p) for p in plates)]
+    bars = enemy_bars(image) if levels else []
+    return plates + [level for level in levels if not has_bar(image, level, bars)]
 
 
 def has_label(image, plate):
@@ -218,7 +305,7 @@ def has_label(image, plate):
     0.71 with a flat night sky there (grey std 2.3); real plates measured 28-48, near or far, day or night.
     """
     x, y = plate.icon
-    if getattr(image, 'shape', None) is None or x < 44 or y < 6:
+    if plate.level or getattr(image, 'shape', None) is None or x < 44 or y < 6:
         return True
     level = cv2.cvtColor(np.ascontiguousarray(image[y - 6:y + 6, x - 44:x - 10]), cv2.COLOR_RGB2GRAY)
     return level.size == 0 or float(level.std()) >= 12.

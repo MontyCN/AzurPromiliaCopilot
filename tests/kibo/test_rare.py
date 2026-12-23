@@ -385,7 +385,7 @@ class TestGuard:
         """Plates (name, icon) and bars on screen, the level above the bars"""
         seen = SimpleNamespace(plates=[], bars=[], level='Lv.45', markers=[], labels=[], width=0)
         plate = lambda name, icon: SimpleNamespace(name=name, icon=icon, body=(icon[0], icon[1] + 60))  # noqa: E731
-        monkeypatch.setattr(special_catch, 'kibo_plates', lambda image: [plate(*row) for row in seen.plates])
+        monkeypatch.setattr(special_catch, 'guard_plates', lambda image: [plate(*row) for row in seen.plates])
         monkeypatch.setattr(special_catch, 'has_label', lambda image, plate: True)
         monkeypatch.setattr(special_catch, 'plate_name', lambda image, plate: plate.name)
         monkeypatch.setattr(special_catch, 'rare_name_width', lambda image, plate: seen.width or 8 * len(plate.name))

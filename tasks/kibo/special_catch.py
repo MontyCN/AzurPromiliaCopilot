@@ -38,7 +38,7 @@ from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.keywords.rare_spot import RARE_SPOTS
 from tasks.kibo.kibo import KiboCatch
 from tasks.kibo.marker import marker_bearing, marker_over_crosshair, marker_turn, rare_markers, special_markers
-from tasks.kibo.plate import has_label, kibo_plates
+from tasks.kibo.plate import guard_plates, has_label
 from tasks.kibo.rare_record import RareRecord
 from tasks.kibo.shiny import PLATE_GLYPH_PX, PLATE_NAME_OFFSET, plate_name
 from tasks.kibo.special import (
@@ -213,7 +213,7 @@ def rare_plates(image):
     Returns:
         list[RareSign]: Plates with the name of a 珍迹 kibo, tagged or not
     """
-    named = [(plate, plate_name(image, plate)) for plate in kibo_plates(image) if has_label(image, plate)]
+    named = [(plate, plate_name(image, plate)) for plate in guard_plates(image) if has_label(image, plate)]
     return [RareSign(plate.icon, plate.body, name, width=rare_name_width(image, plate))
             for plate, name in named if is_rare_part(name)]
 
@@ -571,7 +571,7 @@ class SpecialKiboCatch(KiboCatch):
         """
         point = marker.point if marker is not None else (640, 300)
         for _ in self.loop(timeout=1.5, skip_first=False):
-            plates = [p for p in kibo_plates(self.device.image) if has_label(self.device.image, p)]
+            plates = [p for p in guard_plates(self.device.image) if has_label(self.device.image, p)]
             if not plates:
                 continue
             plate = min(plates, key=lambda p: math.dist(p.icon, point))

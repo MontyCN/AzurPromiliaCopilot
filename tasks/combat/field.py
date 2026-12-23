@@ -19,7 +19,7 @@ from tasks.combat.controller import CombatController
 from tasks.combat.enemy import enemy_bars
 from tasks.combat.state import JOYSTICK_RADIUS, WALK_SPIRAL, CombatState
 from tasks.combat.team import SIDE_PORTRAITS, CombatTeam
-from tasks.kibo.plate import kibo_plates
+from tasks.kibo.plate import guard_plates
 from tasks.kibo.shiny import PROOF_ORDINARY, enemy_proof, unproven_strict
 from tasks.stroll.census import special_kibo_near
 
@@ -218,14 +218,15 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
     def field_kibo_plates(self):
         """
         Returns:
-            list[KiboPlate]: Kibo name plates around the character on this screenshot (tasks/kibo/plate.py), a
-                creature that is not fighting: the plate of a kibo enemy gives way to its HP bar once it fights
+            list[KiboPlate]: Kibo name plates around the character on this screenshot (tasks/kibo/plate.py), with or
+                without the icon a species gets with its first catch. A creature that is not fighting: the plate of a
+                kibo enemy gives way to its HP bar once it fights
         """
         x1, y1, x2, y2 = KIBO_GUARD_HUD
         mx1, my1, mx2, my2 = KIBO_GUARD_MINIMAP
         return [
             plate
-            for plate in kibo_plates(self.device.image, area=KIBO_GUARD_AREA)
+            for plate in guard_plates(self.device.image, area=KIBO_GUARD_AREA)
             if not (x1 <= plate.icon[0] <= x2 and y1 <= plate.icon[1] <= y2)
             and not (mx1 <= plate.icon[0] <= mx2 and my1 <= plate.icon[1] <= my2)
         ]
@@ -704,7 +705,7 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
 
                 bars = enemy_bars(self.device.image)
                 # Dedicated WorldBoss arenas already enforce 40m census (`field_special_kibo`) and shiny-name OCR;
-                # skip 0.70 `kibo_plates` false positives on boss fire orbs so `field_kibo_away` never leashes a 3% boss
+                # skip 0.70 plate false positives on boss fire orbs so `field_kibo_away` never leashes a 3% boss
                 plates = [] if boss is not None else self.field_kibo_plates()
                 auto = self.is_auto_fighting()
                 combo = self.is_combo()
