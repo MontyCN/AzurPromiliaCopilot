@@ -38,9 +38,9 @@ from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.keywords.rare_spot import RARE_SPOTS
 from tasks.kibo.kibo import KiboCatch
 from tasks.kibo.marker import marker_bearing, marker_over_crosshair, marker_turn, rare_markers, special_markers
-from tasks.kibo.plate import has_label, kibo_plates
+from tasks.kibo.plate import guard_plates, has_label
 from tasks.kibo.rare_record import RareRecord
-from tasks.kibo.shiny import PLATE_GLYPH_PX, PLATE_NAME_OFFSET, plate_name
+from tasks.kibo.shiny import PLATE_GLYPH_PX, PLATE_NAME_OFFSET, plate_name, plate_width
 from tasks.kibo.special import (
     FIGHT_HIDES, KIND_CN, RARE, RARE_SPECIES, is_rare_name, special_kind, special_reaction, special_where,
     species_cut)
@@ -137,8 +137,9 @@ class RareSign:
     side: str = ''
     distance: int = RARE_PLATE_METRES
 
-    # Width of the name on the screen, px
+    # Width of the name, px of a plate of normal size, and the size of this one
     width: int = 0
+    scale: float = 1.
 
     @property
     def is_plain(self):
@@ -168,17 +169,17 @@ def is_rare_plain(name):
 def rare_name_width(image, plate):
     """
     Returns:
-        int: Width of the name under a plate, px: 29-33 for four letters. The scene left of it can be as bright, so it
-            ends at the first gap wider than one between letters
+        int: Width of the name under a plate, px of a plate of normal size: 29-33 for four letters. The scene left of
+            it can be as bright, so it ends at the first gap wider than one between letters
     """
     x, y = plate.icon
-    dx1, dy1, dx2, dy2 = PLATE_NAME_OFFSET
+    dx1, dy1, dx2, dy2 = (int(round(d * plate.scale)) for d in PLATE_NAME_OFFSET)
     name = image[max(y + dy1, 0):y + dy2, max(x + dx1, 0):x + dx2]
     columns = np.flatnonzero((name.min(axis=2) >= RARE_NAME_WHITE).sum(axis=0) >= 2)
     if not len(columns):
         return 0
-    gaps = np.flatnonzero(np.diff(columns) > RARE_NAME_GAP)
-    return int(columns[-1] - columns[gaps[-1] + 1 if len(gaps) else 0] + 1)
+    gaps = np.flatnonzero(np.diff(columns) > RARE_NAME_GAP * plate.scale)
+    return plate_width(int(columns[-1] - columns[gaps[-1] + 1 if len(gaps) else 0] + 1), plate)
 
 
 def is_rare_part(name):
@@ -218,8 +219,8 @@ def rare_plates(image):
     Returns:
         list[RareSign]: Plates with the name of a 珍迹 kibo, tagged or not
     """
-    named = [(plate, plate_name(image, plate)) for plate in kibo_plates(image) if has_label(image, plate)]
-    return [RareSign(plate.icon, plate.body, name, width=rare_name_width(image, plate))
+    named = [(plate, plate_name(image, plate)) for plate in guard_plates(image) if has_label(image, plate)]
+    return [RareSign(plate.icon, plate.body, name, width=rare_name_width(image, plate), scale=plate.scale)
             for plate, name in named if is_rare_part(name)]
 
 
@@ -595,7 +596,7 @@ class SpecialKiboCatch(KiboCatch):
         """
         point = marker.point if marker is not None else (640, 300)
         for _ in self.loop(timeout=1.5, skip_first=False):
-            plates = [p for p in kibo_plates(self.device.image) if has_label(self.device.image, p)]
+            plates = [p for p in guard_plates(self.device.image) if has_label(self.device.image, p)]
             if not plates:
                 continue
             plate = min(plates, key=lambda p: math.dist(p.icon, point))
@@ -928,7 +929,8 @@ class SpecialKiboCatch(KiboCatch):
                 return 0
             for sign in signs:
                 x, y = sign.point
-                text = Ocr((max(x - 50, 0), y - 9, x - 9, y + 9),
+                left, near, half = (int(round(d * sign.scale)) for d in (50, 9, 9))
+                text = Ocr((max(x - left, 0), max(y - half, 0), x - near, y + half),
                            name='OCR_PLATE_LEVEL').ocr_single_line(self.device.image)
                 found = re.search(r'(\d{1,3})', text)
                 if found:

@@ -1335,10 +1335,10 @@ class KiboFarmMixin(WalkLimitMixin):
         Returns:
             list[KiboPlate] | None: The plates, None if a plate is not surely plain or there is none
         """
-        from tasks.kibo.plate import has_label, kibo_plates
+        from tasks.kibo.plate import guard_plates, has_label
         from tasks.kibo.shiny import name_is_plain, plate_name, plate_name_width
         image = self.device.image
-        plates = [p for p in kibo_plates(image) if has_label(image, p)]
+        plates = [p for p in guard_plates(image) if has_label(image, p)]
         if not plates:
             return None
         for plate in plates:
@@ -1399,8 +1399,8 @@ class KiboFarmMixin(WalkLimitMixin):
                 if self.farm_special_near():
                     return 'unsure'
                 image = self.device.image
-                from tasks.kibo.plate import has_label, kibo_plates
-                plates = [p for p in kibo_plates(image) if has_label(image, p)]
+                from tasks.kibo.plate import guard_plates, has_label
+                plates = [p for p in guard_plates(image) if has_label(image, p)]
                 if plates and self.farm_plates_plain(names) is None:
                     logger.warning('A plate not surely plain in the fight, attacks stop')
                     return 'unsure'

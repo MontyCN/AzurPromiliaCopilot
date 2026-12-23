@@ -33,3 +33,14 @@ KIBO_PLATE_ICON = Asset(
         ),
     )
 )
+# "Lv." of the name plate of a wild kibo near the camera, found at every size by kibo_level_plates()
+KIBO_PLATE_LEVEL = Asset(
+    path=_path_, name='KIBO_PLATE_LEVEL',
+    similarity=0.66,
+    template=lambda: (
+        Template(
+            area=(917, 237, 947, 258), color=(79, 80, 79)
+            # source='~plate_level.webp'
+        ),
+    )
+)

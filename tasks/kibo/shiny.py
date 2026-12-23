@@ -103,12 +103,23 @@ def plate_name(image, plate):
     Returns:
         str: '' if unreadable
     """
+    if plate.name is not None:
+        return plate.name
     x, y = plate.icon
-    dx1, dy1, dx2, dy2 = PLATE_NAME_OFFSET
+    dx1, dy1, dx2, dy2 = (int(round(d * plate.scale)) for d in PLATE_NAME_OFFSET)
     area = (max(x + dx1, 0), max(y + dy1, 0), min(x + dx2, 1280), min(y + dy2, 720))
     if area[2] - area[0] < 20 or area[3] - area[1] < 8:
         return ''
-    return Ocr(area, name='OCR_PLATE_NAME').ocr_single_line(image).strip()
+    plate.name = Ocr(area, name='OCR_PLATE_NAME').ocr_single_line(image).strip()
+    return plate.name
+
+
+def is_kibo_name(name):
+    """
+    Whether the text below a 「Lv.」 is a name at all: an enemy with an HP bar has none there, and neither has a word of
+    the scene that looks like a level. Which kibo it is matters less, a single glyph is misread now and then.
+    """
+    return len(_clean(name)) >= 2
 
 
 class ShinyRecord:
@@ -163,12 +174,20 @@ def _clean(text):
     return re.sub(r'[^぀-ヿ一-鿿]', '', text or '')
 
 
+def plate_width(width, plate):
+    """
+    Width on a plate as it would be on one of normal size, for PLATE_GLYPH_PX. The size of a plate found by its 「Lv.」
+    is known in steps of 1.15: as wide as it may be, so that a big plate with a tag does not pass for a plain one.
+    """
+    return int(round(width / plate.scale * 1.07)) if plate.level else width
+
+
 def plate_name_width(image, plate):
     """
-    Width in px of the white glyphs of the name line of a plate, 0 if none.
+    Width of the white glyphs of the name line of a plate, px of a plate of normal size, 0 if none.
     """
     x, y = plate.icon
-    dx1, dy1, dx2, dy2 = PLATE_NAME_OFFSET
+    dx1, dy1, dx2, dy2 = (int(round(d * plate.scale)) for d in PLATE_NAME_OFFSET)
     x1, y1, x2, y2 = max(x + dx1, 0), max(y + dy1, 0), min(x + dx2, 1280), min(y + dy2, 720)
     if x2 - x1 < 8 or y2 - y1 < 4:
         return 0
@@ -176,7 +195,7 @@ def plate_name_width(image, plate):
     cols = np.where((luma >= PLATE_NAME_WHITE).sum(axis=0) >= 2)[0]
     if not len(cols):
         return 0
-    return int(cols[-1] - cols[0] + 1)
+    return plate_width(int(cols[-1] - cols[0] + 1), plate)
 
 
 def name_is_plain(text, width, names):
