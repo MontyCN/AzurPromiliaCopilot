@@ -19,7 +19,7 @@ from module.ocr.ocr import Digit, Ocr
 from module.ui.draggable_list import DragList
 from module.ui.switch import Switch
 from tasks.base.page import page_shop
-from tasks.shop.clerk import ShopClerk, ShopDialog, spent
+from tasks.shop.clerk import ShopClerk, ShopDialog
 from tasks.shop.keywords import Shop_401, Shop_402, Shop_502, Shop_504
 from tasks.shop.ui import CardGrid, PriceBarOcr, PriceOcr
 
@@ -203,7 +203,7 @@ class MallShop(ShopClerk):
                                  record=self.shop_codex, labour=self.shop_labour)
         if bought:
             after = self.shop_balance(lambda: self.mall_balance(shop))
-            logger.attr('Balance', f'{balance} -> {after}, spent {spent(bought)}')
-            if after >= 0 and balance - after != spent(bought):
-                logger.warning(f'{shop.cn}: the balance went down by {balance - after}, not {spent(bought)}')
+            logger.attr('Balance', f'{balance} -> {after}, spent {self.shop_spent}')
+            if after >= 0 and balance - after != self.shop_spent:
+                logger.warning(f'{shop.cn}: the balance went down by {balance - after}, not {self.shop_spent}')
         return bought

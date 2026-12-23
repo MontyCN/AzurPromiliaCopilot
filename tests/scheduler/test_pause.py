@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from datetime import timedelta
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from alasio.base.scheduler.scheduler import AlasioScheduler, SchedulerError, SchedulerStop
 from alasio.base.scheduler.task_record import TaskRecord
@@ -156,6 +157,53 @@ class TestPause:
         scheduler.errors['Shop'] = stuck(1)
         scheduler._run_task('Shop')
         assert minutes(scheduler, 'Shop') == 540
+
+    @pytest.mark.parametrize('task, level, tries', [
+        # Black: the connection is gone though the client still runs. One more try, then it rests
+        ('Shop', 0, [None, 540]),
+        # A page of the game: its own failure
+        ('Shop', 200, [540]),
+        # A task that buys nothing goes its own steps
+        ('Dungeon', 0, [None, 30]),
+    ])
+    def test_stuck_on_a_black_picture(self, scheduler, monkeypatch, task, level, tries):
+        ticks = iter(range(0, 6000, 60))
+        monkeypatch.setattr('module.main.time.perf_counter', lambda: next(ticks))
+        image = np.zeros((720, 1280, 3), dtype=np.uint8)
+        # The lines of text on a page
+        image[:40] = level
+        rescued = []
+        monkeypatch.setattr(scheduler, '_rescue_game', lambda: rescued.append(task) or False)
+        monkeypatch.setattr(scheduler, '_stop_on_client_check', lambda failed=True: None)
+        scheduler.device.screenshot_deque = [{'image': image}] * 5
+        for wait in tries:
+            scheduler.errors[task] = stuck(1)
+            assert scheduler._run_task(task) is False
+            entry = scheduler.pause_record.get(task)
+            assert (round((entry.until - getnow()).total_seconds() / 60) if entry.until else None) == wait
+        black = task == 'Shop' and not level
+        assert bool(rescued) is not black
+        assert (entry.reason == 'game_not_running') is black
+
+    @pytest.mark.parametrize('weekly, waits', [
+        (timedelta(days=3), [None, 540, 540]),
+        # Sunday night: the goods of the week are lost at the reset
+        (timedelta(hours=5), [None, 30, 540]),
+    ])
+    def test_spending_task_that_was_cut_off(self, weekly, waits):
+        record = PauseRecord('template')
+        now = getnow()
+        for wait in waits:
+            entry = record.fail('Shop', GameNotRunningError('Cloud session terminated'), reset=now + RESET_IN,
+                                weekly_reset=now + weekly, now=now)
+            assert (entry.until and round((entry.until - now).total_seconds() / 60)) == wait
+
+    def test_own_failure_of_a_spending_task_after_a_cut(self):
+        record = PauseRecord('template')
+        now = getnow()
+        record.fail('Shop', GameNotRunningError(''), reset=now + RESET_IN, weekly_reset=now + timedelta(hours=5))
+        entry = record.fail('Shop', GameStuckError(''), reset=now + RESET_IN, weekly_reset=now + timedelta(hours=5))
+        assert entry.until == now + RESET_IN
 
     def test_run_by_the_player(self, scheduler):
         scheduler.errors['Dungeon'] = stuck(3)

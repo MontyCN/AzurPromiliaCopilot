@@ -42,7 +42,7 @@ from tasks.combat.keywords import CharacterKit
 from tasks.item.icon import ItemIcon, item_find
 from tasks.item.keywords import Item
 from tasks.planner.scan import ROSTER_LIST, PlannerScan, find_roster_ys
-from tasks.shop.clerk import plan_text, spent
+from tasks.shop.clerk import plan_text
 from tasks.shop.keywords import Shop_200025
 from tasks.shop.shiny import SHINY_BALANCE, SHINY_DIALOG, SHINY_GRID, ShinyShop
 
@@ -625,16 +625,18 @@ class Affinity(ShinyShop, PlannerScan, FieldCombat):
             return []
         reserve = conf.CoinReserve + self.shop_reserve()
         logger.attr('GiftBudget', f'{budget} of {conf.WeeklySpend} this week, {balance} coins, keep {reserve}')
-        bought = self.shop_trade(SHINY_GRID, SHINY_DIALOG, goods, balance, sections=(Shop_200025.id,),
-                                 filter_text=' > '.join(str(g.id) for g in goods), reserve=reserve, budget=budget,
-                                 caps=caps, kibo_wants=None, egg_priority=None)
-        cost = spent(bought)
-        if cost:
-            week.add(cost)
-        for g, n in bought:
+
+        def book(g, n):
+            week.add(g.price * n)
             record.bought[g.id] = record.bought.get(g.id, 0) + n
             record.stock[g.item[1]] = record.stock.get(g.item[1], 0) + n * max(int(g.item[2] or 1), 1)
-        logger.attr('GiftBought', plan_text(bought))
+            record.save()
+
+        bought = self.shop_trade(SHINY_GRID, SHINY_DIALOG, goods, balance, sections=(Shop_200025.id,),
+                                 filter_text=' > '.join(str(g.id) for g in goods), reserve=reserve, budget=budget,
+                                 caps=caps, kibo_wants=None, egg_priority=None, book=book,
+                                 counter='affinity')
+        logger.attr('GiftBought', plan_text(bought, self.shop_assumed))
         return bought
 
     @alasio_task('Affinity')

@@ -19,6 +19,7 @@ import numpy as np
 from alasio.base.image.imfile import crop
 from alasio.logger import logger
 
+from assets.base.popup.asset import GET_REWARD
 from assets.freebies.asset import SHOP_DIALOG_CLOSE
 from module.base.button import ClickButton
 from module.base.number import AMOUNT, scale
@@ -652,6 +653,10 @@ class ShopUI(UI):
                     return card
             return None
 
+        for _ in self.loop(timeout=5):
+            # the 获得 of the purchase before, come late
+            if not self.handle_reward() and not self.appear(GET_REWARD):
+                break
         card = find()
         if card is None:
             card = self.shop_insight(grid, find, forward=forward)

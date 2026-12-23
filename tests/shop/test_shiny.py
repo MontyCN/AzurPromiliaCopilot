@@ -2,6 +2,7 @@ import os
 from datetime import timedelta
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from alasio.base.image.imfile import image_load
 from alasio.base.timer import getnow
@@ -10,6 +11,8 @@ from alasio.testing.screenshot import image
 from assets.freebies.asset import SHOP_DIALOG_CLOSE
 from assets.home.scene.asset import RARE_BUY
 from module.config.config import Config
+from module.exception import GameNotRunningError
+from tasks.shop.clerk import UNTOLD, ShopReceipt
 from tasks.shop.keywords import ShopGoods
 from tasks.shop.shiny import SHINY_BALANCE, SHINY_DIALOG, SHINY_GRID, SHINY_SHOPS, ShinyShop, guide_shiny_goods
 from tasks.shop.ui import PriceBarOcr, ShopCard, match_card, match_goods
@@ -95,6 +98,20 @@ class PermitShop(SimDevice):
             self.state = 'sold'
 
 
+class MemoryFile:
+    """A ConfigFile that is not written, the assets stay where the project is"""
+    data = None
+
+    def exists(self):
+        return self.data is not None
+
+    def load(self):
+        return self.data
+
+    def save(self, data):
+        self.data = data
+
+
 class TestBuy:
     def test_buy_once(self, clock):
         device = PermitShop(clock)
@@ -105,6 +122,57 @@ class TestBuy:
         assert device.state == 'sold'
         # the buy button once, whatever the game takes to answer
         assert sum('RARE_BUY' in str(b) for b in device.clicks) == 1
+
+    @pytest.mark.parametrize('after', ['black', 'frozen', 'notice'])
+    def test_cut_after_the_tap(self, clock, monkeypatch, after):
+        """Live 12-22: the picture went black and the purchase was counted without a look at the card"""
+        class Cut(PermitShop):
+            def on_click(self, button):
+                super().on_click(button)
+                if button.name == 'RARE_BUY':
+                    self.state = {'black': 'black', 'frozen': 'dialog', 'notice': 'grid'}[after]
+
+        device = Cut(clock)
+        device.images['black'] = np.zeros((720, 1280, 3), dtype=np.uint8)
+        main = ShinyShop(Config('template'), device=device)
+        card = next(c for c in main.shop_cards(SHINY_GRID, CANDIDATES) if c.goods.id == 2080301)
+        if after == 'notice':
+            def notice():
+                raise GameNotRunningError('您已断开连接')
+            monkeypatch.setattr(main, '_rescue_notice', notice)
+        receipt = ShopReceipt(main.config, 'shiny')
+        receipt.file = MemoryFile()
+        if after == 'notice':
+            # The game itself says that the connection is gone
+            with pytest.raises(GameNotRunningError):
+                main.shop_buy(SHINY_GRID, SHINY_DIALOG, card, 1, CANDIDATES, receipt=receipt)
+        else:
+            assert main.shop_buy(SHINY_GRID, SHINY_DIALOG, card, 1, CANDIDATES, receipt=receipt) == UNTOLD
+        assert [note['id'] for note in receipt.pending()] == [2080301]
+        assert sum('RARE_BUY' in str(b) for b in device.clicks) == 1
+
+    def test_late_popup(self, clock):
+        """The page is back before the popup: the card under the popup is not gone, the one after it tells"""
+        class Late(PermitShop):
+            shots = None
+
+            def on_click(self, button):
+                super().on_click(button)
+                if button.name == 'RARE_BUY':
+                    self.state, self.shots = 'grid', 18
+
+            def screenshot(self):
+                if self.shots is not None and self.state == 'grid':
+                    self.shots -= 1
+                    if not self.shots:
+                        self.state = 'reward'
+                return super().screenshot()
+
+        device = Late(clock)
+        main = ShinyShop(Config('template'), device=device)
+        card = next(c for c in main.shop_cards(SHINY_GRID, CANDIDATES) if c.goods.id == 2080301)
+        assert main.shop_buy(SHINY_GRID, SHINY_DIALOG, card, 1, CANDIDATES) == 1
+        assert device.state == 'sold'
 
     def test_wrong_price(self, clock):
         # the dialog of the permit for goods of another price: closed, nothing bought
@@ -285,7 +353,7 @@ class TestGuide:
                 cards[goods] = ShopCard(goods=goods, button=None, left=left, price=price)
             return cards
 
-        def buy(grid, dialog, card, count, candidates):
+        def buy(grid, dialog, card, count, candidates, receipt=None):
             dialogs.append((card.goods.id, count))
             # the dialog shows the price of the card tapped, shop_dialog_quantity compares it with the data
             assert card.price == card.goods.price
@@ -306,7 +374,8 @@ class TestGuide:
         assert {g.id: n for g, n in bought} == {
             2030106: 2, 2030202: 21, 2030307: 40, 2030308: 4, 2030409: 10}
         assert len(dialogs) == 5
-        assert added == [2 * 300 + 21 * 100 + 40 * 1000 + 4 * 6000 + 10 * 10000]
+        # Counted purchase by purchase: a run that is cut off keeps what it spent
+        assert sorted(added) == sorted([2 * 300, 21 * 100, 40 * 1000, 4 * 6000, 10 * 10000])
 
 
 class TestSoldNamesake:
@@ -364,7 +433,10 @@ class TestSoldNamesake:
     def test_bought_is_not_read_off_the_sold_one(self, clock, monkeypatch):
         main = self.shop(clock, monkeypatch, [self.SOLD])
         card = ShopCard(goods=ShopGoods.find(2030307), button=None, left=40, price=1000)
-        assert main.shop_bought(SHINY_GRID, card, 5, CANDIDATES) == 5
+        # Its 0 left are not those of the card
+        assert main.shop_card_tells(SHINY_GRID, card, 40, CANDIDATES) == 40
+        # 35 should be on sale still, and nothing says that any was bought
+        assert main.shop_card_tells(SHINY_GRID, card, 5, CANDIDATES) is None
 
 
 class TestReserve:

@@ -20,7 +20,7 @@ from tasks.base.page import page_event_shop
 from tasks.event.page import EventPage
 from tasks.event.record import event_record_set, event_records, event_window
 from tasks.shop.clerk import (
-    ShopClerk, ShopDialog, limit_read, plan_decided, plan_text, plan_unlocked, shop_hold, spent)
+    ShopClerk, ShopDialog, ShopReceipt, limit_read, plan_decided, plan_text, plan_unlocked, shop_hold)
 from tasks.shop.keywords import Shop
 from tasks.shop.memory import ShopMemory
 from tasks.shop.planner import ShopFilter, filter_wanted, plan_purchase
@@ -312,7 +312,9 @@ class EventShop(ShopClerk, EventPage):
         # In the last days nothing is kept, not for locked goods either
         named = self.event_shop_named(goods, conf) if save else []
         memory = self.event_shop_memory(event, conf)
-        if save and self.event_shop_waits(memory, goods, balance, conf):
+        # a purchase that was cut off is looked up on the page first
+        pending = ShopReceipt(self.config, f'shop_{goods[0].shop}').pending()
+        if save and not pending and self.event_shop_waits(memory, goods, balance, conf):
             logger.info(f'Skip grid scan: {balance} points do not pay what the event shop is saved for')
             logger.attr('ShopPlan', 'nothing')
             memory.save(**{**memory.data, 'points': balance})
@@ -326,5 +328,5 @@ class EventShop(ShopClerk, EventPage):
             self.event_shop_learn(memory, {} if bought else self.shop_read, balance)
         if bought:
             after = self.shop_balance(self.event_points)
-            logger.attr('Balance', f'{balance} -> {after}, spent {spent(bought)}')
+            logger.attr('Balance', f'{balance} -> {after}, spent {self.shop_spent}')
         return bought

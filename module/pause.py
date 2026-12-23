@@ -6,7 +6,9 @@ daily claims behind it never ran). Here the task that fails rests and the others
 
 - 1st failure: the task is retried at once, after the restart of the game;
 - 2nd failure in a row: paused for 30 min, then for 2 h, then until the daily reset at 04:00, each time it fails again;
-- a task that spends currency is not retried: it rests until the reset from its first failure;
+- a task that spends currency rests until the reset from its first failure. Only when the game went away under it
+  (connection, maintenance, a picture that stays black) it is run once more: the shop shows what is
+  bought already, see ShopReceipt.
 - a guide of the game that waits for the player is still there at the second try: paused from the first failure.
 
 The pause is the `Scheduler.NextRun` of the task, `Scheduler.Enable` is never touched. What was paused, why and until
@@ -36,6 +38,11 @@ PAUSE_MINUTES = (30, 120)
 RESET = '04:00'
 # Tasks that buy: a run that broke off is not repeated blindly, they rest until the reset
 SPENDING_TASKS = frozenset({'Shop', 'SpecialExchange', 'WorldShop', 'Affinity'})
+# Cuts of a spending task that are retried at once
+RETRY_CUT = 1
+# This close to the weekly reset one more try after the first pause: the goods of the week are lost otherwise
+WEEKLY_RESET = 'weekday1-04:00'
+WEEKLY_CLOSE_HOURS = 6
 # Tasks that bring the game back. Nothing runs without them: they are waited for, see Scheduler._restart_wait()
 RESTART_TASKS = frozenset({'RestartGame', 'RestartDevice'})
 # Minutes to wait after the 1st, 2nd... failure of a restart in a row, the last one repeats
@@ -111,17 +118,18 @@ class PauseEntry:
         until (datetime): End of this pause, None if the task is only counted
         failures (int): Failed runs in a row
         pauses (int): Pauses in a row
+        cuts (int): Failures in a row because the game went away, of a spending task
         version (str): Version of APC that failed
         last (datetime): The last failure, of a restart task
         tries (dict[str, int]): Failures of this outage by reason, of a restart task
         lost (float): Minutes of this outage that ended in a reason that is not waited for without a limit
     """
     TIMES = ('since', 'until', 'last')
-    FIELDS = ('task', 'reason', 'error', 'detail', 'since', 'until', 'failures', 'pauses', 'version', 'last',
+    FIELDS = ('task', 'reason', 'error', 'detail', 'since', 'until', 'failures', 'pauses', 'cuts', 'version', 'last',
               'tries', 'lost')
 
     def __init__(self, task, reason='', error='', detail='', since=None, until=None, failures=0, pauses=0,
-                 version='', last=None, tries=None, lost=0.):
+                 cuts=0, version='', last=None, tries=None, lost=0.):
         self.task = task
         self.reason = reason
         self.error = error
@@ -130,6 +138,7 @@ class PauseEntry:
         self.until = until
         self.failures = failures
         self.pauses = pauses
+        self.cuts = cuts
         self.version = version
         self.last = last
         self.tries = tries or {}
@@ -227,7 +236,7 @@ class PauseRecord:
             self.save(entries)
         return entry
 
-    def fail(self, task, error, reset, now=None):
+    def fail(self, task, error, reset, weekly_reset=None, now=None):
         """
         Count a failed run.
 
@@ -235,6 +244,7 @@ class PauseRecord:
             task (str):
             error (BaseException):
             reset (datetime): The next daily reset
+            weekly_reset (datetime): The next weekly reset
             now (datetime):
 
         Returns:
@@ -250,7 +260,16 @@ class PauseRecord:
         entry.version = apc_version()
         entry.since = entry.until = None
         if task in SPENDING_TASKS:
-            entry.since, entry.until = now, reset
+            if isinstance(error, (GameNotRunningError, EmulatorNotRunningError)):
+                entry.cuts += 1
+            else:
+                # Its own failure: no more tries today
+                entry.cuts = RETRY_CUT + 2
+            close = weekly_reset is not None and weekly_reset - now < timedelta(hours=WEEKLY_CLOSE_HOURS)
+            if entry.cuts > RETRY_CUT:
+                entry.since, entry.until = now, reset
+                if entry.cuts == RETRY_CUT + 1 and close:
+                    entry.until = min(reset, now + timedelta(minutes=PAUSE_MINUTES[0]))
         elif entry.failures > RETRY or entry.reason == 'guide_waits':
             entry.since, entry.until = now, reset
             if entry.pauses < len(PAUSE_MINUTES):

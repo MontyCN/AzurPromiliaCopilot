@@ -2,6 +2,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
+import numpy as np
 from alasio.backend.worker.bridge import BackendBridge
 from alasio.base.scheduler import scheduler as upstream
 from alasio.base.scheduler.configwatcher import ConfigWatcher
@@ -28,8 +29,8 @@ from module.exception import (
 from module.explain import LANGS, explain
 from module.history import DayHistory
 from module.pause import (
-    OUTAGE_GAP_MINUTES, RESET, RESTART_TASKS, SPENDING_TASKS, STOP_FAILURES, WAIT_MINUTES, FailureStreak, PauseRecord,
-    apc_version)
+    OUTAGE_GAP_MINUTES, RESET, RESTART_TASKS, SPENDING_TASKS, STOP_FAILURES, WAIT_MINUTES, WEEKLY_RESET, FailureStreak,
+    PauseRecord, apc_version)
 from module.turns import OPEN_ENDED, SHORT_SLICE_DELAY, SHORT_SLICE_SECONDS, Turn, TurnRecord, turn_keep_due
 
 # Areas blacked out on the screenshots of error logs, (x1, y1, x2, y2) at 1280x720.
@@ -325,7 +326,15 @@ class Scheduler(TaskEntryGenerated):
             self._task_error = e
             logger.error(e)
             self._stop_on_client_check()
+            black = task in SPENDING_TASKS and isinstance(self._task_error, GameStuckError) and self._picture_black()
             self._save_error_log()
+            if black:
+                # The connection is gone though the client still runs: a cut, not a failure of the task. Nothing to
+                # rescue on a black picture
+                self._task_error = GameNotRunningError(f'The picture is black: {e}')
+                logger.warning(self._task_error)
+                self.config.task_call('RestartGame')
+                return False
             self._guide_waits()
             # Under a guide that waits for the player no X answers either, a restart leaves the page it is about
             if not isinstance(
@@ -361,6 +370,14 @@ class Scheduler(TaskEntryGenerated):
             # The game may be anywhere: the next task starts from a fresh one
             self.config.task_call('RestartGame')
             return False
+
+    def _picture_black(self):
+        """
+        Returns:
+            bool: If the last screenshots are black. Any page of the game has bright texts and icons
+        """
+        images = [data['image'] for data in self.device.screenshot_deque][-3:] if 'device' in self.__dict__ else []
+        return bool(images) and all(np.percentile(image, 99.5) < 16 for image in images)
 
     def _stop_on_client_check(self, failed=True):
         """
@@ -694,7 +711,8 @@ class Scheduler(TaskEntryGenerated):
         Count the failure, the task rests if it is time for that
         """
         reset = self.config.servertime.get_next_update(RESET)
-        entry = self.pause_record.fail(task, error, reset=reset)
+        weekly_reset = self.config.servertime.get_next_update(WEEKLY_RESET)
+        entry = self.pause_record.fail(task, error, reset=reset, weekly_reset=weekly_reset)
         if entry.until is not None:
             logger.warning(f'Task `{task}` failed {entry.failures} times in a row ({entry.reason}), '
                            f'paused until {entry.until.astimezone()}, the other tasks go on')

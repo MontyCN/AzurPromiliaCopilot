@@ -12,7 +12,7 @@ from module.base.server_day import SERVER_TZ
 from module.config.config import Config
 from tasks.base.page import page_event_shop, page_shop
 from tasks.event.keywords import GameEvent
-from tasks.shop.clerk import limit_read, shop_hold
+from tasks.shop.clerk import ShopReceipt, limit_read, shop_hold
 from tasks.shop.planner import EVENT_FILTER_DEFAULT, Offer, goods_class, parse_filter, plan_purchase
 from tasks.shop.shop import Shop
 from tasks.shop.ui import SOLD_TEXT, LimitOcr, ShopCard, lock_read, shop_cn, shop_offers
@@ -99,6 +99,27 @@ SOLD = {1001501: 0, 1001511: 0, 1001512: 0, 1001515: 0, 1001707: 0, 1001514: 2}
 def first_plan(balance, sold=SOLD, order=ORDER, **kwargs):
     offers = [Offer(goods=g, left=sold.get(g.id, g.limit)) for g in GOODS]
     return [(g.cn, n) for g, n in plan_purchase(offers, balance, filter_text=order, **kwargs)]
+
+
+def receipt_file():
+    """ConfigFile in memory. Not PROJECT_ROOT in a tmp_path: the templates read later would be looked for there"""
+    saved = {}
+
+    class File:
+        def __init__(self, config, name):
+            pass
+
+        def exists(self):
+            return bool(saved)
+
+        def load(self):
+            return dict(saved)
+
+        def save(self, data):
+            saved.clear()
+            saved.update(data)
+
+    return File
 
 
 # The first 回响 is sold out, the limit line of the second one was not read
@@ -202,6 +223,35 @@ class TestFirst:
         main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 835, filter_text=ORDER, save=False)
         assert made['bought'] and all(goods != 1001513 for goods, _ in made['bought'])
 
+    @pytest.mark.parametrize('unread, scans, bought', [
+        # Cut off after 购买, no limit to tell if the 回响 were bought: the points left are not for what comes after
+        (UNREAD * 2, 2, []),
+        # The limit tells: 2 were bought, 2 are left to buy
+        (({},), 1, [(1001513, 2)])])
+    def test_cut_purchase(self, monkeypatch, unread, scans, bought):
+        monkeypatch.setattr('tasks.shop.clerk.ConfigFile', receipt_file())
+        main, made = self.trade(monkeypatch, [None] * scans, unread)
+        monkeypatch.setattr(Game, 'shop_page_shown', lambda *args, **kwargs: True)
+        goods = next(g for g in GOODS if g.id == 1001513)
+        receipt = ShopReceipt(main.config, 'event')
+        receipt.open(ShopCard(goods=goods, button=None, left=4, price=400), 2)
+        monkeypatch.setitem(SOLD, 1001513, 2)
+        booked = []
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 835, filter_text=ORDER, save=True, counter='event',
+                        book=lambda goods, count: booked.append((goods.id, count)))
+        assert made == {'scans': scans, 'bought': bought}
+        assert booked[0] == (1001513, 2) and not receipt.pending()
+
+    def test_settled_further_down(self, monkeypatch):
+        # 永耀之星辰·煌 is not told: the 回响 in front of it are bought, and nothing after it
+        monkeypatch.setattr('tasks.shop.clerk.ConfigFile', receipt_file())
+        main, made = self.trade(monkeypatch, [None] * 2, [{1001514: (-1, ())}] * 2)
+        monkeypatch.setattr(Game, 'shop_page_shown', lambda *args, **kwargs: True)
+        goods = next(g for g in GOODS if g.id == 1001514)
+        ShopReceipt(main.config, 'event').open(ShopCard(goods=goods, button=None, left=2, price=120), 1)
+        main.shop_trade(mod.EVENT_SHOP_GRID, None, GOODS, 3000, filter_text=ORDER, save=True, counter='event')
+        assert made == {'scans': 2, 'bought': [(1001513, 4)]}
+
     @staticmethod
     def trade(monkeypatch, seen, unread=({}, {})):
         """
@@ -221,7 +271,7 @@ class TestFirst:
                                 others=tuple(o for o in GOODS if o.id in others))
                     for g, (left, others) in read.items()}
 
-        def buy(self, grid, dialog, card, count, candidates):
+        def buy(self, grid, dialog, card, count, candidates, receipt=None):
             made['bought'].append((card.goods.id, count))
             return count
         monkeypatch.setattr(Game, 'shop_scan', scan)
