@@ -1,5 +1,4 @@
 import re
-from collections import Counter
 from functools import cached_property
 
 import cv2
@@ -26,6 +25,8 @@ from module.device.control import insert_swipe
 from module.ocr.keyword import names_of, normalize
 from module.ocr.ocr import Ocr
 from tasks.base.page import page_duel_center, page_training
+from tasks.kibo.box_record import BoxRecord
+from tasks.kibo.keywords import KiboSpecies
 from tasks.kiboduel.plan import on_plane, tier_of
 from tasks.map.interact import WorldInteract
 
@@ -164,12 +165,24 @@ LESSON_CHEST_WAIT = 4
 # Battle (1280x720, measured on the live duels of 12-16):
 DECK_SIZE = 8
 FIELD_MAX = 3
-# Reads of the levels of 选择首发奇波 a card's level is voted from
-FIRST_READS = 3
+# Looks at the levels of 选择首发奇波: the cards slide in during the first, more of them read the still page alike
+FIRST_READS = 2
 # 选择首发奇波: the 8 cards of the deck upright in a row, "Lv N" under each
 FIRST_CARD_X0 = 268
 FIRST_CARD_PITCH = 105.9
 OCR_DUEL_FIRST = Ocr((200, 600, 1080, 622), name='OCR_DUEL_FIRST')
+# The card chosen there stands above the row in large, an arrow over it in the row. OCR takes the 3, 5 and 8 of the
+# small font for each other, the same way on every look at the still page (12-23: 80 as "LvBD", 32 as 52)
+OCR_FIRST_LARGE = Ocr((325, 391, 405, 412), name='OCR_FIRST_LARGE')
+OCR_FIRST_NAME = Ocr((290, 345, 440, 369), name='OCR_FIRST_NAME')
+FIRST_LARGE_ART = (290, 190, 440, 340)
+FIRST_ARROW_Y = (456, 469)
+# Seconds the cards may be looked at in large, 选择首发奇波 counts down from 15
+FIRST_LOOK = 6
+# Prep page: the own 8 cards, "Lv.N" under each
+PREP_CARD_X0 = 385
+PREP_CARD_PITCH = 106.7
+OCR_DUEL_PREP = Ocr((350, 587, 1165, 608), name='OCR_DUEL_PREP')
 # Own bar: portraits of the kibo on the field from x 217 (67 px each), then the diamonds
 RESERVE_X0 = 217
 RESERVE_PORTRAIT = 67
@@ -189,15 +202,44 @@ def parse_level(text):
         text (str): OCR of "Lv 20", "Ly20", "Lv.56"
 
     Returns:
-        int: The level, 0 if none
+        int: The level, 0 if none: "LvBD" and "LvB7" are no level, not 0 and not 7
     """
-    res = re.search(r'(\d+)$', text.replace(' ', ''))
+    res = re.search(r'[vy][vy.]*(\d{1,2})[^0-9a-z]*$', text.replace(' ', ''), re.IGNORECASE)
     return int(res.group(1)) if res else 0
+
+
+def level_votes(reads):
+    """
+    Args:
+        reads (list[list[int]]): Levels of the deck as read, 0 for a card not read
+
+    Returns:
+        list[set[int]]: The levels read for each card: one if all the reads agree, none if it was never read
+    """
+    return [{level for level in card if level} for card in zip(*reads)]
+
+
+def levels_filled(levels):
+    """
+    Args:
+        levels (list[int | None]): None for a level not known
+
+    Returns:
+        list[int]: What the cards are ordered by: one not known stands in the middle of the others, not behind them
+    """
+    known = sorted(level for level in levels if level)
+    middle = known[len(known) // 2] if known else 0
+    return [level or middle for level in levels]
 
 
 def first_level_area(index):
     x = round(FIRST_CARD_X0 + FIRST_CARD_PITCH * index)
     return x - 26, 601, x + 26, 621
+
+
+def prep_level_area(index):
+    x = round(PREP_CARD_X0 + PREP_CARD_PITCH * index)
+    return x - 30, 587, x + 30, 608
 
 
 def first_card_area(index):
@@ -216,6 +258,8 @@ def hand_card(index, count):
 class KiboDuelUI(WorldInteract):
     # If duel_talk() saw the row it was to tap
     duel_row_seen = False
+    # Levels of the own deck as read on the prep page
+    duel_prep = ()
 
     def duel_rows(self, name=None):
         """
@@ -395,6 +439,7 @@ class KiboDuelUI(WorldInteract):
             out: the screen choosing the first kibo (DUEL_FIRST), or the duel
         """
         logger.hr('Duel start', level=2)
+        self.duel_prep = []
         filled = False
         for _ in self.loop(timeout=60):
             if self.appear(DUEL_PAUSE) or self.appear(DUEL_FIRST):
@@ -408,6 +453,8 @@ class KiboDuelUI(WorldInteract):
                 # Loading, the first kibo countdown
                 continue
             if self.appear_then_click(DUEL_START, interval=5):
+                # From the page just left: no countdown runs here
+                self.duel_prep = self.duel_prep_levels()
                 continue
             if self.appear(DUEL_TEAM_SHORT):
                 if self.appear_then_click(DUEL_EDIT, interval=5):
@@ -457,6 +504,102 @@ class KiboDuelUI(WorldInteract):
         """
         crops = [crop(self.device.image, first_level_area(i), copy=False) for i in range(DECK_SIZE)]
         return [parse_level(text) for text, _ in OCR_DUEL_FIRST.ocr_multi_lines(crops)]
+
+    def duel_prep_levels(self):
+        """
+        Returns:
+            list[int]: Levels of the own 8 cards, in the order of 选择首发奇波, 0 if not read
+
+        Pages:
+            in: the duel prep page
+        """
+        crops = [crop(self.device.image, prep_level_area(i), copy=False) for i in range(DECK_SIZE)]
+        return [parse_level(text) for text, _ in OCR_DUEL_PREP.ocr_multi_lines(crops)]
+
+    def duel_first_chosen(self):
+        """
+        Returns:
+            int: The card of 选择首发奇波 the arrow stands over, -1 if none
+
+        Pages:
+            in: DUEL_FIRST
+        """
+        y1, y2 = FIRST_ARROW_Y
+        for i in range(DECK_SIZE):
+            x = round(FIRST_CARD_X0 + FIRST_CARD_PITCH * i)
+            if self.device.image[y1:y2, x - 2:x + 3].min(axis=2).max() > 240:
+                return i
+        return -1
+
+    def duel_first_look(self, index, votes, limit):
+        """
+        Choose a card to see it in large, where its level is read well. The first kibo is chosen after it.
+
+        Args:
+            index (int): The card, from the left
+            votes (set[int]): The levels read for it in small
+            limit (Timer): Of all the looks
+
+        Returns:
+            int | None: Its level: one of `votes` if there are any, or the one level the 奇波盘点 knows of its species
+
+        Pages:
+            in: DUEL_FIRST
+            out: DUEL_FIRST
+        """
+        before = None
+        last = None
+        name = ''
+        tap = Timer(1.5)
+        for _ in self.loop(timeout=2.5):
+            if limit.reached() or not self.appear(DUEL_FIRST):
+                break
+            art = crop(self.device.image, FIRST_LARGE_ART)
+            if self.duel_first_chosen() != index:
+                before = art
+                if tap.reached():
+                    self.device.click(ClickButton(first_card_area(index), name=f'DUEL_FIRST_{index + 1}'))
+                    tap.reset()
+                continue
+            if before is not None and cv2.absdiff(before, art).mean() < 5:
+                # Still the card chosen before
+                continue
+            read = (OCR_FIRST_NAME.ocr_single_line(self.device.image),
+                    parse_level(OCR_FIRST_LARGE.ocr_single_line(self.device.image)))
+            name = read[0]
+            if read == last:
+                if read[1] and (not votes or read[1] in votes):
+                    return read[1]
+                break
+            last = read
+        species = KiboSpecies.find_ocr(name) if name else None
+        if species is None:
+            return None
+        known = {kibo.level for kibo in BoxRecord.for_config(self.config).kibo if kibo.species_id == species.id}
+        known = known & votes if votes else known
+        return known.pop() if len(known) == 1 else None
+
+    def duel_deck_read(self, reads, look=True):
+        """
+        Args:
+            reads (list[list[int]]): Levels of the cards of 选择首发奇波, of several looks
+            look (bool): Look at the cards in large whose reads differ, or that were not read
+
+        Returns:
+            list[int | None]: Levels of the deck, None for one that is not known
+
+        Pages:
+            in: DUEL_FIRST
+            out: DUEL_FIRST
+        """
+        votes = level_votes([*reads, self.duel_prep] if len(self.duel_prep) == DECK_SIZE and look else reads)
+        levels = [next(iter(card)) if len(card) == 1 else None for card in votes]
+        limit = Timer(FIRST_LOOK).start()
+        for i, level in enumerate(levels):
+            if level is None and look and not limit.reached():
+                levels[i] = self.duel_first_look(i, votes[i], limit)
+                logger.info(f'Duel card {i + 1}: read as {sorted(votes[i])}, level {levels[i]}')
+        return levels
 
     def duel_reserve(self):
         """
@@ -523,7 +666,7 @@ class KiboDuelUI(WorldInteract):
             out: DUEL_VICTORY or DUEL_DEFEAT
         """
         logger.hr('Duel play', level=2)
-        # Levels of the deck as read on 选择首发奇波, what DuelRecord compares decks by
+        # Levels of the deck on 选择首发奇波, what DuelRecord compares decks by
         self.duel_deck = []
         # Levels of the cards in hand, in hand order (the deck's), None until read
         hand = None
@@ -551,15 +694,15 @@ class KiboDuelUI(WorldInteract):
                     continue
             if self.appear(DUEL_FIRST):
                 if hand is None:
-                    # The cards slide in and OCR misreads a level at times (57 as "LvB7", 1 as "Ly13"): the most
-                    # frequent level of each card over three reads
+                    # The cards slide in and OCR misreads a level at times
                     first_reads.append(self.duel_first_levels())
                     if len(first_reads) < FIRST_READS:
                         continue
-                    levels = [Counter(card).most_common(1)[0][0] for card in zip(*first_reads)]
-                    self.duel_deck = levels
+                    # The guide of a lesson says which card to choose
+                    read = self.duel_deck_read(first_reads, look=not lesson)
+                    self.duel_deck = levels = levels_filled(read)
                     first = max(range(len(levels)), key=lambda i: (levels[i], -i))
-                    logger.info(f'Duel deck levels {levels}, first kibo: card {first + 1}')
+                    logger.info(f'Duel deck levels {read}, first kibo: card {first + 1}')
                     self.device.click(ClickButton(first_card_area(first), name=f'DUEL_FIRST_{first + 1}'))
                     hand = levels[:first] + levels[first + 1:]
                 continue
