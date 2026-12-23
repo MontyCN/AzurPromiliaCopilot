@@ -362,7 +362,7 @@ class TestBagStock:
         rune_c = Item.find(TalentRune.find(35).item)  # 垂光镇厄·辉
 
         page = [0]
-        drags = [0, None, 0, None, None, None]
+        drags = [0, None, 0, None, None]
         seen_targets = []
 
         class BagScrollDevice(SimDevice):
