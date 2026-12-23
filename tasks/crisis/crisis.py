@@ -47,6 +47,8 @@ TIER_BADGE = 26
 TIER_BOTTOM = 530
 # Clicks on a tier that is not seen selected before it is given up
 TIER_CLICKS = 5
+# Drags of the column at most, it has two ends
+TIER_DRAGS = 4
 ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI']
 
 
@@ -66,6 +68,11 @@ def normalize_name(text):
 
 class Crisis(Combat):
     crisis_stage: CrisisStage = None
+    # What was read stays valid while the page is open: the tiers and where they are, the rows at the start of the
+    # list of the selected tier, and if that list stands still
+    crisis_column: dict[str, BoxedResult] = {}
+    crisis_places: dict[CrisisStage, BoxedResult] = {}
+    crisis_rows_still = False
 
     @property
     def crisis_tier(self):
@@ -113,6 +120,9 @@ class Crisis(Combat):
         if tiers:
             start = sum(row.center[1] - TIER_PITCH * ROMAN.index(tier) for tier, row in tiers.items()) / len(tiers)
             index = round((y - start) / TIER_PITCH)
+            if abs(y - start - index * TIER_PITCH) > TIER_PITCH / 8:
+                # The column is not where it was read
+                return None
             return ROMAN[index] if 0 < index < len(ROMAN) else None
         text = Ocr((28, y - 20, 92, y + 20), name='CrisisTierSelected').ocr_single_line(self.device.image)
         return normalize_tier(text) or None
@@ -124,44 +134,47 @@ class Crisis(Combat):
             out: page_crisis, tier selected
         """
         logger.hr('Crisis tier set', level=2)
+        # One reading of the column is enough to click a tier and to see it selected by the place of its badge
+        tiers = self.crisis_column
         click_timer = Timer(2, count=3)
-        swipe_timer = Timer(3, count=3)
         clicks = 0
+        drags = 0
         lifts = 0
         for _ in self.loop(skip_first=skip_first_screenshot, timeout=30):
-            tiers = self.crisis_tiers()
-            selected = self.crisis_tier_selected(tiers)
+            selected = self.crisis_tier_selected(tiers) if tiers else None
+            if selected != tier:
+                if clicks and not click_timer.reached():
+                    continue
+                if selected is None or clicks:
+                    tiers = self.crisis_column = self.crisis_tiers()
+                    selected = self.crisis_tier_selected(tiers)
             logger.attr('CrisisTier', selected)
             if selected == tier:
                 return True
             if not tiers:
                 # The page is still opening, a drag now would only move the column to its other end
                 continue
-            if tier in tiers:
-                box = tiers[tier].box
-                if (box[1] + box[3]) / 2 > TIER_BOTTOM and lifts < 2:
-                    if swipe_timer.reached():
-                        self.device.drag((60, 420), (60, 200), name='CRISIS_TIER_SWIPE')
-                        swipe_timer.reset()
-                        lifts += 1
-                    continue
-                if click_timer.reached():
-                    if clicks >= TIER_CLICKS:
-                        break
-                    button = ClickButton(tuple(int(v) for v in box), name=f'CRISIS_TIER_{tier}')
-                    self.device.click(button)
-                    click_timer.reset()
-                    clicks += 1
+            if tier in tiers and (tiers[tier].center[1] <= TIER_BOTTOM or lifts >= 2):
+                if clicks >= TIER_CLICKS:
+                    break
+                self.device.click(ClickButton(tuple(int(v) for v in tiers[tier].box), name=f'CRISIS_TIER_{tier}'))
+                click_timer.reset()
+                clicks += 1
+                self.crisis_places = {}
+                self.crisis_rows_still = False
                 continue
             # The column shows four or five of the six tiers
-            if swipe_timer.reached():
-                visible = [ROMAN.index(t) for t in tiers] + ([ROMAN.index(selected)] if selected else [])
-                if ROMAN.index(tier) > max(visible):
-                    self.device.drag((60, 420), (60, 200), name='CRISIS_TIER_SWIPE')
-                else:
-                    self.device.drag((60, 200), (60, 420), name='CRISIS_TIER_SWIPE')
-                swipe_timer.reset()
-                continue
+            if drags >= TIER_DRAGS:
+                break
+            visible = [ROMAN.index(t) for t in tiers] + ([ROMAN.index(selected)] if selected else [])
+            if tier in tiers or ROMAN.index(tier) > max(visible):
+                self.device.drag((60, 420), (60, 200), name='CRISIS_TIER_SWIPE')
+            else:
+                self.device.drag((60, 200), (60, 420), name='CRISIS_TIER_SWIPE')
+            drags += 1
+            lifts += tier in tiers
+            self.wait_until_stable(ClickButton(OCR_CRISIS_TIER, name='CRISIS_TIERS'), timeout=Timer(3, count=6))
+            tiers = {}
         if clicks:
             # The clicks given up here are not to stop the task at a later button
             self.device.click_record_remove(f'CRISIS_TIER_{tier}')
@@ -176,35 +189,55 @@ class Crisis(Combat):
         """
         logger.hr('Crisis stage set', level=2)
         names = [normalize_name(n.strip()) for n in (stage.cn, stage.jp) if n]
-        click_timer = Timer(2, count=3)
-        # To the end of the list and back to its start
-        down, drags, edge = True, 0, None
+        others = [other for other in CrisisStage.all() if other.difficulty == stage.difficulty]
+        # The title changes with a click only
+        title_timer = Timer(2, count=3).start()
+        place = self.crisis_places.get(stage)
+        clicked = False
+        # To one end of the list, then to the other
+        down, turned, drags, edge = True, False, 0, None
         for _ in self.loop(skip_first=skip_first_screenshot, timeout=60):
             title = Ocr(OCR_CRISIS_TITLE, name='CrisisTitle').detect_and_ocr(self.device.image)
             if any(name in normalize_name(r.ocr_text) for r in title for name in names):
                 logger.info(f'Stage selected: {stage.name}')
                 return True
-            if click_timer.reached():
-                read = self.crisis_rows_read()
-                for row in read:
-                    text = normalize_name(row.ocr_text)
-                    if any(name in text or (len(text) >= 4 and text in name) for name in names):
-                        self.device.click(ClickButton(row.box, name=f'CRISIS_STAGE_{stage.id}'))
-                        break
-                else:
-                    last = normalize_name(read[-1 if down else 0].ocr_text) if read else None
-                    if last is not None and last == edge or drags >= ROW_DRAGS:
-                        if not down:
-                            logger.warning(f'Stage {stage.cn} not in the list')
-                            break
-                        down, drags = False, 0
-                        last = normalize_name(read[0].ocr_text) if read else None
-                    edge = last
-                    if read:
-                        self.crisis_rows_drag(down=down)
-                        drags += 1
-                click_timer.reset()
+            if clicked and not title_timer.reached():
                 continue
+            clicked = False
+            while not clicked:
+                self.crisis_rows_wait()
+                if place is None:
+                    read = self.crisis_rows_read()
+                    for row in read:
+                        text = normalize_name(row.ocr_text)
+                        if any(name in text or (len(text) >= 4 and text in name) for name in names):
+                            place = row
+                            break
+                if place is not None:
+                    self.device.click(ClickButton(place.box, name=f'CRISIS_STAGE_{stage.id}'))
+                    title_timer.reset()
+                    clicked = True
+                    # Not selected by this click: the rows are read again
+                    place = None
+                    continue
+                if not read:
+                    self.crisis_rows_still = False
+                    break
+                if not drags and not turned and stage.kind == 'regular':
+                    # The regular stages are in the order of their numbers
+                    seen = [other for other in self.crisis_rows_match(read, others) if other.kind == 'regular']
+                    down = not seen or any(other.id < stage.id for other in seen)
+                last = normalize_name(read[-1 if down else 0].ocr_text)
+                if last == edge or drags >= ROW_DRAGS:
+                    if turned:
+                        logger.warning(f'Stage {stage.cn} not in the list')
+                        return False
+                    down, turned, drags = not down, True, 0
+                    last = normalize_name(read[-1 if down else 0].ocr_text)
+                edge = last
+                self.crisis_rows_drag(down=down)
+                self.crisis_places = {}
+                drags += 1
         logger.warning(f'Crisis stage {stage.name} not selected')
         return False
 
@@ -292,6 +325,34 @@ class Crisis(Combat):
         """
         p1, p2 = (400, 500), (400, 260)
         self.device.drag(*((p1, p2) if down else (p2, p1)), name='CRISIS_ROWS_SWIPE')
+        self.crisis_rows_still = False
+
+    def crisis_rows_wait(self):
+        """
+        After a drag, a click on a tier or the page opening the list moves, else it is where it was
+        """
+        if not self.crisis_rows_still:
+            self.wait_until_stable(ClickButton(OCR_CRISIS_ROWS, name='CRISIS_ROWS'), timeout=Timer(3, count=6))
+            self.crisis_rows_still = True
+
+    @staticmethod
+    def crisis_rows_match(read, stages):
+        """
+        Args:
+            read (list[BoxedResult]): crisis_rows_read()
+            stages (list[CrisisStage]):
+
+        Returns:
+            dict[CrisisStage, BoxedResult]: Stages whose whole name was read, and their row
+        """
+        found = {}
+        for row in read:
+            text = normalize_name(row.ocr_text)
+            for stage in stages:
+                if stage not in found and any(normalize_name(name) in text for name in (stage.cn, stage.jp) if name):
+                    found[stage] = row
+                    break
+        return found
 
     def crisis_rows(self, tier):
         """
@@ -310,30 +371,31 @@ class Crisis(Combat):
         rows = {}
         drags = 0
         edge = None
+        old_list = Timer(3, count=3).start()
         while 1:
-            self.wait_until_stable(ClickButton(OCR_CRISIS_ROWS, name='CRISIS_ROWS'), timeout=Timer(3, count=6))
+            self.crisis_rows_wait()
             read = self.crisis_rows_read()
-            for row in read:
-                text = normalize_name(row.ocr_text)
-                for stage in stages:
-                    if stage not in rows and any(
-                            normalize_name(name) in text for name in (stage.cn, stage.jp) if name):
-                        y = row.center[1]
-                        disc = self.device.image[y - 8:y + 8, 164:180].astype(int)
-                        rows[stage] = float((disc.max(axis=2) - disc.min(axis=2)).mean()) > GRADE_SATURATION
-                        break
+            places = self.crisis_rows_match(read, [stage for stage in stages if stage not in rows])
+            for stage, row in places.items():
+                y = row.center[1]
+                disc = self.device.image[y - 8:y + 8, 164:180].astype(int)
+                rows[stage] = float((disc.max(axis=2) - disc.min(axis=2)).mean()) > GRADE_SATURATION
+            if not rows and not old_list.reached():
+                # The tier is selected before its list is there
+                self.crisis_rows_still = False
+                continue
+            if not drags:
+                # The list is moved back to here
+                self.crisis_places = places
             # A list that is not full is not dragged; at the end of one its last row stays the same
             last = normalize_name(read[-1].ocr_text) if read else None
             if len(read) < ROWS_SHOWN - 1 or last == edge or drags >= ROW_DRAGS or all(s in rows for s in regular):
                 break
             edge = last
             self.crisis_rows_drag()
-            self.device.screenshot()
             drags += 1
         for _ in range(drags):
             self.crisis_rows_drag(down=False)
-        if drags:
-            self.device.screenshot()
         missing = [stage.cn.strip() for stage in regular if stage not in rows]
         text = f'{ROMAN[tier]}: read {len(regular) - len(missing)} of {len(regular)}'
         if missing:
@@ -385,6 +447,8 @@ class Crisis(Combat):
         if self.combat_defeated:
             logger.warning(f'Lost the fight of {stage.cn}')
         self.ui_ensure(page_crisis)
+        # The page was opened anew
+        self.crisis_column, self.crisis_places, self.crisis_rows_still = {}, {}, False
         return bool(self.combat_claimed) and not self.combat_defeated
 
     def crisis_top(self):
@@ -412,6 +476,7 @@ class Crisis(Combat):
                 top = max(tiers)
                 still = 0
             if top == len(ROMAN) - 1 or still >= 2:
+                self.crisis_column = column
                 break
             if settle.reached():
                 # Two drags without a higher one: the end of the column, or locks from here

@@ -123,11 +123,14 @@ class TestStageList:
         main = Crisis(Config('template'), device=StageList(clock))
         device = main.device
 
+        main.reads = 0
+
         class ListOcr:
             def __init__(self, area, name=''):
                 pass
 
             def ocr_multi_lines(self, images):
+                main.reads += 1
                 # The number of the stage is the darkness of the first pixel of its mark
                 return [(stages[int(image[13, 10, 0])].cn + '……', 0.9) for image in images]
 
@@ -169,6 +172,44 @@ class TestStageList:
         assert main.crisis_stage_set(main.stages[index])
         assert main.device.selected == index
 
+    @pytest.mark.parametrize('index,reads,drags', [(0, 0, 0), (7, 0, 0), (9, 2, 1)])
+    def test_select_after_reading(self, main, index, reads, drags):
+        """12-23: 13 to 27 s for a stage, the rows just read were read again"""
+        main.crisis_rows(5)
+        main.reads = 0
+        main.device.drags.clear()
+        assert main.crisis_stage_set(main.stages[index])
+        assert main.device.selected == index
+        assert (main.reads, len(main.device.drags), len(main.device.clicks)) == (reads, drags, 1)
+
+    def test_select_above(self, main):
+        """The numbers of the rows tell the direction, not to the end of the list first"""
+        main.device.start = 2
+        assert main.crisis_stage_set(main.stages[0])
+        assert len(main.device.drags) == 1
+
+    def test_place_is_wrong(self, main):
+        """A remembered row that selects another stage: the rows are read again"""
+        main.crisis_rows(5)
+        main.crisis_places = {main.stages[0]: main.crisis_places[main.stages[3]]}
+        assert main.crisis_stage_set(main.stages[0])
+        assert main.device.selected == 0
+        assert len(main.device.clicks) == 2
+
+    def test_list_of_the_tier_before(self, main):
+        """The tier is selected while the list still shows the stages of the last one"""
+        stages = main.stages[:]
+        main.stages[:] = sorted([stage for stage in CrisisStage.all() if stage.difficulty == 6
+                                 and stage.kind == 'regular'], key=lambda stage: stage.id)
+        read = main.crisis_rows_read
+
+        def late():
+            rows = read()
+            main.stages[:] = stages
+            return rows
+        main.crisis_rows_read = late
+        assert list(main.crisis_rows(5)) == stages
+
 
 def test_exclamation_marks():
     from tasks.crisis.crisis import normalize_name
@@ -195,7 +236,10 @@ class ColumnCrisis(Crisis):
         first = 1 if self.device.top else 2
         return {ROMAN[first + i]: (155 if self.device.top else 132) + 97 * i for i in range(5)}
 
+    reads = 0
+
     def crisis_tiers(self):
+        self.reads += 1
         if self.device.opening > 0:
             self.device.opening -= 1
             return {}
@@ -234,6 +278,31 @@ class TestTierSet:
         main = self.make(clock, top=top, selected='III')
         assert main.crisis_tier_set(tier)
         assert main.device.selected == tier
+
+    def test_read_once(self, clock):
+        """12-23: 6 to 8 s for a tier, most of it three readings of the column"""
+        main = self.make(clock)
+        for tier in ('II', 'V', 'V', 'III'):
+            assert main.crisis_tier_set(tier)
+            assert main.device.selected == tier
+        assert main.reads == 1
+        assert len(main.device.clicks) == 3
+
+    def test_column_moved(self, clock):
+        """A badge between the places that were read is no tier"""
+        from alasio.base.image.imfile import image_load
+
+        from module.base.button import get_button
+        from assets.crisis.page.asset import CRISIS_TIER_SELECTED
+        import os
+        main = Crisis(Config('template'), device=ScreenshotDevice(image_load(
+            os.path.join(os.path.dirname(__file__), '../../collection/crisis/catalog_tier3.webp'))))
+        assert main.crisis_tier_selected() == 'III'
+        y = get_button(CRISIS_TIER_SELECTED).area[1] - 26
+        for shift, selected in ((0, 'III'), (23, None), (40, None)):
+            tiers = {tier: BoxedResult((30, y + shift + 97 * i - 20, 88, y + shift + 97 * i + 20), tier, 0.9)
+                     for i, tier in enumerate(('III', 'IV'))}
+            assert main.crisis_tier_selected(tiers) == selected
 
     def test_dead_button(self, clock):
         main = self.make(clock, dead=True)
