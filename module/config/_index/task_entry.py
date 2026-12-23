@@ -81,6 +81,10 @@ class TaskEntryGenerated(AlasioScheduler):
         from tasks.dungeon.dungeon import Dungeon
         Dungeon(config=self.config, device=self.device).run()
 
+    def EventSim(self):
+        from tasks.event.sim.sim import EventSim
+        EventSim(config=self.config, device=self.device).run()
+
     def Explore(self):
         from tasks.explore.explore import Explore
         Explore(config=self.config, device=self.device).run()

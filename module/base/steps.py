@@ -144,6 +144,13 @@ STEPS = {
     'Event road claim': ('活动关卡：领取指引之路奖励', 'Event stages: claim the rewards for stars and clears'),
     'Event clears: {} wins': ('活动关卡：补 {} 场通关次数', 'Event stages: {} more wins for the clears'),
     'Event shop {}': ('活动商店：{}', 'Event shop: {}'),
+    'Sim enter {}': ('养成活动：进入 {}', 'Training sim: open {}'),
+    'Sim start {}': ('养成活动：开始一局，目标结局 {}', 'Training sim: start a run for the ending {}'),
+    'Sim growth': ('养成活动：局外提升', 'Training sim: upgrades between runs'),
+    'Sim shop': ('养成活动：局内商店', 'Training sim: shop of the run'),
+    'Sim claim': ('养成活动：领取任务奖励', 'Training sim: claim the quests'),
+    'Sim endless trial, {} for {}': (
+        '养成活动：试炼，结局 {} 分，目标 {}', 'Training sim: trial with the ending of {}, for {}'),
     'Shop 闪亮奇珍': ('商店：闪亮奇珍', 'Shop: 闪亮奇珍'),
     'Shop scan {}': ('商店：查看货架', 'Shop: read the shelf'),
     'Buy {}({}) x{}': ('购买 {}（{}）×{}', 'Buy {} ({}) x{}'),

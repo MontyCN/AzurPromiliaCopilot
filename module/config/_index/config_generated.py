@@ -64,6 +64,10 @@ class ConfigGenerated(AlasioConfigBase):
     # Scheduler: "alasio.SchedulerU04"
     Redeem: "reward.Redeem"
 
+    # ----- EventSim -----
+    # Scheduler: "alasio.SchedulerU04"
+    EventSim: "reward.EventSim"
+
     """
     ========== nav: combat ==========
     """

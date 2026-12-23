@@ -87,6 +87,12 @@ What each task does, which setting decides, and whether it is on by default, in 
 - Claims the rewards for stars and clears. A stage your team loses is remembered, and the highest one it wins is played instead.
 - "Event Stages" can be switched off, or set to put the rest of the stamina into the event too.
 
+**Event Training Sims (花会缘结之约, 刃鸣！狩猎盛典！)**
+- Plays run after run to its ending: training, rest, outings, guild, hunts, shop, story options and the fights of the trials. It costs no stamina.
+- Every step is chosen by numbers: the gain on the screen, the chance to fail, the stamina and what is missing for the goal, with data from the game. It never confirms a dialog it does not know.
+- Missing endings first, then missions and rewards, and one go at the endless trial with a high score. Between runs it upgrades the supporters with the items of the event.
+- Off by default. You can pick one of the two events, all endings only or a certain ending, and limit the time of a turn. The game keeps a run that is not finished, the next turn goes on with it.
+
 **Stamina Potions**
 - Expiring potions (凝萃原初水滴) are used before they run out.
 - Normal potions (原初水滴) are not used by default. You can allow them when stamina is short and set how many to keep.

@@ -146,6 +146,11 @@ from module.base.button import ClickButton  # noqa: E402
 page_event_shop = Page(EVENT_SHOP_CHECK)
 page_event_stage.link(ClickButton((340, 640, 520, 666), name='EVENT_STAGE_GOTO_SHOP'), destination=page_event_shop)
 page_event_shop.link(MENU_CLOSE, destination=page_event_stage)
+# 花会缘结之约 and 刃鸣！狩猎盛典！, a training sim. A run in progress is behind it (tasks/event/sim). Its X is dark
+from assets.event.sim.asset import SIM_HUB_CHECK  # noqa: E402
+
+page_event_sim = Page(SIM_HUB_CHECK)
+page_event_sim.link(ClickButton((1218, 18, 1257, 57), name='SIM_HUB_CLOSE'), destination=page_event)
 
 """
 Commissions (combat), owned by tasks/combat, tasks/dungeon, tasks/weekly, tasks/crisis.

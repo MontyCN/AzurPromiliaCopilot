@@ -33,7 +33,6 @@ from tasks.freebies.notice import red_dots
 from tasks.grow.feed import stage_drops
 
 
-
 class EnlargedOcr(Ocr):
     """Small dim text: the names of locked stages on JP are only found in the enlarged image"""
     SCALE = 1.5

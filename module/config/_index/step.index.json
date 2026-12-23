@@ -476,6 +476,30 @@
       "zh-CN": "活动商店：{}",
       "en-US": "Event shop: {}"
     },
+    "Sim enter {}": {
+      "zh-CN": "养成活动：进入 {}",
+      "en-US": "Training sim: open {}"
+    },
+    "Sim start {}": {
+      "zh-CN": "养成活动：开始一局，目标结局 {}",
+      "en-US": "Training sim: start a run for the ending {}"
+    },
+    "Sim growth": {
+      "zh-CN": "养成活动：局外提升",
+      "en-US": "Training sim: upgrades between runs"
+    },
+    "Sim shop": {
+      "zh-CN": "养成活动：局内商店",
+      "en-US": "Training sim: shop of the run"
+    },
+    "Sim claim": {
+      "zh-CN": "养成活动：领取任务奖励",
+      "en-US": "Training sim: claim the quests"
+    },
+    "Sim endless trial, {} for {}": {
+      "zh-CN": "养成活动：试炼，结局 {} 分，目标 {}",
+      "en-US": "Training sim: trial with the ending of {}, for {}"
+    },
     "Shop 闪亮奇珍": {
       "zh-CN": "商店：闪亮奇珍",
       "en-US": "Shop: 闪亮奇珍"

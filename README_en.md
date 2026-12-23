@@ -30,6 +30,7 @@ APC starts the game, restarts it after the 04:00 reset to claim the monthly card
 
 - **Daily Commissions**: spends stamina on the materials your growth plan lacks most, claims chests at up to 3x so the same stamina takes fewer fights, and lowers the difficulty when a stage cannot be won.
 - **Weekly Remnant, Crisis**: the weekly rewards and the free keys are used up for you.
+- **Limited events**: the stages of 祖灵战歌 for the bonus claims of each day; the training sims 花会缘结之约 and 刃鸣！狩猎盛典！ are played run after run to their endings (still being tested, off by default).
 - **Stages you have never cleared**: where the game gives no auto battle, APC fights by hand with your team's skills, then reruns the stage on auto battle for the chest.
 - **Main quest stages, Training**: finishes first clears, three stars and training lessons for premium currency, with no stamina spent; 日渡尘影 and Trial of the Stars can be played stage by stage too (off by default).
 
