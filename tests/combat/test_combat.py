@@ -579,9 +579,13 @@ class TestManualFight:
         assert not main.is_auto_standby() and not main.is_auto_fighting()
         assert main.appear(COMBAT_APPROACH)
         inputs = manual_inputs(main)
+        # Its marker, "15m" a little to the right of the middle, is run at
+        from tests.combat.test_combat_manual import Stick
+        main.__dict__['joystick'] = Stick()
         main.combat_manual_reset()
         main.combat_manual_step()
-        assert inputs.held and inputs.held[0][0] == 0 and inputs.held[0][1] < 0
+        assert main.joystick.moves == [('steer', 1, True)]
+        assert not inputs.held and not inputs.taps
 
     @image('combat/manual_wave.webp')
     def test_uncleared_wave(self, main: Combat):

@@ -366,7 +366,7 @@ class CombatState(UI):
         """
         return Digit(OCR_COMBAT_DAMAGE, name='CombatDamage').ocr_single_line(self.device.image)
 
-    def combat_progress_update(self, hud=True):
+    def combat_progress_update(self, hud=True, read=True):
         """
         Track the damage dealt. Two reads in a row above the damage counted so far count with the lower one:
         the particles of a skill sometimes add a digit to a single read (31537 -> 234425 -> 36115), and damage
@@ -376,6 +376,7 @@ class CombatState(UI):
         Args:
             hud (bool): If the HUD is on screen. Without it (cutscenes, skill cut-ins, popups)
                 nothing is read and the time does not count.
+            read (bool): False on the way to the next place: the time counts, there is no damage to read
 
         Returns:
             float: Seconds since the damage dealt last increased
@@ -388,7 +389,7 @@ class CombatState(UI):
             self._progress_read = None
             return now - self._progress_time
         self._progress_seen = now
-        if now < self._progress_next:
+        if not read or now < self._progress_next:
             return now - self._progress_time
         self._progress_next = now + DAMAGE_INTERVAL
         damage = self.combat_damage()

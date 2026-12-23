@@ -334,6 +334,37 @@ class TestAuto:
         assert main.config.CrisisRunsToday.Value == 4
         assert main.delays == [{'server_update': True}]
 
+    def test_stages_without_a_walk_first(self, day):
+        # The order of the list on 12-23
+        main = StubCrisis({5: {10501: False, 10502: False, 10503: False, 10504: False, 10506: False}}, keys=10)
+        main.config.Crisis.KeyUse, main.config.Crisis.DailyRuns = 'fixed', 5
+        main.run()
+        assert [stage for stage, _ in main.runs][:4] == [10503, 10504, 10501, 10502]
+
+    def test_unproven_way(self, day):
+        # 10506, 10606, 10404: the way to their second place is over boulders, no fight walked it yet
+        main = StubCrisis({6: {10606: False, 10602: False}}, keys=9)
+        main.run()
+        assert main.runs[0] == (10602, 1)
+        assert not [stage for stage, _ in main.runs if stage == 10606]
+        # Nothing else on the tier: the one below, not given up as lost
+        main = StubCrisis({6: {10606: False}, 5: {10501: True}}, keys=9)
+        main.run()
+        assert main.runs == [(10501, 4)]
+        # Cleared before, it is farmed only where nothing else is
+        main = StubCrisis({6: {10606: True, 10603: True}}, keys=9)
+        main.run()
+        assert main.runs == [(10603, 4)]
+        main = StubCrisis({6: {10606: True}}, keys=9)
+        main.run()
+        assert main.runs == [(10606, 4)]
+
+    def test_unproven_way_below(self, day):
+        main = StubCrisis({6: {10601: True}, 4: {10404: False}}, keys=9)
+        main.config.Crisis.LowerFirstClears = True
+        main.run()
+        assert main.runs == [(10601, 4)]
+
     def test_first_clears_below_off(self, day):
         main = StubCrisis({6: {10601: True}, 5: {10501: False}}, keys=9)
         main.run()

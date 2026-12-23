@@ -126,7 +126,11 @@ class MarkerIcon:
             size = (round(data.shape[1] * scale), round(data.shape[0] * scale))
             rgb = cv2.cvtColor(cv2.resize(data[:, :, :3], size, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
             mask = (cv2.resize(data[:, :, 3], size, interpolation=cv2.INTER_AREA) >= 200).astype(np.uint8)
-            self.templates.append((rgb, cv2.merge([mask] * 3)))
+            # Only the opaque part, the match of a blob costs a fifth: its middle from the middle of the icon
+            ys, xs = np.nonzero(mask)
+            x1, y1, x2, y2 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+            offset = size[0] / 2 - (x1 + x2) / 2, size[1] / 2 - (y1 + y2) / 2
+            self.templates.append((rgb[y1:y2, x1:x2], cv2.merge([mask[y1:y2, x1:x2]] * 3), offset))
 
     @classmethod
     def of(cls, quest_type=1):
@@ -141,9 +145,9 @@ class MarkerIcon:
             tuple[float, tuple[float, float]]: Best similarity near `point` and the icon centre there
         """
         best = (0., point)
-        for rgb, mask in self.templates:
+        for rgb, mask, (dx, dy) in self.templates:
             h, w = rgb.shape[:2]
-            x1, y1 = int(point[0] - w / 2 - radius), int(point[1] - h / 2 - radius)
+            x1, y1 = int(point[0] - dx - w / 2 - radius), int(point[1] - dy - h / 2 - radius)
             ox, oy = max(x1, 0), max(y1, 0)
             crop = image[oy:y1 + h + 2 * radius, ox:x1 + w + 2 * radius]
             if crop.shape[0] < h or crop.shape[1] < w:
@@ -152,7 +156,7 @@ class MarkerIcon:
             result[~np.isfinite(result)] = 0
             _, similarity, _, loc = cv2.minMaxLoc(result)
             if similarity > best[0]:
-                best = (float(similarity), (ox + loc[0] + w / 2, oy + loc[1] + h / 2))
+                best = (float(similarity), (ox + loc[0] + w / 2 + dx, oy + loc[1] + h / 2 + dy))
         return best
 
 

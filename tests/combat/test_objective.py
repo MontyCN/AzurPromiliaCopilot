@@ -1,9 +1,12 @@
+import cv2
+import pytest
 from alasio.testing.screenshot import image
 
 from assets.combat.objective.asset import OBJECTIVE_CHECK
 from tasks.combat.marker_walk import dungeon_marker
 from tasks.combat.objective import match_objective, objective_action, read_objective
 from tasks.training.training import Training
+from tests.combat.test_combat_manual import fighter
 
 
 class TestObjectiveLine:
@@ -33,6 +36,50 @@ class TestObjectiveLine:
         marker = dungeon_marker(main.device.image)
         assert marker is not None and marker.distance == 8
         assert marker.side == 'right' and marker.bearing > 45
+
+
+class TestApproach:
+    """前往调查 of a fight by hand"""
+
+    @staticmethod
+    def frame(point=None):
+        """The start of a fight, its marker "15m" at (657, 222), moved to `point`"""
+        out = cv2.cvtColor(cv2.imread('collection/combat/manual_approach.webp'), cv2.COLOR_BGR2RGB)
+        if point is not None:
+            marker = out[204:264, 627:689].copy()
+            out[204:264, 627:689] = 90
+            x, y = point[0] - 30, point[1] - 18
+            out[y:y + 60, x:x + 62] = marker
+        return out
+
+    def fight(self, *frames):
+        main = fighter(*frames)
+        # The step of Combat, fighter() puts a counter in its place
+        del main.combat_manual_step
+        main.combat_manual_reset()
+        main.approach_walk_reset()
+        return main
+
+    def test_ahead(self):
+        main = self.fight(self.frame())
+        main.combat_manual_step()
+        assert main.joystick.moves == [('steer', 1, True)]
+
+    @pytest.mark.parametrize('point, side', [
+        # 危机讨伐 V and VI, 12-22: she ran straight ahead there, the distance went from 19 m to 59 m
+        ((1051, 326), 1), ((1018, 263), 1), ((917, 186), 1), ((905, 180), 1), ((875, 167), 1),
+        ((224, 367), -1), ((247, 438), -1)])
+    def test_held_turns_the_view(self, point, side):
+        main = self.fight(self.frame(point))
+        main.combat_manual_step()
+        assert main.joystick.moves == [('turn', 45 * side)]
+
+    def test_no_finger_left_on_the_joystick(self):
+        main = self.fight(self.frame())
+        main.combat_manual_step()
+        assert main.joystick.point is not None
+        main.approach_walk_end()
+        assert main.joystick.point is None
 
 
 class TestObjectiveWords:

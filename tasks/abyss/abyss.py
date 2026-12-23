@@ -628,7 +628,7 @@ class AbyssUI(Combat):
                     return True
         return False
 
-    def combat_progress_update(self, hud=True):
+    def combat_progress_update(self, hud=True, read=True):
         # No damage row on this HUD, the timer of the stage ends a fight that does not progress.
         # On dual-team stages, a non-HUD gap (loading screen between 第1间 and 第2间) triggers a room check.
         if not hud:

@@ -243,7 +243,7 @@ class TestWalk:
         monkeypatch.setattr(chest_goal, 'chest_indicators', lambda main: [ChestIndicator((660, 300), 12)])
         main = fighter(frame('combat/manual_cleared'))
         main.combat_chest_step()
-        main._chest_walked = 5
+        main._chest_walk.walked = 5
         main.combat_chest_step()
         assert ('jump',) in main.joystick.moves
 
