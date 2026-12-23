@@ -3,18 +3,66 @@ What APC remembers of a shop between two runs, so that a scan of its grid is not
 config/<config>.shop_memory.json through ConfigFile, by shop and by the language of the game (each server has an account
 of its own):
 
-    {"version": 1, "shops": {"shiny": {"cn": {"key": ["0.4.17", ...], "sold": {"2030307": 1798000000.0}}}}}
+    {"version": 1, "shops": {"shiny": {"cn": {"key": ["5f0c...", ...], "sold": {"2030307": 1798000000.0}}}}}
 
-`key` is the version of APC and the settings the memory was made with. With another one it is not used: after an update
-or a change of the settings the shop is read in full again.
+`key` is a fingerprint() of what reads the shop, and the settings the memory was made with. With another one it is not
+used: after an update that changed the shop code, the goods or the templates, or a change of the settings, the shop is
+read in full again. Other updates leave it alone.
 """
+import hashlib
+import os
+import re
 import time
 
 from module.base.lang import game_lang
 from module.base.server_day import server_date, server_week
 from module.config.config_file import ConfigFile
-from module.pause import apc_version
 from tasks.shop.keywords import ShopGoods
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# What decides which cards are read, which goods they are and what is bought, for every shop with a memory
+SHOP_CODE = (
+    'tasks/shop/clerk.py', 'tasks/shop/memory.py', 'tasks/shop/planner.py', 'tasks/shop/ui.py',
+    'tasks/shop/keywords/__init__.py', 'tasks/shop/keywords/classes.py', 'tasks/shop/keywords/goods.py',
+    'tasks/shop/keywords/shop.py', 'module/base/number.py', 'module/ocr/keyword.py', 'module/ocr/ocr.py',
+    'module/ui/draggable_list.py')
+
+
+def template_files(template, lang):
+    """
+    Args:
+        template (str): 'assets/event/shop/EVENT_SHOP_CHECK'
+        lang (str): 'cn' or 'jp'
+
+    Returns:
+        list[str]: Files the client of this language is compared with, the CN ones where it has none of its own
+    """
+    folder, name = os.path.split(template)
+    path = os.path.join(ROOT, folder)
+    files = sorted(os.listdir(path)) if os.path.isdir(path) else []
+    own = [f for f in files if re.fullmatch(rf'{name}\.{lang}(\.\d+)?\.webp', f)]
+    return [f'{folder}/{f}' for f in own or files if own or re.fullmatch(rf'{name}(\.\d+)?\.webp', f)]
+
+
+def fingerprint(code=(), templates=(), lang=None):
+    """
+    Args:
+        code (tuple[str, ...]): Files of this shop next to SHOP_CODE, from the root of APC
+        templates (tuple[str, ...]): template_files()
+        lang (str): Default the language of the connected game
+
+    Returns:
+        str: Another one when any of the files changed
+    """
+    digest = hashlib.sha256()
+    for file in (*SHOP_CODE, *code, *(f for t in templates for f in template_files(t, lang or game_lang()))):
+        try:
+            with open(os.path.join(ROOT, file), 'rb') as f:
+                data = f.read()
+        except OSError:
+            data = b''
+        digest.update(f'{file} {len(data)}\n'.encode() + data)
+    return digest.hexdigest()[:16]
 
 
 def is_refreshed(goods, since):
@@ -37,6 +85,10 @@ def is_refreshed(goods, since):
 
 
 class ShopMemory:
+    # Files of the shop, see fingerprint()
+    code = ()
+    templates = ()
+
     def __init__(self, config, name, settings=()):
         """
         Args:
@@ -46,11 +98,11 @@ class ShopMemory:
         """
         self.config = config
         self.name = name
-        self.key = [apc_version(), *(list(v) if isinstance(v, tuple) else v for v in settings)]
+        self.key = [fingerprint(self.code, self.templates), *(list(v) if isinstance(v, tuple) else v for v in settings)]
         file = self._file()
         shops = {} if config.is_template_config or not file.exists() else file.load().get('shops', {})
         data = shops.get(name, {}).get(game_lang(), {})
-        # Whether the shop was read with this version and these settings before
+        # Whether the shop was read with this code and these settings before
         self.known = data.get('key') == self.key
         self.data = data
 
@@ -81,7 +133,7 @@ class SoldOut(ShopMemory):
 
     A periodic goods stays in the grid with 0 left. A permanent one leaves it, and a drag that went too far or a name
     that was not read looks the same: it is `missed` after one scan and `gone` after the second one that passed its
-    section without it. `gone` counts as `missed` again after an update.
+    section without it. `gone` counts as `missed` again with another `key`.
     """
 
     def __init__(self, config, name, settings=(), level=0):

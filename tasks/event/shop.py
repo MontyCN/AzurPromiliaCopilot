@@ -50,6 +50,11 @@ EVENT_SHOP_DIALOG = ShopDialog(
 OCR_EVENT_POINTS = PriceBarOcr((996, 24, 1094, 52), name='OCR_EVENT_POINTS')
 
 
+class EventShopMemory(ShopMemory):
+    code = ('tasks/event/shop.py',)
+    templates = ('assets/event/shop/EVENT_SHOP_CHECK', 'assets/freebies/SHOP_DIALOG_CLOSE')
+
+
 class EventShop(ShopClerk, EventPage):
     @staticmethod
     def event_shops(event):
@@ -195,9 +200,9 @@ class EventShop(ShopClerk, EventPage):
         `goods` is empty after a purchase.
 
         Returns:
-            ShopMemory:
+            EventShopMemory:
         """
-        return ShopMemory(self.config, f'event_{event.id}', (conf.First, conf.Filter))
+        return EventShopMemory(self.config, f'event_{event.id}', (conf.First, conf.Filter))
 
     @staticmethod
     def event_shop_learn(memory, cards, balance):

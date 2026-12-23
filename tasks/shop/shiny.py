@@ -65,6 +65,11 @@ def guide_shiny_goods():
                 or goods.period == 'permanent' and goods.price < weekly.get(goods.item[:2], 0))]
 
 
+class ShinyMemory(SoldOut):
+    code = ('tasks/shop/shiny.py',)
+    templates = ('assets/home/scene/RARE_SHOP_CHECK', 'assets/home/scene/RARE_BUY', 'assets/freebies/SHOP_DIALOG_CLOSE')
+
+
 class ShinyShop(ShopClerk):
     def shop_reserve(self):
         """
@@ -126,7 +131,7 @@ class ShinyShop(ShopClerk):
         # the cards are told apart among every goods of the page, the guide only narrows what is bought
         candidates = [g for shop in SHINY_SHOPS for g in shop.goods]
         settings = (conf.Filter, conf.WeeklySpend, reserve, guide)
-        memory = SoldOut(self.config, 'shiny', settings, level=known_player_level(self.config, default=0))
+        memory = ShinyMemory(self.config, 'shiny', settings, level=known_player_level(self.config, default=0))
         sold = memory.goods()
         logger.attr('ShinySoldOut', ', '.join(f'{g.cn}({g.id})' for g in sold) or 'not known, read everything')
         schedule = ('gacha', 'stamina', 'runes', 'materials', 'exp') if guide else conf.Filter

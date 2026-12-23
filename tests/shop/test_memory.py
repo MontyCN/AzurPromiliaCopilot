@@ -1,4 +1,5 @@
 """What a shop remembers between two runs, on a grid of views in place of the game"""
+import os
 import random
 from datetime import datetime
 from types import SimpleNamespace
@@ -27,12 +28,12 @@ WEDNESDAY = datetime(2026, 12, 23, 8, tzinfo=SERVER_TZ)
 @pytest.fixture
 def day(monkeypatch, tmp_path):
     """The clock of the memory, its file, and no other setting of an account than the ones of a test"""
-    now = SimpleNamespace(time=WEDNESDAY, level=45, version='0.4.17', file={})
+    now = SimpleNamespace(time=WEDNESDAY, level=45, code='a', file={})
     at = SimpleNamespace(time=lambda: now.time.timestamp())
     monkeypatch.setattr(mod, 'time', at)
     monkeypatch.setattr(mod, 'server_date', lambda t=None, f=mod.server_date: f(at.time() if t is None else t))
     monkeypatch.setattr(mod, 'server_week', lambda t=None, f=mod.server_week: f(at.time() if t is None else t))
-    monkeypatch.setattr(mod, 'apc_version', lambda: now.version)
+    monkeypatch.setattr(mod, 'fingerprint', lambda code=(), templates=(), lang=None: now.code)
     monkeypatch.setattr(mod.ShopMemory, '_file', lambda self: SimpleNamespace(
         exists=lambda: bool(now.file), load=lambda: now.file, save=lambda data: now.file.update(data)))
     monkeypatch.setattr(shiny, 'known_player_level', lambda config, default=0: now.level or default)
@@ -173,7 +174,7 @@ class TestShiny:
         lang.set_game_lang('cn')
         assert main.reads_of(main.shiny_trade, CONF) == 0
 
-    @pytest.mark.parametrize('change', ['WeeklySpend', 'CoinReserve', 'Filter', 'guide', 'version', 'level'])
+    @pytest.mark.parametrize('change', ['WeeklySpend', 'CoinReserve', 'Filter', 'guide', 'code', 'level'])
     def test_change(self, main, day, change):
         for date in (23, 24):
             day.time = day.time.replace(day=date)
@@ -182,8 +183,8 @@ class TestShiny:
         if change == 'guide':
             day.guide = False
             conf.Filter = ('gacha', 'stamina', 'runes', 'materials', 'exp')
-        elif change in ('version', 'level'):
-            setattr(day, change, {'version': '0.4.18', 'level': 46}[change])
+        elif change in ('code', 'level'):
+            setattr(day, change, {'code': 'b', 'level': 46}[change])
         else:
             setattr(conf, change, {'WeeklySpend': 400000, 'CoinReserve': 1000, 'Filter': ('gacha',)}[change])
         assert main.reads_of(main.shiny_trade, conf) >= full
@@ -259,8 +260,59 @@ class TestShiny:
         assert main.bought == {goods.id: 3}
 
 
+class TestFingerprint:
+    MEMORIES = [shiny.ShinyMemory, event.EventShopMemory]
+
+    @pytest.fixture
+    def root(self, monkeypatch, tmp_path):
+        """The files of both shops alone, and some that are none of theirs"""
+        files = {*mod.SHOP_CODE, 'deploy/VERSION', 'tasks/combat/combat.py'}
+        for memory in self.MEMORIES:
+            files.update(memory.code, *(mod.template_files(t, lang) for t in memory.templates for lang in ('cn', 'jp')))
+        for file in files:
+            (tmp_path / file).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / file).write_bytes(file.encode())
+        monkeypatch.setattr(mod, 'ROOT', str(tmp_path))
+        return tmp_path
+
+    @staticmethod
+    def both(lang='cn'):
+        return [mod.fingerprint(m.code, m.templates, lang=lang) for m in TestFingerprint.MEMORIES]
+
+    @pytest.mark.parametrize('memory', MEMORIES)
+    def test_files_are_there(self, memory):
+        # A file that was moved would leave the fingerprint without a word
+        for file in (*mod.SHOP_CODE, *memory.code):
+            assert os.path.isfile(os.path.join(mod.ROOT, file)), file
+        for template in memory.templates:
+            for name in ('cn', 'jp'):
+                assert mod.template_files(template, name), template
+
+    @pytest.mark.parametrize('file, shiny_changed, event_changed', [
+        ('deploy/VERSION', False, False), ('tasks/combat/combat.py', False, False),
+        ('tasks/shop/clerk.py', True, True), ('tasks/shop/keywords/goods.py', True, True),
+        ('module/ocr/ocr.py', True, True), ('tasks/shop/shiny.py', True, False), ('tasks/event/shop.py', False, True),
+        ('assets/event/shop/EVENT_SHOP_CHECK.webp', False, True),
+        ('assets/event/shop/EVENT_SHOP_CHECK.jp.webp', False, False)])
+    def test_change(self, root, file, shiny_changed, event_changed):
+        before = self.both()
+        assert self.both() == before
+        (root / file).write_bytes(b'changed')
+        assert [a != b for a, b in zip(self.both(), before)] == [shiny_changed, event_changed]
+
+    def test_language(self, root):
+        cn, jp = self.both('cn'), self.both('jp')
+        (root / 'assets/event/shop/EVENT_SHOP_CHECK.jp.webp').write_bytes(b'changed')
+        assert self.both('cn') == cn
+        assert [a != b for a, b in zip(self.both('jp'), jp)] == [False, True]
+
+    def test_template_without_its_own_language(self):
+        name = 'assets/freebies/SHOP_DIALOG_CLOSE'
+        assert mod.template_files(name, 'jp') == mod.template_files(name, 'cn') == [f'{name}.webp']
+
+
 def test_both_tiers_sold_out(monkeypatch):
-    """Two cards of one name side by side, both sold out, are the two tiers: today's frames of 闪亮奇珍"""
+    """Two cards of one name side by side, both sold out, are the two tiers: 闪亮奇珍 on 12-23"""
     from tests.shop.test_shiny import ShinyShop
     names = ['萦光的灵粹', '萦光的灵粹', '涌动的灵粹']
     results = [SimpleNamespace(ocr_text=n, box=(i * 100, 0, i * 100 + 90, 20)) for i, n in enumerate(names)]
@@ -362,12 +414,12 @@ class TestEvent:
         main.balance = 310
         assert main.reads_of(main.event_shop_trade, self.CONF) > 0
 
-    @pytest.mark.parametrize('change', ['First', 'Filter', 'version', 'lang'])
+    @pytest.mark.parametrize('change', ['First', 'Filter', 'code', 'lang'])
     def test_change(self, main, day, change):
         self.waiting(main)
         conf = SimpleNamespace(**vars(self.CONF))
-        if change == 'version':
-            day.version = '0.4.18'
+        if change == 'code':
+            day.code = 'b'
         elif change == 'lang':
             lang.set_game_lang('jp')
         else:
