@@ -19,4 +19,5 @@ class StoryQuest(a.GroupBase):
 
 
 class SideQuest(a.GroupBase):
+    EventQuest: bool = True
     TimeLimit: e.Annotated[int, m.Meta(ge=5, le=240)] = 30

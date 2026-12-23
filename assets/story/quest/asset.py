@@ -72,6 +72,18 @@ QUEST_PANEL_GOTO = Asset(
         ),
     )
 )
+# Tab 活动任务 of the quest log selected: the icon in the dark pill, the same in each language. Not selected it is the
+# round icon at x 893, whichever tab is
+QUEST_TAB_EVENT = Asset(
+    path=_path_, name='QUEST_TAB_EVENT',
+    button=(875, 632, 911, 668),
+    template=lambda: (
+        Template(
+            area=(742, 635, 773, 666), color=(107, 106, 105)
+            # source='~quest_event.webp'
+        ),
+    )
+)
 # Tab 星之旅谣 of the quest log selected, its label in the dark pill. Not selected it is the round icon at x 398
 QUEST_TAB_MAIN = Asset(
     path=_path_, name='QUEST_TAB_MAIN',

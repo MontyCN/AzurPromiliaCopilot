@@ -58,6 +58,13 @@
   "card-SideQuest-SideQuest": {
     "_info": {"group": "SideQuest", "arg": "_info", "card": "card-SideQuest-SideQuest"},
     "SideQuest": {
+      "EventQuest": {
+        "task": "SideQuest",
+        "group": "SideQuest",
+        "arg": "EventQuest",
+        "dt": "checkbox",
+        "value": true
+      },
       "TimeLimit": {
         "task": "SideQuest",
         "group": "SideQuest",

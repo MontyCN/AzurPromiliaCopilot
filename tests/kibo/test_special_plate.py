@@ -147,7 +147,7 @@ class Aimer(SpecialKiboCatch):
         return ''
 
 
-HERE, ASIDE = (645, 366), (800, 366)
+HERE, ASIDE, LEFT = (645, 366), (800, 366), (300, 366)
 
 
 class TestAim:
@@ -170,9 +170,22 @@ class TestAim:
         assert not main.starlink_aim(sweep=None)
         assert main.hold.log[-1] == 'cancel' and 'throw' not in main.hold.log
 
+    def test_lost_on_the_way(self):
+        # Live 12-23: at the left of the picture, gone on the next looks, and the finger went back to where it began
+        main = Aimer([(LEFT, True)] + [(None, True)] * 4 + [(HERE, True)])
+        assert main.starlink_aim(sweep=None)
+        moves = [entry for entry in main.hold.log if isinstance(entry, tuple)]
+        assert moves[0][0] < -50 and all(x <= moves[0][0] for x, _ in moves)
+
+    def test_its_marker_at_the_edge(self):
+        main = Aimer([(None, True)] * 2 + [(HERE, True)])
+        main.sign_markers = lambda: [SpecialMarker((250, 420), 11, 'left')]
+        assert main.starlink_aim(sweep=None)
+        assert main.hold.log[0][0] < -100
+
     def test_waits_on_the_lock(self):
         # Leaves hide the sign in turns: the finger stays where it is
-        main = Aimer([(None, True)] * 5 + [(HERE, True)])
+        main = Aimer([(HERE, False)] + [(None, True)] * 5 + [(HERE, True)])
         assert main.starlink_aim()
         assert main.hold.log == ['throw']
 
@@ -196,7 +209,8 @@ class Walker(SpecialKiboCatch):
     """Signs one after the other, the last one for ever; the walks written down"""
 
     def __init__(self, signs, position=(100., 100.), camera=0.):
-        super().__init__(Config('template'), device=SimpleNamespace(image=None))
+        super().__init__(Config('template'), device=SimpleNamespace(
+            image=np.zeros((720, 1280, 3), np.uint8)))
         self.signs, self.walks, self.turns = list(signs), [], []
         minimap = SimpleNamespace(plane=100000, position=position)
         minimap.update = lambda image: SimpleNamespace(position=minimap.position, camera=camera)

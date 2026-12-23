@@ -3,12 +3,13 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from alasio.base.image.imfile import image_load
 from alasio.base.timer import Timer
 from alasio.testing.screenshot import image
 
 from module.base.lang import set_game_lang
 from module.config.config import Config
-from module.exception import GameStuckError, OtherDeviceError
+from module.exception import GameStuckError, GameTooManyClickError, OtherDeviceError
 from tasks.story import side_journal, side_story, story
 from tasks.story.keywords import Quest, QuestTarget
 from tasks.story.marker import quest_marker
@@ -65,11 +66,16 @@ class Runner(SideQuest):
         self.tracked = PLAYER
         self.journal, self.outcomes, self.begun = list(journal), outcomes, []
         self.delays, self.calls = [], []
+        # The run of the event quests before the side quests
+        self.event = side_story.SideQuestRun(end='done')
         # Whether the world HUD shows, and whether the rescue brings it back
         self.hud, self.rescued, self.rescues = True, True, 0
         self.config.task_call = lambda task, force_call=True: self.calls.append(task)
         self.config.task_delay = lambda minute=None, server_update=None, target=None: self.delays.append(
             minute or ('update' if server_update else 'now'))
+
+    def event_quest_run(self, deadline):
+        return self.event
 
     def journal_side_list(self, skip_first_screenshot=True):
         return list(self.journal)
@@ -320,6 +326,7 @@ class TestQuest:
         state = QuestState(quest=ECHO, target=target, text=target.cn)
         main.journal_side_track = lambda quest: True
         main.story_state = lambda: state
+        main.is_story_dungeon = lambda: False
         main.captures = []
         main.story_capture = main.captures.append
         main.story_step = lambda state: step(main)
@@ -354,6 +361,60 @@ class TestQuest:
         deadline.up = True
         main, store, outcome, _ = self.quest(monkeypatch, step, deadline=deadline)
         assert outcome == 'time'
+
+    def gems(self, monkeypatch, step, deadline, distance=8):
+        """宝石之争 from 跟随小猪包 (20800703) into the fight 击退围攻的野猪 (20800704), then 离开拉加野猪栖息地"""
+        main = SideQuest(Config('template'), device=SimpleNamespace(click_record_clear=lambda: None, image=None))
+        targets = [QuestTarget.find(i) for i in (20800703, 20800704, 20800705)]
+        states = [QuestState(quest=Quest.find(208007), target=t, text=t.cn) for t in targets]
+        monkeypatch.setattr(side_story, 'quest_marker', lambda image, quest_type: SimpleNamespace(distance=distance))
+        main.at, main.done = 0, []
+        main.journal_side_track = lambda quest: True
+        main.is_story_dungeon = lambda: False
+        main.story_state = lambda: states[main.at]
+        main.story_capture = lambda name: None
+        main.ui_goto_main = lambda: None
+
+        def story_step(state):
+            main.done.append(state.target.id)
+            step(main)
+        main.story_step = story_step
+        store, run = SideQuestSkipStore(main.config), side_story.SideQuestRun()
+        return main, store, main.side_run_quest(Quest.find(208007), deadline, store, run)
+
+    @pytest.mark.parametrize('distance, done', [(8, [20800703, 20800704]), (90, [20800703])])
+    def test_time_up_in_a_fight(self, monkeypatch, distance, done):
+        # The boars are around her: the fight first, no menu opens in it. One far away waits
+        deadline = Deadline()
+
+        def step(main):
+            deadline.up = True
+            main.at += 1
+        SideQuestSkipStore(Config('template')).add_slow(Quest.find(208007))
+        main, store, outcome = self.gems(monkeypatch, step, deadline, distance)
+        assert outcome == 'time' and main.done == done
+        assert store.slow == {}, 'a step was done, no slow run'
+
+    def test_time_up_in_a_fight_that_goes_on(self, monkeypatch):
+        # Tried once, not until it is won
+        deadline = Deadline()
+
+        def step(main):
+            deadline.up = True
+            main.at = 1
+        main, store, outcome = self.gems(monkeypatch, step, deadline)
+        assert outcome == 'time' and main.done == [20800703, 20800704]
+
+    def test_click_loop_in_a_scene_that_ended(self, monkeypatch):
+        # The scene was over and the step done when the clicks were counted (live 12-23)
+        def step(main):
+            main.at += 1
+            if main.at == 1:
+                raise GameTooManyClickError('test')
+            deadline.up = main.at == 2
+        deadline = Deadline()
+        main, store, outcome = self.gems(monkeypatch, step, deadline)
+        assert outcome == 'time' and main.done == [20800703, 20800704] and not store.is_skipped(208007)
 
     def test_a_step_starts_the_count_again(self, monkeypatch):
         def step(main):
@@ -434,6 +495,21 @@ class TestScene:
     def test_line(self, cls, clock):
         main = self.scene(cls, clock, 100)
         assert main.handle_story_scene() and len(main.device.clicks) == 2
+
+    @pytest.mark.parametrize('page, reason, button', [
+        # A fight lost in a story dungeon: out, no new try. A dungeon that asks for a team and stamina: back
+        ('collection/combat/defeat.webp', 'fight', 'DEFEAT_EXIT'),
+        ('collection/combat/setup.webp', 'dungeon', 'MENU_BACK')])
+    def test_page_that_is_no_scene(self, clock, page, reason, button):
+        main = self.scene(StoryQuest, clock, 200, decisions=[True])
+        shown = image_load(page)
+        main.device.render = lambda: shown
+        captures = main.captures = []
+        main.story_capture = captures.append
+        with pytest.raises(StoryScene) as e:
+            main.handle_story_scene()
+        assert e.value.args == (reason,) and captures == [f'scene_{reason}']
+        assert {str(c) for c in main.device.clicks} == {button}
 
     @pytest.mark.parametrize('cls', [SideQuest, StoryQuest])
     def test_question_after_a_line(self, cls, clock):

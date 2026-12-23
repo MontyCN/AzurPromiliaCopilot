@@ -105,8 +105,11 @@ GUIDE_BUBBLE_FLOOR = 0.62
 GUIDE_SPOT_REACH = 57
 # Mean brightness of a frame, no more than this under a guide (39 to 62 seen, a bright day in the world 110 to 150)
 GUIDE_SPOT_DIMMED = 110
-# Of 144 fields of a dimmed frame, those with something bright: 14 to 22 seen, all of the bubble and the button
-GUIDE_SPOT_BRIGHT_FIELDS = 30
+# Of 144 fields of a dimmed frame, those with something bright: 9 to 36 seen, all of the bubble and the button. 69 and
+# more under a guide that does not dim
+GUIDE_SPOT_BRIGHT_FIELDS = 38
+# The latency and the UID of the player stay bright, 3 fields more (12-23: they alone hid a guide that locked its page)
+GUIDE_SPOT_UID = (0, 690, 270, 720)
 
 
 def _half(luma):
@@ -259,6 +262,8 @@ def is_dimmed(image):
         bool: If the screen lies under a guide. The HUD on a dark night has bright icons all round it
     """
     bright = (image.min(axis=2) > 150).astype(np.uint8)
+    x1, y1, x2, y2 = GUIDE_SPOT_UID
+    bright[y1:y2, x1:x2] = 0
     height, width = bright.shape[0] // 9, bright.shape[1] // 16
     fields = bright[:height * 9, :width * 16].reshape(9, height, 16, width).sum(axis=(1, 3))
     return int((fields >= 20).sum()) <= GUIDE_SPOT_BRIGHT_FIELDS

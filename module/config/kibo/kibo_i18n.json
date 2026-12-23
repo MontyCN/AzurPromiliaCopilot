@@ -1324,6 +1324,26 @@
         "help": "At this number APC stops throwing and only notifies"
       }
     },
+    "CatchCards": {
+      "zh-CN": {
+        "name": "每只最多用几张星结卡",
+        "help": "每扔一张，下一张的成功率都会更高，先飞远再回来也还算数。到这个数量还没抓到就不再扔，只提醒"
+      },
+      "en-US": {
+        "name": "Most cards for one kibo",
+        "help": "Every card raises the rate of the next one, also after flying away and coming back. At this number APC stops throwing and only notifies"
+      }
+    },
+    "CatchMinutes": {
+      "zh-CN": {
+        "name": "每只最多抓几分钟",
+        "help": "它打起来的时候 APC 会先飞远，等平静了再回来扔下一张，所以比较花时间。到时间还没抓到就继续原来的任务，并告诉你它还在哪里"
+      },
+      "en-US": {
+        "name": "Most minutes for one kibo",
+        "help": "When it fights, APC flies away and comes back for the next card once it is calm, which takes time. After this many minutes the task goes on, and you are told where the kibo still is"
+      }
+    },
     "Unproven": {
       "zh-CN": {
         "name": "认不准的敌人",

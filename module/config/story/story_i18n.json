@@ -70,6 +70,16 @@
         "help": "Advances the 长路余音 side quests you have accepted, first those it can finish by itself, then by reward. Dialogues are skipped, and items a quest asks for are handed in when they are in the bag. Steps it cannot do (photos, kibo duels, story dungeons) leave a screenshot and are tried again after 04:00 the next day. Each quest is tracked while it is worked on, and the one you had tracked is put back afterwards. World Trials are handled by their own task."
       }
     },
+    "EventQuest": {
+      "zh-CN": {
+        "name": "先做活动任务",
+        "help": "先推进任务日志「活动任务」页里的任务，剧情会直接跳过。「星冕杯」大赛（与其他玩家的排位对决）留给你，只提醒一次。养成活动的开启任务不在日志里，在「养成活动」里设置。"
+      },
+      "en-US": {
+        "name": "Event Quests First",
+        "help": "Does the quests of the quest log's 活动任务 tab before the side quests and skips their story. 「星冕杯」 大赛 (ranked duels against other players) is left to you, with one reminder. The quests that open a training sim are not in the log, see Event Training Sims for them."
+      }
+    },
     "TimeLimit": {
       "zh-CN": {
         "name": "时间上限",

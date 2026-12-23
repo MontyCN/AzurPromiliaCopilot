@@ -43,6 +43,8 @@ OCR_STORY_SUMMARY = Ocr((560, 440, 1280, 690), name='OCR_STORY_SUMMARY')
 # The right arrow of a guide card, dimmed on its last page
 GUIDE_CARD_NEXT = ClickButton((1105, 295, 1155, 340), name='GUIDE_CARD_NEXT')
 STORY_SUMMARY_SKIP = '跳过剧情'
+# Seconds the tick on 本次登录不再提示 may take to show, then the question is confirmed as it is
+STORY_REMIND_WAIT = 5
 # 返回 of the page that shows a new 外观, left of 前往更换
 APPEARANCE_BACK = ClickButton((800, 638, 994, 668), name='APPEARANCE_BACK')
 # Full-screen overlays with "点击空白处继续" / "点击空白处关闭" at bottom-center (e.g. 普罗米利亚奇波乘骑天赋)
@@ -305,6 +307,11 @@ class PopupHandler(ModuleBase):
         return Timer(5)
 
     @cached_property
+    def story_remind_timer(self):
+        # Since the tap on 本次登录不再提示, a question seen after it is a new one
+        return Timer(20)
+
+    @cached_property
     def story_summary_timer(self):
         # Between two reads of the synopsis card
         return Timer(1)
@@ -323,11 +330,16 @@ class PopupHandler(ModuleBase):
         """
         if self.appear(STORY_SKIP_QUESTION):
             # Tick first, confirm once the tick shows. Without the row, confirm right away.
+            # One tap: on a busy host the picture is seconds behind, a second tap took the tick away again and the
+            # question came back at every scene (live 12-23)
             if self.appear(STORY_REMIND_OFF):
-                if self.appear_then_click(STORY_REMIND_OFF, interval=interval):
+                timer = self.story_remind_timer
+                if (not timer.started() or timer.reached()) and self.appear_then_click(STORY_REMIND_OFF):
+                    timer.reset()
                     logger.info('Story skip: no more asking in this login')
                     return True
-                return False
+                if timer.current_time() < STORY_REMIND_WAIT:
+                    return False
             if self.appear_then_click(POPUP_CONFIRM, interval=interval):
                 logger.info('Story skip: confirm')
                 return True

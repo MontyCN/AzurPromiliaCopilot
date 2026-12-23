@@ -94,6 +94,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 - Missing endings first, then missions and rewards, and one go at the endless trial with a high score. Between runs it upgrades the supporters with the items of the event.
 - You can pick one of the two events, all endings only or a certain ending, and limit the time of a turn. The game keeps a run that is not finished, the next turn goes on with it.
 - An event that asks for a part of the story first waits, and the daily report says so. With "Unlock Events Early" on, APC opens it with the game's 提前体验, which changes the order of the story.
+- An event that then wants a quest of its own (such as 开幕，狩猎盛典！) has it played, its story skipped (can be turned off).
 - If the page that opens is not the one of the event, nothing on it is clicked, you get a message and the next try is tomorrow.
 
 **Stamina Potions**
@@ -332,6 +333,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - Hands in what a quest asks for when it is in the bag. Missing items and steps it cannot do (photos, kibo duels, story dungeons) leave a screenshot and are tried again the next day.
 - A quest without progress in 3 tries waits for the next day too.
 - Afterwards it tracks the side quest you had tracked before.
+- Does the quests of the 活动任务 tab first (not yet tried in the game, can be turned off); 「星冕杯」 大赛 is left to you, with one reminder.
 - World Trials are handled by their own task.
 
 ## Tools

@@ -6,11 +6,13 @@ The quest log 任务 (the note icon of the world HUD, 任务 of the main menu). 
   one line a target with a circle before it ("寻找可疑的营地 (在10点到14点继续)"), the rewards, 查看目标.
   The tab is empty (暂无该类型的任务) between two quests, e.g. while the next one waits for a 星识等级.
 - 长路余音: the side quests in a list on the left (name, map), the one selected on the right, 追踪目标.
+- 活动任务: quests of events, the same list. The one that opens a training sim is not in it, see event_story.py.
 """
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
-from assets.story.quest.asset import QUEST_TAB_MAIN, QUEST_TAB_SIDE
+from assets.story.quest.asset import QUEST_TAB_EVENT, QUEST_TAB_MAIN, QUEST_TAB_SIDE
+from module.base.button import ClickButton
 from module.base.words import has_any_word
 from module.ocr.ocr import Ocr
 from module.ui.switch import Switch
@@ -18,9 +20,22 @@ from tasks.base.page import page_quest
 from tasks.base.ui import UI
 from tasks.story.tracker import QuestState, match_quest, match_target, parse_window
 
-QUEST_TAB = Switch('QuestTab', is_selector=True)
+# Tab 长路余音 with 活动任务 selected: a tab right of the selected one stands 143 px further right
+QUEST_TAB_SIDE_LEFT = ClickButton((614, 632, 650, 668), name='QUEST_TAB_SIDE_LEFT')
+
+
+class QuestTab(Switch):
+    def click(self, state, main):
+        if state == 'side' and self.get(main=main) == 'event':
+            main.device.click(QUEST_TAB_SIDE_LEFT)
+            return True
+        return super().click(state, main=main)
+
+
+QUEST_TAB = QuestTab('QuestTab', is_selector=True)
 QUEST_TAB.add_state('main', QUEST_TAB_MAIN)
 QUEST_TAB.add_state('side', QUEST_TAB_SIDE)
+QUEST_TAB.add_state('event', QUEST_TAB_EVENT)
 
 # Name and map of the main quest in the bar, read as one line: "美食更胜言语新芽山谷"
 OCR_JOURNAL_NAME = Ocr((86, 108, 820, 142), name='OCR_JOURNAL_NAME')

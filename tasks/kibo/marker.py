@@ -62,6 +62,8 @@ DISTANCE_AREA = (-27, 15, 29, 34)
 # the kibo was near, so its absence there tells nothing
 MINIMAP_SCALES = (0.275, 0.29, 0.305)
 MINIMAP_SIMILARITY = 0.80
+# Pixels from the player: a kibo farther than the minimap shows stands here (58.7 for one at about 65 m, live 12-23)
+MINIMAP_RIM = 55.
 MINIMAP_FIRST_SCALES = (0.29,)
 MINIMAP_FIRST_CANDIDATES = 4
 # The marker above the crosshair while a kibo is locked: the ring and the rate of the lock cover its lower part, the
@@ -295,6 +297,23 @@ class MinimapSpecial:
         (cx, cy), (dx, dy) = MINIMAP_CENTER, MINIMAP_CENTER_OFFSET
         return self.point[0] - (cx + 0.5 + dx), self.point[1] - (cy + 0.5 + dy)
 
+    @property
+    def bearing(self):
+        """
+        Returns:
+            float: World bearing of the kibo, degrees: north is up on the minimap, no camera is needed
+        """
+        dx, dy = self.offset
+        return math.degrees(math.atan2(dx, -dy)) % 360
+
+    @property
+    def on_rim(self):
+        """
+        Returns:
+            bool: If the kibo may be farther than it is drawn
+        """
+        return math.hypot(*self.offset) >= MINIMAP_RIM
+
 
 def minimap_special(image):
     """
@@ -319,6 +338,11 @@ def minimap_special(image):
     return best
 
 
+# Above the picture and this many px from its middle a kibo is ahead, about 15 degrees: one at (633, 127), 23 m off and
+# higher up, was turned to again and again and never walked to (live 12-23)
+UP_AHEAD = 107
+
+
 def marker_turn(marker):
     """
     Degrees to turn the camera so that a kibo off screen comes ahead. The ellipse keeps the direction of the camera's
@@ -334,7 +358,7 @@ def marker_turn(marker):
     if marker.side == 'down' and abs(dx) < 60:
         # Behind the character
         return 120.
-    if marker.side in ('up', 'down') and abs(dx) < 30:
+    if marker.side == 'up' and abs(dx) < UP_AHEAD or marker.side == 'down' and abs(dx) < 30:
         return 0.
     return math.copysign(min(max(math.degrees(math.atan2(abs(dx), abs(dy))), 20.), 70.), dx)
 

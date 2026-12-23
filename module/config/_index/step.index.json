@@ -836,6 +836,10 @@
       "zh-CN": "支线：{}（{}）",
       "en-US": "Side quest: {} ({})"
     },
+    "Event opening {}": {
+      "zh-CN": "活动的开启任务：{}",
+      "en-US": "Opening quest of an event: {}"
+    },
     "Side target {}": {
       "zh-CN": "支线：找目标 {}",
       "en-US": "Side quest: find {}"

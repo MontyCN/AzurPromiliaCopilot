@@ -16,6 +16,8 @@ StoryQuest:
 
 SideQuest:
   args:
+    # The quests of tab 活动任务 first, the ones that open an event
+    EventQuest: true
     TimeLimit:
       value: 30
       range: 5~240

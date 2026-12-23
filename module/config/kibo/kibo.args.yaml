@@ -199,6 +199,14 @@ SpecialKibo:
     CardReserve:
       value: 5
       range: 0~999
+    # Cards and minutes for one special kibo. Every card raises the rate of the next one, also after a flight away and
+    # back: 43.8, 65.3, 79.6 % (live 12-23)
+    CatchCards:
+      value: 15
+      range: 1~200
+    CatchMinutes:
+      value: 15
+      range: 3~60
     # Enemies that may be a special kibo and look ordinary (tasks/kibo/shiny.py enemy_proof), for every task that fights
     # in the open world. usual: fought with the checks of names, plates and markers. strict: never attacked
     Unproven:

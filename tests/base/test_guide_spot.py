@@ -8,10 +8,12 @@ from alasio.base.timer import Timer
 from alasio.testing.screenshot import image
 from alasio.testing.screenshot_device import ScreenshotDevice
 
+from module.base.lang import set_game_lang
 from module.config.config import Config
 from module.exception import GuideWaitsError
 from tasks.base import guide
 from tasks.base.guide import find_waiting_guide, guide_spot, guide_stars, is_answered, is_dimmed, read_guide
+from tasks.base.page import Page, page_event
 from tasks.base.ui import UI
 from tasks.kiboduel.kiboduel import KiboDuel
 from tasks.map.control.control import MapControl
@@ -265,6 +267,43 @@ class TestLeftToThePlayer:
         # the rescue answers this one
         assert find_waiting_guide(frame_of('map/mount_roulette_guide.webp')) == ''
         assert find_waiting_guide(None) == ''
+
+    @pytest.mark.parametrize('lang, name, text', [
+        ('cn', 'sim_first_60002', '点击启行'), ('jp', 'jp_sim_first_60002', '旅立ちを押して')])
+    def test_page_that_can_not_be_closed(self, monkeypatch, lang, name, text):
+        """
+        The way off a page whose X a guide locks says so after a few taps. The UID on the screen kept it from that
+        (CN live 12-23: 26 taps, GameTooManyClickError)
+        """
+        class Clock:
+            now = 1000.
+
+            def __call__(self):
+                self.now += 0.3
+                return self.now
+
+        frame = frame_of(f'event/sim/{name}.webp')
+        # As bright as the UID is on a dimmed page
+        frame[700:712, 20:230:6] = 230
+        set_game_lang(lang)
+        try:
+            main = UI(Config('template', task='Alas'), device=ScreenshotDevice(frame))
+            taps = []
+
+            def tap(button, **_):
+                taps.append(str(button))
+                assert len(taps) <= 6
+
+            monkeypatch.setattr(main.device, 'click', tap)
+            monkeypatch.setattr(main.device, 'screenshot', lambda: frame)
+            monkeypatch.setattr('alasio.base.timer.time.perf_counter', Clock())
+            with pytest.raises(GuideWaitsError, match=text):
+                main.ui_goto(page_event)
+            assert set(taps) == {'SIM_HUB_CLOSE'}
+            assert text in find_waiting_guide(frame)
+        finally:
+            Page.clear_connection()
+            set_game_lang('cn')
 
     def test_look_at_a_game_the_player_works_on(self):
         assert guide.guide_on_screen(frame_of('kiboduel/lesson_first_guide.webp')) == '点击选择首发奇波'

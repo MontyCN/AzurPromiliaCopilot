@@ -173,4 +173,6 @@ class SpecialKibo(a.GroupBase):
     RareRate: e.Annotated[int, m.Meta(ge=10, le=100)] = 60
     Card: LITERAL_SpecialKibo_Card = 'best'
     CardReserve: e.Annotated[int, m.Meta(ge=0, le=999)] = 5
+    CatchCards: e.Annotated[int, m.Meta(ge=1, le=200)] = 15
+    CatchMinutes: e.Annotated[int, m.Meta(ge=3, le=60)] = 15
     Unproven: LITERAL_SpecialKibo_Unproven = 'usual'

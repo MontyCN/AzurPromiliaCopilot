@@ -39,7 +39,10 @@ from alasio.base.timer import Timer
 from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
+from assets.base.page.asset import MENU_BACK
 from assets.base.popup.asset import POPUP_CONFIRM
+from assets.combat.finish.asset import DEFEAT_CHECK, DEFEAT_EXIT
+from assets.combat.prepare.asset import SETUP_CHECK
 from assets.combat.state.asset import COMBAT_EXIT
 from assets.map.bigmap.asset import BIGMAP_GOTO_WORLD
 from assets.story.asset import STORY_AUTO, STORY_HIDE, STORY_OPTION, STORY_SKIP
@@ -118,6 +121,9 @@ MARKER_ARRIVE = 1
 # A marker farther than this after the walk to the data's point: the target is on there
 MARKER_FAR = 10
 MARKER_TIMEOUT = 150
+# Seconds to look for the marker after a walk that did not arrive: she may still be landing (live 12-23 at 打听两人行踪,
+# the flight timed out 20 m from an NPC, no marker on the next picture, two 5 s later)
+MARKER_LANDING = 6
 MARKER_STALL = 4
 MARKER_STALLS = 3
 # Seconds of a step when the star is not seen
@@ -481,19 +487,33 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
             bool: True once the world HUD is back
 
         Raises:
-            StoryScene: If it is not back within STORY_SCENE_TIMEOUT, or the screen wants a decision
+            StoryScene: If it is not back within STORY_SCENE_TIMEOUT, or the screen wants a decision. 'fight' after a
+                fight lost in a story dungeon, 'dungeon' if one asks for a team and stamina: both are left first
         """
         logger.info('Story scene: the world HUD is away')
         idle = Timer(STORY_SCENE_TAP).start()
         dark = Timer(self.story_dark_grace or 0)
         kept = False
+        # Why it ends without the step, see story_scene_left()
+        reason = ''
         for _ in self.loop(timeout=STORY_SCENE_TIMEOUT):
             if self.is_story_hud():
                 self._scene_timer.clear()
+                if reason:
+                    raise StoryScene(reason)
+                return True
+            if self.is_story_over():
                 return True
             if self.ui_additional():
                 idle.reset()
                 dark.clear()
+                continue
+            left = self.story_scene_left()
+            if left:
+                if not reason:
+                    self.story_capture(f'scene_{left}')
+                reason = left
+                idle.reset()
                 continue
             if self.device.image.mean() < STORY_SCENE_DARK:
                 # a loading screen between two places (the quest moving her out of 弗利斯领主家): it ends by itself
@@ -519,6 +539,29 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
                 idle.reset()
         logger.warning('Story scene: the world HUD did not come back')
         raise StoryScene('scene')
+
+    def is_story_over(self):
+        """
+        Returns:
+            bool: If the page the quest ends with is there instead of the world, see EventQuest
+        """
+        return False
+
+    def story_scene_left(self):
+        """
+        Out of a page that is no scene: a fight lost in a story dungeon by its exit, never by a new try, the page of a
+        dungeon that asks for a team and stamina (单人挑战) by its back button.
+
+        Returns:
+            str: 'fight', 'dungeon', or '' if it is neither
+        """
+        if self.appear(DEFEAT_CHECK):
+            self.appear_then_click(DEFEAT_EXIT, interval=3)
+            return 'fight'
+        if self.appear(SETUP_CHECK):
+            self.appear_then_click(MENU_BACK, interval=3)
+            return 'dungeon'
+        return ''
 
     def is_decision(self):
         """
@@ -1004,6 +1047,8 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
                 break
             if not self.is_story_hud():
                 settle.clear()
+                if self.is_story_over():
+                    break
                 if self.handle_hand_in():
                     acted = True
                     continue
@@ -1187,6 +1232,7 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
         if form in ('follow', 'chase'):
             self.story_follow(state, objective)
             return
+        arrived = True
         goal = self.story_goal(objectives)
         self.story_indoors = MapPlane.find(goal.plane) if goal is not None and load_walk(goal.plane) is None else None
         if goal is not None and load_walk(goal.plane) is None:
@@ -1205,7 +1251,7 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
             logger.info(f'Story step in {goal.plane}, a place without a map: walk to the marker')
             self.story_walk_marker(state, doors=True)
         elif goal is not None and goal.kind != 'landing':
-            self.story_goto(goal.plane, goal.position, threshold=goal.radius, height=goal.height)
+            arrived = self.story_goto(goal.plane, goal.position, threshold=goal.radius, height=goal.height)
         elif objective is not None and not objective.plane and not objective.landing_plane:
             # A part of the quest inside a story dungeon (no world map): to the marker of the HUD; the quest log is
             # closed during special story parts (ui_task_block_tips)
@@ -1223,8 +1269,7 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
             return
         # The game's marker has the last word: the data's point of a go-to may be where the way starts (live 12-04:
         # 前往庄园 at (157.8, 1093.9), the marker 42 m on, at the manor)
-        self.device.screenshot()
-        marker = quest_marker(self.device.image, self.quest_type) if self.is_in_main() else None
+        marker = self.story_marker(timeout=0 if arrived else MARKER_LANDING)
         if marker is not None and marker.distance > MARKER_FAR and form != 'fight':
             # The step may be done on approach and the next one shows the same line (寻找莉莉 x3): read again, the
             # marker's distance picks the step, whose place the walk then plans to (a marker walk has no way
@@ -1247,6 +1292,23 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
             else:
                 self.story_walk_marker(state, arrive=STORY_ARRIVE)
         self.story_act(state, fight=form == 'fight')
+
+    def story_marker(self, timeout=0.):
+        """
+        Args:
+            timeout (float): Seconds to go on looking for it
+
+        Returns:
+            QuestMarker | None: The nearest marker of the quest on a new picture, None if there is none
+
+        Pages:
+            in: page_main
+        """
+        timer = Timer(timeout).start()
+        for _ in self.loop(skip_first=False):
+            marker = quest_marker(self.device.image, self.quest_type) if self.is_in_main() else None
+            if marker is not None or timer.reached():
+                return marker
 
     def story_target_goto(self, state):
         """
@@ -1440,6 +1502,8 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
             for _ in self.loop(timeout=timeout):
                 if not self.is_story_hud():
                     joystick.release()
+                    if self.is_story_over():
+                        return False
                     if self.ui_additional():
                         continue
                     if self.is_story_scene():

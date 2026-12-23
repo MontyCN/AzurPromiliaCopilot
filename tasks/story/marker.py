@@ -175,6 +175,20 @@ def blue_blobs(image):
     return _glow_centres((b > 170) & (g > 110) & (r < 175) & (b - r > 70))
 
 
+def teal_blobs(image):
+    """
+    Centres of the teal glows of 活动任务, excluding the HUD: the colours of the icon itself. Found on 27 of 28 frames
+    of the HUD (JP, 12-22), the last one has it behind her hair. Grass has less blue than red, the sky and water more
+    blue than green.
+    """
+    r, g, b = (image[..., k].astype(np.int16) for k in range(3))
+    return _glow_centres((g > 90) & (g - r > 45) & (b - r > 25) & (b <= g + 5))
+
+
+# QuestType -> the glow of its marker, gold for the others
+MARKER_BLOBS = {2: blue_blobs, 4: teal_blobs}
+
+
 def _glow_centres(mask):
     mask = mask.astype(np.uint8)
     for x1, y1, x2, y2 in MARKER_EXCLUDE:
@@ -217,14 +231,14 @@ def quest_markers(image, quest_type=1):
     """
     Args:
         image (np.ndarray): Screenshot of the world HUD, RGB
-        quest_type (int): QuestType of the tracked quest, 1 for 星之旅谣 or 2 for 长路余音
+        quest_type (int): QuestType of the tracked quest, 1 for 星之旅谣, 2 for 长路余音, 4 for 活动任务
 
     Returns:
         list[QuestMarker]: The markers on this frame, one per target of the step (在客厅中四处走走 0/4 shows four)
     """
     icon = MarkerIcon.of(quest_type)
     out = []
-    blobs = blue_blobs(image) if quest_type == 2 else gold_blobs(image)
+    blobs = MARKER_BLOBS.get(quest_type, gold_blobs)(image)
     for blob in blobs:
         similarity, point = icon.match(image, blob)
         if similarity < MARKER_SIMILARITY:

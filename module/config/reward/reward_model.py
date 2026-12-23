@@ -40,3 +40,4 @@ class EventSim(a.GroupBase):
     Goal: LITERAL_EventSim_Goal = 'rewards'
     TimeLimit: e.Annotated[int, m.Meta(ge=10, le=240)] = 60
     EarlyUnlock: bool = False
+    OpeningQuest: bool = True

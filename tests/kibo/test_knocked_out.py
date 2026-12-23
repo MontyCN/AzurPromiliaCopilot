@@ -219,8 +219,17 @@ def test_calm(clock):
         def is_special_hidden(self):
             return now[0] < self.fights
 
+        def is_auto_fighting(self):
+            return now[0] == 5
+
+        def joystick_hold(self, **kwargs):
+            touched.append(now[0])
+
+    touched = []
     main = Waiter()
     assert main.special_calm() and 10 + CALM_SECONDS <= now[0] <= 12 + CALM_SECONDS
+    # A touch of the stick ends native auto battle, which would hit it
+    assert touched == [5]
     main.fights = 1e9
     assert not main.special_calm()
 

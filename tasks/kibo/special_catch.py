@@ -21,7 +21,7 @@ plate. The whole catch goes by them (_rare), so its ordinary neighbours are neit
 import math
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from alasio.base.timer import Timer
@@ -38,7 +38,8 @@ from tasks.kibo.farm import SHINY_THROWS
 from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.keywords.rare_spot import RARE_SPOTS
 from tasks.kibo.kibo import KiboCatch
-from tasks.kibo.marker import marker_bearing, marker_over_crosshair, marker_turn, rare_markers, special_markers
+from tasks.kibo.marker import (
+    MARKER_RANGE, marker_bearing, marker_over_crosshair, marker_turn, minimap_special, rare_markers, special_markers)
 from tasks.kibo.plate import guard_plates, has_label
 from tasks.kibo.rare_record import RareRecord
 from tasks.kibo.shiny import PLATE_GLYPH_PX, PLATE_NAME_OFFSET, plate_name, plate_width
@@ -47,7 +48,8 @@ from tasks.kibo.special import (
     species_cut)
 from tasks.kibo.special_plate import read_special, special_fight_plates, special_plates
 from tasks.map.control.waypoint import Waypoint
-from tasks.map.resource.resource import distance
+from tasks.map.resource.resource import angle_diff, distance
+from tasks.story.marker import star_world
 
 # Star-link from this close, metres; farther only if there is no way closer (it reaches ~26 m)
 CATCH_METRES = 10.
@@ -57,10 +59,27 @@ CLOSE_METRES = 16.
 # From another side, when something is between: metres from it, and the sides, degrees from where it was tried first
 AROUND_METRES = 8.
 AROUND_TURNS = (60, -60, 120, -120, 180)
-# Seconds for one special kibo, walks between looks, throws between two looks at the HP, looks without a sign of it in
-# a fight before it is left
-SPECIAL_SECONDS = 420
+# Seconds for a 珍迹 kibo (SpecialKibo.CatchMinutes for the others), walks between looks, throws between two looks at
+# the HP, looks without a sign of it in a fight before it is left
+RARE_SECONDS = 420
 APPROACH_STEPS = 8
+# Turns towards a marker off screen before it is taken as it is
+APPROACH_TURNS = 6
+# The same above or below the picture, where the walks tell more (CROSS_TURNS)
+STEEP_TURNS = 2
+# The distance of the marker counts the height too. Metres walked towards the kibo that tell the height from the way on
+# the map (way_left), and metres of height from which it stands on another level
+WAY_METRES = 5.
+HEIGHT_METRES = 6.
+# Above or below the picture the marker tells no direction to walk in: degrees from the camera's and metres of the
+# walks for looks from three places, and how many looks before the last one count
+CROSS_TURNS = (0, 90, 180)
+CROSS_METRES = 12.
+LOOKS_KEPT = 3
+# The least spread of those places, metres
+LOOKS_SPREAD = 4.
+# Metres walked in the direction of a kibo on the rim of the minimap before the next look
+RIM_METRES = 40.
 SPECIAL_THROWS = 3
 # Out of its reach: calm once nothing told of a fight for so long, given up after the limit
 CALM_SECONDS = 5.
@@ -74,12 +93,23 @@ AIM_NEAR = (45, 90)
 AIM_UNLOCKED = 6
 AIM_LOOK = ((0, 0), (0, -25), (0, 25), (-40, 0), (40, 0))
 AIM_WORD = (640, 275)
+# Finger px that turn the view by a degree
+AIM_DEGREE = 2.6
 AIM_WORD_REACH = (110, 85)
 MARKER_BODY = 680.
 SPECIAL_RELEASE_STEPS = 6
 # Below this HP the character runs first, twice at most
 ESCAPE_HP = 0.3
 ESCAPES = 2
+# Away from the fight with a special kibo: metres, directions from the kibo that are tried. In calm a card hit at 65 and
+# 80 %, in the fight the plate was lost (live 12-23). Below this HP another member comes in, or the team is healed: two
+# kibo took a member from 30 % to 4 % in 70 s
+WITHDRAW_METRES = 40.
+WITHDRAW_TURNS = (0, 90, -90)
+# A long way back ends so far from it, out of reach of the own kibo
+TRAVEL_METRES = 30.
+REST_HP = 0.5
+HEALED_HP = 0.9
 # Seconds without the marker after a catch: it was the special one
 GONE_SECONDS = 2.5
 # Card colours thrown, best first, by SpecialKibo.Card
@@ -147,6 +177,52 @@ class RareSign:
         """If it surely has no 异色 / 闪光 / 星彩 tag: nothing but the name was read, and it is no wider than that"""
         glyphs = len(self.name) * PLATE_GLYPH_PX
         return is_rare_plain(self.name) and glyphs * 0.6 <= self.width <= glyphs + PLATE_GLYPH_PX
+
+
+def way_left(before, metres_before, here, metres, bearing):
+    """
+    The way on the map to a kibo, from the distance of its marker on two looks and the way walked between them. The
+    marker counts the height too, which is the same on both.
+
+    Args:
+        before (tuple[float, float]): Position of the first look
+        metres_before (float): Distance of the marker there
+        here (tuple[float, float]): Position now
+        metres (float): Distance of the marker now
+        bearing (float): Of the kibo now, degrees
+
+    Returns:
+        float | None: Metres, None if she did not walk towards it far enough to tell
+    """
+    dx, dy = here[0] - before[0], here[1] - before[1]
+    towards = dx * math.sin(math.radians(bearing)) + dy * math.cos(math.radians(bearing))
+    if abs(towards) < WAY_METRES:
+        return None
+    left = (metres_before ** 2 - metres ** 2 - dx ** 2 - dy ** 2) / (2 * towards)
+    return min(max(left, 0.), metres) if left > -WAY_METRES else None
+
+
+def place_by_distances(looks):
+    """
+    The place of a kibo on the map, whatever its height is, from the distance of its marker at three places or more
+    that are not in one line. No direction is needed.
+
+    Args:
+        looks (list[tuple[tuple[float, float], float]]): Position and metres of each look, the newest last
+
+    Returns:
+        tuple[float, float] | None: World (x, z), None if the places are too close together or in one line, or if it
+            moved between the looks
+    """
+    if len(looks) < 3:
+        return None
+    (x, z), metres = looks[-1]
+    ways = np.array([(px - x, pz - z) for (px, pz), _ in looks[:-1]])
+    if np.linalg.svd(ways, compute_uv=False)[-1] < LOOKS_SPREAD:
+        return None
+    squares = [(way ** 2).sum() - far ** 2 + metres ** 2 for way, (_, far) in zip(ways, looks)]
+    dx, dz = np.linalg.lstsq(2 * ways, np.array(squares), rcond=None)[0]
+    return (float(x + dx), float(z + dz)) if math.hypot(dx, dz) <= metres + WAY_METRES else None
 
 
 def rare_height(plane, position):
@@ -234,6 +310,10 @@ class SpecialKiboCatch(KiboCatch):
     special_shot = ''
     # Where it is for the player, in Chinese and English (special_where), None if unknown
     special_place = None
+    # Its place by its figure on the minimap, (position, metres) of the last look at its marker, metres it is above her
+    _special_icon = None
+    _special_seen = ()
+    _special_height = 0.
     _special_seen_saved = False
     # Where it was seen last, world (x, z); the sides it was tried from (special_around), and the first of them
     _special_at = None
@@ -242,6 +322,9 @@ class SpecialKiboCatch(KiboCatch):
     # Star-link throws at the sign of a special kibo only (special_aim)
     _special_only = False
     _special_word = None
+    # On the way out of a fight; the Timer of the whole catch, None for a 珍迹 kibo
+    _special_flees = False
+    _special_limit = None
     # It is caught or gone, the follower kibo may come out again
     _special_over = False
     # The signs are those of a 珍迹 kibo, not of the special ones
@@ -283,6 +366,10 @@ class SpecialKiboCatch(KiboCatch):
         # Whatever fights on its walks can be the special one: the walk goes on, nothing is hit back. The hits at a
         # 珍迹 kibo (rare_weaken) do not ask
         return True
+
+    def handle_walk_combat(self):
+        # Out of the fight at any HP: a walk that ends below FLEE_HP leaves her beside the kibo
+        return True if self._special_flees else super().handle_walk_combat()
 
     def special_frame(self, what):
         """
@@ -375,16 +462,67 @@ class SpecialKiboCatch(KiboCatch):
         if marker is not None:
             return marker
         for _ in range(3):
-            self.joystick.camera_turn(90)
-            self.joystick.camera_rest()
-            marker = self.special_marker(seconds=0.8)
+            self.special_look_aside(90)
+            marker = self.special_sign(seconds=1.2)
             if marker is not None:
                 return marker
         if not self._rare and not self.is_field_combat() and self.mount_set(True):
             marker = self.special_marker(seconds=4)
+            if marker is None:
+                # Its figure on the minimap goes out with the ride
+                self.minimap.update(self.device.image)
+                self.special_on_minimap()
             self.ensure_on_foot()
             return marker
         return None
+
+    def special_look_aside(self, turn):
+        """
+        Turn the camera, and remember where it looks now.
+        """
+        self.joystick.camera_turn(turn)
+        self.joystick.camera_rest()
+        if self.map_camera is not None:
+            self.map_camera = (self.map_camera + turn) % 360
+
+    def special_camera(self, camera):
+        """
+        The view cone may be read the wrong way round (live 12-23: 1 where the turns had led to 167, it walked away from
+        a kibo 32 m off).
+
+        Args:
+            camera (float | None): As the view cone tells it
+
+        Returns:
+            float | None: The bearing of the camera
+        """
+        known = self.map_camera
+        if camera is None or (known is not None and abs(angle_diff(camera, known)) > 90):
+            logger.info(f'Special kibo: view cone {camera}, by the turns {known}')
+            return known
+        self.map_camera = camera
+        return camera
+
+    def special_on_minimap(self):
+        """
+        Its figure on the minimap: the direction without the camera, and the place on the map, whatever its height is.
+
+        Returns:
+            MinimapSpecial | None: _special_at is set if she is on the map
+        """
+        icon = None if self._rare else minimap_special(self.device.image)
+        if icon is None:
+            return None
+        here = self.minimap.position
+        place = star_world(self.minimap, icon)
+        if here is not None and place is not None:
+            if icon.on_rim:
+                angle = math.radians(icon.bearing)
+                place = here[0] + RIM_METRES * math.sin(angle), here[1] + RIM_METRES * math.cos(angle)
+            # On the rim it may be farther: a direction, no place
+            self._special_at = None if icon.on_rim else place
+            self._special_icon = place
+        return icon
 
     def special_escape(self):
         """
@@ -394,20 +532,31 @@ class SpecialKiboCatch(KiboCatch):
         self.field_kibo_away()
         self.field_retreat()
 
-    def special_calm(self):
+    def special_hands_on(self):
         """
-        Out of its reach, nothing pressed.
+        A touch of the stick keeps native auto battle off: it takes over ~30 s after the last input, and would hit it.
+        """
+        if self.is_auto_fighting():
+            self.joystick_hold(dx=0, dy=40, duration=0.1)
+
+    def special_calm(self, limit=CALM_LIMIT):
+        """
+        Out of its reach, nothing pressed but the stick to end native auto battle.
+
+        Args:
+            limit (float): Seconds
 
         Returns:
             bool: If the fight ended
         """
         quiet = Timer(CALM_SECONDS, count=3).start()
-        for _ in self.loop(timeout=CALM_LIMIT, skip_first=False):
+        for _ in self.loop(timeout=limit, skip_first=False):
             if not self.is_in_main():
                 self.ui_additional()
                 continue
             if self.is_special_hidden():
                 quiet.reset()
+                self.special_hands_on()
             elif quiet.reached():
                 return True
         logger.warning('Special kibo: the fight does not end')
@@ -424,13 +573,12 @@ class SpecialKiboCatch(KiboCatch):
                 return
             turn = marker_turn(marker) if marker.side else 0.
             if not turn:
-                camera = self.minimap.update(self.device.image).camera
+                camera = self.special_camera(self.minimap.update(self.device.image).camera)
                 if camera is not None:
                     self.special_place = special_where(marker.distance, marker_bearing(marker, camera),
                                                        high=marker.side == 'up')
                 return
-            self.joystick.camera_turn(turn)
-            self.joystick.camera_rest()
+            self.special_look_aside(turn)
 
     def special_sign(self, seconds=1.2):
         """
@@ -447,22 +595,61 @@ class SpecialKiboCatch(KiboCatch):
                 return min(signs, key=lambda sign: bool(sign.side))
         return None
 
-    def special_locate(self, sign):
+    def special_there(self, metres, bearing, high):
+        """
+        Where it is, for the player.
+        """
+        self.special_place = special_where(metres, bearing, high=high, height=self._special_height)
+
+    def special_locate(self, sign, steep=''):
         """
         Remember where it stands (_special_at), from a sign on screen.
+
+        Args:
+            sign (SpecialMarker | SpecialPlate):
+            steep (str): 'up' or 'down' if it is above or below the picture: its distance is mostly height
 
         Returns:
             tuple[float, float, float | None]: Its bearing, metres, and the camera's, None if the camera is unreadable
         """
         result = self.minimap.update(self.device.image)
-        here, camera = result.position or self.minimap.position, result.camera
+        here, camera = result.position or self.minimap.position, self.special_camera(result.camera)
         if camera is None:
             return 0., 0., None
-        bearing = marker_bearing(sign, camera)
-        if here is not None and sign.distance and not sign.side:
-            self._special_at = (here[0] + sign.distance * math.sin(math.radians(bearing)),
-                                here[1] + sign.distance * math.cos(math.radians(bearing)))
-        return bearing, sign.distance or CATCH_METRES * 2, camera
+        bearing, metres = marker_bearing(sign, camera), sign.distance or CATCH_METRES * 2
+        self._special_height = 0.
+        icon = self.special_on_minimap()
+        if icon is not None:
+            if abs(angle_diff(icon.bearing, bearing)) > 45:
+                logger.info(f'Special kibo: {bearing:.0f} by its marker, {icon.bearing:.0f} on the minimap')
+            bearing = icon.bearing
+        if here is None or (icon is None and not steep and sign.side and marker_turn(sign)):
+            return bearing, metres, camera
+        place = self._special_at if icon is not None and not icon.on_rim else None
+        if icon is None and sign.distance:
+            self._special_seen = [*self._special_seen[-LOOKS_KEPT:], (here, metres)]
+            place = place_by_distances(self._special_seen)
+            if place is not None and distance(here, place) > 1:
+                bearing = math.degrees(math.atan2(place[0] - here[0], place[1] - here[1])) % 360
+            way = way_left(*self._special_seen[-2], here, metres, bearing) \
+                if place is None and not steep and len(self._special_seen) > 1 else None
+            if way is not None:
+                place = (here[0] + way * math.sin(math.radians(bearing)),
+                         here[1] + way * math.cos(math.radians(bearing)))
+        if place is not None and sign.distance and distance(here, place) <= sign.distance:
+            # The marker counts the height, the map does not
+            height = math.sqrt(sign.distance ** 2 - distance(here, place) ** 2)
+            if height >= HEIGHT_METRES:
+                above = (steep or sign.side) == 'up' or (not steep and sign.point[1] < CROSSHAIR[1])
+                self._special_height = height if above else -height
+        if steep and place is None:
+            self._special_at = None
+        elif place is None and icon is None and sign.distance:
+            place = (here[0] + sign.distance * math.sin(math.radians(bearing)),
+                     here[1] + sign.distance * math.cos(math.radians(bearing)))
+        if place is not None:
+            self._special_at = place
+        return bearing, metres, camera
 
     def special_turn(self):
         """
@@ -531,6 +718,8 @@ class SpecialKiboCatch(KiboCatch):
             out: page_main, on foot
         """
         self.ensure_on_foot()
+        # A revive or a teleport brings it out, and it would hit the kibo
+        self.kibo_follower_away()
         if position is not None:
             self._special_at = position
         if around:
@@ -539,20 +728,46 @@ class SpecialKiboCatch(KiboCatch):
                 return sign
         nearest = math.inf
         blocked = turns = 0
+        last = 0.
+        behind = False
         sides = set()
-        gone_to = position is None
-        for _ in range(APPROACH_STEPS + 6):
+        gone_to = self._special_at is None
+        travelled = False
+        steep = ''
+        cross = 0
+        self._special_seen = []
+        for _ in range(APPROACH_STEPS + APPROACH_TURNS + 2 + len(CROSS_TURNS) * (STEEP_TURNS + 1)):
+            if self._special_limit is not None and self._special_limit.reached():
+                return None
             marker = self.special_sign()
             if marker is None and self.special_metres() <= CLOSE_METRES:
                 # So close the marker is gone, its plate is off screen or behind something
                 self.special_turn()
                 return self.special_sign() or self.special_around()
             if marker is None:
-                if not gone_to:
-                    gone_to = True
-                    self.goto(Waypoint(position, threshold=CATCH_METRES, timeout=40))
+                if not gone_to and (position is not None or self.special_metres() > CATCH_REACH):
+                    # Back to where it stood, after a fight 40 m away or from a node
+                    if self.special_metres() > WITHDRAW_METRES * 2 and not travelled:
+                        # The way may teleport or end in a revive: the own kibo is put away before the last metres
+                        travelled = True
+                        self.world_goto(self.minimap.plane, self._special_at, threshold=TRAVEL_METRES,
+                                        allow_teleport=not self._rare)
+                        self.ensure_on_foot()
+                        self.kibo_follower_away()
+                    else:
+                        gone_to = True
+                        self.goto(Waypoint(self._special_at, threshold=CATCH_METRES, timeout=40))
                     continue
+                self._special_icon = None
                 marker = self.special_search()
+                if marker is None and self._special_icon is not None:
+                    here = self.minimap.position
+                    if blocked >= 2:
+                        return None
+                    self.goto(Waypoint(self._special_icon, threshold=CATCH_METRES, timeout=40))
+                    if None in (here, self.minimap.position) or distance(here, self.minimap.position) < WAY_METRES:
+                        blocked += 1
+                    continue
                 if marker is None:
                     return None
             if marker.side not in sides:
@@ -560,30 +775,59 @@ class SpecialKiboCatch(KiboCatch):
                 sides.add(marker.side)
                 self.special_frame(f'marker_{marker.side or "inside"}_{marker.distance}m')
             turn = marker_turn(marker) if marker.side else 0.
-            if turn and turns < 4:
+            steep = marker.side if marker.side in ('up', 'down') else ''
+            if abs(turn) > 90:
+                if behind:
+                    # Down there again after the turn round: it is not behind her but far below
+                    marker, turn = replace(marker, side=''), 0.
+                behind = True
+            if turn and turns < (STEEP_TURNS if steep else APPROACH_TURNS):
                 turns += 1
-                self.joystick.camera_turn(turn)
-                self.joystick.camera_rest()
+                if turn * last < 0:
+                    # Turned past it: a marker at the edge tells the side only
+                    turn = math.copysign(min(abs(turn), abs(last) / 2), turn)
+                last = turn
+                self.special_look_aside(turn)
                 continue
-            turns = 0
-            bearing, metres, camera = self.special_locate(marker)
+            turns, last, behind = 0, 0., False
+            bearing, metres, camera = self.special_locate(marker, steep=steep)
             here = self.minimap.position
             if camera is None:
-                self.joystick.camera_turn(30)
-                self.joystick.camera_rest()
+                self.special_look_aside(30)
                 continue
-            self.special_place = special_where(marker.distance, bearing, high=marker.side == 'up')
+            self.special_there(marker.distance, bearing, marker.side == 'up')
             if metres <= CATCH_METRES or (blocked and metres <= CATCH_REACH):
                 self.camera_set(bearing, threshold=8)
                 return self.special_sign() or marker
             if blocked >= 2 or here is None:
                 logger.warning(f'No way closer to the special kibo than {metres:.0f} m')
                 return self.special_around()
-            # A distance in the air or down a cliff is longer than the way on the map: at most what is left of it
-            step = metres - CATCH_METRES * 0.7
-            target = (here[0] + step * math.sin(math.radians(bearing)),
-                      here[1] + step * math.cos(math.radians(bearing)))
-            self.goto(Waypoint(target, threshold=3., blocked_threshold=6., timeout=30))
+            if steep and self._special_at is None and cross < len(CROSS_TURNS):
+                # High above or far below, where on the map is not known: looks from places not in one line tell it
+                angle = math.radians(bearing + CROSS_TURNS[cross])
+                cross += 1
+                self.goto(Waypoint((here[0] + CROSS_METRES * math.sin(angle), here[1] + CROSS_METRES * math.cos(angle)),
+                                   threshold=2., blocked_threshold=4., timeout=15))
+                continue
+            if self._special_height and self._special_at is not None:
+                # On another level: the way there may lead around
+                height = self.nav_height_here(here)
+                logger.info(f'Special kibo at ({self._special_at[0]:.0f}, {self._special_at[1]:.0f}), '
+                            f'{self._special_height:+.0f} m')
+                if not self.world_goto(self.minimap.plane, self._special_at, threshold=CATCH_METRES / 2,
+                                       height=None if height is None else height + self._special_height,
+                                       allow_teleport=False):
+                    # Straight up the slope (live 12-23: 12 m were left)
+                    self.goto(Waypoint(self._special_at, threshold=3., blocked_threshold=6., timeout=30))
+                # Its height above her is another one now
+                self._special_seen = []
+                self.ensure_on_foot()
+            else:
+                # A distance in the air or down a cliff is longer than the way on the map: at most what is left of it
+                step = metres - CATCH_METRES * 0.7
+                target = (here[0] + step * math.sin(math.radians(bearing)),
+                          here[1] + step * math.cos(math.radians(bearing)))
+                self.goto(Waypoint(target, threshold=3., blocked_threshold=6., timeout=30))
             if metres >= nearest - 3 or (self.minimap.position is not None
                                          and distance(self.minimap.position, here) < 2):
                 blocked += 1
@@ -672,7 +916,9 @@ class SpecialKiboCatch(KiboCatch):
         self._special_word = None
         thrown = False
         stopped = None
-        blind = unlocked = 0
+        blind = unlocked = turns = 0
+        # Where the finger looks around from, the way it went when the sign was lost, and if the lock is its own
+        base, lost, own = (0, 0), None, False
         hold = self.aim_hold()
         if hold is None:
             return False
@@ -682,18 +928,31 @@ class SpecialKiboCatch(KiboCatch):
                 target = self.special_target(self._special_word)
                 if target is None:
                     self._special_word = None
-                    if self.is_target_locked():
+                    if own and self.is_target_locked():
                         # Leaves hide the plate and the marker in turns (12-22): held on the lock until one shows
                         continue
-                    # Look around for it, nothing is thrown on the way
+                    own = False
+                    # Its marker at the edge tells the side, else on the way it was seen last. Nothing is thrown there
+                    aside = next((marker for marker in self.sign_markers() if marker.side), None)
+                    turn = marker_turn(aside) if aside is not None else 0.
+                    if turn and turns < APPROACH_TURNS:
+                        turns += 1
+                        base, lost = (hold.offset[0] + round(turn * AIM_DEGREE), hold.offset[1]), None
+                        hold.move(base, wait=300)
+                        continue
+                    if lost is not None:
+                        base, lost = (hold.offset[0] + lost[0], hold.offset[1] + lost[1]), None
+                        hold.move(base, wait=300)
+                        continue
                     if blind >= len(AIM_LOOK):
                         logger.info('No sign of the special kibo in star-link mode, no throw')
                         break
-                    hold.move(AIM_LOOK[blind], wait=300)
+                    hold.move((base[0] + AIM_LOOK[blind][0], base[1] + AIM_LOOK[blind][1]), wait=300)
                     blind += 1
                     continue
                 body, sign = target
                 ex, ey = body[0] - CROSSHAIR[0], body[1] - CROSSHAIR[1]
+                own = abs(ex) <= AIM_NEAR[0] and abs(ey) <= AIM_NEAR[1]
                 if abs(ex) <= AIM_NEAR[0] and abs(ey) <= AIM_NEAR[1]:
                     # The word took up to a second to read
                     self.aim_screenshot()
@@ -714,12 +973,17 @@ class SpecialKiboCatch(KiboCatch):
                         self.aim_nudge(hold)
                         continue
                 x, y = hold.offset
-                hold.move((x + round(ex / AIM_GAIN * 0.8), y + round(ey / AIM_GAIN_Y * 0.8)), wait=180)
+                step = round(ex / AIM_GAIN * 0.8), round(ey / AIM_GAIN_Y * 0.8)
+                lost = None if own else step
+                hold.move((x + step[0], y + step[1]), wait=180)
         except AimStopped as e:
             stopped = e
         finally:
             if thrown:
                 hold.release_moving(steps=SPECIAL_RELEASE_STEPS)
+                if self.map_camera is not None:
+                    # The view stays where the finger turned it
+                    self.map_camera = (self.map_camera + hold.offset[0] / AIM_DEGREE) % 360
                 self.special_frame('throw')
             elif stopped is not None:
                 self.aim_stop(hold, stopped)
@@ -735,6 +999,21 @@ class SpecialKiboCatch(KiboCatch):
             return self.special_aim(min_rate=kwargs.get('min_rate', 0.))
         return super().starlink_aim(*args, **kwargs)
 
+    def special_throw_log(self):
+        """
+        What the way it is caught is judged by, before every star-link: a line and a frame. The rate and what became of
+        the card are in KiboThrows.
+        """
+        here, limit = self.minimap.position, self._special_limit
+        logger.attr('SpecialThrow', ', '.join([
+            'fight' if self.is_special_hidden() else 'calm',
+            f'HP {self.hp_ratio():.0%}' if self.is_hp_bar() else 'HP unread',
+            f'own kibo {self.follower_state() or "unread"}',
+            f'{self.special_metres():.0f} m, height {self._special_height:+.0f}',
+            f'she {"unknown" if here is None else f"({here[0]:.0f}, {here[1]:.0f})"}',
+            '' if limit is None else f'{limit.current_time():.0f} s of {limit.limit:.0f}']))
+        self.special_frame('star')
+
     def special_throw(self, throws=SHINY_THROWS, min_rate=0.):
         """
         Star-link at what is in the middle of the screen. Its own auto battle and kibo do not hit it.
@@ -743,6 +1022,7 @@ class SpecialKiboCatch(KiboCatch):
             str: catch()
         """
         self.kibo_follower_away()
+        self.special_throw_log()
         extra = {}
         if self._special_only:
             # Its own aim. Not locked on to: that would take whatever stands nearest
@@ -751,9 +1031,7 @@ class SpecialKiboCatch(KiboCatch):
             # Its plate gave way to an HP bar: it fights. Locking on is no attack
             self.field_tap(FIGHT_LOCKON)
             extra = {'sweep': wild_fly_sweep, 'use_plates': False}
-        if self.is_auto_fighting():
-            # A touch of the stick takes the control from native auto battle
-            self.joystick_hold(dx=0, dy=40, duration=0.1)
+        self.special_hands_on()
         group = self.config.SpecialKibo
         return self.catch(card=CARD_ORDER[group.Card], reserve=group.CardReserve, throws=throws, min_rate=min_rate,
                           **extra)
@@ -761,20 +1039,117 @@ class SpecialKiboCatch(KiboCatch):
     def special_gone(self):
         """
         Returns:
-            bool: If neither the marker nor its plate shows, as long as no fight may hide it
+            bool: If neither its marker, its plate nor its figure on the minimap shows, as long as no fight may hide it.
+                All around: within about 10 m the marker is gone and its plate is only seen by who looks at it. One
+                that stood behind her was reported gone and followed her (live 12-23)
         """
-        quiet = Timer(FIGHT_HIDES + GONE_SECONDS).start()
+        if self._special_at is not None and self.special_metres() > MARKER_RANGE - CATCH_METRES:
+            # Too far from where it stood to tell
+            return False
+        if not self.special_quiet(FIGHT_HIDES + GONE_SECONDS):
+            return False
+        for _ in range(3):
+            self.special_look_aside(90)
+            if not self.special_quiet(GONE_SECONDS):
+                return False
+        return True
+
+    def special_quiet(self, seconds):
+        """
+        Returns:
+            bool: If nothing shows of it, nor of a fight, for so many seconds
+        """
+        quiet = Timer(seconds, count=2).start()
         for _ in self.loop(timeout=30, skip_first=False):
             if not self.is_in_main():
                 self.ui_additional()
                 continue
-            if self.signs():
+            if self.signs() or self.special_on_minimap() is not None:
                 return False
             if self.is_special_hidden():
+                if not self._rare:
+                    # Out of the fight first
+                    return False
                 quiet.reset()
             if quiet.reached():
                 return True
         return False
+
+    def special_tired(self):
+        """
+        Returns:
+            bool: If the member on the field has less than REST_HP
+        """
+        return self.is_hp_bar() and self.hp_ratio() < REST_HP
+
+    def special_withdraw(self):
+        """
+        Away from the kibo until the fight is over, and healthy again. The rate its cards gained stays.
+
+        Returns:
+            bool: If it is calm
+
+        Pages:
+            in: page_main
+            out: page_main, on foot
+        """
+        logger.info('Special kibo: away from the fight, back once it is calm')
+        self._special_flees = True
+        try:
+            return self._special_withdraw()
+        finally:
+            self._special_flees = False
+
+    def _special_withdraw(self):
+        for turn in WITHDRAW_TURNS:
+            here, kibo = self.minimap.position, self._special_at
+            if here is None or kibo is None:
+                self.field_kibo_away()
+                self.field_retreat()
+            else:
+                angle = math.atan2(here[0] - kibo[0], here[1] - kibo[1]) + math.radians(turn)
+                self.goto(Waypoint((here[0] + WITHDRAW_METRES * math.sin(angle),
+                                    here[1] + WITHDRAW_METRES * math.cos(angle)),
+                                   threshold=8., blocked_threshold=15., timeout=25))
+                self.ensure_on_foot()
+            if self.special_calm(limit=CALM_SECONDS * 3):
+                self.special_rest()
+                return True
+        return False
+
+    def special_rest(self):
+        """
+        The healthiest member comes in; if none has REST_HP, the star node of the map heals the team. special_approach()
+        walks back from there.
+
+        Pages:
+            in: page_main, no fight
+            out: page_main
+        """
+        if not self.special_tired():
+            return
+        sides, slots = self.team_side_hp(), self.team_side_slots()
+        best = max(((hp or 0., slot) for hp, slot in zip(sides, slots) if slot is not None), default=(0., None))
+        if best[0] >= REST_HP and self.team_active_set(best[1]):
+            return
+        nodes = [node for node in self.world_teleports(self.minimap.plane)
+                 if node.kind == 'star_node' and node.position and node.landing]
+        here = self._special_at or self.minimap.position
+        if not nodes or here is None:
+            return
+        node = min(nodes, key=lambda node: distance(node.landing, here))
+        logger.info(f'Special kibo: the team is healed at {node.cn}')
+        if not self.teleport(node):
+            self.ui_goto_main()
+            return
+        self.map_init(node.arrival_plane, node.landing)
+        # The game brings it out after a teleport
+        self.kibo_follower_away()
+        self.goto(Waypoint(tuple(node.position), threshold=3.2, timeout=15))
+        self.ensure_on_foot()
+        for _ in self.loop(timeout=8):
+            if not self.is_hp_bar() or self.hp_ratio() >= HEALED_HP:
+                break
 
     def special_step_back(self):
         """
@@ -787,13 +1162,15 @@ class SpecialKiboCatch(KiboCatch):
 
     def special_catch(self, marker, kind):
         """
-        Throw at it as long as its marker or its plate is here, for SPECIAL_SECONDS and down to the cards kept back.
+        Throw at it as long as its marker or its plate is here, for CatchMinutes, with CatchCards cards and down to the
+        cards kept back. One card a time: a kibo that fights is thrown at in calm only, she flies out of the fight
+        first and comes back. A 珍迹 one is weakened, so its fight goes on.
         It is left when it knocks her out of star-link mode KNOCK_OUTS times in a row, a 珍迹 one after RARE_ROUNDS of
         that.
 
         Returns:
-            str: 'caught', 'gone', 'no_card', 'box_full', 'knocked', 'left'; 'special' if another special kibo is next
-                to a 珍迹
+            str: 'caught', 'gone', 'no_card', 'box_full', 'knocked', 'limit', 'weak', 'left'; 'special' if another
+                special kibo is next to a 珍迹
         """
         self._special_only = True
         try:
@@ -802,8 +1179,10 @@ class SpecialKiboCatch(KiboCatch):
             self._special_only = False
 
     def _special_catch(self):
-        limit = Timer(SPECIAL_SECONDS).start()
+        limit = self._special_limit or Timer(RARE_SECONDS).start()
+        cards = 0
         escapes = lost = unlocked = unreadable = 0
+        rested = False
         rounds = RARE_ROUNDS if self._rare else 1
         self.knocked_out = 0
         while not limit.reached():
@@ -811,13 +1190,31 @@ class SpecialKiboCatch(KiboCatch):
                 logger.warning('A special kibo is here: cards only')
                 return 'special'
             calmed = False
-            if self.hp_ratio() < ESCAPE_HP and self.is_hp_bar() and escapes < ESCAPES:
+            if not self._rare and (self.is_special_hidden() or not rested and self.special_tired()):
+                calm = self.special_withdraw()
+                # Nothing heals the team: not tried again before every throw
+                rested = calm and self.special_tired()
+                if calm and self.is_hp_bar() and self.hp_ratio() < ESCAPE_HP:
+                    return 'weak'
+                if not calm or self.special_approach() is None:
+                    if self.special_gone():
+                        return 'gone'
+                    lost += 1
+                    if lost >= LOST_LOOKS:
+                        break
+                    continue
+            if self._rare and self.hp_ratio() < ESCAPE_HP and self.is_hp_bar() and escapes < ESCAPES:
                 escapes += 1
                 self.special_escape()
                 around, result = False, 'escape'
             else:
-                result = self.special_throw(throws=SPECIAL_THROWS, min_rate=self.rare_min_rate())
+                result = self.special_throw(throws=SPECIAL_THROWS if self._rare else 1, min_rate=self.rare_min_rate())
                 logger.attr('SpecialCatch', f'{result}, {self.throws_log}')
+                # One that missed comes back
+                cards += sum(row.get('result') != 'miss_refunded' for row in self.throws_log)
+                if not self._rare and self.throws_log:
+                    # A card flew: knocked out after it is no way that is closed
+                    self.knocked_out = 0
                 if self.knocked_out >= KNOCK_OUTS:
                     rounds -= 1
                     logger.warning(f'Special kibo: knocked out {self.knocked_out} times in a row, '
@@ -844,11 +1241,14 @@ class SpecialKiboCatch(KiboCatch):
                     if unreadable >= 3:
                         return 'no_card'
                     logger.warning(f'Special kibo: card_unreadable ({unreadable}/3), retrying')
+                elif not self._rare and cards >= self.config.SpecialKibo.CatchCards:
+                    logger.warning(f'Special kibo: {cards} cards thrown, the most the player set')
+                    return 'limit'
                 elif result == 'box_full':
                     return 'box_full'
                 elif result == 'low_rate':
                     self.rare_weaken()
-                elif result == 'refused' or self.is_special_hidden():
+                elif result == 'refused' or self._rare and self.is_special_hidden():
                     self.special_step_back()
                 # Nothing locked twice in a row: something is between. Knocked out says nothing about that
                 unlocked = unlocked + 1 if result == 'none' and not self.knocked_out else 0
@@ -1137,7 +1537,8 @@ class SpecialKiboCatch(KiboCatch):
         """
         logger.hr('Special kibo', level=1)
         self._special_plate = None
-        self._special_at = None
+        self._special_at = self._special_seen = self._special_icon = None
+        self._special_height = 0.
         self._special_side = 0
         self.special_name = ''
         self.special_place = None
@@ -1154,13 +1555,38 @@ class SpecialKiboCatch(KiboCatch):
             self.special_wait('')
         self._special_over = False
         try:
+            self._special_limit = Timer(self.config.SpecialKibo.CatchMinutes * 60).start()
             self.kibo_follower_away()
             marker = self.special_approach(sight.position if sight is not None else None)
+            gone = rested = False
+            fights = 0
+            while marker is None:
+                if self._special_limit.reached():
+                    break
+                if self.is_special_hidden():
+                    # A fight hides it
+                    fights += 1
+                    if fights >= LOST_LOOKS:
+                        break
+                    self.special_withdraw()
+                elif not rested and self.special_tired():
+                    rested = True
+                    self.special_withdraw()
+                else:
+                    gone = self.special_gone()
+                    if gone:
+                        break
+                    logger.info('Special kibo: still here, once more')
+                marker = self.special_approach()
             if marker is None:
                 zh, en = self.special_place or ('', '')
-                self.special_report('left', '', (
-                    f'它在{zh}，走不过去，没有抓到' if zh else '标记出现过，走过去没有找到',
-                    f'it is {en}, no way to it, not caught' if en else 'its marker showed, not found there'))
+                if gone:
+                    action = '标记出现过，走过去没有找到', 'its marker showed, not found there'
+                else:
+                    action = (f'它还在，在{zh}，走不过去，没有抓到' if zh else '它还在附近，走不过去，没有抓到',
+                              f'it is still there, {en}, no way to it, not caught' if en
+                              else 'it is still near, no way to it, not caught')
+                self.special_report('left', '', action)
                 return 'left'
             self.special_name = self.special_read_name(marker)
             kind = special_kind(self.special_name)
@@ -1212,6 +1638,7 @@ class SpecialKiboCatch(KiboCatch):
         self._special_over = False
         try:
             self._rare = True
+            self._special_limit = None
             self.kibo_follower_away()
             self._rare_hits = self._rare_share = self._rare_strongest = 0
             self._rare_before = 1.
@@ -1258,8 +1685,15 @@ class SpecialKiboCatch(KiboCatch):
                          'the kibo box is full, not caught, it may still be there'),
             'knocked': ('它每次都把星结打断，没有抓到，它可能还在原地',
                         'it broke off every star-link, not caught, it may still be there'),
+            'weak': ('队伍血量太低，没能恢复，没有抓到，它可能还在原地',
+                     'the team is too low and could not be healed, not caught, it may still be there'),
+            'limit': ('用掉的星结卡到设置的上限了，没有抓到，它可能还在原地',
+                      'as many cards thrown as you set, not caught, it may still be there'),
             'left': ('试了很多次没有抓到，它可能还在原地', 'many tries, not caught, it may still be there'),
         }
+        if result not in ('caught', 'gone') and self.special_place:
+            (zh, en), place = actions[result], self.special_place
+            actions[result] = f'{zh}（{place[0]}）', f'{en} ({place[1]})'
         if result == 'caught' and self.caught_name:
             # Its showcase tells the kind, 「星彩棕木鹿」; the plate of one that fights has no name
             self.special_name = self.caught_name

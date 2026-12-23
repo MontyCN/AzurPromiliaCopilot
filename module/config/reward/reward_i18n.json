@@ -245,6 +245,16 @@
         "name": "Unlock Events Early",
         "help": "If an event asks for a part of the story first, open it early with 提前体验. Note that this changes the order of the story. It is only confirmed if the map of the event (弗利斯城邦) is already open and an exploration task has read its progress."
       }
+    },
+    "OpeningQuest": {
+      "zh-CN": {
+        "name": "自动做活动的开启任务",
+        "help": "活动要求先完成它自己的任务（例如「开幕，狩猎盛典！」）时，从活动页面直接前往并做完，任务里的剧情会直接跳过。只确认这一种提示，提到任何消耗的都会取消。关闭或做不了时通知你自己完成。剧情没到的活动不会因此提前开放，那是上面单独的「提前解锁活动」，默认关闭。"
+      },
+      "en-US": {
+        "name": "Play the Opening Quest",
+        "help": "If an event first wants a quest of its own (such as 开幕，狩猎盛典！), go there from the page of the event and finish it. The story of the quest is skipped. Only that question is confirmed, one that names any cost is cancelled. If this is off or the quest can not be done, you are told to finish it. It does not open an event before the story got there: that is Unlock Events Early above, a setting of its own that is off by default."
+      }
     }
   }
 }

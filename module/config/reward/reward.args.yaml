@@ -47,3 +47,5 @@ EventSim:
       range: 10~240
     # 提前体验 of an event whose story was not reached: it changes the order of the story
     EarlyUnlock: false
+    # The quest an event opens after, from the question of its page
+    OpeningQuest: true

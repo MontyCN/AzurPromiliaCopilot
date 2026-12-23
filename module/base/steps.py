@@ -240,6 +240,7 @@ STEPS = {
     'Quest journal': ('查看任务日志', 'Read the quest journal'),
     'Side quest run': ('支线任务', 'Side quests'),
     'Side quest: {} ({})': ('支线：{}（{}）', 'Side quest: {} ({})'),
+    'Event opening {}': ('活动的开启任务：{}', 'Opening quest of an event: {}'),
     'Side target {}': ('支线：找目标 {}', 'Side quest: find {}'),
     'Quest journal side list': ('读取支线列表', 'Scan the side quest journal'),
     'Track side quest {} ({})': ('追踪支线：{}（{}）', 'Track side quest: {} ({})'),

@@ -216,6 +216,13 @@
         "arg": "EarlyUnlock",
         "dt": "checkbox",
         "value": false
+      },
+      "OpeningQuest": {
+        "task": "EventSim",
+        "group": "EventSim",
+        "arg": "OpeningQuest",
+        "dt": "checkbox",
+        "value": true
       }
     },
     "Scheduler": {

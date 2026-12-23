@@ -60,6 +60,24 @@
         "ge": 0,
         "le": 999
       },
+      "CatchCards": {
+        "task": "SpecialKibo",
+        "group": "SpecialKibo",
+        "arg": "CatchCards",
+        "dt": "input-int",
+        "value": 15,
+        "ge": 1,
+        "le": 200
+      },
+      "CatchMinutes": {
+        "task": "SpecialKibo",
+        "group": "SpecialKibo",
+        "arg": "CatchMinutes",
+        "dt": "input-int",
+        "value": 15,
+        "ge": 3,
+        "le": 60
+      },
       "Unproven": {
         "task": "SpecialKibo",
         "group": "SpecialKibo",
