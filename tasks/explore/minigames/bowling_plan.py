@@ -20,8 +20,10 @@ Seen on the first planned rolls (wave cl, 12-15 07:18-07:22):
   pen and rolled off to the left.
 """
 import math
+import time
 
 import numpy as np
+from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.base.popup.asset import POPUP_CONFIRM
@@ -303,28 +305,72 @@ def gauge_fill(image):
     return (GAUGE_BOTTOM - top) / (GAUGE_BOTTOM - GAUGE_TOP)
 
 
+# How the gauge fills near the release, parts per second: 0.37 -> 0.72 in 0.65 s and 0.16 -> 0.37 in 0.56 s
+# (20202 12-24 01:16), 0.44 -> 0.58 between two looks of 0.3 s on 12-21
+GAUGE_RATE = .47
+# The reading at the release of the rounds played to their end, above the charge asked: CHARGE .45 was released at 0.58
+# (all ten rolls of 12-21), the first look at or over it
+OVER_CHARGE = .13
+# Seconds from the picture to the release in those rounds, for a device that knows the time of its picture
+PICTURE_AGE = .2
+
+
+def _release_in(device, fill, charge):
+    """
+    Returns:
+        float: Seconds from now until the gauge is where the release belongs, below 0 when it is past it
+    """
+    left = (charge + OVER_CHARGE - fill) / GAUGE_RATE
+    taken = getattr(device, 'frame_time', None)
+    if isinstance(taken, float):
+        left += PICTURE_AGE - max(0., time.time() - taken)
+    return left
+
+
 def charged_roll(ui, timeout=6., charge=None):
-    """Hold the roll button until the gauge is nearly full, or turns back down, then release."""
+    """
+    Hold the roll button until the gauge is where the charge belongs, or turns back down, then release.
+
+    The release is timed from the last look before it. 20202 12-24 01:16: with a look every 0.65 s the gauge read 0.37,
+    then 0.72, the roll came back off the barrels and left the challenge after the first of three.
+    """
     builder = TouchBuilder(ui.device, contact=CONTACT_ACTION)
     builder.down(*ROLL_BUTTON).commit()
     builder.send()
+    target = CHARGE if charge is None else charge
     peak = 0.
     fill = None
+    wait = 0.
+    clock = Timer(timeout).start()
+    last = None
+    look = 0.
     try:
         for _ in ui.loop(skip_first=False, timeout=timeout):
+            now = clock.current_time()
+            look = 0. if last is None else now - last
+            last = now
             fill = gauge_fill(ui.device.image)
             if fill is None:
                 continue
-            target = CHARGE if charge is None else charge
-            if fill >= target or (peak >= target - .1 and fill < peak - .1):
+            if peak >= target - .1 and fill < peak - .1:
                 break
             peak = max(peak, fill)
+            if not fill:
+                continue
+            left = _release_in(ui.device, fill, target)
+            # The next look would come too late, a little slower than the last one counts too
+            if left <= 1.3 * look:
+                wait = max(0., left)
+                break
     finally:
         builder = TouchBuilder(ui.device, contact=CONTACT_ACTION)
+        if wait:
+            builder.wait(int(wait * 1000))
         builder.up().commit()
         builder.send()
         ui.device.stuck_record_clear()
-    logger.info(f'T19: released the roll at gauge {fill if fill is None else round(fill, 2)}, peak {peak:.2f}')
+    logger.info(f'T19: released the roll {wait:.2f}s after gauge {fill if fill is None else round(fill, 2)}, '
+                f'peak {peak:.2f}, a look every {look:.2f}s')
     return fill
 
 

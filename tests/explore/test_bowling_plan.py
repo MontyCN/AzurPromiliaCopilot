@@ -102,31 +102,115 @@ def test_gauge_reads_the_filled_part_of_the_arc():
     assert plan.gauge_fill(_gauge(585, shift=12)) is None
 
 
-@pytest.mark.parametrize('fills, released', [
-    ([.2, .3, .4, .5, .99], 4),  # reached the release charge
-    ([.2, .3, .38, .25, .1], 4),  # turned back down just short of it
-    ([None, None, .3], None),  # timed out still charging
-])
-def test_charged_roll_releases_near_full_or_at_the_turn(monkeypatch, fills, released):
-    ui = MagicMock()
-    stream = iter(fills)
-    seen = []
+class Screen:
+    image = None
 
-    def loop(**kw):
-        for value in stream:
-            ui.value = value
-            seen.append(value)
+    def stuck_record_clear(self):
+        pass
+
+
+class Gauge:
+    """The charge gauge as filmed on 20202 (12-24 01:16): seconds since it began to fill -> part filled"""
+    TIMES = (0., .35, .91, 1.55, 2.2)
+    PARTS = (0., .158, .368, .719, 1.)
+
+    def __init__(self, clock, monkeypatch, look, *, delay=.4, turn=None, dark=0):
+        self.clock, self.look, self.delay, self.turn, self.dark = clock, look, delay, turn, dark
+        self.down = self.up = None
+        self.looks = 0
+        gauge = self
+
+        class Builder:
+            def __init__(self, device, contact):
+                self.calls = []
+
+            def down(self, *point):
+                self.calls.append(('down', 0))
+                return self
+
+            def wait(self, ms):
+                self.calls.append(('wait', ms))
+                return self
+
+            def up(self):
+                self.calls.append(('up', 0))
+                return self
+
+            def commit(self):
+                return self
+
+            def send(self):
+                for name, ms in self.calls:
+                    clock.tick(ms / 1000)
+                    if name != 'wait':
+                        setattr(gauge, name, clock.now)
+
+        monkeypatch.setattr(plan, 'TouchBuilder', Builder)
+        monkeypatch.setattr(plan, 'gauge_fill', lambda image: image)
+        self.ui = SimpleNamespace(loop=self.loop, device=Screen())
+
+    def fill(self, now):
+        since = now - self.down - self.delay
+        if self.turn is not None and since > self.turn:
+            since = max(0., 2 * self.turn - since)
+        return float(np.interp(since, self.TIMES, self.PARTS))
+
+    def loop(self, skip_first=False, timeout=6.):
+        while self.clock.now - self.down < timeout:
+            self.looks += 1
+            self.ui.device.image = None if self.looks <= self.dark else self.fill(self.clock.now)
+            # The picture is as old as the look when it is judged
+            self.clock.tick(self.look)
             yield
 
-    ui.loop = loop
-    monkeypatch.setattr(plan, 'gauge_fill', lambda image: ui.value)
-    sent = []
-    monkeypatch.setattr(plan, 'TouchBuilder', lambda device, contact: MagicMock(
-        down=lambda *a: MagicMock(commit=lambda: sent.append('down')),
-        up=lambda: MagicMock(commit=lambda: sent.append('up'))))
-    plan.charged_roll(ui)
-    assert sent == ['down', 'up']
-    assert len(seen) == (released if released else len(fills))
+
+@pytest.mark.parametrize('look', [.05, .1, .2, .3, .45, .65, .8])
+@pytest.mark.parametrize('delay', [.3, .4, .5, .6])
+def test_the_roll_is_released_at_the_same_charge_at_every_look_time(clock, monkeypatch, look, delay):
+    # A third is enough to get out, from 0.72 on the reading the roll left the challenge
+    gauge = Gauge(clock, monkeypatch, look, delay=delay)
+    plan.charged_roll(gauge.ui)
+    assert .45 <= gauge.fill(gauge.up) - plan.GAUGE_RATE * look <= .68
+
+
+@pytest.mark.parametrize('look', [.1, .3, .65, .8])
+def test_with_the_time_of_the_picture_the_charge_itself_is_the_same(clock, monkeypatch, look):
+    gauge = Gauge(clock, monkeypatch, look)
+    monkeypatch.setattr(plan.time, 'time', lambda: clock.now)
+    type(gauge.ui.device).frame_time = property(lambda device: clock.now - look)
+    try:
+        plan.charged_roll(gauge.ui)
+    finally:
+        del type(gauge.ui.device).frame_time
+    # 0.58 on a picture 0.2 s old
+    assert gauge.fill(gauge.up) == pytest.approx(.67, abs=.08)
+
+
+@pytest.mark.parametrize('look', [.2, .3, .65])
+def test_a_board_with_a_weak_roll_keeps_it(clock, monkeypatch, look):
+    gauge = Gauge(clock, monkeypatch, look)
+    plan.charged_roll(gauge.ui, charge=.2)
+    assert .2 <= gauge.fill(gauge.up) - plan.GAUGE_RATE * look <= .45
+
+
+def test_the_age_of_the_picture_counts_where_it_is_known(clock, monkeypatch):
+    monkeypatch.setattr(plan.time, 'time', lambda: 100.)
+    old, new = SimpleNamespace(frame_time=99.4), SimpleNamespace(frame_time=99.9)
+    assert plan._release_in(new, .3, .45) - plan._release_in(old, .3, .45) == pytest.approx(.5)
+    assert plan._release_in(SimpleNamespace(frame_time=99.8), .3, .45) == pytest.approx(
+        plan._release_in(SimpleNamespace(), .3, .45))
+
+
+def test_a_gauge_that_turns_back_down_is_released_at_once(clock, monkeypatch):
+    gauge = Gauge(clock, monkeypatch, .15, turn=1.)
+    plan.charged_roll(gauge.ui)
+    assert gauge.up - gauge.down < 2.2
+
+
+def test_a_gauge_never_seen_ends_with_the_time(clock, monkeypatch):
+    gauge = Gauge(clock, monkeypatch, .3, dark=99)
+    assert plan.charged_roll(gauge.ui) is None
+    assert gauge.up - gauge.down == pytest.approx(6., abs=.4)
 
 
 @pytest.mark.parametrize('knocked, gold', [(2, False), (5, False), (6, True)])

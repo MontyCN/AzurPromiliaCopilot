@@ -20,3 +20,12 @@ def measured_herd(request, monkeypatch):
         from tasks.explore.minigames import escort
 
         monkeypatch.setattr(escort, 'HERD_PLAN', False)
+
+
+@pytest.fixture(autouse=True)
+def quick_looks(request, monkeypatch):
+    """The machine is quick enough for a race, the measuring before it has test_look_time"""
+    if request.module.__name__.rsplit('.', 1)[-1] != 'test_look_time':
+        from tasks.explore.minigames import look_time
+
+        monkeypatch.setattr(look_time, 'quick_enough', lambda *args, **kwargs: True)

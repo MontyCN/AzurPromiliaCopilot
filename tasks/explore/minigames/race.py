@@ -30,6 +30,7 @@ from tasks.base.popup import (
     is_minigame_start_label,
     read_minigame_reward_header,
 )
+from tasks.explore.minigames import look_time
 from tasks.explore.minigames.data import MinigameSpec
 from tasks.map.control.control import MountMotion
 from tasks.map.control.waypoint import FlyMotion, GotoController, Waypoint
@@ -1022,6 +1023,8 @@ def mount_race(ui, spec: MinigameSpec) -> str:
     pending = pending_finish(ui, spec)
     if pending:
         return resume_finish(ui, spec, pending)
+    if not look_time.quick_enough(ui, f'T02 pl={spec.id}', look_time.RACE_LOOK, OCR_SEEDS.ocr_single_line):
+        return SKIP
     ui._mg_sign_climbed = None
     started = _start(ui, spec, course)
     if not started and _sign_fight(ui, spec):

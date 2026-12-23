@@ -9,7 +9,8 @@ that can win a spot it lost before; shared code (approach, start row, squad) rai
 # Challenge type -> version, 1 for the types not listed
 # 12-22: the start row is found from wherever the game offers it (14, 16, 23, 24, 26), one herder for all Dulu (26)
 # 12-23: the herder drives round the fences of the pen (26)
-SOLVER_VERSION = {14: 2, 16: 2, 23: 2, 24: 2, 26: 3}
+# 12-24: the roll is released at a time, not at the look after it (19)
+SOLVER_VERSION = {14: 2, 16: 2, 19: 2, 23: 2, 24: 2, 26: 3}
 # Types with a fight: a higher 星识等级 is worth another try
 FIGHT_TYPES = (3, 12, 13, 23, 28, 29)
 
