@@ -67,6 +67,20 @@
         "dt": "checkbox",
         "value": false
       },
+      "TeamRankUp": {
+        "task": "Grow",
+        "group": "Grow",
+        "arg": "TeamRankUp",
+        "dt": "checkbox",
+        "value": false
+      },
+      "RankUpBoss": {
+        "task": "Grow",
+        "group": "Grow",
+        "arg": "RankUpBoss",
+        "dt": "checkbox",
+        "value": false
+      },
       "TargetLevel": {
         "task": "Grow",
         "group": "Grow",

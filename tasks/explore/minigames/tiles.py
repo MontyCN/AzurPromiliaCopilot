@@ -297,7 +297,7 @@ def claim_tile_chest(ui, spec, *, resume=False):
         if attempt == 2:
             break
         if distance <= 1.8 and fix.camera is not None:
-            ui.joystick.camera_turn(65.)
+            ui.joystick.camera_turn(91.)
             ui._mg_settle(0.7)
             ui._mg_face_nearby(pos)
         else:

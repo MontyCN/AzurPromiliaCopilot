@@ -122,6 +122,12 @@ class UI(RescueHandler):
                     self.ui_current = page
                     return page
 
+            # A page on its way, the seconds of an unknown one do not run. One that never comes ends in the stuck check
+            if self.is_loading():
+                timeout.reset()
+                self.rescue_reset(back_wait=10)
+                continue
+
             # Unknown page but able to handle
             logger.info('Unknown ui page')
             if self.ui_additional():

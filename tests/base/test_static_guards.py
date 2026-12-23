@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from dev_tools.check_apc import (
+    check_saved_screenshots,
     check_box_coordinates,
     check_click_button_in_appear,
     check_conflict_markers,
@@ -178,3 +179,30 @@ def test_screen_text_is_compared_in_every_language(tmp_path):
     (tmp_path / BASELINE).write_text('# comment\n' + '\n'.join(keys) + '\n', encoding='utf-8')
     errors = check_cn_text(tmp_path)
     assert len(errors) == 1 and 'delete this line' in errors[0] and 'gone' in errors[0]
+
+
+def test_screenshots_are_saved_masked(tmp_path):
+    """12-23: three places saved the whole screen with nothing but the UID blacked out"""
+    assert check_saved_screenshots() == []
+    folder = tmp_path / 'tasks' / 'demo'
+    folder.mkdir(parents=True)
+    (folder / 'demo.py').write_text(
+        "from alasio.base.image.imfile import image_save as write\n"
+        "def good(file, image):\n"
+        "    image_save(file, privacy_mask(image))\n"
+        "    save_frame(image, 'demo', 'x')\n"
+        "def bad(self, file):\n"
+        "    image = self.device.image.copy()\n"
+        "    image[694:720, 100:240] = 0\n"
+        "    image_save(file, image)\n"
+        "    cv2.imwrite(file, self.device.image)\n"
+        "    Image.fromarray(image).save(file)\n"
+        "def playing(self, image, options):\n"
+        "    save_frame(image, 'demo', 'x', playing=self._mg_is_challenge_hud())\n"
+        "    save_frame(image, 'demo', 'x', playing=True)\n"
+        "    image_save('x', privacy_mask(image, playing=self.running))\n"
+        "    save_frame(image, 'demo', 'x', **options)\n",
+        encoding='utf-8')
+    (tmp_path / 'module').mkdir()
+    errors = check_saved_screenshots(tmp_path)
+    assert sorted(int(e.split(':')[1]) for e in errors) == [1, 8, 9, 10, 13, 14, 15]

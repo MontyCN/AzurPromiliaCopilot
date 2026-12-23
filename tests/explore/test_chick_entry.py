@@ -399,5 +399,5 @@ def test_no_cone_sweeps_the_camera_until_the_row_shows(monkeypatch, quiet):
     monkeypatch.setattr(chick_entry, 'walk_pulse', lambda device, heading, ms: pulses.append((heading, ms)))
     assert chick_entry.face_chick(ui, spec, chicken)
     ui.camera_set.assert_not_called()
-    assert turns == [45.] * 3 and pulses == [(0., 120)] * 2
+    assert turns == [63.] * 3 and pulses == [(0., 120)] * 2
     ui.device.click.assert_called_once_with('奇波变身')

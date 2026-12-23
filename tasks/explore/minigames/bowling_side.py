@@ -9,6 +9,7 @@ from alasio.logger import logger
 from assets.base.popup.asset import POPUP_CONFIRM
 from assets.explore.asset import MG_BOWLING_ROLL
 from module.base.lang import game_lang
+from tasks.explore.minigames.bowling_opening import SWEEP
 from tasks.explore.minigames.data import minigame_spec
 
 
@@ -121,7 +122,7 @@ class FanAim:
                     seen = True
                     continue
                 logger.info(f'T19 pl=12035: reacquire the fan from opening view {stage + 1}')
-                ui.joystick.camera_turn(35.)
+                ui.joystick.camera_turn(SWEEP)
                 ui._mg_settle(.7)
                 stage += 1
                 seen = False
@@ -139,18 +140,18 @@ class FanAim:
             target = self._target(remaining, state[0], yaw)
             if target is None:
                 return None
-            gain = 1.35
+            gain = 1.
             if sent is not None:
                 gain = (yaw - sent[0]) / sent[1]
-                if not .45 <= gain <= 2.2:
+                if not .35 <= gain <= 1.6:
                     return None
             if max(abs(yaw - target), abs(pair[1] - target)) <= 2.:
                 logger.info(f'T19 pl=12035: side rail at {yaw:.1f}°, target {target:.1f}°')
                 return state[0], None, None
             if turns >= 4:
                 return None
-            delta = max(-32., min(32., (target - yaw) / gain))
-            if abs(delta) < 1.:
+            delta = max(-44., min(44., (target - yaw) / gain))
+            if abs(delta) < 1.4:
                 return None
             logger.info(f'T19 pl=12035: measured {yaw:.1f}°, turning {delta:.1f}° towards side rail')
             ui.joystick.camera_turn(delta)

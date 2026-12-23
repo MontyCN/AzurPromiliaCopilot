@@ -18,9 +18,9 @@ from assets.kiboduel.asset import (
     DUEL_AREA_VILLAGE_GOTO, DUEL_CARD_IN, DUEL_DEFEAT, DUEL_EDIT, DUEL_EDITOR_SAVE, DUEL_EXIT, DUEL_FIRST,
     DUEL_GOTO_MAP, DUEL_GUIDE_ARROW, DUEL_GUIDE_DRAG, DUEL_GUIDE_FIRST, DUEL_GUIDE_NEXT, DUEL_GUIDE_REPLACE,
     DUEL_MAP_CHECK, DUEL_MAP_GUIDE_DESELECT, DUEL_MAP_WON, DUEL_PAUSE, DUEL_REGION_CHECK, DUEL_REGION_CLAIM,
-    DUEL_REGION_DOT, DUEL_RESERVE, DUEL_RETRY, DUEL_SLOT_EMPTY, DUEL_START, DUEL_TEAM_SHORT, DUEL_VICTORY,
-    DUEL_VICTORY_EXIT, LESSON_CHEST, LESSON_CLEAR, LESSON_ELEMENT, LESSON_ENTRY, LESSON_RESONANCE, LESSON_ROLE,
-    LESSON_TAB)
+    DUEL_REGION_DOT, DUEL_RESERVE, DUEL_RETRY, DUEL_ROW, DUEL_SLOT_EMPTY, DUEL_START, DUEL_TEAM_SHORT,
+    DUEL_VICTORY, DUEL_VICTORY_EXIT, LESSON_CHEST, LESSON_CLEAR, LESSON_ELEMENT, LESSON_ENTRY, LESSON_RESONANCE,
+    LESSON_ROLE, LESSON_TAB)
 from module.base.button import ClickButton, get_button
 from module.device.control import insert_swipe
 from module.ocr.keyword import names_of, normalize
@@ -28,7 +28,6 @@ from module.ocr.ocr import Ocr
 from tasks.base.page import page_duel_center, page_training
 from tasks.kiboduel.plan import on_plane, tier_of
 from tasks.map.interact import WorldInteract
-from tasks.map.keywords import WorldInteraction_34
 
 # Kibo box of the team editor: 4 columns of cards, the level "Lv.N" at the top of each card
 OCR_DUEL_BOX = Ocr((28, 95, 425, 610), name='OCR_DUEL_BOX')
@@ -67,9 +66,16 @@ def box_level_area(column, row):
 OCR_DUEL_ROW = Ocr((640, 200, 1100, 600), name='OCR_DUEL_ROW')
 
 
-def duel_row_area(box):
-    x1, y1, x2, y2 = box
-    return x1, y1 - 4, x1 + 240, y2 + 4
+def duel_row_area(icon):
+    """
+    Args:
+        icon: Area of DUEL_ROW
+
+    Returns:
+        tuple[tuple, tuple]: The text of its row, which may be a long name, and where the row is tapped
+    """
+    x1, y1, x2, y2 = icon
+    return (x1 + 43, y1 - 3, x1 + 284, y2 + 2), (x1 + 44, y1 + 2, x1 + 170, y2 - 2)
 
 
 # Duel map (1280x720): the list of the duelists of a region level, a row every 60.5 px from y 113, the name under
@@ -127,6 +133,12 @@ def map_row_of(y):
 # A duelist who runs about: seconds to wait for him to come by, and to keep tapping his row once he did
 CHASE_WAIT = 45
 CHASE_SECONDS = 180
+# Seconds without the row until a duelist who walks (1 m/s, the row reaches 3 m) is gone
+ROW_LOST = 4
+# Seconds the prep page may take after a tap on the row of one who stands still
+ROW_OPEN = 10
+# Seconds a talk may take on the world HUD, whatever shows there
+TALK_LIMIT = 300
 
 
 # Duel lessons (入门训练): a guide bubble is pressed here (its text, not its portrait), a press lasts this many ms;
@@ -202,18 +214,43 @@ def hand_card(index, count):
 
 
 class KiboDuelUI(WorldInteract):
-    def duel_talk(self, name=None, timeout=30, chase=False):
+    # If duel_talk() saw the row it was to tap
+    duel_row_seen = False
+
+    def duel_rows(self, name=None):
         """
-        Start the conversation with the duelist standing next to the character: the row 奇波对决·<name>
-        (world_interact 34) is tapped until the prep page shows (SRC combat_enter_from_map).
+        The rows 奇波对决·<name> (world_interact 34) on screen: found by their icon, only the name is read.
+
+        Args:
+            name (DuelStage | None): Only the row of this duelist, None for any
+
+        Returns:
+            list[ClickButton]: From top to bottom
+
+        Pages:
+            in: page_main
+        """
+        areas = [duel_row_area(icon.area) for icon in self.match_multi(DUEL_ROW, search=None)]
+        if name is not None and areas:
+            names = [n for n in names_of(name.cn) if n]
+            texts = OCR_DUEL_ROW.ocr_multi_lines([crop(self.device.image, text, copy=False) for text, _ in areas])
+            areas = [area for area, (text, _) in zip(areas, texts) if any(n in normalize(text) for n in names)]
+        return [ClickButton(button, name='DUEL_ROW') for _, button in areas]
+
+    def duel_talk(self, name=None, timeout=30, gait='', limit=TALK_LIMIT):
+        """
+        Start the conversation with the duelist standing next to the character: his row is tapped until the prep
+        page shows (SRC combat_enter_from_map).
         Duelists stand in pairs (燎焰 and 阿缇娜 1.5 m apart): with a name, only his row is tapped.
 
         Args:
             name (DuelStage | None): The duelist to talk to, None for any
             timeout (int, float): Seconds to wait for his row, and for the prep page after a tap
-            chase (bool): He runs about (阿拿 plays tag with 乌松 round 夏露露村): his row shows for a moment as
-                he passes and a tap takes only now and then (28 taps live 12-17), so wait longer for him to come
-                by and keep tapping while he does
+            gait (str): DuelStage.gait. The row of one who moves is tapped on every look, a second apart: it goes
+                as he does (莱拉伊 12-23, one tap in 3 s). One who runs (阿拿 plays tag with 乌松 round 夏露露村)
+                shows it for a moment as he passes and a tap takes only now and then (28 taps live 12-17), so keep
+                tapping while he comes by again
+            limit (int, float): Seconds at most, also with a row that shows but does not open
 
         Returns:
             bool: If the prep page opened
@@ -223,14 +260,10 @@ class KiboDuelUI(WorldInteract):
             out: page_duel_prep
         """
         logger.hr('Duel talk', level=2)
-        names = names_of(name.cn) if name is not None else ()
-        wait = Timer(CHASE_WAIT if chase else timeout, count=3).start()
-        seen = False
+        wait = Timer(timeout, count=3).start()
+        limit = Timer(limit, count=3).start()
+        self.duel_row_seen = False
         for _ in self.loop():
-            if chase:
-                # Minutes on the world HUD, tapping a row that comes and goes
-                self.device.stuck_record_clear()
-                self.device.click_record_clear()
             if self.appear(DUEL_EDIT):
                 return True
             if not self.is_in_main():
@@ -239,23 +272,27 @@ class KiboDuelUI(WorldInteract):
                     continue
                 wait.reset()
                 continue
-            if wait.reached():
+            if wait.reached() or limit.reached():
                 break
-            rows = self.interact_rows(WorldInteraction_34)
-            if names and rows:
-                crops = [crop(self.device.image, duel_row_area(row.box), copy=False) for row in rows]
-                texts = [normalize(text) for text, _ in OCR_DUEL_ROW.ocr_multi_lines(crops)]
-                rows = [row for row, text in zip(rows, texts) if any(n and n in text for n in names)]
+            if gait:
+                # Minutes on the world HUD, tapping a row that comes and goes. A page that is not known stays a stuck
+                # game
+                self.device.stuck_record_clear()
+                self.device.click_record_clear()
+            rows = self.duel_rows(name)
             if not rows:
                 continue
-            if chase and not seen:
-                seen = True
-                wait = Timer(CHASE_SECONDS, count=3).start()
-            if self.click_interval(rows[0].button, interval=1 if chase else 3):
-                logger.info(f'Duel interaction: {rows[0]}')
-                if not chase:
+            if not self.duel_row_seen:
+                self.duel_row_seen = True
+                seconds = {'run': CHASE_SECONDS, 'walk': ROW_LOST}.get(gait, max(timeout, ROW_OPEN))
+                wait = Timer(seconds, count=3).start()
+            elif gait == 'walk':
+                wait.reset()
+            if self.click_interval(rows[0], interval=1 if gait else 3):
+                logger.info(f'Duel interaction: {name.cn if name is not None else rows[0]}')
+                if not gait:
                     wait.reset()
-        logger.warning('No duelist to talk to here')
+        logger.warning('The duelist went away' if self.duel_row_seen else 'No duelist to talk to here')
         return False
 
     def duel_box_candidates(self):
@@ -819,7 +856,9 @@ class KiboDuelUI(WorldInteract):
             if now and self.appear_then_click(MAP_AREAS[now][0], interval=3):
                 continue
         logger.warning(f'Duel map: area {area} not shown')
-        self.duel_map_panel_close()
+        # The back key closes the duel map with the list of areas (live 12-23): it is opened again
+        if not self.duel_map_panel_close() and self.duel_map_open():
+            self.duel_map_panel_close()
         return False
 
     def duel_map_locate(self, index):

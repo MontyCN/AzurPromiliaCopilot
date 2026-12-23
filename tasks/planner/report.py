@@ -8,7 +8,7 @@ log names them. The experience of the next 星识 cap (part 'next') is farmed la
 """
 from typing import Dict, List
 
-from tasks.planner.farm import eta_text, item_days, prices
+from tasks.planner.farm import closed_text, eta_text, item_days, locked_text, prices, sources_of
 from tasks.planner.model import EXP, FRUIT, UNI, Need, item_text
 
 # Dashboard group of the items the plan shows, see module/config/grow/grow.args.yaml
@@ -124,3 +124,21 @@ def unfarmable(plan, sources) -> Dict[str, int]:
             name = item_text(need.item)
             out[name] = out.get(name, 0) + need.short
     return out
+
+
+def locked_lines(plan, sources):
+    """
+    Returns:
+        list[str]: What has to be opened first, a line per item short that no open difficulty gives:
+            '角斗尖刺·耀: 无惧之战砧 III (locked, clear II first)'
+    """
+    lines = []
+    for item in dict.fromkeys(need.item for need in counted(plan.needs) if need.short > 0):
+        found = sources_of(item, sources)
+        if found:
+            text = locked_text(found[0]) if found[0].through else ''
+        else:
+            text = closed_text(item, plan.player_level)
+        if text:
+            lines.append(f'{item_text(item)}: {text}')
+    return lines

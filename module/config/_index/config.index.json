@@ -90,7 +90,7 @@
       "reward/reward_i18n.json"
     ],
     "config": {
-      "task": ["DailyQuest", "BattlePass", "Freebies", "Redeem"],
+      "task": ["DailyQuest", "BattlePass", "Freebies", "Redeem", "EventSim"],
       "group": []
     }
   },
@@ -113,7 +113,7 @@
       "story/story_i18n.json"
     ],
     "config": {
-      "task": ["StoryQuest"],
+      "task": ["StoryQuest", "SideQuest"],
       "group": []
     }
   },

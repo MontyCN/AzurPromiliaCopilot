@@ -260,7 +260,7 @@ class FirstView:
                 return FAILED
             if ui.nav_height_here(p) == self.spec.pos[2]:
                 ui.nav_height_set(_floor(ui.nav_walk(self.spec.plane).mesh, p), p)
-            turn = max(-110., min(110., error*.68))
+            turn = max(-126., min(126., error*.95))
             logger.info(f'T29 pl={self.spec.id}: face the upper guard from {p}, turn {turn:.1f}°')
             ui.joystick.camera_turn(turn)
             self.sent = time.monotonic(), p, yaw, hp, sample

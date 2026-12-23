@@ -591,7 +591,7 @@ def test_pl10148_turn_once_after_two_occluded_frames_and_reacquire(monkeypatch, 
     if bad == 'initial':
         ui.joystick.camera_turn.assert_not_called()
     else:
-        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-14.7))
+        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-20.6))
     if bad == 'none':
         pulse.assert_called_once_with(ui.device, pytest.approx(24.7, abs=.5), 325)
     else:
@@ -696,6 +696,6 @@ def test_pl10149_filter_the_stale_cone_at_the_end_of_the_turn(monkeypatch, bad):
     if bad:
         pulse.assert_not_called()
     else:
-        assert [c.args[0] for c in ui.joystick.camera_turn.call_args_list] == pytest.approx((112., 37., 10.), abs=.8)
+        assert [c.args[0] for c in ui.joystick.camera_turn.call_args_list] == pytest.approx((126., 52., 14.), abs=1.2)
         pulse.assert_called_once_with(ui.device, pytest.approx(3.5, abs=.2), 80)
         ui.camera_set.assert_not_called()

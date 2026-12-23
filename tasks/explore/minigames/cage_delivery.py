@@ -296,7 +296,7 @@ class _Visit:
                     return False
                 # 21:43:36. The 1m disc was at x=434, but the camera
                 # faced 117 degrees away. Keep the player stationary.
-                turn = max(-65., min(65., error*.60))
+                turn = max(-91., min(91., error*.84))
                 logger.info(f'T28 pl=11010: face the {icon.distance}m delivery marker from {p}, turn {turn:.1f}°')
                 ui.joystick.camera_turn(turn)
                 before_turn = p, camera, abs(error)

@@ -21,6 +21,7 @@ from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from module.device.control import TouchBuilder
+from tasks.map.control.camera_drag import TURN_SECONDS, CameraDrag
 
 # Idle knob of the joystick, bottom left of the world HUD
 JOYSTICK_CENTER = (200, 533)
@@ -41,14 +42,14 @@ DASH_BUTTON = (1030, 662)
 # FLY_UP replaces JUMP_BUTTON in flight; FLY_DOWN appears to its right exclusively in active flight
 FLY_UP_BUTTON = (1070, 410)
 FLY_DOWN_BUTTON = (1148, 483)
-# Camera drag: an empty part of the scene right of the character, and the drag length per degree.
-# Measured: a drag to the right turns the camera clockwise, 212 px gave 38-88 degrees, 360 px 94 degrees:
-# the turn is not linear in the drag, close the loop with the view cone (MapControl.camera_set)
+# Camera drag: an empty part of the scene right of the character. A drag to the right turns the view clockwise, how far
+# is measured: tasks/map/control/camera_drag.py
 # Above the list of prompts: from y=300 a drag pressed the first of three and picked it up, the camera stood still
 # (20002, 12-22 18:41:43). Seven rows were seen (10101, 12-18), the first one 217 high, eight would begin at 174
 CAMERA_DRAG_START = (900, 165)
-CAMERA_PX_PER_DEG = 4.
+# Pixels of one drag: the right edge is 380 px away. A longer turn takes several. Below the least the game takes a tap
 CAMERA_DRAG_MAX = 360
+CAMERA_DRAG_MIN = 5
 
 
 def angle_to_point(angle, radius, center=JOYSTICK_CENTER):
@@ -85,6 +86,9 @@ class Joystick:
             device (module.device.device.Device):
         """
         self.device = device
+        # Pixels per degree of a camera turn, learnt per config and way of control
+        way = 'cloud' if getattr(device, 'is_cloud_web', False) else 'touch'
+        self.camera_drag = CameraDrag.shared(getattr(device, 'config', None), way)
         # Bearing the camera looks at, `screen angle = bearing - camera`
         self.camera = 0.
         self.point = None
@@ -121,6 +125,8 @@ class Joystick:
         if radius is None:
             radius = RADIUS_RUN if run else RADIUS_WALK
         point = angle_to_point(self.screen_angle(bearing), radius)
+        # The view follows a walk
+        self.camera_drag.moved()
         builder = self._builder(CONTACT_JOYSTICK)
         if self.point is None:
             x, y = JOYSTICK_CENTER
@@ -154,6 +160,7 @@ class Joystick:
         """
         if self.point is None:
             return
+        self.camera_drag.moved()
         builder = self._builder(CONTACT_JOYSTICK)
         builder.up().commit()
         builder.send()
@@ -285,25 +292,55 @@ class Joystick:
 
     def camera_turn(self, degree):
         """
-        Turn the camera by dragging the scene, positive is clockwise (to the right), roughly: the turn per pixel
-        of drag varies, read the view cone afterwards.
+        Turn the view by dragging the scene, by the degrees asked: within about 5 degrees, the drag's effect is measured
+        (CameraDrag). The view starts .2 s after the drag and turns for about a second, a cone read before that is of
+        a view on the way.
 
         Args:
-            degree (float):
+            degree (float): Positive is clockwise (to the right)
+
+        Returns:
+            bool: False if the turn is too small for a drag, nothing was sent
         """
-        distance = float(np.clip(degree * CAMERA_PX_PER_DEG, -CAMERA_DRAG_MAX, CAMERA_DRAG_MAX))
-        if abs(distance) < 5:
-            return
+        distance = degree / self.camera_drag.per_px
+        if abs(distance) < CAMERA_DRAG_MIN:
+            return False
         logger.info(f'Camera turn {degree:.0f}')
         x, y = CAMERA_DRAG_START
         builder = self._builder(CONTACT_CAMERA)
-        builder.down(x, y).commit().wait(30)
-        steps = max(int(abs(distance) // 20), 2)
-        for i in range(1, steps + 1):
-            builder.move(int(round(x + distance * i / steps)), y).commit().wait(15)
-        # Hold before lifting, the camera does not fling
-        builder.wait(80)
-        builder.up().commit()
+        drags = math.ceil(abs(distance) / CAMERA_DRAG_MAX)
+        for drag in range(drags):
+            if drag:
+                builder.wait(40)
+            part = distance / drags
+            builder.down(x, y).commit().wait(30)
+            steps = max(int(abs(part) // 20), 2)
+            for i in range(1, steps + 1):
+                builder.move(int(round(x + part * i / steps)), y).commit().wait(15)
+            # Hold before lifting, the camera does not fling
+            builder.wait(80)
+            builder.up().commit()
         builder.send()
+        self.camera_drag.dragged(distance)
+        if self.point is not None:
+            # She walks on, that turns the view as well
+            self.camera_drag.moved()
         self.camera = (self.camera + degree) % 360
         self.device.stuck_record_clear()
+        return True
+
+    @property
+    def turning(self):
+        """
+        Returns:
+            bool: If the view is still on its way after a camera turn: what is on screen moves on, another turn for its
+                place would come on top
+        """
+        return time.time() - self.camera_drag.ended < TURN_SECONDS
+
+    def camera_rest(self):
+        """
+        Frames until the view stands after a camera turn
+        """
+        while self.turning:
+            self.device.screenshot()

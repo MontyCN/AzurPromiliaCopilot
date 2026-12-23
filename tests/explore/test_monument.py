@@ -206,7 +206,7 @@ def test_monument_camera_must_be_stable_on_both_prompt_frames(monkeypatch, camer
     assert board._row(monument.PUSH, click=True, push=step) is expected
     assert ui.clicks == (['推动'] if expected else [])
     if cameras[0] == 55:
-        assert len(ui.turns) == 1 and -12 < ui.turns[0] < -10
+        assert len(ui.turns) == 1 and -16 < ui.turns[0] < -14
 
 
 def test_monument_damps_the_next_pan_at_a_wall(monkeypatch):
@@ -219,7 +219,7 @@ def test_monument_damps_the_next_pan_at_a_wall(monkeypatch):
     ui.device.click = ui.clicks.append
     assert board._row(monument.PUSH, click=True, push=solve_t13_monument_square(ui.spec, initially_raised=False)[1])
     assert ui.clicks == ['推动']
-    assert len(ui.turns) == 2 and -16 < ui.turns[0] < -14 and 8 < ui.turns[1] < 11
+    assert len(ui.turns) == 2 and -22 < ui.turns[0] < -20 and 12 < ui.turns[1] < 15
 
 
 def test_monument_last_fraction_of_a_metre_releases_before_receiving_the_next_frame(monkeypatch):

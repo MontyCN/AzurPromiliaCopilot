@@ -132,7 +132,7 @@ def recover_first(ui, spawn, pen, props, expected, last, budget):
             if not 7. <= error <= 13.:
                 return None
             logger.info(f'T26 pl=12054: recheck the first marker from {here} after the grass')
-            ui.joystick.camera_turn(error * .55)
+            ui.joystick.camera_turn(error * .77)
             ui._mg_settle(.7)
             expected, turned, prior = animal, camera, None
             continue

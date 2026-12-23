@@ -365,8 +365,7 @@ class ChestOpen(WorldInteract, World):
                 if not inds and opened == 0 and look_around and not turned_180 and can_turn:
                     turned_180 = True
                     self.joystick.camera_turn(180)
-                    if hasattr(self.device, 'screenshot'):
-                        self.device.screenshot()
+                    self.joystick.camera_rest()
                     inds = [
                         i for i in chest_indicators(self)
                         if i.side != 'down' and 0 <= (i.distance or 0) <= radius

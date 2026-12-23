@@ -129,7 +129,7 @@ def test_west_station_pin_needs_independent_heading_and_true_terrain(monkeypatch
         ui.joystick.camera_turn.assert_not_called()
         ui.nav_height_set.assert_not_called()
     else:
-        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-47., abs=1.))
+        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-65.8, abs=1.4))
         ui.nav_height_set.assert_called_once_with(pytest.approx(214.66, abs=.02), WEST)
     ui.device.click.assert_not_called()
 

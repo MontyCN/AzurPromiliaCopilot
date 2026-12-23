@@ -20,7 +20,7 @@ from tasks.home.base import home_coin_guide
 from tasks.home.building import HomeBuildingList
 from tasks.home.keywords import HomeBuilding, HomeBuildingRecipe
 from tasks.home.ocr import NeedCounter
-from tasks.home.panel import OCR_PANEL_RECIPES, PANEL_QUEUE, PANEL_RECIPES, PanelTabs, ProductionPanel
+from tasks.home.panel import OCR_PANEL_RECIPES, PANEL_RECIPES, ProductionPanel
 from tasks.home.place import PlaceMemory
 from tasks.home.produce import item_recipe
 
@@ -193,7 +193,7 @@ class HomeConstruct(ProductionPanel, HomeBuildingList):
             tuple[list[int], int]: HomeBuilding ids crafted, seconds until the queue of the bench is done
 
         Pages:
-            in: page_home_building, the list at its top
+            in: page_home_building
             out: page_home_building
         """
         tile = self.building_find(bench)
@@ -205,9 +205,9 @@ class HomeConstruct(ProductionPanel, HomeBuildingList):
             self.click_interval(tile, interval=3)
         else:
             return [], 0
-        self.wait_until_stable(PANEL_QUEUE)
+        self.panel_opened()
         self.panel_collect()
-        PanelTabs(len(bench.tabs)).set(bench.tabs.index('301'), main=self)
+        self.panel_tab(bench.tabs.index('301'), len(bench.tabs))
         crafted = []
         cards = self.construct_cards(caps)
         logger.attr('Buildings', {HomeBuilding.find(b).cn: f'{cards[b][0]}/{caps[b]}' for b in cards})
@@ -268,7 +268,7 @@ class HomeConstruct(ProductionPanel, HomeBuildingList):
         targets = {b: min(cap, GUIDE_BUILD_COUNTS[b]) for b, cap in caps.items()} if guide else caps
         coin_reserve = self.config.HomeTotem.CoinReserve if guide else None
         logger.hr('Construct', level=1)
-        self.building_list_enter()
+        self.building_list_open()
         # what the queue made earlier goes to the 快捷栏
         self.building_collect()
         self.construct_make = {}
@@ -279,12 +279,10 @@ class HomeConstruct(ProductionPanel, HomeBuildingList):
         crafted = []
         busy = 0
         layout = self.building_layout()
-        for index, (bench_id, group) in enumerate(construct_benches(caps)):
+        for bench_id, group in construct_benches(caps):
             group = {b: cap for b, cap in group.items() if len(layout.slots_of(b)) < targets[b]}
             if not group:
                 continue
-            if index:
-                self.building_list_enter()
             made, seconds = self.construct_at(HomeBuilding.find(bench_id), group, reserve,
                                               targets=targets if guide else None, coin_reserve=coin_reserve)
             crafted += made

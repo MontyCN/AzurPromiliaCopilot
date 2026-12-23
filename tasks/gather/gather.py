@@ -100,6 +100,21 @@ def gather_selection(names):
     return chosen
 
 
+def gather_groups(names, listed=False):
+    """
+    Args:
+        names (iterable[str]): Options of Gather.Targets
+        listed (bool): Gather.Order 'listed'
+
+    Returns:
+        list[GatherSelection]: What is gathered one after the other. All in one lets the route choose, the best legs
+            first; listed takes one option after the other, as the player has them
+    """
+    if listed:
+        return [gather_selection([name]) for name in names]
+    return [gather_selection(names)]
+
+
 def egg_worth(target, record=None):
     """
     Eggs to expect at a target: only a share of the respawning nests holds one, any other egg is there until it is
@@ -330,7 +345,8 @@ class Gather(World, GatherInteract):
 
     @alasio_task('Gather')
     def run(self):
-        chosen = gather_selection(self.config.Gather.Targets)
+        names = list(self.config.Gather.Targets)
+        chosen = gather_selection(names)
         needs = load_needs(self.config.config_name) if chosen.needs else {}
         if not chosen:
             logger.warning('Gather: nothing chosen')
@@ -348,21 +364,22 @@ class Gather(World, GatherInteract):
         if guide and FRIS_PLANE in planes and pai_pai in chosen.items:
             self.gather_targets(FRIS_PLANE, select_targets(FRIS_PLANE, items=[pai_pai]), record, deadline,
                                 label=pai_pai.cn)
-            chosen.items.remove(pai_pai)
-        # The eggs have their own budget, after the guide's priority gathering and within the task limit
+            names = [name for name in names if name != f'GatherItem_{GUIDE_PAI_PAI}']
         eggs = 0
-        if chosen.eggs:
-            egg_deadline = deadline.part(self.config.Gather.EggTimeLimit * 60)
-            eggs = self.gather_eggs(planes, record, egg_deadline, guide=guide)
-        if needs:
-            logger.attr('GatherNeeds', {item.cn: amount for item, amount in needs.items()})
-            self.gather_needs(needs, planes, record, deadline)
-        if chosen.items or chosen.categories:
-            for plane in planes:
-                targets = select_targets(plane, items=chosen.items, item_categories=chosen.categories)
-                run = self.gather_targets(plane, targets, record, deadline)
-                if run is not None and run.aborted == 'time':
-                    break
+        for group in gather_groups(names, listed=self.config.Gather.Order == 'listed'):
+            if group.eggs:
+                # The eggs have their own budget, after the guide's priority gathering and within the task limit
+                egg_deadline = deadline.part(self.config.Gather.EggTimeLimit * 60)
+                eggs += self.gather_eggs(planes, record, egg_deadline, guide=guide)
+            if group.needs and needs:
+                logger.attr('GatherNeeds', {item.cn: amount for item, amount in needs.items()})
+                self.gather_needs(needs, planes, record, deadline)
+            if group.items or group.categories:
+                for plane in planes:
+                    targets = select_targets(plane, items=group.items, item_categories=group.categories)
+                    run = self.gather_targets(plane, targets, record, deadline)
+                    if run is not None and run.aborted == 'time':
+                        break
         self.world_teleports_save(teleports)
         if self.gather_amounts:
             logger.attr('GatherAmounts', {item.cn: amount for item, amount in self.gather_amounts.items()})

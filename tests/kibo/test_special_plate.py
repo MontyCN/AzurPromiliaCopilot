@@ -97,6 +97,7 @@ class TestCancel:
         ui = KiboCatchUI.__new__(KiboCatchUI)
         ui.device = SimpleNamespace(screenshot=lambda: None)
         looks = iter(locked)
+        ui.is_starlink_open = lambda: True
         ui.is_target_locked = lambda: next(looks)
         hold = Hold()
         ui.aim_cancel(hold)
@@ -121,8 +122,8 @@ class Aimer(SpecialKiboCatch):
     def aim_hold(self):
         return self.hold
 
-    def is_in_main(self):
-        return False
+    def is_starlink_open(self):
+        return True
 
     def special_target(self, near=None):
         return (self.looks[0][0], 'marker') if self.looks[0][0] is not None else None
@@ -200,7 +201,7 @@ class Walker(SpecialKiboCatch):
         minimap = SimpleNamespace(plane=100000, position=position)
         minimap.update = lambda image: SimpleNamespace(position=minimap.position, camera=camera)
         self.__dict__['minimap'] = minimap
-        self.__dict__['joystick'] = SimpleNamespace(camera_turn=self.turns.append)
+        self.__dict__['joystick'] = SimpleNamespace(camera_turn=self.turns.append, camera_rest=lambda: None)
 
     def special_sign(self, seconds=1.2):
         return self.signs.pop(0) if len(self.signs) > 1 else self.signs[0]

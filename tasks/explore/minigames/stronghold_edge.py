@@ -287,7 +287,7 @@ class _Edge:
                 return
             logger.info('T29 pl=20093: check the upper guard from the same spot')
             self.turned = True
-            ui.joystick.camera_turn(.65 * error)
+            ui.joystick.camera_turn(max(-126., min(126., .91 * error)))
             self.plateau_view = stamp, here, fix.camera, hp, view.copy()
             return
         self.plateau_view = now, here, fix.camera, hp, view.copy()

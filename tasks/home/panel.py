@@ -17,6 +17,8 @@ import re
 import unicodedata
 from functools import cache
 
+import numpy as np
+
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
@@ -32,6 +34,7 @@ from module.ui.draggable_list import DragList
 from module.ui.switch import Switch
 from tasks.home.base import HomeUI
 from tasks.home.ocr import NeedCounter
+from tasks.home.recipe_record import RecipeRecord
 
 # The recipes in the middle, under the tabs if the building has some
 OCR_PANEL_RECIPES = Ocr((345, 120, 825, 640), name='OCR_PANEL_RECIPES')
@@ -41,8 +44,11 @@ PANEL_RECIPES = DragList('PANEL_RECIPES', (345, 175, 825, 640))
 OCR_PANEL_NAME = Ocr((866, 146, 1001, 169), name='OCR_PANEL_NAME')
 OCR_PANEL_STOCK = Digit((865, 171, 977, 193), name='OCR_PANEL_STOCK')
 OCR_PANEL_MATERIALS = Ocr((845, 255, 1060, 385), name='OCR_PANEL_MATERIALS')
+# The fourth and last place of the path, only some dishes fill it
+OCR_PANEL_MATERIAL_FOURTH = Ocr((1056, 335, 1150, 385), name='OCR_PANEL_MATERIAL_FOURTH')
 OCR_PANEL_QUALITY = Ocr((835, 365, 1165, 465), name='OCR_PANEL_QUALITY')
 REGEX_MATERIAL = re.compile(AMOUNT + r'/(\d+)')
+REGEX_MATERIAL_SLASH_LOST = re.compile(AMOUNT.replace(']?', ']') + r'[17](\d+)')
 # The qualities a dish is named with on its card, 1 to 5
 DISH_QUALITIES = ('普通', '优质', '卓越', '完美', '臻品', '普通の', '上質な', '極上の', '逸品の', '至高の')
 # The queue: 空闲中 of the first row at y=395, a working row shows made/total and the time left
@@ -54,10 +60,19 @@ PANEL_ROW_PITCH = 66
 # the tabs, the tap on it switched the tab (烈豹鞍具, 12-22)
 PANEL_CELL_TOP = 178
 PANEL_CELL_HEIGHT = 16
+# ... and above this one, else the list is moved to bring it near the middle
+PANEL_CELL_BOTTOM = 630
+PANEL_CELL_MIDDLE = 380
+# ... this far from the middle a picture is still between them
+PANEL_CELL_NEAR = 150
+# Taps on a recipe before it is taken as one that does not open (locked)
+PANEL_RECIPE_TAPS = 3
 # The columns of the recipe grid: the centre of the first, the distance to the next
 PANEL_GRID_COLUMNS = 4
 PANEL_GRID_X0 = 432
 PANEL_GRID_PITCH = 98
+# Two reads this close are of one caption
+PANEL_SAME_CELL = (30, 12)
 # Tabs, centred on x=585 above the recipes, the selected one orange
 PANEL_TAB_CENTRE = 585
 PANEL_TAB_PITCH = 96
@@ -80,17 +95,23 @@ def recipe_names():
                      for recipe in cls.all() for name in names_of(recipe.cn))
 
 
-def parse_material(text):
+def parse_material(text, needs=()):
     """
     Args:
         text (str): "2850/3", "2.1万/1", "0/2"
+        needs (Iterable[int]): The amounts the recipe may need of one material. With them the slash behind a unit may be
+            read as a digit: "6万/3" came as "6万13" in every read, live 12-23
 
     Returns:
         tuple[int, int] | None: (owned, needed of one product), owned rounded down as shown
     """
-    result = REGEX_MATERIAL.search(text.replace(',', '').replace(' ', ''))
+    text = text.replace(',', '').replace(' ', '')
+    result = REGEX_MATERIAL.search(text)
     if result is None:
-        return None
+        # Nothing but the slash can follow the unit
+        result = REGEX_MATERIAL_SLASH_LOST.fullmatch(text)
+        if result is None or int(result.group(3)) not in needs:
+            return None
     owned = float(result.group(1)) * scale(result.group(2))
     return int(owned), int(result.group(3))
 
@@ -137,6 +158,66 @@ QUALITY_LABEL = (-86, 2, -31, 16)
 
 
 class ProductionPanel(HomeUI):
+    # The recipes known of the list shown, of this visit and the ones before it, see _panel_recipe_cells(). y from the
+    # start of the list (PANEL_RECIPES.offset)
+    _panel_known = ()
+    # The list in RecipeRecord, None if it is not kept
+    _panel_key = None
+    _panel_building = None
+    _recipe_record = None
+
+    def panel_opened(self, building=None):
+        """
+        The panel of a building came up: wait for its queue, its list is at the start.
+
+        Args:
+            building (HomeBuilding): Its recipes stand where the visits before found them, None for a list that is
+                sorted anew (the dishes)
+
+        Pages:
+            in: page_home_produce or page_home_cook
+        """
+        self.wait_until_stable(PANEL_QUEUE)
+        self._panel_building = building
+        self._panel_key = None
+        self._panel_known = []
+        PANEL_RECIPES.offset = 0
+
+    def recipe_record(self):
+        """Session-cached RecipeRecord for the current config."""
+        if self._recipe_record is None:
+            self._recipe_record = RecipeRecord.for_config(self.config)
+        return self._recipe_record
+
+    def panel_forget(self):
+        """
+        The recipes are not where they were read: back to the start of the list, to read it again
+        """
+        self._panel_known = []
+        if self._panel_key is not None:
+            self.recipe_record().update(self._panel_key, [])
+        if PANEL_RECIPES.offset != 0:
+            PANEL_RECIPES.drag_to_start(self)
+
+    def panel_tab(self, tab, tabs):
+        """
+        Args:
+            tab (int | None): Index of the tab to open, None for a building of one tab
+            tabs (int): Tabs of the building
+
+        Pages:
+            in: page_home_produce
+        """
+        if tab is not None and tabs > 1 and PanelTabs(tabs).set(tab, main=self):
+            # the tab turns orange before its recipes are all there
+            PANEL_RECIPES.wait_until_still(self)
+            self._panel_known = []
+            self._panel_key = None
+            PANEL_RECIPES.offset = 0
+        if self._panel_building is not None and self._panel_key is None:
+            self._panel_key = RecipeRecord.key(self._panel_building.id, tab)
+            self._panel_known = self.recipe_record().cells(self._panel_key)
+
     def panel_quality_high(self):
         """
         Returns:
@@ -207,8 +288,8 @@ class ProductionPanel(HomeUI):
             out: page_home_produce
         """
         taken = 0
-        # the basket fades out a moment after the click
-        empty = Timer(1.5, count=3)
+        # the basket fades out a moment after the click; without a click there is nothing to wait for
+        empty = Timer(0.3, count=1)
         for _ in self.loop(skip_first=False, timeout=25):
             rows = self.panel_finished_rows()
             if rows:
@@ -216,6 +297,7 @@ class ProductionPanel(HomeUI):
                 if self.click_interval(rows[0], interval=2):
                     logger.info(f'Take finished goods at {rows[0].area}')
                     taken += 1
+                    empty = Timer(1.5, count=3)
                 continue
             if self.ui_additional():
                 empty.clear()
@@ -240,7 +322,8 @@ class ProductionPanel(HomeUI):
             if any(abs(y - i) < 15 for i in idle):
                 continue
             left = QueueRowDuration((236, y + 10, 330, y + 32), name='OCR_ROW_TIME').ocr_single_line(self.device.image)
-            out.append(int(left.total_seconds()) or 60)
+            # the rows go one after the other: one that waits is done after the one before it
+            out.append(int(left.total_seconds()) or max(out, default=0) + 60)
         return out
 
     def panel_busy_seconds(self):
@@ -305,8 +388,94 @@ class ProductionPanel(HomeUI):
 
     def _panel_recipe_cells(self, grid=True):
         """
-        Read the recipe cells in the current view as `(normalized_text, click_button, cx, y1)`.
+        Read the recipe cells in the current view as `(normalized_text, click_button, cx, y1, x1, x2)`, and remember
+        them: reading the list takes a second and more, going back to a recipe seen takes one tap.
         """
+        cells = self._panel_read_cells(grid=grid)
+        # The names say where the list is, better than the drags that brought it here
+        place = {cell[0]: cell[3] for cell in self._panel_known if cell[0] in recipe_names()}
+        offsets = [place[cell[0]] - cell[3] for cell in cells if cell[0] in place]
+        if offsets:
+            PANEL_RECIPES.offset = int(np.median(offsets))
+            if PANEL_RECIPES.offset < -PANEL_SAME_CELL[1]:
+                # Above the start: rows were added over the ones known
+                self._panel_known = self._panel_cells_moved(self._panel_known, -PANEL_RECIPES.offset)
+                PANEL_RECIPES.offset = 0
+        elif PANEL_RECIPES.offset is None:
+            # Nothing tells where this view is
+            return cells
+        # A recipe in view is not where it was known as well
+        in_view = {cell[0] for cell in cells if cell[0] in recipe_names()}
+        known = [cell for cell in self._panel_known if cell[0] not in in_view]
+        for new in self._panel_cells_moved(cells, PANEL_RECIPES.offset):
+            is_name = new[0] in recipe_names()
+            if not is_name and new[3] - PANEL_RECIPES.offset < PANEL_RECIPES.area[1]:
+                # a caption of the tabs, they stay where they are
+                continue
+            same = [cell for cell in known if abs(cell[2] - new[2]) < PANEL_SAME_CELL[0]
+                    and abs(cell[3] - new[3]) < PANEL_SAME_CELL[1]]
+            if not is_name and any(cell[0] in recipe_names() for cell in same):
+                # read better before
+                continue
+            known = [cell for cell in known if cell not in same] + [new]
+        self._panel_known = known
+        if self._panel_key is not None:
+            self.recipe_record().update(self._panel_key, self._panel_known)
+        return cells
+
+    @staticmethod
+    def _panel_cells_moved(cells, dy):
+        out = []
+        for text, button, cx, y, left, right in cells:
+            x1, y1, x2, y2 = button.area
+            out.append((text, ClickButton((x1, y1 + dy, x2, y2 + dy), name=button.name), cx, y + dy, left, right))
+        return out
+
+    def _panel_known_cell(self, name, grid=True):
+        """
+        Move the list to a recipe read before.
+
+        Returns:
+            ClickButton | None: Its cell in view, None if it was not read yet
+
+        Pages:
+            in: page_home_produce
+        """
+        for arrived in (False, True):
+            if not self._panel_known:
+                return None
+            if PANEL_RECIPES.offset is None:
+                self._panel_recipe_cells(grid=grid)
+                if PANEL_RECIPES.offset is None:
+                    return None
+            cells = self._panel_cells_moved(self._panel_known, -PANEL_RECIPES.offset)
+            # None for a row under the tabs. The first row of a panel without tabs is as high as they are, tapped there
+            cell = self._match_recipe_cell(name, cells, grid=grid)
+            if cell is not None and cell.area[1] >= OCR_PANEL_RECIPES.area[1] and cell.area[3] <= PANEL_CELL_BOTTOM:
+                return cell
+            cell = self._match_recipe_cell(name, cells, grid=grid, tap=False)
+            if cell is None or arrived:
+                return None
+            _, y1, _, y2 = cell.area
+            PANEL_RECIPES.move(self, (y1 + y2) // 2 - PANEL_CELL_MIDDLE, near=PANEL_CELL_NEAR)
+
+    def _panel_tap(self, name, cell):
+        """
+        Tap the cell of a recipe and wait for its card.
+
+        Returns:
+            bool: If the card shows it
+
+        Pages:
+            in: page_home_produce
+        """
+        self.device.click(cell)
+        for _ in self.loop(skip_first=False, timeout=Timer(2, count=3)):
+            if self.panel_selected(name):
+                return True
+        return False
+
+    def _panel_read_cells(self, grid=True):
         if grid and game_lang() == 'jp':
             return self._panel_recipe_cells_by_column()
         cells = []
@@ -416,7 +585,7 @@ class ProductionPanel(HomeUI):
         """
         return self._match_recipe_cell(name, self._panel_recipe_cells(grid=grid), grid=grid)
 
-    def panel_visible_recipes(self, names, tab=None, tabs=0, grid=True):
+    def panel_visible_recipes(self, names, tab=None, tabs=0, grid=True, today=False):
         """
         Scan `tab` downward once and return the subset of `names` shown in the recipe list.
 
@@ -425,6 +594,8 @@ class ProductionPanel(HomeUI):
             tab (int | None): Index of the tab to open before scanning
             tabs (int): Tabs of the building
             grid (bool): The recipes are a grid, else a list
+            today (bool): A recipe the list did not have earlier today is not looked for again. Not for a caller that
+                notes it as locked: a level gained in between may have added it
 
         Returns:
             set[str]: Subset of `names` seen on the tab
@@ -435,17 +606,25 @@ class ProductionPanel(HomeUI):
         targets = list(names)
         if not targets:
             return set()
-        if tab is not None and tabs > 1:
-            PanelTabs(tabs).set(tab, main=self)
-        visible = set()
-        for _ in self.loop(skip_first=False, timeout=20):
+        self.panel_tab(tab, tabs)
+        visible = {name for name in targets
+                   if self._match_recipe_cell(name, self._panel_known, grid=grid, tap=False) is not None}
+        whole = today and self._panel_key is not None and self.recipe_record().is_whole(self._panel_key)
+        if whole or len(visible) == len(targets):
+            return visible
+        whole = PANEL_RECIPES.offset == 0
+        # A look at the list takes up to 13 s on a busy host
+        for _ in self.loop(skip_first=False, timeout=Timer(20, count=12)):
             cells = self._panel_recipe_cells(grid=grid)
             for name in targets:
                 if name not in visible and self._match_recipe_cell(name, cells, grid=grid, tap=False) is not None:
                     visible.add(name)
             if len(visible) == len(targets):
                 break
+            whole = whole and PANEL_RECIPES.offset is not None
             if not PANEL_RECIPES.drag(self, forward=True):
+                if whole and self._panel_key is not None:
+                    self.recipe_record().update(self._panel_key, self._panel_known, whole=True)
                 break
         return visible
 
@@ -476,24 +655,31 @@ class ProductionPanel(HomeUI):
         if self.panel_selected(name):
             return True
         logger.info(f'Select recipe {name}')
-        if tab is not None and tabs > 1:
-            PanelTabs(tabs).set(tab, main=self)
+        self.panel_tab(tab, tabs)
+        cell = self._panel_known_cell(name, grid=grid)
+        if cell is not None:
+            if self._panel_tap(name, cell):
+                return True
+            logger.info(f'{name} is not where it was read, look for it')
+            # The view was some rows off: a read of it puts that right. Else the list has changed
+            self._panel_recipe_cells(grid=grid)
+            cell = self._panel_known_cell(name, grid=grid)
+            if cell is not None and self._panel_tap(name, cell):
+                return True
+            self.panel_forget()
         forward = True
         ends = 0
-        # Stop early if a visible cell keeps failing to select (e.g. locked recipe)
-        unresponsive = Timer(8, count=4)
+        taps = 0
         for _ in self.loop(skip_first=False, timeout=40):
-            if self.panel_selected(name):
-                return True
             cell = self.panel_recipe_cell(name, grid=grid)
             if cell is not None:
-                unresponsive.start()
-                if unresponsive.reached():
+                if taps >= PANEL_RECIPE_TAPS:
                     logger.warning(f'Recipe {name} did not open after clicking (locked?)')
                     return False
-                self.click_interval(cell, interval=2)
+                if self._panel_tap(name, cell):
+                    return True
+                taps += 1
                 continue
-            unresponsive.clear()
             if not PANEL_RECIPES.drag(self, forward=forward):
                 ends += 1
                 if ends >= 2:
@@ -579,10 +765,13 @@ class ProductionPanel(HomeUI):
             list[tuple[int, int]]: (owned, needed) of each material of the card, along its path
         """
         out = []
-        for result in sorted(OCR_PANEL_MATERIALS.detect_and_ocr(self.device.image), key=lambda r: r.box[0]):
+        results = sorted(OCR_PANEL_MATERIALS.detect_and_ocr(self.device.image), key=lambda r: r.box[0])
+        if len(needs) >= 4:
+            results += OCR_PANEL_MATERIAL_FOURTH.detect_and_ocr(self.device.image)
+        for result in results:
             text = result.ocr_text
             if re.search(r'[万萬KkMm]', text) or not re.search(r'\d', text):
-                counter = parse_material(text)
+                counter = parse_material(text, needs)
             elif '/' not in text and len(re.findall(r'\d', text)) < 2:
                 # Ignore stray single-digit labels (e.g. quantity spinner '1') that cannot be an owned/need ratio
                 continue

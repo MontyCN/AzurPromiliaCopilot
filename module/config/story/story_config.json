@@ -2,6 +2,29 @@
   "card-StoryQuest-StoryQuest": {
     "_info": {"group": "StoryQuest", "arg": "_info", "card": "card-StoryQuest-StoryQuest"},
     "StoryQuest": {
+      "Status": {
+        "task": "StoryQuest",
+        "group": "StoryQuest",
+        "arg": "Status",
+        "dt": "textarea",
+        "value": "",
+        "layout": "vert"
+      },
+      "TryAgain": {
+        "task": "StoryQuest",
+        "group": "StoryQuest",
+        "arg": "TryAgain",
+        "dt": "checkbox",
+        "value": false
+      },
+      "Scenes": {
+        "task": "StoryQuest",
+        "group": "StoryQuest",
+        "arg": "Scenes",
+        "dt": "select",
+        "value": "skip",
+        "option": ["skip", "auto"]
+      },
       "TimeLimit": {
         "task": "StoryQuest",
         "group": "StoryQuest",
@@ -24,6 +47,39 @@
       },
       "NextRun": {
         "task": "StoryQuest",
+        "group": "Scheduler",
+        "arg": "NextRun",
+        "cls": "SchedulerU04",
+        "dt": "datetime",
+        "value": "2020-01-01T00:00:00Z"
+      }
+    }
+  },
+  "card-SideQuest-SideQuest": {
+    "_info": {"group": "SideQuest", "arg": "_info", "card": "card-SideQuest-SideQuest"},
+    "SideQuest": {
+      "TimeLimit": {
+        "task": "SideQuest",
+        "group": "SideQuest",
+        "arg": "TimeLimit",
+        "dt": "input-int",
+        "value": 30,
+        "ge": 5,
+        "le": 240
+      }
+    },
+    "Scheduler": {
+      "Enable": {
+        "task": "SideQuest",
+        "group": "Scheduler",
+        "arg": "Enable",
+        "cls": "SchedulerU04",
+        "dt": "enable",
+        "value": false,
+        "option": ["true", "false"]
+      },
+      "NextRun": {
+        "task": "SideQuest",
         "group": "Scheduler",
         "arg": "NextRun",
         "cls": "SchedulerU04",

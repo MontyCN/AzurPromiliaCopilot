@@ -23,7 +23,7 @@ def test_sides_use_the_original_fan_and_side_rails_only(monkeypatch, bad):
 
 
 @pytest.mark.parametrize('begin', [0., -14.75, 8.25, 12.])
-@pytest.mark.parametrize('gain', [.88, 1.35, 1.7])
+@pytest.mark.parametrize('gain', [.63, .96, 1.2])
 def test_turns_remeasure_before_each_roll_and_revisit_the_weaker_side(monkeypatch, begin, gain):
     from tasks.explore.minigames import bowling_fan as fan
 
@@ -34,7 +34,7 @@ def test_turns_remeasure_before_each_roll_and_revisit_the_weaker_side(monkeypatc
 
         def turn(delta):
             nonlocal yaw
-            assert abs(delta) <= 32.
+            assert abs(delta) <= 44.
             yaw += delta * gain
 
         def frames():
@@ -120,8 +120,8 @@ def test_search_once_per_stage_until_a_measured_yaw(monkeypatch, sequence, searc
     monkeypatch.setattr(bowling, 'read_rolls', lambda *_: (0, 3))
     assert plan.aim(ui, 3, 0) == ((0, None, None) if ready else None)
     angles = [call.args[0] for call in ui.joystick.camera_turn.call_args_list]
-    assert angles[:searches] == [35.] * searches
-    assert angles[searches:] == pytest.approx([-19.3] * turns, abs=.35)
+    assert angles[:searches] == [49.] * searches
+    assert angles[searches:] == pytest.approx([-26.] * turns, abs=.5)
     ui.device.touch.down.assert_not_called()
 
 

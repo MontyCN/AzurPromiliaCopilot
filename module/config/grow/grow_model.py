@@ -22,6 +22,8 @@ class Grow(a.GroupBase):
     GearOrder: LITERAL_Grow_GearOrder = 'guide'
     TeamSoul: bool = False
     TeamStar: bool = False
+    TeamRankUp: bool = False
+    RankUpBoss: bool = False
     TargetLevel: e.Annotated[int, m.Meta(ge=0, le=100)] = 0
     CrystalReserve: e.Annotated[int, m.Meta(ge=0, le=9999)] = 2
     FruitReserve: e.Annotated[int, m.Meta(ge=0, le=9999)] = 2

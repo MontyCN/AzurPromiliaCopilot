@@ -1,13 +1,30 @@
 """
 What the Planner reads on the screen: the planned characters on 角色 (level, HP, kibo, 星赐, 装备, 灵子).
 """
+from functools import lru_cache
+
 import cv2
 import numpy as np
 from alasio.base.timer import Timer
+from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
 from assets.grow.character.asset import CHARACTER_CHECK, EQUIP_TAB_ON
-from assets.grow.gear.asset import STAR_TAB_ON
+from assets.grow.gear.asset import (
+    STAR_RANK_1,
+    STAR_RANK_2,
+    STAR_RANK_3,
+    STAR_RANK_4,
+    STAR_RANK_5,
+    STAR_RANK_6,
+    STAR_RANK_7,
+    STAR_RANK_8,
+    STAR_RANK_9,
+    STAR_RANK_10,
+    STAR_RANK_11,
+    STAR_RANK_12,
+    STAR_TAB_ON,
+)
 from assets.grow.soul.asset import SOUL_REPLACE_CHECK
 from assets.planner.asset import (
     REPLACE_TAB_BOTTOM,
@@ -18,14 +35,16 @@ from assets.planner.asset import (
     REPLACE_TAB_WEAPON,
     REPLACE_UNEQUIP,
 )
-from module.base.button import ClickButton
+from module.base.button import ClickButton, get_button
 from module.ocr.ocr import Ocr, to_halfwidth
 from module.ui.draggable_list import DragList
 from tasks.combat.keywords import CharacterKit
-from tasks.grow.character import OCR_CHAR_EXP, OCR_CHAR_LEVEL, ROSTER_VISIBLE, ROSTER_X
+from tasks.grow.character import OCR_CHAR_EXP, OCR_CHAR_LEVEL, ROSTER_VISIBLE, ROSTER_X, roster_selected
 from tasks.grow.gear import STAR_TAB, GrowGear
 from tasks.grow.keywords import Gear, GearQuality, TalentRune
 from tasks.grow.soul import EQUIP_TAB, SOUL_SLOT
+from tasks.item.icon import ItemIcon
+from tasks.item.keywords import Item
 from tasks.planner.model import AVATAR, CharacterState, GearState, SoulState, StarState
 
 
@@ -72,6 +91,8 @@ class OcrCharacterName(Ocr):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.has_text = False
+        # The name of nobody, but half of it or more is that of a character: a misread or the avatar, not known which
+        self.like_kit = False
 
     def after_process(self, result):
         # Never log raw text here so the player's avatar name stays out of logs
@@ -83,7 +104,11 @@ class OcrCharacterName(Ocr):
             CharacterKit | None: None for the avatar
         """
         self.has_text = bool(result)
-        return match_non_avatar_kit(result)
+        kit = match_non_avatar_kit(result)
+        self.like_kit = kit is None and any(
+            2 * sum(a == b for a, b in zip(result, k.cn)) >= len(k.cn) for k in CharacterKit.all()
+            if k.cn != AVATAR and len(k.cn) == len(result))
+        return kit
 
 
 # The big name right of the character, "末音"; the avatar's shows the player's name
@@ -114,6 +139,9 @@ def find_roster_ys(image):
 
 
 class PlannerScan(GrowGear):
+    # The 灵子 equip_peek() read last, ((level, cap, exp, exp to the next level), Soul)
+    soul_worn = None
+
     def _wait_detail_after_select(self, level, exp):
         # The name, HP, and kibo level fade in after selecting a portrait: two equal reads once ready
         last, now = None, None
@@ -159,7 +187,10 @@ class PlannerScan(GrowGear):
         level, exp, _ = self.character_select(row)
         if not level:
             return 0, 0, '', 0, 0
-        return self._wait_detail_after_select(level, exp)
+        detail = self._wait_detail_after_select(level, exp)
+        # Its texts are in, the next tab of it needs no second look
+        self.character_shown = row if roster_selected(self.device.image) == row else None
+        return detail
 
     def character_detail_at(self, y):
         """
@@ -171,6 +202,7 @@ class PlannerScan(GrowGear):
         """
         button = ClickButton((ROSTER_X - 25, y - 25, ROSTER_X + 25, y + 25), name=f'ROSTER_Y_{y}')
         self.device.click(button)
+        self.character_shown = None
         last, now = None, None
         stable = Timer(0.5, count=2).start()
         for _ in self.loop(timeout=6):
@@ -210,6 +242,7 @@ class PlannerScan(GrowGear):
         if not self._character_tab(STAR_TAB_ON, STAR_TAB):
             return None
         last_key, last_raw = None, None
+        self.star_names.clear()
         stable = Timer(0.5, count=2).start()
         wait_runes = Timer(2.5, count=4).start()
         for _ in self.loop(timeout=6):
@@ -241,6 +274,8 @@ class PlannerScan(GrowGear):
             in: page_character (the target character already selected)
             out: page_character
         """
+        # Of this character only, also where the page does not open
+        self.soul_worn = None
         if not self._character_tab(EQUIP_TAB_ON, EQUIP_TAB):
             return None, ()
         for _ in self.loop(timeout=10):
@@ -269,6 +304,8 @@ class PlannerScan(GrowGear):
         if now and now[1] and now[0][0]:
             soul_level, cap, soul_exp, _ = now[0]
             keyword = self.soul_replace_name()
+            if keyword is not None:
+                self.soul_worn = now[0], keyword
             soul = SoulState(soul=keyword.id if keyword is not None else 0, level=soul_level, exp=soul_exp, cap=cap)
 
         gear_list = []
@@ -347,20 +384,75 @@ class PlannerScan(GrowGear):
                 states.append(state)
         return states
 
-    def star_read(self):
+    @cached_property
+    def star_names(self):
         """
         Returns:
-            tuple[int, list[tuple[str, str]]]: The 临阶度 (0 if unreadable) and the (state, name) of its five runes,
-                the state '可赐予' / '未赐予' or '' when it has no label
+            dict[int, tuple[str, ItemIcon]]: Rune slot -> the name read there and its icon, as long as that icon shows
+        """
+        return {}
+
+    def star_rank_read(self):
+        """
+        The numeral by its shape: read as text, II was I two times out of three.
+
+        Returns:
+            int: 临阶度, 0 if unreadable
 
         Pages:
             in: page_character, tab 星赐
         """
         image = self.device.image
-        rank = parse_roman(OCR_STAR_RANK.ocr_single_line(image))
-        runes = [(Ocr(state, name='StarRuneState').ocr_single_line(image),
-                  Ocr(name, name='StarRuneName').ocr_single_line(image)) for state, name in STAR_RUNES]
-        return rank, runes
+        found = [(get_button(asset).match_template_white(image, search=STAR_RANK_SEARCH).similarity, rank)
+                 for rank, asset in enumerate(STAR_RANKS_WHITE, start=1)]
+        similarity, rank = max(found)
+        if similarity < STAR_RANK_SIMILARITY:
+            return 0
+        logger.attr('StarRank', rank)
+        return rank
+
+    def star_rune_read(self, index):
+        """
+        A rune that is not given is drawn half transparent. Its name is read once, then its icon shows that it is still
+        there.
+
+        Args:
+            index (int): Of STAR_RUNES
+
+        Returns:
+            tuple[str, str]: State and name, see star_read()
+        """
+        image = self.device.image
+        state, name, center = STAR_RUNES[index]
+        text, icon = self.star_names.pop(index, ('', None))
+        if icon is not None:
+            similarity, opacity = icon.opacity(image, center, SCALE_STAR_RUNE)
+        else:
+            similarity, opacity = 0., 0.
+        if similarity < STAR_RUNE_SIMILARITY:
+            text = Ocr(name, name='StarRuneName').ocr_single_line(image)
+            icon = star_rune_icon(text)
+            if icon is not None:
+                similarity, opacity = icon.opacity(image, center, SCALE_STAR_RUNE)
+        if similarity < STAR_RUNE_SIMILARITY:
+            return Ocr(state, name='StarRuneState').ocr_single_line(image), text
+        self.star_names[index] = text, icon
+        return '' if opacity >= STAR_RUNE_GIVEN else STAR_OPEN, text
+
+    def star_read(self):
+        """
+        Returns:
+            tuple[int, list[tuple[str, str]]]: The 临阶度 (0 if unreadable) and the (state, name) of its five runes,
+                a character of STAR_OPEN in the state of one that is not given
+
+        Pages:
+            in: page_character, tab 星赐
+        """
+        rank = self.star_rank_read()
+        if not rank:
+            # Still coming up
+            return 0, [('', '')] * len(STAR_RUNES)
+        return rank, [self.star_rune_read(index) for index in range(len(STAR_RUNES))]
 
     def gear_title_read(self):
         """
@@ -483,19 +575,27 @@ REPLACE_TAB_ASSETS = (
 )
 REPLACE_TAB_Y = 177
 REPLACE_TAB_PITCH = 87.2
-# The tab 星赐: the current 临阶度 over the runes, "III"
-OCR_STAR_RANK = Ocr((860, 70, 965, 128), name='OCR_STAR_RANK')
-# The five runes of the rank: (state "可赐予" / "未赐予", name "狼神之影·烁"), the same places on every rank
+# The tab 星赐: the current 临阶度 over the runes, "III". The right numeral has 0.9 and more, the next best one 0.83
+STAR_RANKS_WHITE = (STAR_RANK_1, STAR_RANK_2, STAR_RANK_3, STAR_RANK_4, STAR_RANK_5, STAR_RANK_6, STAR_RANK_7,
+                    STAR_RANK_8, STAR_RANK_9, STAR_RANK_10, STAR_RANK_11, STAR_RANK_12)
+STAR_RANK_SEARCH = (856, 71, 964, 117)
+STAR_RANK_SIMILARITY = 0.85
+# The five runes of the rank: (state "可赐予" / "未赐予", name "狼神之影·烁", center of the icon), the same places on
+# every rank
 STAR_RUNES = (
-    ((735, 245, 800, 265), (680, 335, 790, 357)),
-    ((920, 215, 985, 235), (860, 305, 970, 332)),
-    ((820, 342, 885, 362), (760, 435, 870, 458)),
-    ((1085, 278, 1150, 298), (1030, 368, 1140, 392)),
-    ((1008, 398, 1073, 418), (950, 490, 1060, 515)),
+    ((735, 245, 800, 265), (680, 335, 790, 357), (727, 289)),
+    ((920, 215, 985, 235), (860, 305, 970, 332), (912, 262)),
+    ((820, 342, 885, 362), (760, 435, 870, 458), (813, 385)),
+    ((1085, 278, 1150, 298), (1030, 368, 1140, 392), (1078, 318)),
+    ((1008, 398, 1073, 418), (950, 490, 1060, 515), (1000, 440)),
 )
+SCALE_STAR_RUNE = 0.305
+# The icon of the name read has 0.64 and more, another one up to 0.4
+STAR_RUNE_SIMILARITY = 0.55
+# A rune given has 0.8 to 1.05, one not given 0.3 to 0.5
+STAR_RUNE_GIVEN = 0.65
 # Screen slot index i -> TalentRank.runes index (verified across 涂山小玉 V, 末音 IV, 星临者 III/IV)
 STAR_TABLE_ORDER = (0, 2, 1, 4, 3)
-ROMAN_VALUES = {'I': 1, 'V': 5, 'X': 10}
 
 
 def replace_tab_button(index):
@@ -515,6 +615,20 @@ def resolve_gear(name):
 
 # A rune that is not slotted says 可赐予 / 未赐予, JP 授与可能 / 未授与; one character of it read is enough
 STAR_OPEN = '赐予授与'
+
+
+@lru_cache(maxsize=None)
+def star_rune_icon(name):
+    """
+    Args:
+        name (str): As read
+
+    Returns:
+        ItemIcon | None:
+    """
+    rune = TalentRune.find_ocr(name) if name else None
+    item = Item.find_or_none(rune.item) if rune is not None else None
+    return ItemIcon(item) if item is not None and item.icon_file else None
 
 
 def star_key(rank, runes):
@@ -546,23 +660,3 @@ def parse_gear_title(text):
         return text.strip(), 0
     digits = ''.join(c for c in level if c.isdigit())
     return name, int(digits) if digits else 0
-
-
-def parse_roman(text):
-    """
-    Args:
-        text (str): 'III', 'IV', 'XII', the full-width Ⅳ too
-
-    Returns:
-        int: The number, 0 if it is none
-    """
-    import unicodedata
-    text = unicodedata.normalize('NFKC', text).upper().replace('L', 'I').replace('1', 'I').replace('|', 'I')
-    letters = [ROMAN_VALUES[c] for c in text if c in ROMAN_VALUES]
-    total = 0
-    for index, value in enumerate(letters):
-        if index + 1 < len(letters) and value < letters[index + 1]:
-            total -= value
-        else:
-            total += value
-    return max(total, 0)

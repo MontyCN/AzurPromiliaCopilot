@@ -69,6 +69,8 @@ OCR_PACK_NAME = Ocr((800, 436, 960, 462), name='OCR_PACK_NAME')
 OCR_PACK_QUANTITY = Digit((990, 572, 1055, 597), name='OCR_PACK_QUANTITY')
 OCR_PACK_COST = Digit((712, 648, 790, 670), name='OCR_PACK_COST')
 PACK_PLUS = ClickButton((1115, 568, 1158, 600), name='PACK_PLUS')
+# Taps on + or - in a row before the count is read again
+PACK_TAPS = 10
 # the interval of the taps on a card while the panel does not show its pack
 SHOP_GRID_TIMER = ClickButton(SHOP_GRID, name='SHOP_GRID')
 # The grid dragged by about two rows of packs, from the gap between the second and the third column: a drag that
@@ -518,7 +520,7 @@ class HomeSeedShop(HomeScene):
             tuple[str, int, int, int] | None: The settled read, None if it still disagrees after `timeout`
         """
         expected = (normalize(goods.cn), packs, packs * goods.cost[2])
-        # Stepping 1 -> 19 packs at ~1s/step exceeds 6s; scale timeout cleanly with requested packs
+        # 1 -> 19 packs takes longer than one: the time goes with the packs
         eff_timeout = max(timeout, 6 + packs * 1.6)
         last = None
         still = Timer(3, count=6)
@@ -547,12 +549,13 @@ class HomeSeedShop(HomeScene):
                         self.device.click(card)
                     self.get_interval_timer(SHOP_GRID_TIMER, interval=2).reset()
             elif same and read[1] != packs:
-                # still at another count: one step, then read again (a slow read took two + for one and went past)
+                # still at another count: the taps it is off by, then read again. A slow read may show the count of a
+                # moment ago, what goes past is stepped back
                 button = PACK_PLUS if read[1] < packs else PACK_MINUS
-                if self.get_interval_timer(button, interval=0.6).reached():
-                    self.device.click(button)
+                if self.get_interval_timer(PACK_PLUS, interval=1).reached():
+                    self.device.multi_click(button, min(abs(packs - read[1]), PACK_TAPS))
                     self.device.click_record_remove(button)
-                    self.get_interval_timer(button, interval=0.6).reset()
+                    self.get_interval_timer(PACK_PLUS, interval=1).reset()
         logger.error(f'Bug: the panel of {goods.cn} reads {last}, expected {expected} (name, packs, cost)')
         self.bug_capture('seed_pack')
         return None

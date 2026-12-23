@@ -176,7 +176,7 @@ def review_first_contact(ui, spec, cage, deadline):
             # At 06:28 and 06:29 the camera faced 139° and 136° away
             # from the first group. A lock from there took the rider past the cage.
             if turned is None and 30. < abs(error) <= 165. and math.dist(fix.position, guard[:2]) >= 1.:
-                ui.joystick.camera_turn(.7 * error)
+                ui.joystick.camera_turn(max(-126., min(126., .98 * error)))
                 turned, previous = fix.camera, None
                 continue
         previous = sample.copy(), active, fix.camera

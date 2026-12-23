@@ -35,7 +35,7 @@ from tasks.combat.team import SIDE_PORTRAITS
 from tasks.dungeon.dungeon import Dungeon
 from tasks.dungeon.keywords import DailyDungeon
 from tasks.freebies.codex import CodexReward
-from tasks.kibo_skill.plan import SLOTS, SkillProgress, SkillRecord, choose, goals, parse_counter
+from tasks.kibo_skill.plan import RETRY_LIMIT, SLOTS, SkillProgress, SkillRecord, choose, goals, parse_counter
 from tasks.tool.team import (
     KIBO_CARD_CLOSE, KIBO_CELL_DX, KIBO_CELL_X0, KIBO_CELL_Y, KIBO_ICON_X, KIBO_NEXT, KIBO_PAGE_MAX, LIST_BLANK,
     OCR_KIBO_CELLS, PRESET_X, SLOT_X, SLOT_Y, Card, TeamSet, team_file)
@@ -50,6 +50,8 @@ BATCH_MIN = 120
 # Seconds to wait for a charged kibo, and for its ring to empty after the tap
 CAST_READY_WAIT = 4
 CAST_DONE_WAIT = 3
+# Minutes until the task comes back when 编队 stays refused
+RETRY_MINUTES = 30
 # Squad list: the numbers 01-10 at the left of its rows, the title row of a squad is tapped
 OCR_PRESET_ROWS = Ocr((40, 95, 110, 690), name='OCR_PRESET_ROWS')
 # Codex detail page: 下一等级(a/b), the a/N under the skill task (the first card of 生态记录, one line
@@ -348,6 +350,29 @@ class KiboSkill(Dungeon, TeamSet, CodexReward, KiboCodexDetailUI):
             logger.info(f'Slot {slot}: the tap took its kibo off, again')
         return False
 
+    # 编队 stayed shut in this run (战斗中不可调整编队, a running challenge, a mount that did not land)
+    skill_team_refused = False
+
+    def skill_team_goto(self):
+        """
+        page_team, out of a fight of the field first: 编队 does not open in one (12-23 08:00, right after KiboCatch,
+        the task then waited until the next day). The enemies may be behind the camera, so one more look for a fight
+        or a challenge follows if 编队 is refused.
+
+        Returns:
+            bool:
+
+        Pages:
+            in: any
+            out: page_team, page_main if refused
+        """
+        for behind_camera in (False, True):
+            if self.team_land() and self.field_leave_combat(check_challenge=behind_camera, fight=True) \
+                    and self.team_goto():
+                return True
+        self.skill_team_refused = True
+        return False
+
     def skill_team_open(self, preset):
         """
         Show the preset of the casts and open its editor, remember the squad to make active again.
@@ -359,7 +384,7 @@ class KiboSkill(Dungeon, TeamSet, CodexReward, KiboCodexDetailUI):
             in: any
             out: 快捷编队 of `preset`
         """
-        if not self.team_land() or not self.team_goto():
+        if not self.skill_team_goto():
             return False
         state = team_file(self.config.config_name).load().get('kiboskill') or {}
         if not int(state.get('restore') or 0):
@@ -388,7 +413,7 @@ class KiboSkill(Dungeon, TeamSet, CodexReward, KiboCodexDetailUI):
         if not restore:
             return True
         logger.hr('KiboSkill squad back', level=2)
-        if not self.team_land() or not self.team_goto():
+        if not self.skill_team_goto():
             return False
         ok = self.skill_preset_activate(restore)
         if ok:
@@ -573,6 +598,7 @@ class KiboSkill(Dungeon, TeamSet, CodexReward, KiboCodexDetailUI):
     @alasio_task('KiboSkill')
     def run(self):
         conf = self.config.KiboSkill
+        self.skill_team_refused = False
         record = SkillRecord.for_config(self.config.config_name)
         day = server_day()
         spent = record.spent(day)
@@ -588,4 +614,9 @@ class KiboSkill(Dungeon, TeamSet, CodexReward, KiboCodexDetailUI):
             record.spend(day, max(time.time() - start - (record.spent(day) - spent), 0))
             record.save()
             self.skill_team_restore()
-        self.config.task_delay(server_update=True)
+        if self.skill_team_refused and record.retry(day):
+            record.save()
+            logger.info(f'编队 was refused, again in {RETRY_MINUTES} min ({record.retries} / {RETRY_LIMIT} today)')
+            self.config.task_delay(minute=RETRY_MINUTES, server_update=True)
+        else:
+            self.config.task_delay(server_update=True)

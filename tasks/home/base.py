@@ -321,7 +321,7 @@ class HomeUI(UI):
 
     def bug_capture(self, name):
         """
-        Keep the screen of something that went wrong, UID masked: log/bug/<name>_<time>.webp
+        Keep the screen of something that went wrong, UID and nickname masked: log/bug/<name>_<time>.webp
 
         Args:
             name (str):
@@ -330,12 +330,11 @@ class HomeUI(UI):
         import time
         from alasio.base.image.imfile import image_save
         from alasio.ext import env
-        image = self.device.image.copy()
-        image[694:720, 100:240] = 0
+        from module.base.private import privacy_mask
         folder = os.path.join(str(env.PROJECT_ROOT), 'log', 'bug')
         os.makedirs(folder, exist_ok=True)
         file = os.path.join(folder, f'{name}_{time.strftime("%Y%m%d_%H%M%S")}.webp')
-        image_save(file, image)
+        image_save(file, privacy_mask(self.device.image))
         logger.warning(f'Bug capture: {file}')
 
     def record_satiety(self, current, total):

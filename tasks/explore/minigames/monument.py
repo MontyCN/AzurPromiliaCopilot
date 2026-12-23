@@ -341,7 +341,7 @@ class MonumentSquare:
                 # between 48° and 10° with even the shortest camera correction.
                 if abs(angle_diff(fix.camera, direction)) > 22:
                     # The next frame after a drag often predates that input. Two consecutive
-                    # 17 degree drags on PL10166 swept the camera from 55 to 5 past a 31 degree
+                    # 24 degree turns on PL10166 swept the camera from 55 to 5 past a 31 degree
                     # target. Let the view settle and send just one correction per observation.
                     previous = None
                     if last_camera is None or abs(angle_diff(last_camera, fix.camera)) > 7:
@@ -350,14 +350,15 @@ class MonumentSquare:
                     logger.info(f'T13: correcting camera {fix.camera:.0f} -> {direction:.0f}')
                     if corrections >= 2:
                         return False
-                    # Near a wall a -22 degree drag moved 65 -> 350, then +27 moved
-                    # 350 -> 76. Use the measured change per drag for the second correction.
+                    # Near a wall the view swings further than the drag: -31 degrees moved 65 -> 350,
+                    # then +38 moved 350 -> 76. Go two thirds of the way first and use
+                    # the measured change per degree for the second correction.
                     error = angle_diff(direction, fix.camera)
                     if before_turn is not None and last_drag:
                         gain = abs(angle_diff(fix.camera, before_turn) / last_drag)
-                        damping = 0.8 / max(1.3, min(gain, 3.5))
+                        damping = 0.8 / max(.93, min(gain, 2.5))
                     else:
-                        damping = 0.45
+                        damping = 0.63
                     last_drag = error * damping
                     before_turn = fix.camera
                     self.ui.joystick.camera_turn(last_drag)

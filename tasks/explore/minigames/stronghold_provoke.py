@@ -41,7 +41,7 @@ TURNS = 2
 # Seconds of one provoked bout; the objective loop rereads the HUD after it
 BOUT_SECONDS = 30.
 # A flying group out of view: camera steps, degrees, and seconds of the sweep before the visit fails
-SWEEP_STEP = 60.
+SWEEP_STEP = 84.
 SWEEP_SECONDS = 40.
 
 

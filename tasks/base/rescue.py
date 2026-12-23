@@ -5,12 +5,13 @@ import numpy as np
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
-from assets.base.page.asset import MENU_BACK, MENU_CLOSE
+from assets.base.page.asset import LOADING_KIBO, LOADING_SKY, MENU_BACK, MENU_CLOSE
 from assets.base.popup.asset import POPUP_CANCEL, POPUP_CLOSE, POPUP_CONFIRM
 from assets.kibo.card.asset import CARD_BIG
 from assets.kibo.catch.asset import GET_PET_CHECK, STARLINK_CHECK
 from module.base.button import get_button
 from module.base.frames import save_frame
+from module.base.private import mask_private_pages
 from module.exception import NeedPlayerError, OtherDeviceError, server_notice
 from module.ocr.ocr import Ocr
 from tasks.base.guide import GuideHandler
@@ -19,7 +20,7 @@ from tasks.base.guide import GuideHandler
 RESCUE_WAIT = 6
 # Seconds between two steps
 RESCUE_INTERVAL = 2
-# BACK is the last step: a loading screen shows nothing else to press either
+# BACK is the last step: a loading screen nobody knows (is_loading() has two) shows nothing else to press either
 RESCUE_BACK_WAIT = 15
 RESCUE_BACK_LIMIT = 3
 RESCUE_BACK_INTERVAL = 4
@@ -63,8 +64,12 @@ def read_dialog(image):
         image (np.ndarray):
 
     Returns:
-        str: What the dialog 提示 on the screenshot says, its lines joined. It goes to the log, so no UID
+        str: What the dialog 提示 on the screenshot says, its lines joined. It goes to the log, so no UID and no
+            nickname
     """
+    # Read whether it looks like a dialog or not: the plate of the player may be in the area
+    image = image.copy()
+    mask_private_pages(image)
     text = ''.join(r.ocr_text for r in OCR_DIALOG.detect_and_ocr(image)).replace(' ', '')
     return re.sub(r'\d{7,}', '***', text)
 
@@ -150,6 +155,13 @@ class RescueHandler(GuideHandler):
             bool: If the screen is a page of the page graph, see UI
         """
         return False
+
+    def is_loading(self):
+        """
+        Returns:
+            bool: On a loading screen of a page: it ends by itself, 25-45 s on a slow device
+        """
+        return self.appear(LOADING_SKY) or self.appear(LOADING_KIBO)
 
     def is_catching(self):
         """
@@ -241,6 +253,10 @@ class RescueHandler(GuideHandler):
         if self._rescue_off or not self._rescue_wait.reached() or not self._rescue_step.reached():
             return False
         self._rescue_step.reset()
+        if self.is_loading():
+            # BACK would leave the page that is on its way. A game that hangs here ends in the stuck check of Device
+            self.rescue_reset()
+            return False
         if not known and self.is_known_screen():
             self.rescue_reset()
             return False

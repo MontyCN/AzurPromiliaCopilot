@@ -7,7 +7,9 @@ from alasio.testing.screenshot import image
 from assets.grow.gear.asset import GEAR_ONE_KEY
 from assets.grow.soul.asset import SOUL_REPLACE_BACK
 from module.config.config import Config
-from tasks.grow.gear import GEAR_SLOT_IDS, GEAR_SLOTS, gear_slots_unseen
+from module.base.lang import set_game_lang
+from module.ocr.ocr import Ocr
+from tasks.grow.gear import GEAR_MATERIALS, GEAR_SLOT_IDS, GEAR_SLOTS, gear_slots_unseen
 from tasks.grow.grow import Grow
 from tasks.grow.keywords import Gear
 from tasks.planner.model import GearState
@@ -113,11 +115,13 @@ class TestGearOrder:
         monkeypatch.setattr(main, 'character_enter', lambda: None)
         monkeypatch.setattr(main, 'roster_team_rows', lambda: [0, 1])
         monkeypatch.setattr(main, 'gear_equip', lambda row: None)
+        monkeypatch.setattr(main, 'gear_worn_read', lambda row: None)
         monkeypatch.setattr(main, 'grow_gear_read', lambda rows: worn)
         opened = []
 
-        def enhance(row, slot, uni_reserve, max_levels=15, goal=None, gear=None):
-            level = before = levels[row, slot]
+        def enhance(row, slot, uni_reserve, max_levels=15, goal=None, gear=None, level=None, twin=False):
+            assert level == levels[row, slot]
+            before = level
             stop, cells = dict(short).get((row, slot), (99, ()))
             while level < goal:
                 items = main.gear_level_items(gear, level)
@@ -141,9 +145,10 @@ class TestGearOrder:
         assert self.run(clock, monkeypatch) == [(1, 4, 0, 8), (0, 4, 7, 8), (0, 2, 0, 15), (0, 4, 8, 12)]
 
     def test_short_item_is_kept(self, clock, monkeypatch):
-        # 源千代's ring is short of 普通的灵粹 at +1: 兰香子's weapon may not take it, her ring needs a higher one
+        # 源千代's ring is short of 普通的灵粹 at +1: 兰香子's weapon may not take it and is not opened, her ring needs
+        # a higher one
         opened = self.run(clock, monkeypatch, {(1, 4): (1, (0,))})
-        assert opened == [(1, 4, 0, 1), (0, 4, 7, 8), (0, 2, 0, 0), (0, 4, 8, 12)]
+        assert opened == [(1, 4, 0, 1), (0, 4, 7, 8), (0, 4, 8, 12)]
 
     def test_plan_only_reads(self, clock, monkeypatch):
         main, _ = grow(clock, monkeypatch, FULL, IN_USE)
@@ -172,3 +177,73 @@ class TestGearOrder:
         ring = Gear.find(self.RING)
         assert main.gear_level_items(ring, ring.max_level) == []
         assert main.gear_level_items(None, 3) == []
+
+
+class TestMaterialCount:
+    """Owned / needed on 装备强化: white numbers, red ones, and the gold line of the quality above them"""
+
+    @staticmethod
+    def read(main, needed):
+        return [main.gear_material_read(area, n) for area, n in zip(GEAR_MATERIALS, needed)]
+
+    @image('planner/jp_gear_quick_on.webp')
+    def test_gold_line(self, main: Grow):
+        # 28/7 of 幻彩的灵粹 was short by the gold line over its cell, like 23/1 of the 霜雪万年 that stayed at +12
+        assert self.read(main, (14, 144, 5200, 7)) == [
+            ('102/14', 102, True), ('6011/144', 6011, True), ('5391/5200', 5391, True), ('28/7', 28, True)]
+
+    @image('grow/gear_enhance_short.webp')
+    def test_red(self, main: Grow):
+        # 15/16 is red. 76/8 reads as '7618', its slash is a 1
+        assert self.read(main, (8, 16, 100)) == [('7618', 76, True), ('15/16', 15, False), ('1281/100', 1281, True)]
+
+    @image('grow/gear_enhance.webp')
+    def test_white(self, main: Grow):
+        assert self.read(main, (2, 8, 100)) == [('82/2', 82, True), ('35/8', 35, True), ('1481/100', 1481, True)]
+
+    @image('grow/gear_enhance_short.webp')
+    def test_unread_red(self, main: Grow, monkeypatch):
+        # The numbers cannot be read: the red says it is too few
+        monkeypatch.setattr(Ocr, 'ocr_single_line', lambda self, image: '')
+        monkeypatch.setattr(main.device, 'screenshot', lambda: None)
+        assert self.read(main, (8, 16, 100)) == [('', None, True), ('', None, False), ('', None, True)]
+
+    @image('grow/gear_enhance.webp')
+    def test_read_again(self, main: Grow, monkeypatch):
+        # A digit lost in a frame of the stream, 82/2 as 1/2: white numbers are enough, read again
+        texts = iter(['1/2', '82/2'])
+        monkeypatch.setattr(main.device, 'screenshot', lambda: None)
+        monkeypatch.setattr(Ocr, 'ocr_single_line', lambda self, image: next(texts))
+        assert main.gear_material_read(GEAR_MATERIALS[0], 2) == ('82/2', 82, True)
+
+
+class TestPieceShown:
+    """装备替换 is compared with the piece meant before 强化: the tab may still show the member before"""
+
+    @pytest.fixture(autouse=True)
+    def lang(self):
+        yield
+        set_game_lang('cn')
+
+    @pytest.mark.parametrize('replace, ident, level', [
+        ('grow/gear_replace.webp', 1250211, 0), ('planner/gear_replace_short.webp', 1370311, 1),
+        ('planner/jp_replace_tab_HAND.webp', 1371611, 0),
+    ])
+    def test_title(self, clock, monkeypatch, replace, ident, level):
+        set_game_lang('jp' if '/jp_' in replace else 'cn')
+        main, _ = grow(clock, monkeypatch, FULL, replace)
+        main.device.page = 'replace'
+        main.device.screenshot()
+        assert main.gear_piece_shown(Gear.find(ident), level)
+        # Another level, another piece
+        assert not main.gear_piece_shown(Gear.find(ident), level + 1)
+        assert not main.gear_piece_shown(Gear.find(1120111), level)
+
+    def test_other_piece(self, clock, monkeypatch):
+        # Neither with the fast entry nor after the full wait: 强化 is never opened
+        main, _ = grow(clock, monkeypatch, FULL, 'grow/gear_replace.webp')
+        entries = []
+        monkeypatch.setattr(main, 'gear_tab_enter', lambda row, fast=False: entries.append(fast))
+        assert main.gear_enhance(1, 4, 0, goal=8, gear=Gear.find(1120111), level=0) == 0
+        assert entries == [True, False]
+        assert 'SOUL_ENHANCE' not in [str(click) for click in main.device.clicks]

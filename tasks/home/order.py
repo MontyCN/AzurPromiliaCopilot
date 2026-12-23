@@ -10,6 +10,7 @@ from module.base.button import ClickButton
 from module.base.lang import game_lang
 from module.base.words import has_word
 from module.ocr.ocr import Digit, DigitCounter, Ocr
+from module.ui.draggable_list import DragList
 from tasks.base.page import page_home_order
 from tasks.home.base import CoinOcr, HomeUI, coin_plausible, home_coin_guide, known_player_level
 from tasks.home.keywords import HomeOrder as OrderKeyword
@@ -23,6 +24,8 @@ OCR_ORDER_COUNT = DigitCounter((757, 62, 900, 86), name='OCR_ORDER_COUNT')
 OCR_ORDER_REFRESH = Digit((1212, 668, 1270, 692), name='OCR_ORDER_REFRESH')
 # The part of the board where a whole card is visible, a submit button outside it is on a clipped card
 ORDER_VIEW = (420, 100, 1250, 612)
+# order_drag() moves it, by a finger that is always the same
+ORDER_BOARD = DragList('ORDER_VIEW', ORDER_VIEW)
 # Pitch of the cards on the board, in rows and columns; the label 提交材料 of the first card at the top
 ORDER_ROW = 330
 ORDER_COLUMN = 202
@@ -290,12 +293,13 @@ class HomeOrder(HomeUI):
         Returns:
             int: How far the cards moved, 0 at the end of the board
         """
+        view = self.image_crop(ORDER_VIEW)
         before = [b.area[1] for b in self.match_multi(ORDER_MATERIAL, search=ORDER_VIEW)]
         if down:
             self.device.drag((980, 520), (980, 270), name='ORDER_DRAG')
         else:
             self.device.drag((980, 270), (980, 520), name='ORDER_DRAG_UP')
-        self.wait_until_stable(ClickButton(ORDER_VIEW, name='ORDER_VIEW'))
+        ORDER_BOARD.wait_until_still(self, view)
         after = [b.area[1] for b in self.match_multi(ORDER_MATERIAL, search=ORDER_VIEW)]
         if not before or not after:
             return 0
@@ -317,9 +321,23 @@ class HomeOrder(HomeUI):
             if not self.order_drag(down=False):
                 break
 
+    # What order_submit_all() read on its way down, with nothing submitted: the board as it still is
+    _order_board = None
+
+    def _order_view_read(self, cards, offset):
+        """
+        Args:
+            cards (dict): (row, column) of the board -> (order, have, need), gets the cards in view
+            offset (int): px the board was dragged from its top
+        """
+        for x, y, order, have, need in self.order_cards():
+            cell = (round((y + offset - ORDER_FIRST[1]) / ORDER_ROW), round((x - ORDER_FIRST[0]) / ORDER_COLUMN))
+            cards[cell] = (order, have, need)
+
     def order_demands(self):
         """
-        Every order of the board and what it still misses, read from the top of the board to its end.
+        Every order of the board and what it still misses, read from the top of the board to its end, or by the
+        order_submit_all() just before.
 
         Returns:
             list[tuple[OrderKeyword, int, int]]: (order, have, need)
@@ -328,17 +346,17 @@ class HomeOrder(HomeUI):
             in: page_home_order
             out: page_home_order, at the end
         """
-        self.order_top()
-        cards = {}
-        offset = 0
-        for _ in range(ORDER_DRAGS):
-            for x, y, order, have, need in self.order_cards():
-                cell = (round((y + offset - ORDER_FIRST[1]) / ORDER_ROW), round((x - ORDER_FIRST[0]) / ORDER_COLUMN))
-                cards[cell] = (order, have, need)
-            moved = self.order_drag()
-            if not moved:
-                break
-            offset += moved
+        cards, self._order_board = self._order_board, None
+        if cards is None:
+            self.order_top()
+            cards = {}
+            offset = 0
+            for _ in range(ORDER_DRAGS):
+                self._order_view_read(cards, offset)
+                moved = self.order_drag()
+                if not moved:
+                    break
+                offset += moved
         demands = [cards[cell] for cell in sorted(cards)]
         logger.attr('OrderDemands', [_format_order_demand(order, have, need) for order, have, need in demands])
         return demands
@@ -384,10 +402,10 @@ class HomeOrder(HomeUI):
     def order_count(self):
         """
         Returns:
-            int: Orders on the board, 订单上限 N/15, 0 if unread
+            int | None: Orders on the board, 订单上限 N/15, None if unread: 0/15 is a board that is done
         """
         current, _, total = OCR_ORDER_COUNT.ocr_single_line(self.device.image)
-        return current if total > 0 else 0
+        return current if total > 0 else None
 
     def order_submit_one(self, button):
         """
@@ -428,7 +446,7 @@ class HomeOrder(HomeUI):
                     self.config.HomeCoin.set(new)
                     changed = True
                 now = self.order_count()
-                if 0 < now < count:
+                if None not in (now, count) and now < count:
                     logger.info(f'Orders on the board {count} -> {now}')
                     changed = True
             # the card fades out after the coins change
@@ -440,10 +458,13 @@ class HomeOrder(HomeUI):
             return None
         return changed
 
-    def order_submit_all(self):
+    def order_submit_all(self, read=False):
         """
         Submit every order whose materials are already there, up to HomeOrder.MaxSubmit, from the top of the board to
         its end (a ready card in the last row needs every drag).
+
+        Args:
+            read (bool): order_demands() comes next: read the cards on the way, so the board is gone through once
 
         Returns:
             int: Orders submitted
@@ -468,6 +489,9 @@ class HomeOrder(HomeUI):
 
         submitted = 0
         drags = 0
+        cards = {}
+        offset = 0
+        self._order_board = None
         # Cards the trading post refused in this view, not tapped again until the board moves
         refused = []
         for _ in self.loop(skip_first=False):
@@ -486,8 +510,14 @@ class HomeOrder(HomeUI):
                     refused.append(buttons[0])
                 continue
             # nothing to submit in this view, look further down
-            if drags >= ORDER_DRAGS or not self.order_drag():
+            if read and not submitted:
+                self._order_view_read(cards, offset)
+            moved = self.order_drag() if drags < ORDER_DRAGS else 0
+            if not moved:
+                if read and not submitted:
+                    self._order_board = cards
                 break
+            offset += moved
             drags += 1
             refused = []
 

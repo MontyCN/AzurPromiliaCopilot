@@ -143,11 +143,13 @@ LITERAL_Gather_Targets = t.Literal[
     'GatherItem_5012', 'GatherItem_5013', 'GatherItem_5014', 'GatherItem_5017', 'GatherItem_5018', 'GatherItem_5023',
     'GatherItem_5025',
 ]
+LITERAL_Gather_Order = t.Literal['efficient', 'listed']
 LITERAL_Gather_Planes = t.Literal['MapPlane_100000', 'MapPlane_101000']
 
 
 class Gather(a.GroupBase):
     Targets: t.Tuple[LITERAL_Gather_Targets, ...] = ('GatherEgg', 'GatherCategory_5')
+    Order: LITERAL_Gather_Order = 'efficient'
     Planes: t.Tuple[LITERAL_Gather_Planes, ...] = ('MapPlane_100000', 'MapPlane_101000')
     TimeLimit: e.Annotated[int, m.Meta(ge=5, le=240)] = 30
     EggTimeLimit: e.Annotated[int, m.Meta(ge=1, le=60)] = 10

@@ -38,6 +38,22 @@ def random_rho(dis=10):
     return np.random.normal(0, dis / 3)
 
 
+# ms on the way of a slow drag, 280 more at its end
+DRAG_SLOW = 640
+
+
+def drag_wait(points, slow=False):
+    """
+    Args:
+        points (list): Way points of a drag
+        slow (bool): For a game that draws too few frames to see a normal drag, see Control.drag()
+
+    Returns:
+        int: ms between two of them
+    """
+    return max(DRAG_SLOW // len(points), 20) if slow else 10
+
+
 def insert_swipe(p0, p3, speed=15, min_distance=10):
     """
     Insert way point from start to end, the way points follow a bezier curve like a human finger.
@@ -305,17 +321,18 @@ class Control(Connection):
         builder.up().commit()
         builder.send()
 
-    def drag_maatouch(self, p1, p2, point_random=(-10, -10, 10, 10)):
+    def drag_maatouch(self, p1, p2, point_random=(-10, -10, 10, 10), slow=False):
         """
         Swipe then hold at the end before releasing, a list does not fling after a drag
         """
         p1 = np.array(p1) - random_rectangle_point(point_random)
         p2 = np.array(p2) - random_rectangle_point(point_random)
         points = insert_swipe(p0=p1, p3=p2, speed=20)
+        wait = drag_wait(points, slow=slow)
         builder = self.touch
-        builder.down(*points[0]).commit().wait(10)
+        builder.down(*points[0]).commit().wait(wait)
         for point in points[1:]:
-            builder.move(*point).commit().wait(10)
+            builder.move(*point).commit().wait(wait)
         builder.move(*p2).commit().wait(140)
         builder.move(*p2).commit().wait(140)
         builder.up().commit()
@@ -471,15 +488,24 @@ class Control(Connection):
         end_point = start_point + vector
         self.swipe(start_point, end_point, duration=duration, name=name, distance_check=distance_check)
 
-    def drag(self, p1, p2, point_random=(-10, -10, 10, 10), name='DRAG'):
+    def drag(self, p1, p2, point_random=(-10, -10, 10, 10), name='DRAG', slow=False):
+        """
+        Args:
+            p1 (tuple[int, int]):
+            p2 (tuple[int, int]):
+            point_random (tuple[int, int, int, int]):
+            name (str):
+            slow (bool): 0.9 s instead of 0.4 s. On a busy host the game misses a third of the normal ones (JP,
+                2026-12-23: 7 of 20 did nothing, of the slow ones 0 of 9)
+        """
         self.handle_control_check(name)
         p1, p2 = ensure_int(*p1), ensure_int(*p2)
         logger.info('Drag %s -> %s' % (point2str(*p1), point2str(*p2)))
         if self.control_method == 'ADB':
             logger.warning('ControlMethod ADB does not support drag, use swipe instead')
-            self.swipe_adb(p1, p2, duration=0.8)
+            self.swipe_adb(p1, p2, duration=1.5 if slow else 0.8)
         else:
-            self.drag_maatouch(p1, p2, point_random=point_random)
+            self.drag_maatouch(p1, p2, point_random=point_random, slow=slow)
 
 
 def ensure_time(second, n=3, precision=3):

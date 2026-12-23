@@ -396,10 +396,10 @@ def step_to_platform_beam(ui, spec, target, *, continuing=False):
         view = (fix.camera - 21.) % 360.
         logger.info(f'T21 pl={spec.id}: look around the character, camera={view:.0f}')
         if recovery_plane is not None:
-            # At 10:27 the same stale cone caused two -15° drags
+            # At 10:27 the same stale cone caused two -21° drags
             # before the first turn was visible. The view then went
             # to 139° and the beam was behind the skill buttons.
-            ui.joystick.camera_turn(-14.7)
+            ui.joystick.camera_turn(-20.6)
         elif not ui.camera_set(view, threshold=4, trials=3):
             return False
         before = fix.position
@@ -601,7 +601,7 @@ def _align_balcony(ui, mesh, plane, here, heading, height):
         if turns >= 5:
             break
         previous = None
-        ui.joystick.camera_turn(.7 * error)
+        ui.joystick.camera_turn(max(-126., min(126., .98 * error)))
         turns += 1
     logger.warning('T21 pl=10149: could not verify the takeoff bearing on the upper slab')
     return None

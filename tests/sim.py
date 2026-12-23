@@ -91,7 +91,8 @@ class SimDevice(ScreenshotDevice):
         for _ in range(n):
             self.click(button)
 
-    def drag(self, p1, p2, point_random=(-10, -10, 10, 10), name='DRAG'):
+    def drag(self, p1, p2, point_random=(-10, -10, 10, 10), name='DRAG', slow=False):
+        self.slow = slow
         self.drags.append((tuple(p1), tuple(p2)))
         self.on_drag(p1, p2)
 
@@ -101,6 +102,9 @@ class SimDevice(ScreenshotDevice):
     def click_record_remove(self, button):
         self.records_removed.append(button if isinstance(button, str) else str(get_button(button)))
         return 1
+
+    def click_record_pop(self, button):
+        pass
 
     def input_text(self, text, name='INPUT_TEXT', clear=True):
         self.texts.append(text)

@@ -111,7 +111,7 @@ class BattlePassProgress(UI):
         BATTLE_PASS_TASK_TAB.set('daily' if tab != 'daily' else 'weekly', main=self)
         BATTLE_PASS_TASK_TAB.set(tab, main=self)
         # The cards look alike, a row moved by two cards compares as unmoved (live 12-04 00:28): the end of the row
-        # is where drags leave the same cards on screen, twice in a row as one drag in a few does not take
+        # is where a drag that did not move it leaves the same cards on screen, or two that did
         def names():
             return [card.task.name for card in self.battle_pass_task_cards(tab)]
 
@@ -124,9 +124,9 @@ class BattlePassProgress(UI):
                 known = found.get(card.task)
                 if known is None or (card.claimed, card.current) > (known.claimed, known.current):
                     found[card.task] = card
-            TASK_CARD_LIST.drag(self, forward=True)
+            moved = TASK_CARD_LIST.drag(self, forward=True)
             same = same + 1 if names() == [card.task.name for card in cards] else 0
-            if same >= 2:
+            if same >= (2 if moved else 1):
                 break
         # Drags that repeat on purpose, out of the record of clicks
         self.device.click_record_clear()

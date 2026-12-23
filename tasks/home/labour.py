@@ -239,13 +239,12 @@ class HomeLabour(HomeBuildingList):
 
     def labour_dialog_capture(self):
         """
-        Keep a screenshot of an unknown dialog, UID masked, to learn it: log/labour_dialog_<time>.webp
+        Keep a screenshot of an unknown dialog, UID and nickname masked, to learn it: log/labour_dialog_<time>.webp
         """
         from alasio.base.image.imfile import image_save
-        image = self.device.image.copy()
-        image[694:720, 100:240] = 0
+        from module.base.private import privacy_mask
         file = os.path.join(str(env.PROJECT_ROOT), 'log', f'labour_dialog_{int(time.time())}.webp')
-        image_save(file, image)
+        image_save(file, privacy_mask(self.device.image))
         logger.info(f'Saved {file}')
 
     def labour_upgrade_due(self):
@@ -714,7 +713,7 @@ class HomeLabour(HomeBuildingList):
         """
         empty = []
         for building in idle:
-            self.building_list_enter()
+            self.building_list_open()
             tile = self.building_find(building)
             if tile is None:
                 continue

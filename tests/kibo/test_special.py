@@ -160,7 +160,7 @@ class TestFight:
         monkeypatch.setattr(main, 'field_special_marker', lambda: gone)
         if gone:
             # The fight goes on after it
-            monkeypatch.setattr('tasks.combat.field.boss_hp_ratio', lambda image: pytest.fail('went on'))
+            monkeypatch.setattr('tasks.combat.field.boss_bar', lambda image: pytest.fail('went on'))
             with pytest.raises(pytest.fail.Exception):
                 main.field_fight(provoke=True)
         else:
@@ -230,7 +230,7 @@ class Catcher(SpecialKiboCatch):
     def __init__(self, config, name='', results=(), marker=MARKER):
         super().__init__(config, device=Device())
         self.__dict__['minimap'] = tracker()
-        self.__dict__['joystick'] = SimpleNamespace(camera_turn=lambda d: None)
+        self.__dict__['joystick'] = SimpleNamespace(camera_turn=lambda d: None, camera_rest=lambda: None)
         self.log, self.reports = [], []
         self.name, self.results, self.marker = name, list(results), marker
         self.bars, self.around = [100], []
@@ -350,6 +350,26 @@ class TestReaction:
         main = Catcher(config, '异色小浮蝶', [result])
         assert main.special_run(None) == 'left'
         assert main.reports[-1] == ('left', OFF_COLOR)
+
+    @pytest.mark.parametrize('name, kind', [('异色小浮蝶', OFF_COLOR), ('猎燃狂鲨', FLASH), ('星彩小浮蝶', STAR_COLOR)])
+    def test_card_unreadable(self, config, name, kind):
+        # A card not read is looked at again, it is not hit in between
+        main = Catcher(config, name, ['card_unreadable', 'card_unreadable', 'caught'])
+        assert main.special_run(None) == 'caught' and main.reports[-1] == ('caught', kind)
+        assert main.log == ['throw0'] * 3
+        # Three times in a row: left, as with no card
+        main = Catcher(config, name, ['card_unreadable'] * 2 + ['missed'] + ['card_unreadable'] * 3 + ['caught'])
+        assert main.special_run(None) == 'left' and main.results == ['caught']
+        assert main.log == ['throw0'] * 6
+
+    def test_card_unreadable_in_a_fight(self, config):
+        # HP low between two looks at the card: away first, never a hit back
+        main = Catcher(config, '异色小浮蝶', ['card_unreadable', 'card_unreadable', 'caught'])
+        ratios = [1., .1, 1., 1.]
+        main.hp_ratio = lambda: ratios.pop(0) if ratios else 1.
+        main.special_escape = lambda: main.log.append('escape')
+        assert main.special_run(None) == 'caught'
+        assert main.log == ['throw0', 'escape', 'throw0', 'throw0']
 
     def test_never_hit_whatever_happens(self, config, clock):
         main = Catcher(config, '星彩小浮蝶', ['none', 'none', 'refused', 'missed'] * 50)

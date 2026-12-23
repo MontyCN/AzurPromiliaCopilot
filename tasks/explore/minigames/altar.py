@@ -300,7 +300,7 @@ def _count(ui, wait=3.0, *, goals=(), completed=None):
             # camera; turn it away once and read again.
             covered += 1
             if covered == 2 and hasattr(ui, 'joystick'):
-                ui.joystick.camera_turn(70.)
+                ui.joystick.camera_turn(98.)
                 previous = None
                 continue
         if now is not None and now == previous:
@@ -756,7 +756,7 @@ def _guard_in_view(ui):
     for _ in range(4):
         if enemy_bars(ui.device.image) or ui.is_field_combat():
             return True
-        ui.joystick.camera_turn(90.)
+        ui.joystick.camera_turn(126.)
         ui._mg_settle(.5)
         ui.device.screenshot()
     return bool(enemy_bars(ui.device.image))

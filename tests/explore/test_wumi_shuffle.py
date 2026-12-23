@@ -371,7 +371,7 @@ def test_110641_turn_camera_before_walking_and_require_fresh_stable_single_actio
     ui.loop = frames
     monkeypatch.setattr(runner.OCR_MG_INTERACT, 'detect_and_ocr', prompt)
     assert ui._t31_select(crates, crates[2], stand)
-    assert events == [('turn', 3, pytest.approx(64., abs=1.)), ('walk', 5, 95), ('pick', 10, 'centre')]
+    assert events == [('turn', 3, pytest.approx(89., abs=1.5)), ('walk', 5, 95), ('pick', 10, 'centre')]
 
 
 @pytest.mark.parametrize('bad', ['camera', 'row', 'global'])

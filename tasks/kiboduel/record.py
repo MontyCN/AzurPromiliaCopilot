@@ -8,6 +8,10 @@ kept, the duel map marks them itself.
 A duelist who was not reached is not a lost duel: he is looked for again on the next day, once a week after
 ABSENT_TRIES times, and at once with an APC that walks to duelists better (WALK_VERSION).
 
+The side quest that opens a region level may be the player's to go on with (KiboDuel.duel_master): not in the quest log
+yet, behind another quest, a choice in its dialogue, another duel in his row. That is no absence of its master, `left`
+keeps it with the reason.
+
 A duel lesson that was started LESSON_TRIES times and not cleared is tried again after a week, then after two, four and
 eight, and at once with an APC that plays lessons better (LESSON_VERSION).
 
@@ -30,10 +34,17 @@ ABSENT_POWER = 10 ** 6
 ABSENT_TRIES = 3
 # Seconds until a duelist not reached is looked for again: less than a day, the runs start after 04:00
 ABSENT_SECONDS = 20 * 3600
+# Seconds until a side quest left to the player is looked at again: whether it is there costs a look at the quest log.
+# A page not known may have been a notice of the network, the first time it waits a day only
+# 'over': nothing the player has to do, its level is the last one with duelists (Master.final)
+LEFT_SECONDS = {'unstarted': ABSENT_SECONDS, 'other': ABSENT_SECONDS, 'stage': ABSENT_SECONDS,
+                'choice': PARK_SECONDS, 'unknown': PARK_SECONDS,
+                'over': PARK_SECONDS}
 # Raise it when the way to the duelists changes (KiboDuel.duel_reach, World.world_goto): everyone is looked for again.
 # 1: the height of a duelist is kept to (赫露娅 on her bridge)
 # 2: 赫露娅 is walked to over the middle of the ramp of her bridge
-WALK_VERSION = 2
+# 3: one who walks is waited for at one place (莱拉伊), the quest of a master is tracked for the visit (忒拉拉)
+WALK_VERSION = 3
 # Starts of a duel lesson before it waits, and the days it waits then, twice as long after each further start
 LESSON_TRIES = 2
 LESSON_DAYS = 7
@@ -55,6 +66,9 @@ class DuelRecord:
         self.losses = {int(k): list(v) for k, v in data.get('losses', {}).items() if v[1] < ABSENT_POWER}
         # Stage id -> [runs in a row he was not reached, unix time of the last one, WALK_VERSION of it]
         self.absences = {int(k): list(v) for k, v in data.get('absences', {}).items()}
+        # kibo_duel id of a side quest, or the quest's id if no visit to a master plays it -> [unix time, reason of
+        # LEFT_SECONDS, times in a row] it was left to the player
+        self.left = {int(k): list(v) for k, v in data.get('left', {}).items()}
         # Names of the duelists that held the region level up at the last look, for the player
         self.blocked = [str(name) for name in data.get('blocked', [])]
         # Names of the side quests that open the next region level, for the player
@@ -76,6 +90,7 @@ class DuelRecord:
     def save(self):
         self.file.save({'losses': {str(k): v for k, v in self.losses.items()},
                         'absences': {str(k): v for k, v in self.absences.items()},
+                        'left': {str(k): v for k, v in self.left.items()},
                         'blocked': self.blocked, 'quests': self.quests, 'power': self.power,
                         'lessons': self.lessons, 'lesson_tries': self.lesson_tries,
                         'lesson_times': self.lesson_times})
@@ -102,12 +117,17 @@ class DuelRecord:
             now (float): Unix time
 
         Returns:
-            bool: If he was not reached a short while ago and is not looked for now
+            bool: If he was not reached, or his quest left to the player, a short while ago: not looked for now
         """
+        now = time.time() if now is None else now
+        left = self.left.get(getattr(stage, 'id', stage))
+        if left is not None:
+            once = left[1] == 'unknown' and left[2] < 2
+            if now - left[0] < (ABSENT_SECONDS if once else LEFT_SECONDS.get(left[1], ABSENT_SECONDS)):
+                return True
         entry = self.absences.get(getattr(stage, 'id', stage))
         if entry is None or entry[2] != WALK_VERSION:
             return False
-        now = time.time() if now is None else now
         return now - entry[1] < (PARK_SECONDS if entry[0] >= ABSENT_TRIES else ABSENT_SECONDS)
 
     def deck(self, power):
@@ -138,14 +158,34 @@ class DuelRecord:
         self.absences[stage] = [tries + 1 if version == WALK_VERSION else 1, int(now), WALK_VERSION]
         self.save()
 
+    def left_to_player(self, stage, reason, now=None, before=None):
+        """
+        Args:
+            stage (int): kibo_duel id of the duel of a side quest
+            reason (str): LEFT_SECONDS
+            now (float): Unix time
+            before (list): Entry of `left` from before the visit, reached() takes it out
+        """
+        before = before or self.left.get(stage)
+        times = before[2] + 1 if before and before[1] == reason else 1
+        self.left[stage] = [int(time.time() if now is None else now), reason, times]
+        self.save()
+
     def reached(self, stage):
-        if self.absences.pop(getattr(stage, 'id', stage), None) is not None:
+        stage = getattr(stage, 'id', stage)
+        if [entries.pop(stage, None) for entries in (self.absences, self.left)] != [None, None]:
             self.save()
 
-    def blocked_set(self, names, quests=()):
-        if list(names) != self.blocked or list(quests) != self.quests:
-            self.blocked = list(names)
-            self.quests = list(quests)
+    def blocked_set(self, names, quests=(), opened=()):
+        """
+        Args:
+            names (list[str]): Duelists that hold a region level up
+            quests (list[str]): Side quests that open the next level
+            opened (Iterable[int]): kibo_duel ids of the quests whose level was seen to be open, `left` drops them
+        """
+        left = {stage: entry for stage, entry in self.left.items() if stage not in opened}
+        if (list(names), list(quests), left) != (self.blocked, self.quests, self.left):
+            self.blocked, self.quests, self.left = list(names), list(quests), left
             self.save()
 
     def lesson_wait(self, name, now=None):

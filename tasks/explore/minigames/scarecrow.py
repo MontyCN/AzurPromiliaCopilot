@@ -229,11 +229,10 @@ def _lane_view(anchor, spawns, elapsed, interval):
 
 
 def _view_turn(camera, view):
-    """A partial turn: the cone reading after a drag is only approximate."""
     delta = angle_diff(view, camera)
     if abs(delta) < 35.:
         return None
-    return max(-72., min(72., delta * .62))
+    return max(-100., min(100., delta * .87))
 
 
 def _plate_level(image, plate):
@@ -278,7 +277,7 @@ def _plates_known(ui, spec, reader):
 
     start = time.monotonic()
     unsure = None
-    turns = [(3., 20.), (6., -40.)]
+    turns = [(3., 28.), (6., -56.)]
     kinds = []
     for _ in ui.loop(skip_first=False, timeout=Timer(PLATE_WAIT + 3., count=4)):
         now = time.monotonic()
@@ -322,7 +321,7 @@ def _hold_strike(ui, kinds, bars):
     clear = [x for x in known if all(abs(x - u) >= STRIKE_CONE for u in unknown)]
     if not clear:
         return 0.
-    return max(-40., min(40., (min(clear, key=lambda x: abs(x - 640)) - 640) / PX_PER_DEGREE))
+    return max(-56., min(56., 1.4 * (min(clear, key=lambda x: abs(x - 640)) - 640) / PX_PER_DEGREE))
 
 
 def _return_step(ui, fix, anchor, distance):

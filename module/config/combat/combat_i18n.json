@@ -441,11 +441,11 @@
     "_info": {
       "zh-CN": {
         "name": "群星的试炼",
-        "help": "星识等级到了就去打群星的试炼（长路余音支线，·一 25 级、·二 50 级、·三 60 级、·四 70 级、·五 75 级），解锁更高的地图等级。打完试炼游戏会自动把地图调高一级，这里按下面的设置调回去。试炼不消耗体力"
+        "help": "星识等级到了就去打群星的试炼（长路余音支线，·一 25 级、·二 50 级、·三 60 级、·四 70 级、·五 75 级），解锁更高的地图等级。打完试炼游戏会自动把地图调高一级，这里按下面的设置调回去。打的时候会临时追踪试炼的支线，结束后恢复你原来追踪的那条。试炼不消耗体力"
       },
       "en-US": {
         "name": "Trial of the Stars",
-        "help": "Plays 群星的试炼 (side quests at 星识 25 / 50 / 60 / 70 / 75) once your level allows, which unlocks higher map levels. Finishing a trial raises the map level by itself; the map is then put at the level set below. Trials cost no stamina"
+        "help": "Plays 群星的试炼 (side quests at 星识 25 / 50 / 60 / 70 / 75) once your level allows, which unlocks higher map levels. Finishing a trial raises the map level by itself; the map is then put at the level set below. The trial's side quest is tracked meanwhile, and the one you had tracked is put back afterwards. Trials cost no stamina"
       }
     },
     "Level100000": {

@@ -195,10 +195,23 @@ class TestPick:
         lists = {**self.LISTS, 'sprout': (3, [(name, True) for name in SPROUT_3])}
         record = DuelRecord(FakeFile())
         main = Duelists('map', 'sprout', lists, closed=('floris',))
-        stage, located, looked = main.duel_pick(record)
+        stage, located, looked = main.duel_pick(record, skip={3001})
         assert stage is None and located is None and [tier for tier, _ in looked] == [3, 2]
         main.duel_blocked_report(looked, record)
         assert record.blocked == [] and DuelRecord(record.file).quests == ['新芽山谷强者对决·一']
+
+    def test_quest_before_the_next_area(self):
+        # 新芽山谷 Ⅲ is beaten: its quest first, not the duelists of 弗利斯
+        lists = {**self.LISTS, 'sprout': (3, [(name, True) for name in SPROUT_3])}
+        main = Duelists('map', 'sprout', lists)
+        stage, _, looked = main.duel_pick(DuelRecord(FakeFile()))
+        assert stage is None and main.visited == [] and [tier for tier, _ in looked] == [3]
+        # Played or not found in this run, or not found today: on to the next area
+        stage, _, _ = main.duel_pick(DuelRecord(FakeFile()), skip={3001})
+        assert stage.area == 2
+        record = DuelRecord(FakeFile())
+        record.absent(3001)
+        assert Duelists('map', 'sprout', lists).duel_pick(record)[0].area == 2
 
     def test_area_not_known(self):
         main = Duelists('floris', '', self.LISTS)
@@ -265,3 +278,58 @@ class TestApproach:
         main = Walker()
         main.nav_walk = lambda plane: grid
         assert main.duel_spots(HELYA, HELYA.position, TALK_SPOTS) == list(TALK_SPOTS)
+
+
+class Seeker(Walker):
+    """Reaches every spot, finds a duelist only on the spot `found`"""
+
+    def __init__(self, monkeypatch, seconds, found=None):
+        super().__init__()
+        self.minimap = SimpleNamespace(position=None)
+        self.now, self.seconds, self.found, self.talks = 1000., seconds, found, 0
+        monkeypatch.setattr('alasio.base.timer.time.perf_counter', lambda: self.now)
+
+    def ui_page_appear(self, page):
+        return False
+
+    def nav_walk(self, plane):
+        return None
+
+    def world_goto(self, plane, position, threshold=1, height=None):
+        # The ride to the first spot takes longer than the search may
+        self.now += self.seconds if self.talks else 600
+        return True
+
+    def duel_talk(self, name=None, timeout=30, gait='', limit=0):
+        self.talks += 1
+        return self.talks == self.found
+
+
+class TestSearchEnds:
+    STAGE = DuelStage.find(1002)
+
+    def test_not_found(self, monkeypatch):
+        main = Seeker(monkeypatch, seconds=40)
+        assert not main.duel_reach(self.STAGE)
+        # 300 s at 40 s a spot, the ride before the first one does not count
+        assert main.talks == 9
+
+    def test_found_late(self, monkeypatch):
+        assert Seeker(monkeypatch, seconds=40, found=9).duel_reach(self.STAGE)
+
+    @pytest.mark.parametrize('results, tried', [
+        (['failed'] * 8, 2), (['failed', 'victory', 'failed', 'failed', 'victory'], 4), (['victory'] * 8, 8)])
+    def test_run_ends_after_missed_ones(self, monkeypatch, results, tried):
+        main = Walker()
+        main.config = None
+        monkeypatch.setattr(DuelRecord, 'for_config', lambda config: DuelRecord(FakeFile()))
+        main.duel_map_open = main.duel_map_panel_close = lambda: True
+        main.duel_map_leave = lambda: None
+        main.duel_pick = lambda record, skip: (DuelStage.find(1002 + len(main.done)), None, [])
+
+        def challenge(stage, record, located):
+            main.done.append(stage.id)
+            return results[len(main.done) - 1], 1
+        main.duel_challenge = challenge
+        main.duel_challenges()
+        assert len(main.done) == tried

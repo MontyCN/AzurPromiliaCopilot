@@ -10,6 +10,7 @@ from alasio.logger import logger
 
 from module.base.button import ClickButton, get_button
 from module.base.number import AMOUNT, scale
+from module.base.private import hide_names
 from module.ocr.models import OCR_MODEL
 
 
@@ -171,7 +172,7 @@ class Ocr:
             if matched is not None:
                 result = keywords[matched.lastgroup].text(self.lang)
         if result != raw:
-            logger.attr(f'{self.name} after_process', f'{raw} -> {result}')
+            logger.attr(f'{self.name} after_process', hide_names(f'{raw} -> {result}'))
         return result
 
     def format_result(self, result):
@@ -182,7 +183,7 @@ class Ocr:
 
     def _log(self, result, start_time):
         logger.attr(name='%s %ss' % (self.name, float2str(time.time() - start_time)),
-                    text=str(result))
+                    text=hide_names(str(result)))
 
     def ocr_single_line(self, image, direct_ocr=False):
         """

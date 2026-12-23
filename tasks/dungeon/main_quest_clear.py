@@ -331,9 +331,11 @@ class MainQuestClear(MainQuest, CombatTeam):
         conf = self.config.MainQuestClear
         team_level = self.main_quest_team_level()
         logger.attr('TeamLevel', team_level)
-        if self.config.Dungeon.ActiveSlot:
+        # A group of another task: read as an attribute it has its defaults, not what the player set
+        slot = self.config.cross_get('Dungeon', 'Dungeon', 'ActiveSlot', default=1)
+        if slot:
             self.ui_ensure(page_main)
-            self.team_active_set(self.config.Dungeon.ActiveSlot)
+            self.team_active_set(slot)
         self.ui_ensure(page_main_quest)
         fights = 0
         # Stages looked at in this run: a locked card ends the first clears, a missing card is not looked for again

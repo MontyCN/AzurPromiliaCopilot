@@ -13,6 +13,7 @@ from assets.home.scene.asset import RARE_BUY
 from module.config.config import Config
 from module.exception import GameNotRunningError
 from tasks.shop.clerk import UNTOLD, ShopReceipt
+from module.ui import draggable_list
 from tasks.shop.keywords import ShopGoods
 from tasks.shop.shiny import SHINY_BALANCE, SHINY_DIALOG, SHINY_GRID, SHINY_SHOPS, ShinyShop, guide_shiny_goods
 from tasks.shop.ui import PriceBarOcr, ShopCard, match_card, match_goods
@@ -282,6 +283,9 @@ class TestSpeed:
         from tasks.shop.planner import SHINY_FILTER_DEFAULT, filter_wanted
         device = ShinyMultiGrid(clock, start_idx=0)
         main = ShinyShop(Config('template'), device=device)
+        # The captures lie further apart than a drag goes, there is no distance to find between them
+        monkeypatch.setattr(draggable_list, 'view_shift', lambda before, after, distances, **kwargs:
+                            0 if np.array_equal(before, after) else None)
         calls = self._count_single_line(monkeypatch)
         wanted = filter_wanted(CANDIDATES, SHINY_FILTER_DEFAULT)
         seen = main.shop_scan(SHINY_GRID, CANDIDATES, wanted=wanted, sections=tuple(s.id for s in SHINY_SHOPS))

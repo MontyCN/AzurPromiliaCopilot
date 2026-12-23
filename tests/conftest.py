@@ -25,6 +25,15 @@ def activity_unread(monkeypatch):
     monkeypatch.setattr(DailyActivity, 'update', lambda self: None)
 
 
+@pytest.fixture(autouse=True)
+def drag_list_speed(monkeypatch):
+    """What a test taught DragList about its device is not for the next one"""
+    from alasio.base.timer import Timer
+
+    from module.ui.draggable_list import DragList
+    monkeypatch.setattr(DragList, 'slow', Timer(1800))
+
+
 class PlannerClock:
     """The clock of tasks/map/route/planner.py: stands still, or moves on by `step` with every look at it"""
 
@@ -57,3 +66,22 @@ def mod_loader():
     """
     from alasio.config.entry.loader import MOD_LOADER
     assert MOD_LOADER.dict_mod
+
+
+@pytest.fixture(scope='session', autouse=True)
+def log_file():
+    """
+    The log file is opened with the first line, in the project folder of that moment. A test that moved the folder to a
+    plain Path failed if no test of its process had logged before it.
+    """
+    from alasio.logger import logger
+    logger.info('Tests')
+
+
+@pytest.fixture(scope='session', autouse=True)
+def result_plate_templates():
+    """Every kept frame is checked for a nickname: the templates are loaded before a test moves PROJECT_ROOT"""
+    import numpy as np
+
+    from module.base.private import result_plate
+    result_plate(np.zeros((720, 1280, 3), dtype=np.uint8))

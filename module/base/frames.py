@@ -1,7 +1,7 @@
 """
 Screenshots and records APC keeps for a later look, all of them in the log folder of the project.
 
-Players attach these files to issues, so the UID is blacked out, and nothing grows without a limit.
+Players attach these files to issues, so UID and nickname are blacked out, and nothing grows without a limit.
 """
 import os
 import re
@@ -10,13 +10,8 @@ from pathlib import Path
 
 from alasio.logger import logger
 
-# Blacked out on every kept frame, (x1, y1, x2, y2) at 1280x720
-FRAME_MASKS = (
-    # UID at the bottom left of every page
-    (98, 690, 244, 720),
-    # Nickname in the damage row of the combat HUD, "1P <nickname> <damage>"
-    (16, 276, 256, 310),
-)
+from module.base.private import privacy_mask
+
 # Frames only a developer needs (every failed minigame, ...) are kept with this environment variable set to 1
 DEBUG_FRAMES = 'APC_DEBUG_FRAMES'
 # Files a folder keeps at least, and the days any file is kept
@@ -71,7 +66,7 @@ def _remove(paths):
     return removed
 
 
-def save_frame(image, folder, name, keep=KEEP_FILES):
+def save_frame(image, folder, name, keep=KEEP_FILES, *, playing=False):
     """
     Keep a masked copy of a screenshot, log/<folder>/<time>_<name>.png, and the newest `keep` images of the folder
 
@@ -80,18 +75,16 @@ def save_frame(image, folder, name, keep=KEEP_FILES):
         folder (str): Folder below log/
         name (str):
         keep (int):
+        playing (bool): True if a minigame is seen running, see privacy_mask()
 
     Returns:
         str: The file, '' if it could not be written: a frame for later never breaks the run
     """
     from alasio.base.image.imfile import image_save
-    image = image.copy()
-    for x1, y1, x2, y2 in FRAME_MASKS:
-        image[y1:y2, x1:x2] = 0
     path = log_folder(folder) / f'{time.strftime("%Y%m%d_%H%M%S")}_{name}.png'
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        image_save(str(path), image)
+        image_save(str(path), privacy_mask(image, playing=playing))
     except OSError as e:
         logger.warning(f'Frame not kept: {e}')
         return ''

@@ -6,7 +6,8 @@ import yaml
 
 import module.notify as notify_mod
 from module.notify import (
-    CHANNELS, EVENTS, channel_config, handle_notify, notify_shiny, notify_special_kibo, reset_shiny_notify_cache, send)
+    CHANNELS, EVENTS, channel_config, handle_notify, notify_shiny, notify_special_kibo, place_hint,
+    reset_shiny_notify_cache, send)
 
 
 def test_notify_shiny_formats_dedups_and_respects_ttl(monkeypatch):
@@ -184,6 +185,22 @@ class TestSpecialKibo:
         assert sent[0]['title'] == 'Rare kibo found (新芽山谷)'
         assert '(1, 2)' in content and 'waits 40 m away' in content and 'log/a.png' in content
         assert time.strftime('%H:') in content
+
+    def test_place_from_the_nearest_teleport(self, monkeypatch):
+        # Coordinates are nowhere in the game (#65)
+        near = (-220.018 + 30, -611.864 + 30)
+        assert place_hint('zh-CN', '新芽山谷', near) == '「狼嚎平原·星脉节点」东北边约 42 米'
+        assert place_hint('en-US', '新芽山谷', (near[0] - 60, near[1] - 30)) == 'about 30 m west of 狼嚎平原·星脉节点'
+        monkeypatch.setattr('module.base.lang.game_lang', lambda: 'jp')
+        assert '遠吠え平原・星脈ノード' in place_hint('zh-CN', '新芽山谷', near)
+        # A map the data does not have: the message goes out without it
+        assert place_hint('zh-CN', '某地', near) == ''
+        sent = []
+        config = _config(monkeypatch, sent, Channel='bark', Key='k', Language='zh-CN')
+        assert notify_special_kibo(config, kind='rare', plane='新芽山谷', position=near)
+        assert '(-190, -582)，「' in sent[0]['content']
+        assert notify_special_kibo(config, kind='rare', plane='某地', position=near)
+        assert '位置：某地 (-190, -582)\n' in sent[1]['content'] + '\n'
 
     def test_a_message_that_failed_is_tried_again(self, monkeypatch):
         config = _config(monkeypatch, [], Channel='bark', Key='k')

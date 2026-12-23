@@ -27,7 +27,7 @@ from alasio.logger import logger
 from assets.base.popup.asset import POPUP_CONFIRM
 from assets.explore.asset import MG_BOWLING_ROLL
 from module.device.control import TouchBuilder
-from tasks.map.control.joystick import CAMERA_PX_PER_DEG, CONTACT_ACTION
+from tasks.map.control.joystick import CONTACT_ACTION
 from tasks.map.control.waypoint import GotoController
 from tasks.map.resource.resource import angle_diff
 
@@ -82,8 +82,8 @@ ROLL_BUTTON = (1156, 610)
 # trajectoryReboundCount 1. Plan within what the game itself shows: one rebound, 24 m.
 BOUNCES = 1
 TRAVEL = 24.
-# Degrees of rear-view rotation per degree requested from joystick.camera_turn
-REAR_GAIN = 1.38
+# Degrees below which a drag is no more than a tap
+SMALLEST_TURN = 1.8
 # Lanes are searched at this step, degrees
 STEP = .25
 # Expected aiming error of a roll, degrees: the minimap cone and the rear-view drag
@@ -384,16 +384,12 @@ def aim_planned(ui, yaw, lane, total, remaining, floor, reference=None):
         if reference is not None and _difference(scene, reference) >= SAME_VIEW:
             continue
         delta = angle_diff(lane, yaw)
-        request = delta / REAR_GAIN
-        if abs(request) * CAMERA_PX_PER_DEG < 5:
+        if abs(delta) < SMALLEST_TURN:
             # Below the smallest drag
             return state[0], yaw, scene
-        logger.info(f'T19: view {yaw:.1f}°, lane {lane:.1f}°, turning {delta:+.1f}° (drag {request:+.1f}°)')
-        # One drag covers at most 90° requested
-        while abs(request) > 1e-6:
-            part = max(-80., min(80., request))
-            ui.joystick.camera_turn(part)
-            request -= part
+        logger.info(f'T19: view {yaw:.1f}°, lane {lane:.1f}°, turning {delta:+.1f}°')
+        if ui.joystick.camera_turn(delta) is False:
+            return state[0], yaw, scene
         ui._mg_settle(.65)
         turned = True
         previous = None

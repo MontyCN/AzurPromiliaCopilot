@@ -187,7 +187,7 @@ def face_camp_chest(ui, spec, start, reward, deadline):
                 or (indicators[0].point[0] - 640) * delta <= 0):
             continue
         logger.info(f'T12 pl={spec.id}: 1m chest without a row, turning in place from {fix.camera:.0f}°')
-        ui.joystick.camera_turn(max(-65., min(65., delta * .6)))
+        ui.joystick.camera_turn(max(-91., min(91., delta * .84)))
         turns += 1
         last_turn = fix.camera
         previous = None

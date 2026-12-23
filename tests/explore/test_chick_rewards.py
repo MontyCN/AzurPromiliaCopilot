@@ -177,7 +177,7 @@ def test_218_degree_arrival_clears_the_occlusion_but_cannot_click_either_old_row
     monkeypatch.setattr(cave, 'chest_indicators', lambda _: [
         ChestIndicator((824.5, 352.), 2), ChestIndicator((602.5, 356.), 2)])
     assert not cave.clear_lower_lids(ui, spec)
-    ui.joystick.camera_turn.assert_called_once_with(-12.)
+    ui.joystick.camera_turn.assert_called_once_with(-17.)
     ui.device.click.assert_not_called()
     assert ui.chest_count == 0
 

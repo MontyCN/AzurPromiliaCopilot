@@ -628,7 +628,7 @@ class AbyssUI(Combat):
                     return True
         return False
 
-    def combat_progress_update(self, hud=True):
+    def combat_progress_update(self, hud=True, read=True):
         # No damage row on this HUD, the timer of the stage ends a fight that does not progress.
         # On dual-team stages, a non-HUD gap (loading screen between 第1间 and 第2间) triggers a room check.
         if not hud:
@@ -701,6 +701,9 @@ class AbyssUI(Combat):
                 return True
         return self.appear_then_click(ABYSS_RESULT_BACK, interval=3)
 
+    # The stage lost last was left with 保存并退出. A stage of one room does not ask, it ends on the stage list
+    abyss_progress_kept = False
+
     def combat_defeat_exit(self, skip_first_screenshot=True):
         """
         DUEL DEFEAT is left with 退出挑战, never 重新挑战: a loading screen, then the stage list.
@@ -708,13 +711,26 @@ class AbyssUI(Combat):
 
         Pages:
             in: DUEL DEFEAT
-            out: page_abyss_stages
+            out: page_abyss_stages; with the progress kept, the question of the stage in progress over page_main
         """
         logger.hr('Abyss defeat exit', level=2)
+        self.abyss_progress_kept = False
+        in_main = Timer(2, count=3)
         for _ in self.loop(skip_first=skip_first_screenshot, timeout=60):
             # End
             if self.appear(ABYSS_STAGES_CHECK) or self.appear(ABYSS_START):
                 break
+            if self.abyss_progress_kept:
+                # 保存并退出 loads the world, not the stage list, and the game asks at once to go on with the stage
+                # (every loss 12-19 to 12-23, the loop waited its 60 s under it). It is answered on the way to the
+                # next page, handle_abyss_resume()
+                if self.abyss_resume_question():
+                    logger.info('Out of the stage, the game asks to go on with it')
+                    break
+                if not self.is_in_main():
+                    in_main.clear()
+                elif in_main.start().reached():
+                    break
             if self.appear(ABYSS_DEFEAT) and self.appear_then_click(DEFEAT_EXIT, interval=3):
                 continue
             # 退出挑战 asks whether to keep the progress of the stage (JP: 現在の進行度を保存しますか？, buttons
@@ -725,12 +741,24 @@ class AbyssUI(Combat):
                     logger.info(f'Leave the stage, keep its progress: {body!r}')
                     self.device.click(ABYSS_SAVE_EXIT)
                     self.interval_reset(POPUP_CANCEL, interval=3)
+                    self.abyss_progress_kept = True
+
+    def abyss_resume_question(self):
+        """
+        Returns:
+            str: Text of the question to go on with the stage in progress, '' if it is not on screen. Its buttons are
+                its own (放弃挑战 / 继续挑战), told by its text once the white panel of a dialog is on screen
+        """
+        panel = self.device.image[330:400, 330:950]
+        if float(panel.mean()) < 175.:
+            return ''
+        body = OCR_ABYSS_CONFIRM_BODY.ocr_single_line(self.device.image).replace(' ', '')
+        return body if any(word in body for word in RESUME_WORDS) else ''  # cn-only: holds the JP words
 
     def handle_abyss_resume(self):
         """
         The question on entering 日渡尘影 when a stage was left with its progress kept (JP: 進行中のチャレンジが
-        あります。保存されている進行状況から再開しますか？ with 挑戦放棄 / 挑戦再開). Told by its text, once the white
-        panel of a dialog is on screen.
+        あります。保存されている進行状況から再開しますか？ with 挑戦放棄 / 挑戦再開), and after leaving one that way.
 
         - The game keeps the progress of a lost stage too: the room lost, the time already used and the team. The same
           room with the same team in the time left was lost three days in a row (恒溯 VII, 12-19 to 12-22) and nothing
@@ -742,11 +770,8 @@ class AbyssUI(Combat):
         Returns:
             bool: If clicked
         """
-        panel = self.device.image[330:400, 330:950]
-        if float(panel.mean()) < 175.:
-            return False
-        body = OCR_ABYSS_CONFIRM_BODY.ocr_single_line(self.device.image).replace(' ', '')
-        if not any(word in body for word in RESUME_WORDS):
+        body = self.abyss_resume_question()
+        if not body:
             return False
         if self.get_interval_timer(ABYSS_SAVE_EXIT, interval=3).reached():
             self.interval_reset(ABYSS_SAVE_EXIT, interval=3)
@@ -901,7 +926,11 @@ class AbyssUI(Combat):
         """
         from tasks.map.world.world import World
         # Out of the abyss with this class, its popups are known here (the question of a stage in progress)
-        self.ui_goto_main()
+        try:
+            self.ui_goto_main()
+        except AbyssOverToday:
+            # The question stood there still, it is closed now
+            self.ui_goto_main()
         world = World(config=self.config, device=self.device)
         world.device.screenshot()
         if not world.is_indoors():
@@ -1825,6 +1854,10 @@ class Abyss(AbyssUI):
             self.abyss_boxes_claim(mode, skip_first_screenshot=False)
         else:
             self.abyss_stage_record(stage, gained=False, lost=True)
+            if self.abyss_progress_kept:
+                # Out in the world: in again, or the day ends at the question of the stage in progress
+                self.ui_ensure(page_abyss)
+                self.abyss_mode_enter(mode)
         return won
 
     def abyss_mode_run(self, mode, now=None):

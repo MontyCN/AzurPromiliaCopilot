@@ -512,32 +512,22 @@ class ShopUI(UI):
         self.wait_until_stable(ClickButton(grid.area, name=grid.name))
 
     def shop_drag_to_start(self, grid):
-        """Drag backward until two consecutive drags stop moving the grid."""
+        """Drag backward until the grid does not move."""
         logger.info(f'{grid.drag} drag to start')
-        stays = 0
         for _ in range(SCAN_VIEWS):
-            if grid.drag.drag(self, forward=False):
-                stays = 0
-            else:
-                stays += 1
-                if stays >= 2:
-                    break
+            if not grid.drag.drag(self, forward=False):
+                break
 
     def shop_insight(self, grid, find, forward=True):
-        """Drag in `forward` direction and check `find()` only when the grid moved; stop on 2 non-moving drags."""
+        """Drag in `forward` direction and check `find()` only when the grid moved; stop at its end."""
         logger.info(f'Insight {grid.drag}, forward={forward}')
-        stays = 0
         for _ in range(SCAN_VIEWS):
-            if grid.drag.drag(self, forward=forward):
-                stays = 0
-                card = find()
-                if card is not None:
-                    return card
-            else:
-                stays += 1
-                if stays >= 2:
-                    logger.info(f'{grid.drag} ended without a find')
-                    return None
+            if not grid.drag.drag(self, forward=forward):
+                logger.info(f'{grid.drag} ended without a find')
+                return None
+            card = find()
+            if card is not None:
+                return card
         return None
 
     def shop_scan(self, grid, candidates, wanted=None, sections=None):
@@ -572,43 +562,36 @@ class ShopUI(UI):
         self.shop_settle(grid)
         self.shop_drag_to_start(grid)
         seen = {}
-        stays = 0
         view_idx = 0
         for _ in range(SCAN_VIEWS):
             past_wanted = False
-            if stays == 0:
-                cards, matched_keywords = self._read_cards(
-                    grid, candidates, wanted_names=wanted_names, skip_goods=seen, read_unique_price=False)
-                for card in cards:
-                    if card.others:
-                        # sold out, it is one of these: the ones not seen on sale
-                        for goods in (card.goods, *card.others):
-                            if goods not in seen:
-                                seen[goods] = replace(card, goods=goods, view=view_idx)
-                        continue
-                    if card.goods in seen and seen[card.goods].others:
-                        # on sale after all, another one of its name was sold out
-                        del seen[card.goods]
-                    # a limit line misread in one view is read in the next (live: 潜能训练补给 left -1, then 5)
-                    if card.goods not in seen or (seen[card.goods].left < 0 <= card.left):
-                        card.view = view_idx
-                        seen[card.goods] = card
-                if last_section is not None:
-                    past_wanted = any(section_idx.get(kw.shop, -1) > last_section for kw in matched_keywords)
+            cards, matched_keywords = self._read_cards(
+                grid, candidates, wanted_names=wanted_names, skip_goods=seen, read_unique_price=False)
+            for card in cards:
+                if card.others:
+                    # sold out, it is one of these: the ones not seen on sale
+                    for goods in (card.goods, *card.others):
+                        if goods not in seen:
+                            seen[goods] = replace(card, goods=goods, view=view_idx)
+                    continue
+                if card.goods in seen and seen[card.goods].others:
+                    # on sale after all, another one of its name was sold out
+                    del seen[card.goods]
+                # a limit line misread in one view is read in the next (live: 潜能训练补给 left -1, then 5)
+                if card.goods not in seen or (seen[card.goods].left < 0 <= card.left):
+                    card.view = view_idx
+                    seen[card.goods] = card
+            if last_section is not None:
+                past_wanted = any(section_idx.get(kw.shop, -1) > last_section for kw in matched_keywords)
             if all(goods in seen and not seen[goods].others for goods in wanted):
                 logger.info('Every goods that may be bought is seen')
                 break
             if past_wanted:
                 logger.info('Reached section past wanted goods, stop scan')
                 break
-            if grid.drag.drag(self):
-                stays = 0
-                view_idx += 1
-            else:
-                # the end, or a drag the game missed
-                stays += 1
-                if stays >= 2:
-                    break
+            if not grid.drag.drag(self):
+                break
+            view_idx += 1
         self._shop_scan_view = view_idx
         missing = [g for g in wanted if g not in seen]
         if missing:

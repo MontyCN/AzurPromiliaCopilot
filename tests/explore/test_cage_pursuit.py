@@ -110,12 +110,12 @@ def test_20398_an_outward_run_inside_20m_keeps_fighting(monkeypatch):
     ui._mg_move_to.assert_not_called()
 
 
-def _review(monkeypatch, pl, states):
+def _review(monkeypatch, pl, states, off=136.):
     ui, spec, cage, _ = _session(monkeypatch, pl)
     guard = spec.object_world_pos(spec.objects_by_tag('group01')[0])
     ui.pos = (1100.55, 1375.94) if pl == 20398 else (904.4, 1083.14)
     direction = bearing(ui.pos, guard)
-    ui.camera = (direction + 136.) % 360.
+    ui.camera = (direction + off) % 360.
     ui.joystick = SimpleNamespace(camera_turn=Mock())
     ui.is_hp_bar = lambda: True
     ui.hp_ratio = lambda: 1.
@@ -162,16 +162,18 @@ def _review(monkeypatch, pl, states):
 
 
 @pytest.mark.parametrize('pl', [20398, 20399])
-@pytest.mark.parametrize('states,seconds', [
-    (['active', 'active'], 139.), (['quiet', 'quiet', 'active', 'active'], 138.),
+@pytest.mark.parametrize('states,seconds,off,turn', [
+    (['active', 'active'], 139., 136., None), (['quiet', 'quiet', 'active', 'active'], 138., 136., -126.),
+    (['quiet', 'quiet', 'active', 'active'], 138., 100., -98.),
+    (['quiet', 'quiet', 'active', 'active'], 138., -60., 58.8),
 ])
-def test_review_only_returns_verified_contact_to_the_passive_encounter(monkeypatch, pl, states, seconds):
-    ui, spec, cage = _review(monkeypatch, pl, states)
+def test_review_only_returns_verified_contact_to_the_passive_encounter(monkeypatch, pl, states, seconds, off, turn):
+    ui, spec, cage = _review(monkeypatch, pl, states, off)
     old = ui.minimap.observer
     assert escort._cage_encounter(ui, spec, cage, engaged=False) is None
     ui.field_fight.assert_called_once_with(provoke=False, timeout=seconds, shiny_action='abort')
     if len(states) == 4:
-        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-95.2))
+        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(turn))
     else:
         ui.joystick.camera_turn.assert_not_called()
     ui.device.click.assert_not_called()

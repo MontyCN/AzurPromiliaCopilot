@@ -16,6 +16,7 @@ from assets.explore.asset import MG_BOWLING_LEAVE, MG_BOWLING_LEAVE_CHECK, MG_BO
 from module.base.lang import game_lang
 from module.base.words import variants
 from module.ocr.ocr import DigitCounter, Ocr
+from tasks.explore.minigames.bowling_opening import SWEEP
 from tasks.explore.minigames.data import best_bowling_angles
 from tasks.map.resource.resource import angle_diff, bearing
 from tasks.map.world.world import FAILED, SKIP
@@ -350,8 +351,8 @@ def aim_roll(ui, total, remaining, floor, *, board=None):
             if sweeps >= 6:
                 return None
             opening = None
-            logger.info(f'T19: no barrels in rear view, scanning {turn or 35.:+.1f}° (pass {sweeps + 1})')
-            ui.joystick.camera_turn(turn or 35.)
+            logger.info(f'T19: no barrels in rear view, scanning {turn or SWEEP:+.1f}° (pass {sweeps + 1})')
+            ui.joystick.camera_turn(turn or SWEEP)
             ui._mg_settle(.65)
             sweeps += 1
             previous = correction = None
@@ -368,14 +369,15 @@ def aim_roll(ui, total, remaining, floor, *, board=None):
         if turns >= 5:
             return None
         angle = _lane_angle(x, size)
-        gain = 1.
+        # The first turn goes nearly all the way, one after a measured turn is careful
+        gain, share = 1., .95
         if correction:
             old_angle, old_y, old_size, requested = correction
             observed = (old_angle - angle) / requested
             # A newly selected row is not a measurement of camera sensitivity.
-            if abs(y - old_y) <= 45 and abs(size - old_size) <= .25 and .45 <= observed <= 2.8:
-                gain = observed
-        delta = math.copysign(min(32., max(1.5, abs(angle) * .68 / gain)), angle)
+            if abs(y - old_y) <= 45 and abs(size - old_size) <= .25 and .3 <= observed <= 2.:
+                gain, share = observed, .68
+        delta = math.copysign(min(45., max(2., abs(angle) * share / gain)), angle)
         correction = angle, y, size, delta
         logger.info(f'T19: barrel at ({x}, {y}), correcting camera by {delta:.1f} degrees')
         ui.joystick.camera_turn(delta)

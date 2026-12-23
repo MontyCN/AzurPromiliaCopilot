@@ -35,11 +35,11 @@ def test_south_approach_can_only_request_one_left_search(monkeypatch, bad):
     assert result is None and '_bowling_opening' not in vars(ui)
     turns = [a.args[0] for a in ui.joystick.camera_turn.call_args_list]
     if bad is None:
-        assert turns == pytest.approx([-14.77], abs=.03)
+        assert turns == pytest.approx([-20.97], abs=.05)
     elif bad in ('frozen', 'popup', 'no_hud', 'other_turn'):
         assert turns == []
     else:
-        assert turns == [35.]
+        assert turns == [49.]
     ui.device.touch.down.assert_not_called()
 
 
@@ -126,5 +126,5 @@ def test_warm_pose_rechecks_all_six_after_one_camera_pan(monkeypatch, bad):
     if bad in ('one', 'frozen', 'initially_centred'):
         ui.joystick.camera_turn.assert_not_called()
     else:
-        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-2.73, abs=.03))
+        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-3.81, abs=.04))
     ui.device.touch.down.assert_not_called()

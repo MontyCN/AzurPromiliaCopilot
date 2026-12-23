@@ -39,7 +39,7 @@ from module.exception import SCHEDULER_ERRORS
 from module.ocr.ocr import Ocr
 from module.turns import TurnLimit, turn_delay, turn_stopped
 from tasks.chest.chest import CHEST_HEIGHT_LIMIT, CHEST_INTERACTIONS, CHEST_WALK, ChestOpen, node_heights, reachable
-from tasks.combat.boss_catch import BossCatchMixin, boss_hp_ratio, is_boss_catchable
+from tasks.combat.boss_catch import BossCatchMixin, boss_bar, is_boss_catchable
 from tasks.combat.field import FIELD_REFUSED, FieldCombat, FieldWorldGuard
 from tasks.combat.team import SIDE_PORTRAITS
 from tasks.home.base import known_player_level
@@ -5442,7 +5442,7 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
         if (
             opened == 0
             and getattr(self.device, 'image', None) is not None
-            and boss_hp_ratio(self.device.image) is not None
+            and boss_bar(self.device.image) is not None
         ):
             logger.warning(f'WorldBoss {label}: boss HP bar still active with 0 chests opened, marking FAILED')
             return FAILED

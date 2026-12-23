@@ -88,7 +88,8 @@ def grow_wanted(config, drops, now=None):
         if not useful:
             logger.info(f'Commission drops {sorted(drops)}, Grow was short of {sorted(short)}: no Grow run')
             return False
-    hours = config.Grow.DungeonInterval
+    # Dungeon asks, which does not have this group: as an attribute it is the default
+    hours = config.cross_get('Grow', 'Grow', 'DungeonInterval', default=3)
     now = time.time() if now is None else now
     age = now - int(record['time'])
     if hours and age < hours * 3600:

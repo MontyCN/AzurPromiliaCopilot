@@ -280,6 +280,10 @@
       "zh-CN": "奇波对决：挑战 {} {} Lv.{}",
       "en-US": "Kibo duel: challenge {} {} Lv.{}"
     },
+    "Duel master {}": {
+      "zh-CN": "奇波对决：强者对决任务 {}",
+      "en-US": "Kibo duel: strong duelist quest {}"
+    },
     "Duel leftover": {
       "zh-CN": "奇波对决：处理上次没下完的对局",
       "en-US": "Kibo duel: finish the last game"
@@ -476,6 +480,30 @@
       "zh-CN": "活动商店：{}",
       "en-US": "Event shop: {}"
     },
+    "Sim enter {}": {
+      "zh-CN": "养成活动：进入 {}",
+      "en-US": "Training sim: open {}"
+    },
+    "Sim start {}": {
+      "zh-CN": "养成活动：开始一局，目标结局 {}",
+      "en-US": "Training sim: start a run for the ending {}"
+    },
+    "Sim growth": {
+      "zh-CN": "养成活动：局外提升",
+      "en-US": "Training sim: upgrades between runs"
+    },
+    "Sim shop": {
+      "zh-CN": "养成活动：局内商店",
+      "en-US": "Training sim: shop of the run"
+    },
+    "Sim claim": {
+      "zh-CN": "养成活动：领取任务奖励",
+      "en-US": "Training sim: claim the quests"
+    },
+    "Sim endless trial, {} for {}": {
+      "zh-CN": "养成活动：试炼，结局 {} 分，目标 {}",
+      "en-US": "Training sim: trial with the ending of {}, for {}"
+    },
     "Shop 闪亮奇珍": {
       "zh-CN": "商店：闪亮奇珍",
       "en-US": "Shop: 闪亮奇珍"
@@ -588,9 +616,9 @@
       "zh-CN": "装备强化：{}，第 {} 件",
       "en-US": "Gear enhance: {}, slot {}"
     },
-    "星赐 one-key: character {}": {
-      "zh-CN": "星赐一键装配：{}",
-      "en-US": "星赐 one-key: {}"
+    "星赐: character {}": {
+      "zh-CN": "星赐：{}",
+      "en-US": "星赐: {}"
     },
     "Kibo planner": {
       "zh-CN": "奇波规划",
@@ -792,9 +820,33 @@
       "zh-CN": "剧情：烹饪 {} ×{}",
       "en-US": "Story: cook {} x{}"
     },
+    "Story leave": {
+      "zh-CN": "剧情：离开剧情副本",
+      "en-US": "Story: leave the story dungeon"
+    },
     "Quest journal": {
       "zh-CN": "查看任务日志",
       "en-US": "Read the quest journal"
+    },
+    "Side quest run": {
+      "zh-CN": "支线任务",
+      "en-US": "Side quests"
+    },
+    "Side quest: {} ({})": {
+      "zh-CN": "支线：{}（{}）",
+      "en-US": "Side quest: {} ({})"
+    },
+    "Side target {}": {
+      "zh-CN": "支线：找目标 {}",
+      "en-US": "Side quest: find {}"
+    },
+    "Quest journal side list": {
+      "zh-CN": "读取支线列表",
+      "en-US": "Scan the side quest journal"
+    },
+    "Track side quest {} ({})": {
+      "zh-CN": "追踪支线：{}（{}）",
+      "en-US": "Track side quest: {} ({})"
     },
     "Game time set {}:00": {
       "zh-CN": "调整游戏时间到 {}:00",
@@ -1161,6 +1213,10 @@
     "page_star_confirm": {
       "zh-CN": "星赐确认",
       "en-US": "star confirm"
+    },
+    "page_star_rank_up": {
+      "zh-CN": "临阶预览",
+      "en-US": "临阶 preview"
     },
     "page_star_result": {
       "zh-CN": "星赐结果",

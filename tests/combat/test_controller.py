@@ -97,7 +97,11 @@ class Inputs:
 class TestControlStep:
     @image('combat/manual_approach.webp')
     def test_approach(self, main: Combat):
-        # 银光闪闪 III, never won: 前往调查, nothing to fight yet, a walk of a second towards it
+        # 银光闪闪 III, never won: 前往调查, nothing to fight yet. Its marker not on screen: a walk of a second ahead,
+        # the place is there when the fight begins
+        shown = main.device.image.copy()
+        shown[204:264, 627:689] = 90
+        main.device.set_image(shown)
         inputs = Inputs(main)
         main.combat_manual_reset()
         main.combat_manual_step()

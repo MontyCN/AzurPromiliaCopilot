@@ -445,6 +445,20 @@ DUEL_RETRY = Asset(
         ),
     )
 )
+# The icon of an interaction row 奇波对决·<name> on the world HUD, the rows are in one column.
+# 0.75 while the row fades in, 0.6 at most elsewhere
+DUEL_ROW = Asset(
+    path=_path_, name='DUEL_ROW',
+    search=(738, 110, 780, 620),
+    match=Template.match_template_luma,
+    similarity=0.7,
+    template=lambda: (
+        Template(
+            area=(746, 352, 770, 378), color=(172, 183, 206)
+            # source='~world_duelist.webp'
+        ),
+    )
+)
 # The + of an empty slot of the duel team in the editor
 DUEL_SLOT_EMPTY = Asset(
     path=_path_, name='DUEL_SLOT_EMPTY',
