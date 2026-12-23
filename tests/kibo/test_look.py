@@ -13,6 +13,11 @@ from tests.map.camera_view import View, Walker, known
 
 class Look(Walker):
     kibo_look = kibo.KiboCatch.kibo_look
+    kibo_plates_wanted = kibo.KiboCatch.kibo_plates_wanted
+    kibo_lock_off = kibo.KiboCatch.kibo_lock_off
+
+    def is_field_locked_on(self, image=None):
+        return False
 
     def update(self, image, now=None):
         self.camera = image
@@ -47,6 +52,7 @@ def look(monkeypatch):
         view.screenshot = screenshot
         monkeypatch.setattr(kibo, 'kibo_plates_fast', plates)
         monkeypatch.setattr(kibo, 'has_label', lambda image, plate: True)
+        monkeypatch.setattr(kibo, 'kibo_level_plates', lambda image: [])
         start = view.now
         found = Look(view).kibo_look()
         return found, view.now - start, view.shots
@@ -77,3 +83,54 @@ def test_seconds(look):
 def test_view_that_does_not_turn(look):
     found, _, shots = look(None, held=True)
     assert found is None and len(shots) == kibo.KIBO_LOOKS
+
+
+class Views:
+    """What one picture shows, for the choice of the plate"""
+    def __init__(self, monkeypatch, icon=(), level=()):
+        self.device = SimpleNamespace(image=None)
+        monkeypatch.setattr(kibo, 'kibo_plates_fast', lambda image: list(icon))
+        monkeypatch.setattr(kibo, 'has_label', lambda image, plate: True)
+        monkeypatch.setattr(kibo, 'kibo_level_plates', lambda image: list(level))
+
+    kibo_plates_wanted = kibo.KiboCatch.kibo_plates_wanted
+
+
+def named(name, level=True):
+    return KiboPlate(icon=(600, 200), similarity=.8, level=level, name=name)
+
+
+def test_plate_without_the_icon(monkeypatch):
+    """木兜兜 and 林蓬蓬 of 弗利斯城邦, never caught: a level and a name, no icon"""
+    plates = [named('木兜兜'), named(''), named('E')]
+    assert Views(monkeypatch, level=plates).kibo_plates_wanted() == plates[:1]
+    assert Views(monkeypatch, level=plates).kibo_plates_wanted(lambda p: False) == []
+
+
+def test_wanted_plate_beside_one_with_the_icon(monkeypatch):
+    full, new = named('晶晶萤', level=False), named('木兜兜')
+    view = Views(monkeypatch, icon=[full], level=[new])
+    assert view.kibo_plates_wanted() == [full]
+    assert view.kibo_plates_wanted(lambda p: p.name == '木兜兜') == [new]
+
+
+class Locked:
+    kibo_lock_off = kibo.KiboCatch.kibo_lock_off
+
+    def __init__(self, taps):
+        self.left, self.tapped = taps, 0
+        self.device = SimpleNamespace(screenshot=lambda: None)
+
+    def is_field_locked_on(self, image=None):
+        return self.tapped < self.left
+
+    def field_tap(self, button):
+        self.tapped += 1
+
+
+def test_lock_off_before_the_look(monkeypatch):
+    monkeypatch.setattr(kibo, 'LOCK_OFF_SECONDS', .01)
+    for taps, free in ((0, True), (1, True), (9, False)):
+        task = Locked(taps)
+        assert task.kibo_lock_off() is free
+        assert task.tapped == min(taps, kibo.LOCK_OFF_TAPS)
