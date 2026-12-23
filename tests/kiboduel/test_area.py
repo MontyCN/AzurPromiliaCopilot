@@ -7,7 +7,7 @@ from alasio.testing.screenshot import image
 from assets.base.page.asset import MENU_BACK
 from tasks.kiboduel.duel import MAP_AREAS
 from tasks.kiboduel.keywords import DuelArea, DuelStage
-from tasks.kiboduel.kiboduel import APPROACH, KiboDuel, TALK_SPOTS, area_order
+from tasks.kiboduel.kiboduel import APPROACH, CHALLENGES_PER_RUN, KiboDuel, TALK_SPOTS, area_order
 from tasks.kiboduel.plan import gate_quests, level_of, on_plane
 from tasks.kiboduel.record import DuelRecord
 
@@ -317,19 +317,56 @@ class TestSearchEnds:
     def test_found_late(self, monkeypatch):
         assert Seeker(monkeypatch, seconds=40, found=9).duel_reach(self.STAGE)
 
-    @pytest.mark.parametrize('results, tried', [
-        (['failed'] * 8, 2), (['failed', 'victory', 'failed', 'failed', 'victory'], 4), (['victory'] * 8, 8)])
-    def test_run_ends_after_missed_ones(self, monkeypatch, results, tried):
-        main = Walker()
-        main.config = None
-        monkeypatch.setattr(DuelRecord, 'for_config', lambda config: DuelRecord(FakeFile()))
+
+class TestMissedInARow:
+    LISTS = {
+        'floris': (1, [(name, False) for name in FLORIS_1]),
+        'sprout': (4, [(name, False) for name in ('希拉薇', '萨托尔', '拉克夏', '贝塔恩', '铁牙')]),
+        'village': (2, [(name, True) for name in ('赤牙', '阿拿', '库库雅', '卡露缇', '帕其')]),
+    }
+
+    def run(self, monkeypatch, *results, start=True):
+        """
+        Returns:
+            tuple[list[int], DuelRecord]: Region of each duelist tried, one per result, the last result for all after
+        """
+        main = Duelists('floris', 'floris', {area: (tier, list(rows)) for area, (tier, rows) in self.LISTS.items()})
+        record = DuelRecord(FakeFile())
+        monkeypatch.setattr(DuelRecord, 'for_config', lambda config: record)
         main.duel_map_open = main.duel_map_panel_close = lambda: True
         main.duel_map_leave = lambda: None
-        main.duel_pick = lambda record, skip: (DuelStage.find(1002 + len(main.done)), None, [])
+        tried = []
 
         def challenge(stage, record, located):
-            main.done.append(stage.id)
-            return results[len(main.done) - 1], 1
+            result = results[min(len(tried), len(results) - 1)]
+            tried.append(stage.area)
+            if result == 'victory':
+                rows = main.lists[main.shown][1]
+                rows[[name for name, _ in rows].index(stage.cn)] = (stage.cn, True)
+            elif start:
+                record.absent(stage)
+            return result, int(result != 'failed')
         main.duel_challenge = challenge
-        main.duel_challenges()
-        assert len(main.done) == tried
+        assert main.duel_challenges() == sum(results[min(i, len(results) - 1)] != 'failed' for i in range(len(tried)))
+        return tried, record
+
+    def test_the_next_region_is_still_tried(self, monkeypatch):
+        tried, record = self.run(monkeypatch, 'failed')
+        assert tried == [2, 2, 1, 1]
+        # The ones not tried are no work for the player
+        assert record.blocked == ['莱拉伊', '佩姬', '希拉薇', '萨托尔']
+
+    def test_duel_did_not_start(self, monkeypatch):
+        tried, record = self.run(monkeypatch, 'failed', start=False)
+        assert tried == [2, 2, 1, 1] and record.blocked == []
+
+    def test_within_the_challenges_of_a_run(self, monkeypatch):
+        assert self.run(monkeypatch, 'failed', 'failed', 'victory')[0] == [2, 2, 1, 1, 1, 1, 1]
+        assert len(self.run(monkeypatch, 'victory')[0]) == CHALLENGES_PER_RUN
+
+    def test_not_in_a_row(self, monkeypatch):
+        # One missed, one beaten, one missed: the region goes on
+        assert self.run(monkeypatch, 'failed', 'victory', 'failed', 'victory')[0] == [2] * 5 + [1] * 3
+        # One missed in each region is no two in a row
+        assert self.run(monkeypatch, 'victory', 'victory', 'victory', 'victory', 'failed', 'failed', 'victory')[0] \
+            == [2] * 5 + [1] * 3
