@@ -14,7 +14,8 @@ class CameraTrack:
     SAME = 12.
     # Two reads in a row this close: the turn has ended
     SETTLED = 6.
-    KEEP = 14
+    # Seconds of readings kept, a cone read backwards for 6 s (20115, 12-19) loses against them
+    KEEP = 10.
 
     def __init__(self):
         self.samples = []
@@ -36,15 +37,15 @@ class CameraTrack:
     def settled(self):
         return bool(self.samples)
 
-    def cone(self, angle):
+    def cone(self, angle, now=0.):
         """A read of the view cone, it counts if the one before agrees: not while turning, not a single misread."""
         if angle is not None and self.last is not None and abs(angle_diff(angle, self.last)) <= self.SETTLED:
-            self.witness(angle, 1.)
+            self.witness(angle, 1., now)
         self.last = angle
 
-    def witness(self, angle, weight=3.):
+    def witness(self, angle, weight=3., now=0.):
         """A direction known from something else than the cone, e.g. which way a run went."""
-        self.samples = [*self.samples, (angle % 360, weight)][-self.KEEP:]
+        self.samples = [s for s in self.samples if now - s[2] <= self.KEEP] + [(angle % 360, weight, now)]
 
     def read(self):
         """
@@ -55,10 +56,10 @@ class CameraTrack:
             return self.guess if self.guess is not None else self.last
 
         def group(angle):
-            return [(a, w) for a, w in self.samples if abs(angle_diff(a, angle)) <= self.SAME]
+            return [(a, w) for a, w, _ in self.samples if abs(angle_diff(a, angle)) <= self.SAME]
 
         # The newest one of two equal groups
-        best = max((group(a) for a, _ in reversed(self.samples)), key=lambda g: sum(w for _, w in g))
+        best = max((group(a) for a, _, _ in reversed(self.samples)), key=lambda g: sum(w for _, w in g))
         x = sum(w * math.sin(math.radians(a)) for a, w in best)
         z = sum(w * math.cos(math.radians(a)) for a, w in best)
         return math.degrees(math.atan2(x, z)) % 360

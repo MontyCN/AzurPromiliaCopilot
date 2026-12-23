@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tasks.explore.minigames import dulu_herd, escort
+from tasks.explore.minigames import dulu, dulu_herd, escort
 from tasks.explore.minigames.camera_track import CameraTrack
 from tasks.explore.minigames.data import minigame_spec, minigame_specs
 from tasks.explore.minigames.dulu_field import Ground
@@ -63,6 +63,22 @@ def test_a_read_while_the_camera_turns_does_not_stay():
     for cone in (67.5, 103., 66.9, 102.6, 102.5, 103.5, 68.1, 103.1):
         track.cone(cone)
     assert abs(track.read() - 103.) < 1.
+
+
+@pytest.mark.parametrize('look', [.3, .8])
+def test_a_cone_read_backwards_for_six_seconds_loses(look):
+    # 20115, 12-19: 211, then 25-28 for 6 s at rest. The history is in seconds, faster looks do not shorten it
+    track = CameraTrack()
+    for k in range(int(8 / look)):
+        track.cone(211., k * look)
+    for k in range(int(5.9 / look)):
+        track.cone(26., 8. + k * look)
+        if k * look < 2.:
+            assert track.read() == pytest.approx(211.)
+    # What was read longer ago than that is gone
+    for k in range(int(8 / look)):
+        track.cone(26., 14. + k * look)
+    assert track.read() == pytest.approx(26.) and 14. - track.samples[0][2] < 10.
 
 
 def test_the_way_two_runs_went_outweighs_a_steady_misread():
@@ -136,6 +152,26 @@ def test_a_round_with_a_camera_speed_not_learnt_yet(monkeypatch, driver, turn):
     assert won
 
 
+# A faster screenshot: more looks, and one lost marker is lost for more of them
+FAST = dict(period=.3, again=.65, slow=.04)
+
+
+@pytest.mark.parametrize('seed', range(3))
+def test_rounds_with_fast_looks_are_won_too(monkeypatch, driver, seed):
+    game, won = played(monkeypatch, driver, seed, errors=Errors(**FAST))
+    assert won and not game.birds
+
+
+@pytest.mark.parametrize('period', [.3, .8])
+@pytest.mark.parametrize('gap, over', [(1.1, False), (3.5, True)])
+def test_a_panel_hidden_for_a_moment_does_not_end_the_round(monkeypatch, driver, period, gap, over):
+    game = Game(minigame_spec(12040), 0, monkeypatch, driver=again(driver), errors=Errors(period=period, slow=0.))
+    hud = dulu.escort_hud
+    monkeypatch.setattr(dulu, 'escort_hud', lambda ui: hud(ui) and not 12. < game.now < 12. + gap)
+    game.play()
+    assert (game.now < 17.) is over
+
+
 def test_a_dulu_without_its_marker_is_never_pushed(monkeypatch, driver):
     game = Game(minigame_spec(12040), 0, monkeypatch, driver=again(driver),
                 errors=Errors(unseen=1., unseen_rim=1., again=1., ghost=0.))
@@ -152,7 +188,7 @@ def test_a_dulu_without_its_marker_is_never_pushed(monkeypatch, driver):
     monkeypatch.setattr(game.joystick, 'steer', lambda heading, run=False: (
         steered.append(game.round.target.missed if pushed[-1][0] else 0), game.steer(heading, run)))
     assert not game.play()
-    # The round is played to its clock, and a push stops with the third look without the marker
+    # The round is played to its clock, and a push stops UNSEEN seconds after the last look with the marker
     assert game.now >= game.duration
     assert max(steered) <= dulu_herd.UNSEEN
     assert any(push for push, _ in pushed)

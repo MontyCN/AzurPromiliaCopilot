@@ -28,12 +28,12 @@ from tasks.map.resource.resource import angle_diff, bearing
 OCR_HERD_CLOCK = Ocr((542, 40, 652, 70), name='OCR_T26_CLOCK')
 # The marker at the screen's rim: its side is known, its bearing only roughly (measured 36-126 degrees for one place)
 RIM = .97
-# Seconds the round is played on after the last readable counter
-HUD_LOST = 3
+# Seconds without the score panel after which the round is over
+HUD_LOST = 1.5
 # From the frame to the character's answer: what she runs on meanwhile
 LAG = .3
-# Looks without its marker after which a Dulu is not pushed any more
-UNSEEN = 2
+# Seconds without its marker after which a Dulu is not pushed any more, and more of them for every turn of the search
+UNSEEN, SEARCH = 1.6, 1.3
 # Metres a marker may be off its Dulu's expected place before a second look has to confirm it, for one at the rim and
 # one on screen (2 of 1800 distances were misread, but a Dulu held up by a wall is quickly far from where it should be),
 # and metres between the two looks, it runs on meanwhile
@@ -54,8 +54,8 @@ FAR, REST = 37., 9.
 @dataclass
 class Dulu:
     position: tuple
-    # Looks since its marker was last read
-    missed: int = 0
+    # Seconds of looks since its marker was last read, not those while the view turns
+    missed: float = 0.
     # Where it stands as long as nobody came near it
     spawn: tuple = None
     # A place read once far from the expected one
@@ -128,9 +128,9 @@ def landmark_camera(markers, here, herd):
     return found[0]
 
 
-def follow(herd, markers, here, camera):
+def follow(herd, markers, here, camera, seconds=1.):
     """
-    Give every marker its Dulu and move it there.
+    Give every marker its Dulu and move it there. One without a marker was missed for the seconds since the last look.
 
     Returns:
         list: Dulu whose marker is on screen
@@ -174,7 +174,7 @@ def follow(herd, markers, here, camera):
         dulu.position = (here[0] + m.distance * math.sin(heading), here[1] + m.distance * math.cos(heading))
         dulu.missed = 0
     for d in free:
-        d.missed += 1
+        d.missed += seconds
     return shown
 
 
@@ -231,7 +231,9 @@ class HerdRound:
         self.run = None
         # (camera before, degrees, start) of the last turn
         self.turned = None
-        self.sweeps = self.gone = 0
+        self.sweeps = 0
+        # Since when the score panel is not there
+        self.gone = None
 
     # ---- reading ----
     def look(self):
@@ -252,11 +254,12 @@ class HerdRound:
         if not ui.is_in_main():
             return False
         if not escort_hud(ui):
-            self.gone += 1
-            if self.gone >= HUD_LOST:
+            now = time.monotonic()
+            self.gone = now if self.gone is None else self.gone
+            if now - self.gone >= HUD_LOST:
                 raise RoundOver('hud')
             return False
-        self.gone = 0
+        self.gone = None
         self.read_count()
         before, self.now = self.now, time.monotonic()
         fix = ui.minimap.update(ui.device.image, rotation=True)
@@ -273,20 +276,20 @@ class HerdRound:
             # What is on the screen moves: the Dulu are where they flee to, the camera where the drag takes it
             ui.map_camera = (self.camera(LAG) + GotoController.CONE_OFFSET) % 360
             return True
-        self.track.cone(fix.camera)
+        self.track.cone(fix.camera, self.now)
         landmark = landmark_camera(markers, here, self.herd)
         if landmark is not None:
-            self.track.witness(landmark, 2.)
+            self.track.witness(landmark, 2., self.now)
         facing = getattr(fix, 'rotation', None)
         if (self.run and facing is not None and last is not None and self.now - self.run[1] > .8
                 and math.dist(last, here) > .8):
             # She faces where the stick points, seen from the camera
-            self.track.witness(facing - self.run[0] - GotoController.CONE_OFFSET, 1.)
+            self.track.witness(facing - self.run[0] - GotoController.CONE_OFFSET, 1., self.now)
         camera = self.camera()
         if camera is None:
             return False
         ui.map_camera = (camera + GotoController.CONE_OFFSET) % 360
-        self.assign(markers, here, camera)
+        self.assign(markers, here, camera, self.now - before)
         return True
 
     def read_count(self):
@@ -310,10 +313,10 @@ class HerdRound:
         for d in self.herd:
             d.position = self.driver.drive.flee(last, here, d.position, seconds)
 
-    def assign(self, markers, here, camera):
+    def assign(self, markers, here, camera, seconds):
         """Markers to their Dulu. One far from where it should be counts once a second look agrees."""
         expected = [(d, d.position, d.missed) for d in self.herd]
-        shown = {id(d) for d in follow(self.herd, markers, here, camera)}
+        shown = {id(d) for d in follow(self.herd, markers, here, camera, seconds)}
         for d, place_, missed in expected:
             if d.missed:
                 continue
@@ -328,7 +331,7 @@ class HerdRound:
             elif gap <= DOUBT_SHOWN and id(d) in shown:
                 d.doubt = None
             elif d.doubt is None or math.dist(d.doubt, d.position) > AGREE:
-                d.doubt, d.position, d.missed = d.position, place_, missed + 1
+                d.doubt, d.position, d.missed = d.position, place_, missed + seconds
             else:
                 d.doubt = None
 
@@ -378,7 +381,7 @@ class HerdRound:
                 self.target.rests = self.now + REST
                 self.target = None
         if self.target not in self.herd:
-            self.target = min(self.herd, key=lambda d: self.driver.cost(self.here, d.position) + 4. * min(d.missed, 5)
+            self.target = min(self.herd, key=lambda d: self.driver.cost(self.here, d.position) + 6. * min(d.missed, 3.3)
                               + 40. * (d.rests > self.now))
             self.driver.new()
             self.sweeps = 0
@@ -420,7 +423,7 @@ class HerdRound:
             if self.run is None or abs(angle_diff(stick, self.run[0])) > 8.:
                 logger.info(f'T26 pl={self.spec.id}: {"push" if push else "walk"} {heading:.0f}° from '
                             f'({self.here[0]:.1f}, {self.here[1]:.1f}), Dulu ({target.position[0]:.1f}, '
-                            f'{target.position[1]:.1f}){f" unseen {target.missed}" if target.missed else ""}, '
+                            f'{target.position[1]:.1f}){f" unseen {target.missed:.1f}s" if target.missed else ""}, '
                             f'view {view % 360:.0f}°')
                 self.run = stick, self.now
         if self.turning():
@@ -437,7 +440,7 @@ class HerdRound:
     def search(self, off):
         """The marker of the target is not read: look where it should be, then all round, then take another one."""
         self.stand()
-        if self.turning() or self.target.missed <= UNSEEN + 2 * self.sweeps:
+        if self.turning() or self.target.missed <= UNSEEN + SEARCH * self.sweeps:
             return
         self.sweeps += 1
         if self.sweeps == 1 and abs(off) > VIEW / 2:
@@ -445,7 +448,7 @@ class HerdRound:
         elif self.sweeps <= 5:
             self.turn(75.)
         else:
-            self.target.missed += 5
+            self.target.missed += 3.3
             self.target = None
 
     # ---- the round ----
@@ -462,7 +465,7 @@ class HerdRound:
                 if self.look():
                     if self.herd:
                         self.step()
-                elif self.gone or time.monotonic() - self.seen > 1.2:
+                elif self.gone is not None or time.monotonic() - self.seen > 1.2:
                     # Without a place she does not run on
                     self.stand()
         except RoundOver as e:
