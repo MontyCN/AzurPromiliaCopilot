@@ -93,7 +93,7 @@ class SimFight(Combat):
         self.sim_fight_steps += 1
         self.joystick_hold(dx=0, dy=-100 * way, duration=1.0)
 
-    def combat_progress_update(self, hud=True):
+    def combat_progress_update(self, hud=True, read=True):
         # The clock of the trial ends it
         return 0.
 

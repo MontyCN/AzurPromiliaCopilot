@@ -49,6 +49,14 @@ TIER_BOTTOM = 530
 TIER_CLICKS = 5
 # Drags of the column at most, it has two ends
 TIER_DRAGS = 4
+# Walks between the waves of the stages whose waves do not all come at one place: dungeon id -> places - 1, from the
+# order for auto battle in the scenes of the client 1.0.1 (autoBattleIndex of worldmap_620, 637, 630, 6902)
+STAGE_WALKS = {
+    **dict.fromkeys((3000, 3001, 3002, 3003, 3004, 3005), 2),
+    **dict.fromkeys((3010, 3011, 3012, 3015), 3),
+    **dict.fromkeys((3030, 3031, 3032, 3033, 3034, 3035), 3),
+    **dict.fromkeys((35734, 35735), 2),
+}
 ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI']
 
 
@@ -494,10 +502,14 @@ class Crisis(Combat):
             tiers (TierMemory):
 
         Returns:
-            list[CrisisStage]: Regular stages not cleared yet that were not lost
+            list[CrisisStage]: Regular stages not cleared yet that were not lost, those with the fewest walks between
+                their waves first
         """
-        return [stage for stage, won in rows.items()
-                if stage.kind == 'regular' and not won and tiers.cap(f'crisis:{stage.name}') is None]
+        new = [stage for stage, won in rows.items()
+               if stage.kind == 'regular' and not won and tiers.cap(f'crisis:{stage.name}') is None]
+        # 12-23: 10601, 10501 and 10402 stalled on the way to their second wave, each closed its tier, and 10403 with
+        # all of its waves at one place was won. The stages without a walk come first
+        return sorted(new, key=lambda stage: STAGE_WALKS.get(stage.dungeon_id, 0))
 
     def crisis_first_below(self, tier, tiers, done):
         """

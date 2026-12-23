@@ -1,7 +1,7 @@
 import math
 
 from alasio.base.scheduler.task_entry import alasio_task
-from alasio.base.timer import getnow
+from alasio.base.timer import Timer, getnow
 from alasio.logger import logger
 
 from assets.kiboduel.asset import (
@@ -47,6 +47,11 @@ APPROACH = {
 APPROACH_THRESHOLD = 0.9
 # A spot belongs to the level of a duelist if there is ground this close to his height, metres
 LEVEL_RANGE = 2.
+# Seconds to look for a duelist from the first spot reached on, the ride to him not counted. 莱拉伊 was looked for on 18
+# spots around each of her places for 16 minutes (12-23)
+SEARCH_SECONDS = 300
+# Duelists missed one after the other before the challenges of a run end
+MISSED_PER_RUN = 2
 # Seconds a duel lesson may take (its guide holds the duel for minutes)
 LESSON_TIMEOUT = 600
 # Why a duelist is not challenged now (plan.blocked_duelists)
@@ -162,9 +167,13 @@ class KiboDuel(KiboDuelUI, World):
         elif located is not None and min(math.dist(located, p) for p in stage.positions) < LOCATE_RANGE:
             # Read off the map a few metres off at times (the player's glow next to his): the wide ring too
             places.insert(0, (located, True))
+        search = Timer(SEARCH_SECONDS)
         for (x, z), wide in places:
             missed = 0
             for dx, dz in self.duel_spots(stage, (x, z), TALK_SPOTS + (WANDER_SPOTS if wide else ())):
+                if search.started() and search.reached():
+                    logger.warning(f'Duelist {stage.cn} not found in {SEARCH_SECONDS}s')
+                    return False
                 # A spot in a wall or on a ledge is not reached, the next one may be
                 if not self.world_goto(stage.plane, (x + dx, z + dz), threshold=0.6, height=stage.height):
                     missed += 1
@@ -172,6 +181,8 @@ class KiboDuel(KiboDuelUI, World):
                         logger.warning(f'Duelist {stage.cn}: no spot reached around ({x}, {z})')
                         break
                     continue
+                if not search.started():
+                    search.start()
                 if self.duel_talk(stage, timeout=5, chase=wide and (dx, dz) == TALK_SPOTS[0]):
                     return True
         logger.warning(f'Duelist {stage.cn} not found')
@@ -297,6 +308,7 @@ class KiboDuel(KiboDuelUI, World):
         joined = 0
         # Duelists not found or whose duel did not start, left for the next run
         skip = set()
+        missed = 0
         for _ in range(CHALLENGES_PER_RUN):
             if not self.duel_map_open():
                 break
@@ -310,8 +322,14 @@ class KiboDuel(KiboDuelUI, World):
                 break
             result, count = self.duel_challenge(stage, record, located)
             joined += count
-            if result == 'failed':
-                skip.add(stage.id)
+            if result != 'failed':
+                missed = 0
+                continue
+            skip.add(stage.id)
+            missed += 1
+            if missed >= MISSED_PER_RUN:
+                logger.info(f'{missed} duelists in a row not challenged, the next ones wait for the next run')
+                break
         return joined
 
     def duel_pick(self, record, skip=()):
