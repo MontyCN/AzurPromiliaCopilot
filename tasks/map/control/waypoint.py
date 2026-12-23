@@ -94,12 +94,15 @@ def ensure_waypoints(points) -> list:
 @dataclass
 class Command:
     # 'steer': push the joystick to `bearing`; 'release': lift it; 'jump': tap jump, the joystick stays;
+    # 'push': push for `seconds` and lift;
     # 'wait': keep what is going on; 'arrive': done; 'stuck' / 'lost' / 'timeout': give up
     action: str
     bearing: float = 0.
     run: bool = False
     # Camera to steer with, `screen angle = bearing - camera`
     camera: float = 0.
+    # Seconds of a 'push'
+    seconds: float = 0.
 
     @property
     def is_end(self):
@@ -223,6 +226,10 @@ class GotoController:
     # A camera this far from a free run's is a flip; standing, a flip of the cone needs CONE_FLIP_FRAMES readings
     TRAVEL_FLIP = 135.
     CONE_FLIP_FRAMES = 7
+    # Seen seldom, a turn is believed before that: three readings that agree over this many seconds. Of 153 flipped
+    # cones in 77,000 looks (12-10 to 12-23) one half was over after .4 s, 95 % after 2.6 s, the longest took 3.2 s
+    CONE_FLIP_TIME = 3.5
+    CONE_FLIP_LOOKS = 3
     # Learn the camera from moves longer than this between two fixes, held this long at the same angle
     LEARN_DISTANCE = 0.6
     LEARN_HOLD = 0.35
@@ -246,10 +253,26 @@ class GotoController:
     # Going on this much further from the target after a release is a release the game did not take
     SETTLE_DRIFT = 3.
     RETOUCH_TIME = 1.5
+    # Gaps longer than this are a pause of the walk (a dialogue, a big map), not its pace
+    GAP_MAX = 5.
+    # Looks further apart than this are slow. The way of one look may be longer than the place is wide then: the last
+    # push to it is timed, the finger goes up by itself, and the next look decides standing
+    SLOW_LOOK = 0.6
+    # Shortest timed push, seconds from the touch to the run and from the release to standing, and pushes in a row that
+    # did not get closer: something is in the way
+    PUSH_MIN = 0.15
+    PUSH_START = 0.15
+    PUSH_REST = 0.6
+    PUSH_FAILS = 2
     RETOUCH_DISTANCE = 0.5
     RETOUCH_MAX = 1
 
-    def __init__(self, waypoint: Waypoint, end=True, camera=None, motion=MotionModel):
+    def __init__(self, waypoint: Waypoint, end=True, camera=None, motion=MotionModel, before=None, push=False):
+        """
+        Args:
+            before (GotoController): The walk before this one, its pace and its last readings of the cone go on
+            push (bool): If the caller knows the command 'push'
+        """
         self.waypoint = waypoint
         self.end = end
         self.threshold = waypoint.get_threshold(end)
@@ -265,6 +288,9 @@ class GotoController:
         self.travel_age = self.TRAVEL_FRESH + 1
         # Readings in a row that agree with each other
         self.cone_run = 1
+        # When the first of them was read
+        self.cone_since = None
+        self.cone_time = None
         self.start_time = None
         self.start_distance = None
         self.last_position = None
@@ -301,25 +327,53 @@ class GotoController:
         # Position when the finger went down, and the number of times it was put down again
         self.down_position = None
         self.retouches = 0
-        # Seconds between two frames, learnt
+        # Seconds between two frames, learnt, and the last two of them
         self.interval = 0.4
+        self.gaps = [0., 0.]
+        # Timed pushes: when the character stands after the last one, how many in a row did not get closer, and if the
+        # gap that comes has one in it
+        self.push = push
+        self.push_rest = 0.
+        self.push_fails = 0
+        self.pushed = False
+        if before is not None:
+            self.interval, self.gaps = before.interval, list(before.gaps)
+            self.cone_last, self.cone_time = before.cone_last, before.cone_time
+            self.cone_run, self.cone_since = before.cone_run, before.cone_since
         self.results = []
 
     """
     Camera
     """
 
-    def camera_hint(self, camera):
+    @property
+    def pace(self):
+        """
+        Seconds between two looks to reckon with: the mean, more as soon as two in a row took longer
+        """
+        return max(self.interval, min(self.gaps))
+
+    @property
+    def slow(self):
+        return self.pace >= self.SLOW_LOOK
+
+    def camera_hint(self, camera, now=None):
         """
         The view cone of the minimap, once per frame
 
         Args:
             camera (float): Bearing of the cone, None if not readable
+            now: Time of the frame it was read from
         """
         if camera is None:
             return
         camera = (camera + self.CONE_OFFSET) % 360
         last, self.cone_last = self.cone_last, camera
+        if now is not None:
+            if self.cone_time is not None and now - self.cone_time > self.GAP_MAX:
+                # A reading of the walk before, too old to agree with
+                last, self.cone_run, self.cone_since = None, 1, None
+            self.cone_time = now
         self.cone_age = 0
         if self.camera is None:
             self.camera = camera
@@ -327,6 +381,7 @@ class GotoController:
         diff = angle_diff(camera, self.camera)
         if abs(diff) <= self.CONE_JUMP:
             self.camera = (self.camera + 0.5 * diff) % 360
+            self.cone_run, self.cone_since = 1, None
         elif self.travel_camera is not None and self.travel_age <= self.TRAVEL_FRESH:
             # The character runs freely: the way it goes tells which of the two is right. The cone flips to the
             # opposite side now and then (bench 12-03 14:29 at 灰石遗迹: readings 300 and 120 by turns, the walk ran
@@ -336,30 +391,38 @@ class GotoController:
         elif last is not None and abs(angle_diff(camera, last)) <= self.CONE_AGREE:
             # Standing: two readings that agree, four for the opposite side, the flip of the cone lasts 2-5 frames
             self.cone_run = self.cone_run + 1 if abs(diff) > self.TRAVEL_FLIP else 2
-            if self.cone_run >= (self.CONE_FLIP_FRAMES if abs(diff) > self.TRAVEL_FLIP else 2):
+            if self.cone_since is None:
+                self.cone_since = now
+            long = (now is not None and self.cone_run >= self.CONE_FLIP_LOOKS
+                    and now - self.cone_since >= self.CONE_FLIP_TIME)
+            if long or self.cone_run >= (self.CONE_FLIP_FRAMES if abs(diff) > self.TRAVEL_FLIP else 2):
                 self.camera = camera
                 self.cone_run = 1
         else:
             self.cone_run = 1
+            self.cone_since = now
 
     def screen_during(self, t0, t1):
         """
         Joystick angle that drove the character between two times
 
         Returns:
-            float: Time weighted angle, None if released or turned more than 25 degrees meanwhile
+            float: Time weighted angle, None if never pushed or turned more than 25 degrees meanwhile. Released in
+                between the character stands, or coasts on the way it went before
         """
         history = self.screen_history
         if not history or history[0][0] > t0:
             return None
-        angles, weights = [], []
+        angles, weights, coasting = [], [], []
         for i, (effect, screen) in enumerate(history):
             end = history[i + 1][0] if i + 1 < len(history) else t1
             start, end = max(effect, t0), min(end, t1)
             if end <= start:
                 continue
             if screen is None:
-                return None
+                if i and t0 - effect < self.PUSH_REST and history[i - 1][1] is not None:
+                    coasting.append(history[i - 1][1])
+                continue
             angles.append(screen)
             weights.append(end - start)
         if not angles:
@@ -367,7 +430,7 @@ class GotoController:
         rad = np.radians(angles)
         mean = float(np.degrees(np.arctan2(np.average(np.sin(rad), weights=weights),
                                            np.average(np.cos(rad), weights=weights))) % 360)
-        if max(abs(angle_diff(a, mean)) for a in angles) > 25:
+        if max(abs(angle_diff(a, mean)) for a in angles + coasting) > 25:
             return None
         return mean
 
@@ -433,6 +496,14 @@ class GotoController:
             # A free run: its camera judges cone readings far from the camera of now
             self.travel_camera = observed
             self.travel_age = 0
+            if self.camera is not None and self.cone_age <= 1 \
+                    and abs(angle_diff(self.cone_last, self.camera)) > self.CONE_JUMP \
+                    and abs(angle_diff(self.cone_last, observed)) <= self.TRAVEL_AGREE:
+                # Cone and run agree against the camera: not one look more the wrong way
+                logger.info(f'Camera {self.camera:.0f} against cone {self.cone_last:.0f} and travel {observed:.0f}')
+                self.camera = self.cone_last
+                # What the wrong way took is no stall
+                self.best = None
         elif not self.run:
             self._update_walk_travel_camera(position, now)
         if self.cone_age <= self.CONE_FRAMES:
@@ -511,7 +582,7 @@ class GotoController:
         speed = self.motion.RUN_SPEED if self.waypoint.speed == 'run' else self.motion.WALK_SPEED
         if getattr(self.motion, 'ADAPTIVE_SPEED', False) and self.speed_est is not None and self.speed_est >= 1.5:
             speed = min(speed, self.speed_est)
-        return 10. + 2. * self.start_distance / speed
+        return 10. + 2. * self.start_distance / speed + (10. * self.pace if self.slow else 0.)
 
     def step(self, position, now, age=0.15, local=True):
         """
@@ -555,13 +626,18 @@ class GotoController:
             dt = now - self.last_time
             step = distance(self.last_position, position)
             moved = step >= self.STILL_DISTANCE
-            if 0 < dt <= 1.5:
+            if 0 < dt <= self.GAP_MAX:
                 self.speed = step / dt
-                self.interval = 0.7 * self.interval + 0.3 * dt
-                if self.down and not self.settling and 0.8 <= self.speed <= speed_max:
+                if not self.pushed:
+                    self.interval = 0.7 * self.interval + 0.3 * dt
+                    self.gaps = [self.gaps[-1], dt]
+                # Not of a slow look in which she only started to run
+                running = dt <= self.SLOW_LOOK or self.last_time - self.down_time >= self.LEARN_HOLD
+                if self.down and running and not self.settling and 0.8 <= self.speed <= speed_max:
                     self.speed_est = self.speed if self.speed_est is None else 0.65 * self.speed_est + 0.35 * self.speed
             else:
                 self.speed = 0.
+        self.pushed = False
         self.last_position, self.last_time = position, now
         self.fix_history.append((now, position))
         del self.fix_history[:-6]
@@ -598,6 +674,9 @@ class GotoController:
             if not moved:
                 return Command('arrive')
             return Command('wait')
+        if now < self.push_rest:
+            # No picture of its end yet
+            return Command('wait')
         if self.settling:
             # Released before the target, wait until the character stands, then go on. One that goes on away
             # from the target did not take the release: steer it again (bench 12-03 07:28: a mount ran on 78 m
@@ -620,26 +699,28 @@ class GotoController:
 
         # The game ignored the touch: lift and touch again, the next frame steers
         if self.down and self.down_position is not None and self.retouches < self.RETOUCH_MAX \
-                and now - self.down_time >= self.RETOUCH_TIME \
+                and now - self.down_time >= max(self.RETOUCH_TIME, 1.5 * self.pace) \
                 and distance(self.down_position, position) < self.RETOUCH_DISTANCE:
             self.retouches += 1
             logger.info(f'The character does not move, touch the joystick again ({self.retouches}/{self.RETOUCH_MAX})')
             return self._release()
 
         # Stall
-        stall_time = getattr(self.motion, 'STALL_TIME', self.STALL_TIME)
+        stall_time = max(getattr(self.motion, 'STALL_TIME', self.STALL_TIME), 2 * self.pace)
         precision_step = self.end and self.waypoint.precise and remain <= self.PRECISION_RADIUS
         progress = self.STILL_DISTANCE if precision_step else self.STALL_PROGRESS
         if self.best is None or remain < self.best - progress:
             self.best, self.best_time = remain, now
             self.predictive_stops = 0
+            self.push_fails = 0
             if remain > 3.0:
                 self.approach_bearing = None
                 self.overshot = False
             if self.jump_best is not None and remain < self.jump_best - self.JUMP_RESET_PROGRESS:
                 self.jumps = 0
                 self.jump_best = None
-        elif self.down and now - self.best_time > stall_time and now - self.down_time > stall_time:
+        elif self.push_fails >= self.PUSH_FAILS \
+                or self.down and now - self.best_time > stall_time and now - self.down_time > stall_time:
             if not self.waypoint.precise and remain <= self.waypoint.blocked_threshold:
                 logger.info(f'Goto {self.waypoint}: blocked at {remain:.1f}m, close enough')
                 self.down = False
@@ -650,8 +731,14 @@ class GotoController:
             self.jumps += 1
             self.jump_best = self.best
             self.best_time = now
+            self.push_fails = 0
             logger.info(f'No progress, jump ({self.jumps}/{self.JUMP_MAX})')
             return Command('jump', bearing=target_bearing, run=self.run, camera=self.steer_camera or 0.)
+
+        if self.push and self.slow:
+            command = self._push(target_bearing, remain, now, age)
+            if command is not None:
+                return command
 
         # Predictive stop at the end point. Released now, the character goes on for the age of the fix and the
         # input lag, then coasts; not released, it goes on for another frame interval at least.
@@ -721,7 +808,47 @@ class GotoController:
             run_speed = max(run_speed, self.speed_est)
             coast = max(coast, 0.28 * self.speed_est)
         return max(self.WALK_DISTANCE,
-                   run_speed * (self.interval + motion.INPUT_LAG + 0.15) + coast + self.threshold)
+                   run_speed * (self.pace + motion.INPUT_LAG + 0.15) + coast + self.threshold)
+
+    def _push(self, target_bearing, remain, now, age):
+        """
+        The last push to a point with slow looks: as long as the way takes, not until the next look (12-23 14:31: 27 m
+        to an npc not made in 5.5 min, looks 1.6 s and 8 m apart)
+
+        Returns:
+            Command | None: None while the next look comes early enough
+        """
+        motion, run = self.motion, self.waypoint.speed == 'run'
+        speed, coast = (motion.RUN_SPEED, motion.COAST_RUN) if run else (motion.WALK_SPEED, motion.COAST_WALK)
+        if self.speed_est is not None:
+            # A mount has its own speed. On foot only a faster one counts: she rides, and the walk does not know it yet
+            speed = self.speed_est if getattr(motion, 'ADAPTIVE_SPEED', False) else max(speed, self.speed_est)
+            coast = max(coast, 0.28 * speed)
+        if speed * self.pace <= 1.5 * self.threshold:
+            # Seen inside of it in any case
+            return None
+        if self.down:
+            # She goes on until the command is there
+            seconds = (remain - coast) / speed - age - motion.INPUT_LAG
+        else:
+            seconds = remain / speed + self.PUSH_START
+        if seconds > self.pace + self.PUSH_MIN:
+            return None
+        self.settling = True
+        self.settle_remain = remain
+        self.approach_bearing = target_bearing
+        # A release that had nothing to stop counts too
+        self.push_fails += 1
+        if seconds < self.PUSH_MIN:
+            return self._release(age)
+        command = self._steer(target_bearing, run, now, age=age)
+        end = now + age + motion.INPUT_LAG + seconds
+        self._history(end, None)
+        self.push_rest = end + self.PUSH_REST
+        self.down = False
+        self.steer_bearing = None
+        self.pushed = True
+        return Command('push', bearing=target_bearing, run=run, camera=command.camera, seconds=seconds)
 
     def _step_unknown(self, now):
         last = self.last_time if self.last_time is not None else self.start_time

@@ -254,6 +254,10 @@ class MapControl(MountSnackMixin, NavState):
     NAV_HEIGHT_NEAR = 8.
     # Riding now, as the last mount_set() saw it
     nav_riding = False
+    # The walk before, its pace of looks and its last readings of the cone go on in the next one
+    nav_walk_before = None
+    # Rides nobody asked for that one walk gets off from
+    UNKNOWN_RIDES_MAX = 2
     # Active flight mode (FLY_DOWN visible on HUD)
     nav_flying = False
     # Where the HUD last refused to ride, None if it did not
@@ -2692,7 +2696,9 @@ class MapControl(MountSnackMixin, NavState):
         elif self.nav_riding:
             motion = MountMotion
         self._nav_sync_speed_max(motion)
-        controller = GotoController(waypoint, end=end, camera=self.map_camera, motion=motion)
+        controller = GotoController(waypoint, end=end, camera=self.map_camera, motion=motion,
+                                    before=self.nav_walk_before, push=not self.nav_flying)
+        self.nav_walk_before = controller
         joystick = self.joystick
         if waypoint.precise and end and joystick.is_down:
             # A via point leaves the stick down. The new controller otherwise treats a first
@@ -2702,6 +2708,7 @@ class MapControl(MountSnackMixin, NavState):
             controller.run = joystick.run
         combat = dict(hp=0., hurt=0, quiet=0.)
         dismounted = 0
+        riding = unknown_rides = 0
         reckon = None
         reckon_relocate = self.RECKON_RELOCATE
         # Where the last fix of the reckoning put her, RELOCATE_STILL
@@ -2752,6 +2759,25 @@ class MapControl(MountSnackMixin, NavState):
                     self.nav_flying = False
                     controller.motion = MotionModel
                     self._nav_sync_speed_max(MotionModel)
+            elif unknown_rides < self.UNKNOWN_RIDES_MAX:
+                # The walk was planned on foot. A tap on the mount button that the game took late leaves her riding
+                # without it: twice the speed, and the mount turns in circles round the target
+                riding = riding + 1 if self.is_mounted() else 0
+                if riding >= 2:
+                    logger.warning(f'Goto {waypoint}: she rides, the walk is on foot, get off')
+                    self._nav_count('unknown_ride')
+                    unknown_rides += 1
+                    riding = 0
+                    joystick.release()
+                    if not self.mount_set(False) and self.is_mounted():
+                        self.nav_riding = True
+                        controller.motion = motion = MountMotion
+                        self._nav_sync_speed_max(motion)
+                    controller = GotoController(waypoint, end=end, camera=controller.camera, motion=controller.motion,
+                                                before=controller, push=controller.push)
+                    self.nav_walk_before = controller
+                    prev_fix = reckon = None
+                    continue
             result = self.minimap.update(self.device.image, now=now, rotation=False)
             freeze_fn = getattr(self.minimap, 'freeze_sample', None)
             if callable(freeze_fn) and self.device.image is not None:
@@ -2824,10 +2850,12 @@ class MapControl(MountSnackMixin, NavState):
                         reckon = DeadReckoning(fixed, time.time())
                         reckon_relocate = self.RECKON_RELOCATE
                         controller.last_position, controller.last_time = fixed, time.time()
-                    controller = GotoController(waypoint, end=end, camera=controller.camera, motion=motion)
+                    controller = GotoController(waypoint, end=end, camera=controller.camera, motion=controller.motion,
+                                                before=controller, push=controller.push)
+                    self.nav_walk_before = controller
                     controller.last_position, controller.last_time = reckon.position, time.time()
                     continue
-            controller.camera_hint(result.camera)
+            controller.camera_hint(result.camera, now)
             cloud_lag = 0.18 if self._nav_is_cloud() else 0.0
             command = controller.step(position, now, age=time.time() - now + cloud_lag, local=local)
             reckoned = f' reckoned ({position[0]:.1f}, {position[1]:.1f})' if reckon is not None else ''
@@ -2862,7 +2890,10 @@ class MapControl(MountSnackMixin, NavState):
             if command.action == 'steer':
                 joystick.camera = command.camera
                 joystick.steer(command.bearing, run=command.run)
-                if self._nav_dash_due(waypoint, position, command.run, reckon is not None, now - dashed):
+                # Seen seldom, a dash near the end is past it before the next look
+                near = end and controller.slow and distance(position, waypoint.position) \
+                    <= controller.walk_distance() + self.DASH_REMAIN
+                if not near and self._nav_dash_due(waypoint, position, command.run, reckon is not None, now - dashed):
                     joystick.dash()
                     dashed = now
                     self._nav_count('dash')
@@ -2880,6 +2911,10 @@ class MapControl(MountSnackMixin, NavState):
                 joystick.steer(command.bearing, run=True if not self.nav_riding else command.run)
                 joystick.jump()
                 self._nav_count('jump')
+            elif command.action == 'push':
+                joystick.camera = command.camera
+                joystick.push(command.bearing, command.seconds, run=command.run)
+                self._nav_count('push')
             elif command.action == 'release':
                 joystick.release()
             if command.is_end:
@@ -2899,7 +2934,9 @@ class MapControl(MountSnackMixin, NavState):
                         self._nav_count('relocate')
                         self.minimap.reckon(fixed, self.RECKON_RADIUS)
                         reckon = DeadReckoning(fixed, time.time())
-                        controller = GotoController(waypoint, end=end, camera=controller.camera, motion=motion)
+                        controller = GotoController(waypoint, end=end, camera=controller.camera,
+                                                    motion=controller.motion, before=controller, push=controller.push)
+                        self.nav_walk_before = controller
                         controller.last_position, controller.last_time = fixed, time.time()
                         continue
                 if controller.camera is not None:
