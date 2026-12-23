@@ -6,6 +6,7 @@ outing with its points; the next day. After the last action before a trial comes
 Every page is told by an icon, everything else in a run goes on with a tap anywhere (results, banners, day cards).
 """
 import re
+from difflib import SequenceMatcher
 
 from alasio.base.timer import Timer
 from alasio.logger import logger
@@ -63,6 +64,11 @@ SIM_ATTR_MAX = 2000
 UNKNOWN = -1
 # 本日的行动力尚未用尽, 退出后将无法继续游历, 是否继续? Both words, CN and JP
 SIM_OUTING_QUESTION = (('行动力', '行動力'), ('游历', '遊歴'))
+# A tap in a story that was seen before asks to skip it (words ui_repeat_skip), with a row to tick below about the
+# stories of this login
+SIM_STORY_SEEN = ('您已观看过该段剧情是否直接跳过', 'このストーリーは閲覧済みですスキップしますか')
+SIM_STORY_TICK = re.compile('剧情|物語|ストーリー')
+SIM_STORY_COSTS = re.compile(r'消耗|花费|支付|扣除|消費|虹晶|\d')
 
 
 class SimRun(SimShop, EventPage):
@@ -617,7 +623,8 @@ class SimRun(SimShop, EventPage):
 
     def handle_sim_popup(self):
         """
-        The only question of a run is the one on leaving an outing with points left. Any other one is cancelled.
+        The questions of a run are the one on leaving an outing with points left and the one on skipping a story
+        that was seen before. Any other one is cancelled.
 
         Returns:
             bool: If a dialog is up
@@ -625,11 +632,28 @@ class SimRun(SimShop, EventPage):
         if not self.appear(POPUP_CONFIRM):
             return False
         text = self.sim_question()
-        if self.sim_leaving and all(any(word in text for word in words) for words in SIM_OUTING_QUESTION):
+        if self.sim_is_story_seen(text) or self.sim_leaving and all(
+                any(word in text for word in words) for words in SIM_OUTING_QUESTION):
             self.appear_then_click(POPUP_CONFIRM, interval=2)
         else:
             self.handle_popup_cancel()
         return True
+
+    @staticmethod
+    def sim_is_story_seen(text):
+        """
+        Args:
+            text (str): What a dialog says
+
+        Returns:
+            bool: If it asks to skip a story that was seen before, and nothing else
+        """
+        text = re.sub(r'\W', '', text)
+        for known in SIM_STORY_SEEN:
+            asked, rest = text[:len(known)], text[len(known):]
+            if SequenceMatcher(None, asked, known, autojunk=False).ratio() >= 0.9:
+                return not SIM_STORY_COSTS.search(text) and (not rest or SIM_STORY_TICK.search(rest) is not None)
+        return False
 
     def sim_question(self):
         """

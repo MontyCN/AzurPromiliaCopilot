@@ -30,13 +30,9 @@ class _FakeFeedHarness(MountSnackMixin):
         self.clicks = []
         self.long_clicks = []
         self.counts = {}
-        self.config = SimpleNamespace(
-            MountFeed=SimpleNamespace(
-                Enable=enable,
-                SatietyThreshold=threshold,
-                SkipIfOnlyRaw=skip_raw,
-            )
-        )
+        settings = {'Enable': enable, 'SatietyThreshold': threshold, 'SkipIfOnlyRaw': skip_raw}
+        self.config = SimpleNamespace(cross_get=lambda task, group, arg, default: {
+            ('WorldExplore', 'MountFeed'): settings}[task, group][arg])
         self.joystick = SimpleNamespace(
             release=lambda: None,
             fly_vertical_release=lambda: None,
@@ -137,6 +133,7 @@ class TestMountSnackScreenshots:
 class TestMountSatietyDashAndFeed:
     def test_mount_can_dash_suppresses_sprint_below_ten_percent_satiety(self):
         mc = MapControl.__new__(MapControl)
+        mc.config = SimpleNamespace(cross_get=lambda task, group, arg, default: default)
         mc.nav_flying = True
         mc.mount_dash_ready = lambda: True
 

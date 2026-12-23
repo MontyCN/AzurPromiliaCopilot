@@ -272,6 +272,7 @@ class KiboCollectMixin:
         result = 'none'
         for _ in range(STOP_CATCHES * 2):
             before = time.time()
+            self.knocked_out = 0
             stop.species = self.collect_species(stop, goal)
             result = self.farm_wild_spot(stop, card=card, reserve=reserve, max_throws=max_throws, goal=goal)
             logger.info(f'[KiboCollect] {stop.detail}: {result} {self.caught_kibo if result == "caught" else ""} '
@@ -293,7 +294,8 @@ class KiboCollectMixin:
             return result
         if caught:
             return 'caught'
-        return 'none' if result in ('none', 'full') else 'missed'
+        # Knocked out before a card flew: a kibo is there, MISSED_VISITS counts it
+        return 'none' if result in ('none', 'full') and not self.knocked_out else 'missed'
 
     def collect_ready(self, stops, planes, state, first, more, done=()):
         """

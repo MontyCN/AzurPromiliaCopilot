@@ -60,6 +60,10 @@ SIM_LEAVE = re.compile(r'^(?:是否离开[「【『]([^「【『」】』]+)[」
                        r'[「【『]([^「【『」】』]+)[」】』]から退出しますか)[?？]?'
                        r'(.*)$')
 SIM_LEAVE_SAVED = ('当前进度将自动保存', '現在の進捗は自動保存されます')
+# After 提前体验 the event still wants a quest of its own, words gameevents_cul_task_unlock_tips: event, quest
+SIM_QUEST_NEEDED = re.compile(r'^解锁活动「(?P<event>.+)」需要完成任务「(?P<quest>[^「」]+)」是否立即前往$|'
+                              r'^イベント「(?P<event_jp>.+)」を解放するにはクエスト「(?P<quest_jp>[^「」]+)」を完了する必要があります'
+                              r'今すぐ向かいますか$')
 # Runs for the missions that ask for a number of trainings or a score, after all endings were reached. Five runs are
 # enough for the numbers, a score that these do not reach is out of reach
 SIM_MORE_RUNS = 3
@@ -73,6 +77,12 @@ class SimOtherPageError(Exception):
     """
 
 
+class SimQuestError(Exception):
+    """
+    The event opens after a quest, which is for the player to do. The message is the name of the quest
+    """
+
+
 class EventSim(SimStart, SimEndless, SimGrowth, SimRun):
     def sim_enter(self):
         """
@@ -81,6 +91,7 @@ class EventSim(SimStart, SimEndless, SimGrowth, SimRun):
 
         Raises:
             SimOtherPageError: If the page does not have the name of the event. It is left as it is
+            SimQuestError: If the event wants a quest first. Its question is answered with no
 
         Pages:
             in: Any
@@ -95,6 +106,7 @@ class EventSim(SimStart, SimEndless, SimGrowth, SimRun):
         hidden = Timer(2, count=2)
         asked = Timer(1, count=2)
         names = 0
+        quest = ''
         for _ in self.loop(timeout=50):
             if self.appear(SIM_EARLY_CHECK):
                 if not self.sim_early_wanted():
@@ -107,10 +119,12 @@ class EventSim(SimStart, SimEndless, SimGrowth, SimRun):
             if self.appear(POPUP_CONFIRM):
                 # 提前体验 has the same button and is told by its title a moment later
                 if asked.start().reached():
-                    self.sim_question()
+                    quest = self.sim_quest_needed(self.sim_question())
                     self.handle_popup_cancel()
                 continue
             asked.clear()
+            if quest:
+                raise SimQuestError(quest)
             if self.appear(SIM_HUB_CHECK):
                 hidden.clear()
                 if self.handle_sim_guide():
@@ -149,6 +163,22 @@ class EventSim(SimStart, SimEndless, SimGrowth, SimRun):
             hidden.clear()
         logger.warning(f'The page of {event.cn} did not open')
         return False
+
+    def sim_quest_needed(self, text):
+        """
+        Args:
+            text (str): What a dialog says
+
+        Returns:
+            str: Name of the quest this sim opens after, '' if the dialog says anything else
+        """
+        # The names keep their punctuation, the sentence loses it: it is read as , or ， and may be cut
+        text = re.sub(r'\s', '', text)
+        text = re.sub(r'(?<=[」す])[,，。.]|[?？]$', '', text)
+        found = SIM_QUEST_NEEDED.match(text)
+        if found is None or GameEvent.find_ocr(found['event'] or found['event_jp']) != GameEvent.find(self.sim.id):
+            return ''
+        return found['quest'] or found['quest_jp']
 
     def sim_map_open(self):
         """
@@ -410,6 +440,26 @@ class EventSim(SimStart, SimEndless, SimGrowth, SimRun):
                  'clicked, the next try is tomorrow'),
             text(lang, f'截图：{file}', f'Screenshot: {file}') if file else ''])
 
+    def sim_quest_tell(self, quest):
+        """
+        Tells the player, once, which quest the sim that is loaded opens after. Every turn looks again whether it is
+        done.
+
+        Args:
+            quest (str):
+        """
+        from module.notify import notify_lang, send, text
+        event = GameEvent.find(self.sim.id)
+        logger.warning(f'{event.cn} opens after the quest {quest}, which is for the player to do')
+        if self.sim_record().get('quest') == quest:
+            return
+        self.sim_record_set(quest=quest)
+        lang = notify_lang(self.config)
+        send(self.config, 'need_you', text(lang, f'{event.cn}：先完成任务', f'{event.cn} opens after a quest'), [
+            text(lang, f'请在游戏里完成任务「{quest}」，活动才会开放。完成后，养成活动任务下次运行时会自动开始',
+                 f'Please finish the quest 「{quest}」 in the game. The next run of the event sims after that starts '
+                 f'the event by itself')])
+
     @alasio_task('EventSim')
     def run(self):
         limit = TurnLimit(self.config, self.config.EventSim.TimeLimit * 60).start()
@@ -428,6 +478,10 @@ class EventSim(SimStart, SimEndless, SimGrowth, SimRun):
             except SimOtherPageError as e:
                 # Only this one is left out. The way to the other, or to the main screen, begins with the X of the page
                 self.sim_leave_out(e)
+                lost.add(ident)
+                continue
+            except SimQuestError as e:
+                self.sim_quest_tell(str(e))
                 lost.add(ident)
                 continue
             if not opened:

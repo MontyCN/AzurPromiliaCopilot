@@ -21,13 +21,13 @@ from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.base.popup.asset import GET_REWARD, GUIDE_CARD_CHECK
-from assets.kiboduel.asset import DUEL_EDIT, DUEL_EXIT, DUEL_VICTORY_EXIT
+from assets.kiboduel.asset import DUEL_EDIT, DUEL_EXIT, DUEL_LEVEL_UP, DUEL_VICTORY_EXIT
 from assets.story.asset import STORY_AUTO, STORY_HIDE, STORY_OPTION, STORY_SKIP, STORY_SKIP_QUESTION
 from module.base.button import ClickButton
 from module.base.words import variants
 from module.ocr.keyword import normalize
 from module.ocr.ocr import Digit, Ocr
-from tasks.kiboduel.duel import KiboDuelUI
+from tasks.kiboduel.duel import ROW_OPEN, KiboDuelUI
 from tasks.kiboduel.plan import gate_final
 from tasks.map.interact import INTERACT_AREA
 from tasks.map.world.world import World
@@ -56,7 +56,7 @@ MASTER_LINE_AREA = ClickButton((440, 560, 840, 640), name='MASTER_LINE')
 MASTER_ANSWER = 12
 # Seconds a talk may take
 MASTER_TALK_TIMEOUT = 90
-# Rows played at most in one visit: a talk, the duel, a talk. Taps on one of them until it is given up
+# Rows played at most in one visit: a talk, the duel, a talk, and one of them again. Taps on one until it is given up
 MASTER_ROWS = 4
 MASTER_TAPS = 4
 
@@ -298,7 +298,8 @@ class DuelMaster(SideJournal, KiboDuelUI, World):
                 self.master_line.reset()
             return self.master_known(unknown)
         self.master_line.clear()
-        if self.handle_reward() or self.handle_guide_card() \
+        if self.handle_reward() or self.handle_guide_card() or self.handle_duel_level_up() \
+                or self.appear(DUEL_LEVEL_UP) \
                 or self.appear_then_click(DUEL_VICTORY_EXIT, interval=3) \
                 or self.appear_then_click(DUEL_EXIT, interval=3) \
                 or self.appear(STORY_SKIP_QUESTION) or self.appear(GET_REWARD) \
@@ -399,6 +400,8 @@ class DuelMaster(SideJournal, KiboDuelUI, World):
                 settle.clear()
                 if self.click_interval(row[1], interval=3):
                     taps += 1
+                    # The row goes with the tap, the page may take its time
+                    settle = Timer(ROW_OPEN, count=3)
                     if taps > MASTER_TAPS:
                         break
                 continue

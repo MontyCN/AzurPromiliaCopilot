@@ -11,16 +11,16 @@ nearest to the spawn first, each tried with the ghost of the game; the spots fou
 - The test: the ghost of a building lights ✓ where it fits (BUILD_CONFIRM), the status line reads 建筑重合 /
   离开建设区域 / 超出放置区域 where it does not; the ghost of a field lights the hoe (FIELD_HOE_ON).
 - The memory, config/<config>.home_place.json: the spots found full with the smallest footprint that did not fit
-  there, skipped by later runs for that footprint and larger ones. It is forgotten when the counts of the hub are not
-  the ones the last run left (a field removed or added by hand, a new home level, an expansion); the fields APC made
-  are counted in.
+  there, skipped by later runs for that footprint and larger ones. It is forgotten when ground may have come free (a
+  field removed by hand, an expansion). A run looks for some minutes only, the next one goes on with the spots not
+  tried yet.
 """
 import numpy as np
 
 from alasio.logger import logger
 
 from module.config.config_file import ConfigFile
-from tasks.home.keywords import HomeBlock, HomeBuilding
+from tasks.home.keywords import HomeBlock, HomeBuilding, HomeLevel
 from tasks.map.route.planner import walk_costs
 
 
@@ -226,7 +226,7 @@ class PlaceMemory:
     What the placements of a config found, config/<config>.home_place.json:
 
         {"version": 1,
-         "key": [home level, 家园扩建等级, 未开垦 of the hub],
+         "fields": [fields the home level allows, 家园扩建等级, fields made],
          "full": {"-59.8,-9.9": [[2, 2]], ...},     # spot -> footprints (short, long) that did not fit there
          "placed": [[-26.1, 19.6, 3], ...],         # what APC put down: x, z, the short side of its footprint
          "last": [-26.1, 19.6],                     # the spot that took the last one, the next search starts there
@@ -245,7 +245,12 @@ class PlaceMemory:
         self.file = ConfigFile(config, 'home_place', folder=folder)
         self.saved = folder is not None or not getattr(config, 'is_template_config', False)
         data = self.file.load() if self.saved and self.file.exists() else {}
-        self.key = data.get('key')
+        self.key = data.get('fields')
+        if self.key is None and data.get('key'):
+            # until 0.4.17: home level, 家园扩建等级, 未开垦 of the hub
+            home_level, expansion, plots = data['key']
+            level = HomeLevel.find_or_none(f'HomeLevel_{home_level}')
+            self.key = [level.plots, expansion, level.plots - plots] if level is not None else None
         self.full = {k: [tuple(f) for f in v] for k, v in data.get('full', {}).items()}
         self.placed = [tuple(p) for p in data.get('placed', [])]
         self.last = tuple(data['last']) if data.get('last') else None
@@ -256,16 +261,21 @@ class PlaceMemory:
 
     def check(self, key):
         """
-        Forget the full spots if the counts of the hub are not the ones the last run left.
+        Forget the full spots if ground may have come free: another 家园扩建等级, or fields that are gone. More fields
+        allowed free no ground: what stands on a spot still stands there, a spot no walk reached is still out of reach
+        (live 12-23: home level 67 had the 224 spots walked to again).
 
         Args:
-            key (list): [home level, 家园扩建等级, 未开垦 of the hub]
+            key (list): [fields the home level allows, 家园扩建等级, fields made]
         """
         key = list(key)
         if self.key == key:
             return
+        if self.key and key[1] == self.key[1] and key[2] >= self.key[2]:
+            self.key = key
+            return
         if self.full:
-            logger.info(f'Hub counts {key}, not {self.key}: forget {len(self.full)} full spots')
+            logger.info(f'Fields {key}, not {self.key}: forget {len(self.full)} full spots')
         self.full = {}
         # what APC put down is kept (a player may move it, then a spot is skipped that is free): the totems are found
         # and upgraded from these spots (12-21: the spots of the 12-17 totems were lost with a new home level)
@@ -319,7 +329,7 @@ class PlaceMemory:
     def save(self, key=None):
         """
         Args:
-            key (list): The counts the hub will show when nothing else changed, see check()
+            key (list): The counts of the next run when nothing else changes, see check()
         """
         if key is not None:
             self.key = list(key)
@@ -328,7 +338,7 @@ class PlaceMemory:
         if not self.saved:
             return
         self.file.save({
-            'key': self.key,
+            'fields': self.key,
             'full': {k: [list(f) for f in v] for k, v in self.full.items()},
             'placed': [list(p) for p in self.placed],
             'last': list(self.last) if self.last else None,

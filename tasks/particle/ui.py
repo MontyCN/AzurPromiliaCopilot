@@ -178,7 +178,7 @@ class ParticleUI(ProductionPanel, HomeBuildingList):
                 continue
             if self.ui_additional():
                 continue
-        self.panel_opened()
+        self.panel_opened(HomeBuilding.find(STOVE))
         return True
 
     def particle_read(self):

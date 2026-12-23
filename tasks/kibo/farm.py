@@ -21,6 +21,7 @@ from module.config.config_file import ConfigFile
 from module.turns import time_up, turn_stopped
 
 from tasks.combat.boss_catch import boss_card_choice, is_boss_catchable
+from tasks.kibo.catch import KNOCK_OUTS
 from tasks.kibo.hunt import HUNT_PLANES, fogged_regions, route_metres, spots, usable_landings
 from tasks.kibo.keywords import KiboSource, KiboSpecies
 from tasks.kibo.special import LEFT_SECONDS
@@ -1334,10 +1335,10 @@ class KiboFarmMixin(WalkLimitMixin):
         Returns:
             list[KiboPlate] | None: The plates, None if a plate is not surely plain or there is none
         """
-        from tasks.kibo.plate import has_label, kibo_plates
+        from tasks.kibo.plate import guard_plates, has_label
         from tasks.kibo.shiny import name_is_plain, plate_name, plate_name_width
         image = self.device.image
-        plates = [p for p in kibo_plates(image) if has_label(image, p)]
+        plates = [p for p in guard_plates(image) if has_label(image, p)]
         if not plates:
             return None
         for plate in plates:
@@ -1398,8 +1399,8 @@ class KiboFarmMixin(WalkLimitMixin):
                 if self.farm_special_near():
                     return 'unsure'
                 image = self.device.image
-                from tasks.kibo.plate import has_label, kibo_plates
-                plates = [p for p in kibo_plates(image) if has_label(image, p)]
+                from tasks.kibo.plate import guard_plates, has_label
+                plates = [p for p in guard_plates(image) if has_label(image, p)]
                 if plates and self.farm_plates_plain(names) is None:
                     logger.warning('A plate not surely plain in the fight, attacks stop')
                     return 'unsure'
@@ -1653,6 +1654,8 @@ class KiboFarmMixin(WalkLimitMixin):
 
         boss_failures = 0
         wild_failures = 0
+        # Per spot, how many times in a row its kibo knocked her out of star-link mode
+        knocks = {}
         last_plane = 0
         last_pos = None
         stay = None
@@ -1815,12 +1818,17 @@ class KiboFarmMixin(WalkLimitMixin):
                 if not safe:
                     state.ready[spot.key] = max(state.ready.get(spot.key, 0.), now_fn() + LEFT_SECONDS)
             else:
+                before = self.knocked_out = knocks.get(spot.key, 0)
                 if action == 'hunt':
                     res = self.farm_hunt_spot(spot, card=card, reserve=card_reserve, max_throws=max_throws)
                 else:
                     res = self.farm_wild_spot(spot, card=card, reserve=card_reserve, max_throws=max_throws)
                 stats.catch_s += now_fn() - t0
                 stats.visit(spot, res)
+                knocks[spot.key] = self.knocked_out
+                if res == 'none' and self.knocked_out > before:
+                    # Not empty: she was hit before a card flew
+                    res = 'missed'
                 near_only = self.farm_near_only and res == 'none'
                 if res in ('none', 'caught', 'missed', 'killed') and not near_only:
                     state.learn(spot, res != 'none')
@@ -1856,6 +1864,11 @@ class KiboFarmMixin(WalkLimitMixin):
                 elif res == 'missed':
                     # A kibo is there and got away from the throws: again soon
                     state.wait_kibo(spot, now_ts + MISSED_RETRY_SECONDS)
+                    if knocks[spot.key] >= KNOCK_OUTS:
+                        logger.warning(f'Knocked out {knocks[spot.key]} times in a row at {spot.detail}, '
+                                       f'left until it respawns')
+                        state.wait_respawn(spot, now_ts + spot.reborn_seconds)
+                        knocks[spot.key] = 0
                 elif res == 'no_card':
                     self.kibo_no_card = True
                     break

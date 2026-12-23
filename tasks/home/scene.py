@@ -480,11 +480,16 @@ BENCH_RECHECK = 3600
 PLACE_THRESHOLD = 1.2
 # Metres the ghost is walked to free ground in view (right and ahead together), steps of about one metre
 NUDGE_REACH = 4
+# Minutes after which a run walks to no other spot: the two areas have 224 spots for a field, a spot takes about one,
+# two if it is not reached (live 12-23, two fields of a new home level)
+SEARCH_MINUTES = 4
 
 
 class HomeBuild(HomeScene, HomeBuildingList):
     # What the placements found, read by build()
     place_memory: PlaceMemory = None
+    # Runs from the moment the scene is entered to look for ground, see SEARCH_MINUTES
+    search_limit = Timer(SEARCH_MINUTES * 60)
 
     def home_expansion(self):
         """
@@ -499,9 +504,11 @@ class HomeBuild(HomeScene, HomeBuildingList):
             plots (int): 未开垦 of the hub
 
         Returns:
-            list: The counts of the hub the memory of the full spots holds for, see PlaceMemory.check()
+            list: The counts the memory of the full spots holds for, see PlaceMemory.check()
         """
-        return [self.config.HomeLevel.Value, self.home_expansion(), plots]
+        level = self.home_level()
+        total = level.plots if level is not None else 0
+        return [total, self.home_expansion(), total - plots]
 
     def build_spots(self, size, skip=None):
         """
@@ -522,11 +529,17 @@ class HomeBuild(HomeScene, HomeBuildingList):
     def build_search(self, size, skip=None):
         """
         Yields:
-            tuple[float, float]: The spots of build_spots(); an area is left after PLACE_RUN full spots in a row
+            tuple[float, float]: The spots of build_spots(); an area is left after PLACE_RUN full spots in a row, the
+                search SEARCH_MINUTES after build() began, the next run goes on with the spots not tried yet
         """
         skip = size if skip is None else skip
         areas = place_areas(self.home_expansion())
-        yield from place_search(self.build_spots(size, skip=skip), areas, self.place_memory, skip)
+        memory = self.place_memory
+        for spot in place_search(self.build_spots(size, skip=skip), areas, memory, skip):
+            if self.search_limit.started() and self.search_limit.reached():
+                logger.info(f'Looked for free ground for {SEARCH_MINUTES} minutes, the next run goes on')
+                return
+            yield spot
 
     def build(self):
         """
@@ -542,6 +555,10 @@ class HomeBuild(HomeScene, HomeBuildingList):
         """
         memory = self.place_memory = PlaceMemory(self.config)
         plots = self.hub_chips.get('plots', 0)
+        if self.home_level_up:
+            # the hub counts the fields of the new level, the level itself is on the next receipt
+            logger.info('The homestead level rose, the next run places what it allows')
+            return 0
         memory.check(self.place_key(plots))
         buildings = memory.waiting > 0 and time.time() >= memory.ready
         if buildings and not self.build_spots(footprint_high(memory.sizes()), skip=footprint_low(memory.sizes())):
@@ -558,6 +575,7 @@ class HomeBuild(HomeScene, HomeBuildingList):
         if buildings or fields:
             logger.hr('Build homestead', level=1)
             self.scene_enter()
+            self.search_limit = Timer(SEARCH_MINUTES * 60).start()
             # In guide mode a field-only visit should leave stored buildings in the shortcut bar.
             if buildings or not home_coin_guide(self.config):
                 placed = self.build_buildings()

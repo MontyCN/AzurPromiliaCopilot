@@ -175,6 +175,18 @@ def test_duels_needed():
 
 
 class TestDuelPages:
+    @image('kiboduel/level_up.webp')
+    def test_level_up(self, main: KiboDuel):
+        clicks = []
+        main.device.click = lambda button: clicks.append(str(button))
+        assert main.handle_duel_level_up() and clicks == ['CLICK_BLANK_CONTINUE']
+        # Not twice at once
+        assert not main.handle_duel_level_up() and len(clicks) == 1
+
+    @image('kiboduel/prep_ready.webp')
+    def test_no_level_up(self, main: KiboDuel):
+        assert not main.handle_duel_level_up()
+
     @image('kiboduel/prep_ready.webp')
     def test_prep(self, main: KiboDuel):
         assert main.ui_get_current_page() == page_duel_prep

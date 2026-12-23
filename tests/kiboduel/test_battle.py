@@ -1,10 +1,15 @@
+from types import SimpleNamespace
+
+import numpy as np
+from alasio.base.timer import Timer
 from alasio.testing.screenshot import image
 
 from assets.kiboduel.asset import (
     DUEL_CENTER_CHECK, DUEL_CHECK, DUEL_DEFEAT, DUEL_FIRST, DUEL_GOTO_MAP, DUEL_MAP_CHECK,
     DUEL_PAUSE, DUEL_RETRY, DUEL_VICTORY, DUEL_VICTORY_EXIT)
 from tasks.base.page import page_duel_center, page_duel_map, page_duel_victory, page_main
-from tasks.kiboduel.duel import hand_card, parse_level
+from tasks.kibo.box_record import BoxKibo, BoxRecord
+from tasks.kiboduel.duel import OCR_FIRST_LARGE, OCR_FIRST_NAME, hand_card, levels_filled, parse_level
 from tasks.kiboduel.keywords import DuelArea, DuelStage
 from tasks.kiboduel.kiboduel import KiboDuel
 from tasks.kiboduel.plan import choose_stage, stage_of
@@ -29,6 +34,19 @@ class TestDuelBattleScreens:
         assert main.appear(DUEL_FIRST)
         assert not main.appear(DUEL_PAUSE)
         assert main.duel_first_levels() == [20, 20, 20, 20, 20, 20, 70, 56]
+        # The first card is chosen, in large above the row
+        assert main.duel_first_chosen() == 0
+        main.loop = lambda **kwargs: range(3)
+        assert main.duel_first_look(0, {20, 50}, Timer(60).start()) == 20
+
+    @image('kiboduel/jp_duel_first.webp')
+    def test_first_pick_jp(self, main: KiboDuel):
+        assert main.duel_first_chosen() == 0
+        assert parse_level(OCR_FIRST_LARGE.ocr_single_line(main.device.image)) == 20
+
+    @image('kiboduel/prep_ready.webp')
+    def test_prep_levels(self, main: KiboDuel):
+        assert main.duel_prep_levels() == [20, 20, 20, 20, 20, 20, 50, 50]
 
     @image('kiboduel/battle_hand7.webp')
     def test_reserve_start(self, main: KiboDuel):
@@ -85,6 +103,109 @@ def test_parse_level():
     assert parse_level('Lv20') == 20
     assert parse_level('Ly 56') == 56
     assert parse_level('') == 0
+    # The prep page, with the ornaments beside it
+    assert parse_level('-Lv.34 +') == 34 and parse_level('+ Lv.52 +') == 52 and parse_level('Lvy 52') == 52
+    # 80, 57, 33 and 20 misread are not 0, 7, 3 and 200
+    assert [parse_level(text) for text in ('LvBD', 'LvB7', 'Lyss', 'LV 200', 'Lv 2B', '4')] == [0] * 6
+
+
+class FirstPick(KiboDuel):
+    """选择首发奇波 of 12-23: what the small levels are read as, and the cards in large"""
+    READS = [[80, 52, 34, 32, 34, 29, 32, 28], [0, 52, 34, 32, 34, 29, 52, 0]]
+    PREP = [80, 52, 34, 52, 34, 29, 32, 28]
+    LARGE = [80, 52, 34, 32, 34, 29, 32, 28]
+
+    def __init__(self):
+        self.duel_prep = self.PREP
+        self.looked = []
+
+    def duel_first_look(self, index, votes, limit):
+        self.looked.append((index, votes))
+        return self.LARGE[index]
+
+
+class TestDeckLevels:
+    def test_reads_that_differ_are_looked_at_in_large(self):
+        main = FirstPick()
+        assert main.duel_deck_read(main.READS) == main.LARGE
+        assert main.looked == [(3, {32, 52}), (6, {32, 52})]
+
+    def test_not_read_is_not_known(self):
+        main = FirstPick()
+        main.duel_prep = ()
+        reads = [[0, *main.LARGE[1:]]] * 2
+        main.LARGE = [None] * 8
+        read = main.duel_deck_read(reads)
+        assert read == [None, 52, 34, 32, 34, 29, 32, 28] and main.looked == [(0, set())]
+        # In the middle of the others, not the last to go in
+        assert levels_filled(read) == [32, 52, 34, 32, 34, 29, 32, 28]
+        assert levels_filled([None] * 8) == [0] * 8
+
+    def test_no_look_in_a_lesson(self):
+        main = FirstPick()
+        assert main.duel_deck_read(main.READS, look=False) == [80, 52, 34, 32, 34, 29, None, 28]
+        assert main.looked == []
+
+
+class LargeCard(KiboDuel):
+    """Shows the card tapped two frames later: its level as OCR reads it"""
+
+    def __init__(self, monkeypatch, texts, levels=()):
+        self.texts, self.chosen, self.shown, self.wait = texts, 0, 0, 0
+        self.config = None
+        self.device = self
+        self.taps = []
+        self.now = 1000.
+        monkeypatch.setattr('alasio.base.timer.time.perf_counter', lambda: self.now)
+        monkeypatch.setattr(OCR_FIRST_LARGE, 'ocr_single_line', lambda image: self.texts[self.shown])
+        monkeypatch.setattr(OCR_FIRST_NAME, 'ocr_single_line', lambda image: '乌尔')
+        kibo = [BoxKibo(1, 0, i, species_id=500072, level=level) for i, level in enumerate(levels)]
+        monkeypatch.setattr(BoxRecord, 'for_config', lambda config: SimpleNamespace(kibo=kibo))
+
+    @property
+    def image(self):
+        return np.full((720, 1280, 3), 100 + 50 * self.shown, np.uint8)
+
+    def loop(self, timeout=0):
+        for _ in range(int(timeout / 0.3)):
+            self.now += 0.3
+            if self.wait:
+                self.wait -= 1
+            else:
+                self.shown = self.chosen
+            yield
+
+    def appear(self, asset):
+        return True
+
+    def duel_first_chosen(self):
+        return self.chosen
+
+    def click(self, button):
+        self.taps.append(str(button))
+        self.chosen, self.wait = 1, 2
+
+
+class TestLargeCard:
+    LIMIT = 60
+
+    def look(self, monkeypatch, texts, votes, levels=()):
+        main = LargeCard(monkeypatch, texts, levels)
+        level = main.duel_first_look(1, votes, Timer(self.LIMIT).start())
+        assert main.taps == ['DUEL_FIRST_2']
+        return level
+
+    def test_level_of_the_card_tapped(self, monkeypatch):
+        # The card before it is Lv.52 too: it is not taken for the new one
+        assert self.look(monkeypatch, ['Lv 52', 'Lv 32'], {32, 52}) == 32
+        assert self.look(monkeypatch, ['Lv 20', 'Lv 32'], set()) == 32
+
+    def test_level_of_the_box(self, monkeypatch):
+        # Not read in large either: the level the 奇波盘点 knows, if there is one only
+        assert self.look(monkeypatch, ['Lv 80', 'LvBZ'], {32, 52}, levels=[52, 1]) == 52
+        assert self.look(monkeypatch, ['Lv 80', 'LvBZ'], set(), levels=[52]) == 52
+        assert self.look(monkeypatch, ['Lv 80', 'LvBZ'], set(), levels=[52, 1]) is None
+        assert self.look(monkeypatch, ['Lv 80', 'Lv 62'], {32, 52}) is None
 
 
 def test_hand_geometry():

@@ -28,7 +28,7 @@ from tasks.combat.enemy import enemy_bars
 from tasks.combat.field import FIGHT_LOCKON, FieldCombat, FieldWorldGuard
 from tasks.daily.calls import quests_call
 from tasks.home.cards import needs_card_crafting
-from tasks.kibo.catch import CROSSHAIR, KiboCatchUI, wild_fly_sweep
+from tasks.kibo.catch import CROSSHAIR, KNOCK_OUTS, KiboCatchUI, wild_fly_sweep
 from tasks.kibo.collect import KiboCollectMixin
 from tasks.kibo.farm import (
     KiboFarmMixin, PLATELESS_SPECIES, farm_rotation, load_planner_catch_queue, planner_queue_caught)
@@ -562,6 +562,7 @@ class KiboCatch(
                     self._kibo_card_min_by_plane[plane] = min_idx
 
         sighted = False
+        self.knocked_out = 0
         try:
             aggro_swept = False
             for attempt in range(SPOT_TRIES):
@@ -615,6 +616,9 @@ class KiboCatch(
                     self.kibo_seen_add(spot)
                 if result == 'refused':
                     # Star-link does not open here, e.g. in a fight
+                    break
+                if self.knocked_out >= KNOCK_OUTS:
+                    logger.warning(f'Knocked out {self.knocked_out} times in a row, on to the next spot')
                     break
         finally:
             if self.kibo_log is not None and spot is not None:

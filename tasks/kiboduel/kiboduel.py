@@ -12,7 +12,7 @@ from module.exception import SCHEDULER_ERRORS
 from tasks.base.page import page_duel_editor, page_duel_prep
 from tasks.daily.calls import quests_call
 from tasks.kiboduel.duel import CHASE_WAIT, MAP_AREAS, ROW_OPEN
-from tasks.kiboduel.keywords import DuelStage_1001
+from tasks.kiboduel.keywords import DuelArea, DuelStage, DuelStage_1001
 from tasks.kiboduel.master import MASTER_AFTER_DUEL, MASTER_ROWS, DuelMaster, master_of, quest_names
 from tasks.kiboduel.plan import (
     blocked_duelists, choose_stage, gate_final, gate_quests, gates_opened, stage_of, walker_points, walker_round)
@@ -64,8 +64,9 @@ LEVEL_RANGE = 2.
 SEARCH_SECONDS = 300
 # Duels against one duelist in a visit
 DUELS_PER_VISIT = 3
-# Duelists missed one after the other before the challenges of a run end
-MISSED_PER_RUN = 2
+# Duelists of a region missed one after the other before the run leaves the region: the next one may stand in better
+# places (弗利斯 Ⅰ starts with one who walks, those of 新芽山谷 Ⅳ stand still)
+MISSED_PER_AREA = 2
 # Seconds a duel lesson may take (its guide holds the duel for minutes)
 LESSON_TIMEOUT = 600
 # Why a duelist is not challenged now (plan.blocked_duelists)
@@ -73,7 +74,6 @@ BLOCKED_TEXT = {
     'lost': 'lost to with this deck, tried again with a stronger one or after a week, or beat him by hand',
     'away': 'not reached, looked for again on a later day, or beat him by hand',
     'unknown': 'no place known for him, beat him by hand',
-    '': 'not challenged in this run',
 }
 # Why a side quest is left to the player (DuelRecord.left)
 LEFT_TEXT = {
@@ -517,7 +517,7 @@ class KiboDuel(DuelMaster):
         """
         before = record.left.get(master.stage)
         joined = 0
-        talked = won = pending = False
+        talked = won = pending = again = False
         self.master_skipped = self.master_won = False
         kind = self.duel_master_reach(master)
         if self.master_skip_take():
@@ -569,6 +569,10 @@ class KiboDuel(DuelMaster):
                 if pending and kind == 'duel':
                     self.master_skip_log(master, master.first)
                     pending = False
+            elif not again and not self.master_left:
+                # The row went at the tap and nothing opened (live 12-23, a minute later it did): up to him once more
+                again = True
+                kind = self.duel_master_reach(master)
             else:
                 break
         if self.master_left:
@@ -636,7 +640,8 @@ class KiboDuel(DuelMaster):
         """
         Beat the duelists of the region levels one after the other, the easiest of an area first
         (tasks/kiboduel/plan.py). The area is the player's choice (KiboDuel.Area) or the one the duel map opens on,
-        the other ones are looked at when it has nobody left to beat and no quest to play that opens its next level.
+        the other ones are looked at when it has nobody left to beat and no quest to play that opens its next level, or
+        when MISSED_PER_AREA of its duelists in a row were not challenged.
 
         Returns:
             int: Duels taken part in
@@ -649,7 +654,7 @@ class KiboDuel(DuelMaster):
         joined = 0
         # Duelists not found or whose duel did not start, left for the next run, and the masters visited
         skip = set()
-        missed = 0
+        missed = {}
         for _ in range(CHALLENGES_PER_RUN):
             if not self.duel_map_open():
                 break
@@ -671,13 +676,15 @@ class KiboDuel(DuelMaster):
             result, count = self.duel_challenge(stage, record, located)
             joined += count
             if result != 'failed':
-                missed = 0
+                missed[stage.area] = 0
                 continue
             skip.add(stage.id)
-            missed += 1
-            if missed >= MISSED_PER_RUN:
-                logger.info(f'{missed} duelists in a row not challenged, the next ones wait for the next run')
-                break
+            missed[stage.area] = missed.get(stage.area, 0) + 1
+            if missed[stage.area] >= MISSED_PER_AREA:
+                level = DuelArea.find(stage.area * 100 + stage.tier)
+                logger.info(f'{missed[stage.area]} duelists in a row not challenged, the other ones of {level.cn} wait '
+                            f'for the next run')
+                skip.update(s.id for s in DuelStage.instances.values() if s.kind == 'region' and s.area == stage.area)
         return joined
 
     def duel_pick(self, record, skip=()):
@@ -759,6 +766,10 @@ class KiboDuel(DuelMaster):
         quests = []
         for tier, rows in looked:
             for name, reason in blocked_duelists(rows, tier, record):
+                if not reason:
+                    # Left for the next run (duel_challenges), nothing the player has to do
+                    logger.info(f'Duelist {name} not challenged in this run')
+                    continue
                 names.append(name)
                 stage = stage_of(name, tier)
                 place = '?'

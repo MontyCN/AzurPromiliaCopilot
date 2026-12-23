@@ -669,26 +669,32 @@ class HomeSeedShop(HomeScene):
             return expected, 0
 
         timeout = Timer(SEED_PURCHASE_TIMEOUT, count=20).start()
-        clicked = False
+        clicked = rewarded = False
         coins, exact = 0, False
         for _ in self.loop(skip_first=False):
             if timeout.reached():
                 break
-            if self.handle_reward() or not self.appear(SEED_SHOP_CHECK):
+            if self.handle_reward():
+                # A pack bought to its limit leaves the panel and goes to the end of the grid, and from a million on the
+                # balance shows 1m: the 获得 popup is all that tells it (live 12-23, 3 purchases of 3 not confirmed)
+                rewarded = clicked
+                continue
+            if not self.appear(SEED_SHOP_CHECK):
                 continue
             if clicked:
                 if record.day != self.seed_shop_day():
                     break
                 after, after_exact = OCR_SHOP_BALANCE.ocr_single_line(self.device.image)
                 balance_matches = not record.holds and exact and after_exact and after == coins - cost
-                if balance_matches or self.seed_shop_daily_limit(goods) == left - packs:
+                if rewarded or balance_matches or self.seed_shop_daily_limit(goods) == left - packs:
                     exhausted = record.exhausted + [goods.id] if left == packs else record.exhausted
                     if not self.seed_shop_save(
                             record, spent=record.spent + cost, pending=None, exhausted=exhausted):
                         return None
                     logger.info(f'Seed purchase confirmed: {packs} x {goods.cn}, spent {cost} coins')
+                    # the popup may still come
                     for _ in self.loop(skip_first=False, timeout=3):
-                        if self.handle_reward():
+                        if rewarded or self.handle_reward():
                             break
                     return expected, cost
             elif self.appear(SHOP_BUY, interval=3):

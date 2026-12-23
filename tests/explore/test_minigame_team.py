@@ -36,20 +36,25 @@ class FakeTeam:
         self.calls = []
         self.prefer = []
         self.error = {}
+        # The squad to go back to, combat_pending()
+        self.pending = 0
 
     def team_combat(self, enable, prefer=()):
         self.calls.append(enable)
         self.prefer.append(tuple(prefer))
         if enable in self.error:
             raise self.error[enable]
+        self.pending = 1 if enable else 0
         return True
 
 
 @pytest.fixture
 def runner(tmp_path, monkeypatch):
     mg = WorldMinigames.__new__(WorldMinigames)
-    mg.config = SimpleNamespace(config_name='test', WorldExplore=SimpleNamespace(
-        CombatSquad=True, ChallengeOnly=False, MinigameMode='always'))
+    mg.settings = {('WorldExplore', 'CombatSquad'): True}
+    mg.config = SimpleNamespace(
+        config_name='test', WorldExplore=SimpleNamespace(ChallengeOnly=False, MinigameMode='always'),
+        cross_get=lambda task, group, arg, default: mg.settings[task, arg])
     mg._mg_stats = MinigameStats(ConfigFile('test', 'minigame_stats', folder=str(tmp_path)))
     mg._region_options = lambda: (None, None, False)
     mg.nav_gates_closed = lambda _: []
@@ -75,7 +80,7 @@ def runner(tmp_path, monkeypatch):
     monkeypatch.setattr(region_plan, 'build_region_plan', lambda *_a, **_kw: [])
     monkeypatch.setattr(region_plan, 'group_targets_by_decisions', lambda *_: [])
     monkeypatch.setattr(region_plan, 'log_region_plan', lambda *_a, **_kw: None)
-    monkeypatch.setattr(team_module, 'combat_pending', lambda _name: 0)
+    monkeypatch.setattr(team_module, 'combat_pending', lambda _name: team.pending)
     monkeypatch.setattr(scarecrow, 'PLAYED', True)
     mg.rec = RouteRecord(ConfigFile('test', 'route', folder=str(tmp_path)))
     return mg
@@ -121,18 +126,21 @@ def test_one_switch_in_and_one_back_for_the_whole_easy_to_hard_pass(runner):
 
 
 def test_the_option_off_keeps_the_active_squad(runner):
-    runner.config.WorldExplore.CombatSquad = False
+    runner.settings['WorldExplore', 'CombatSquad'] = False
     runner.sweep_minigame_types([23, 29], record=runner.rec)
     assert runner.team.calls == []
+    # Turned off after a run that was cut short: the player's squad comes back
+    runner.team.pending = 2
+    runner.sweep_minigame_types([23, 29], record=runner.rec)
+    assert runner.team.calls == [False]
 
 
-def test_no_switch_back_while_a_challenge_is_still_on(runner, monkeypatch):
+def test_no_switch_back_while_a_challenge_is_still_on(runner):
     runner._mg_is_challenge_hud = lambda: True
     runner.sweep_minigame_types([23], record=runner.rec)
     assert runner.team.calls == [True]
     # The next sweep without fights goes back to the squad left in the team file
     runner._mg_is_challenge_hud = lambda: False
-    monkeypatch.setattr(team_module, 'combat_pending', lambda _name: 2)
     runner.sweep_minigame_types([11], record=runner.rec)
     assert runner.team.calls == [True, False]
 
@@ -155,14 +163,24 @@ def test_a_refused_switch_in_is_logged_and_the_sweep_goes_on(runner, error):
     runner.sweep_minigame_types([23], record=runner.rec)
     assert runner.legs, 'the route runs with the active squad'
     assert runner.recovered[:2] == ['clear', 'main']
-    # Tried once in the sweep, the way back is called and has nothing to do
-    assert runner.team.calls == [True, False]
+    # Tried once in the sweep, there is no way back to go
+    assert runner.team.calls == [True]
 
 
 def test_no_switch_while_a_challenge_runs_or_a_fight_goes_on(runner):
     runner._mg_team_ready = lambda: False
     runner.sweep_minigame_types([23, 29], record=runner.rec)
-    assert runner.legs and runner.team.calls == [False]
+    assert runner.legs and runner.team.calls == []
+
+
+def test_the_squad_goes_back_only_out_of_a_fight(runner):
+    ready = iter([True, False, True])
+    runner._mg_team_ready = lambda: next(ready)
+    runner.sweep_minigame_types([3], record=runner.rec)
+    # Still in a fight at the end of the sweep
+    assert runner.team.calls == [True]
+    runner.sweep_minigame_types([11], record=runner.rec)
+    assert runner.team.calls == [True, False]
 
 
 def test_a_refused_switch_back_is_left_to_the_next_sweep(runner):

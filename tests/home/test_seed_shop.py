@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from tasks.home.keywords import HomeSeed
 from tasks.home.seed_shop import plan_seed_purchase, seed_packs, shop_seed
 
@@ -118,3 +120,60 @@ class TestSeedShop:
         taps = iter(range(99))
         dev.on_click = lambda button: setattr(dev, 'qty', dev.qty + (next(taps) % 2 if button == PACK_PLUS else -1))
         assert shop.seed_shop_settle(wheat_10x, 12) == ('金麦种子10', 12, 120, 400000)
+
+    def buy_all(self, clock, monkeypatch, popup):
+        """Buy a pack to its limit with 1m on the bar: afterwards no pack is selected (live 2026-12-23 13:49:14)"""
+        from module.config.config import Config
+        from tasks.home.seed_shop import OCR_SHOP_BALANCE, SHOP_BUY, HomeSeedShop, SeedShopRecord
+        from tests.sim import SimDevice
+
+        goods = seed_packs()[WHEAT.seed_item]
+        cost = goods.limit * goods.cost[2]
+        device = SimDevice(clock)
+        device.render = lambda: None
+        state = {'bought': False, 'popup': 0}
+
+        def buy(button):
+            state.update(bought=True, popup=popup)
+
+        def reward():
+            if not state['popup']:
+                return False
+            state['popup'] -= 1
+            return True
+
+        device.on_click = buy
+        shop = HomeSeedShop(Config('template'), device=device)
+        shop.seed_shop_pack_limit = lambda _: goods.limit
+        shop.seed_shop_settle = lambda *_: (goods.cn, goods.limit, cost, 2)
+        shop.seed_shop_daily_limit = lambda _: None if state['bought'] else goods.limit
+        shop.seed_shop_day = lambda: '2026-12-23'
+        shop.seed_shop_cap = lambda level=None: 10000
+        shop.handle_reward = reward
+        shop.appear = lambda button, interval=0: button != SHOP_BUY or not state['bought']
+        shop.bug_capture = lambda name: None
+        saved = []
+
+        def save(record, **changes):
+            saved.append(changes)
+            return True
+
+        shop.seed_shop_save = save
+        monkeypatch.setattr(shop.config.servertime.__class__, 'get_next_update',
+                            lambda server, update: server.now() + timedelta(hours=5))
+        monkeypatch.setattr(OCR_SHOP_BALANCE, 'ocr_single_line', lambda _: (1900000, False))
+        start = clock.now
+        result = shop.seed_shop_buy(goods, goods.limit, 0, 10000, SeedShopRecord(day='2026-12-23', spent=0))
+        return goods, cost, result, saved, clock.now - start
+
+    def test_bought_to_the_limit(self, clock, monkeypatch):
+        goods, cost, result, saved, seconds = self.buy_all(clock, monkeypatch, popup=1)
+        assert result == (goods.limit, cost)
+        assert saved[-1] == {'spent': cost, 'pending': None, 'exhausted': [goods.id]}
+        assert seconds < 5
+
+    def test_no_receipt(self, clock, monkeypatch):
+        # no popup, no limit, no exact balance: the purchase stays pending
+        _, _, result, saved, _ = self.buy_all(clock, monkeypatch, popup=0)
+        assert result is None
+        assert saved[-1]['pending'] is not None

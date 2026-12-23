@@ -96,6 +96,14 @@ def test_game_settings_dropdown_calibration_and_cloud_skip(monkeypatch):
     assert gs._calibrate_graphics_tab(hide_damage=False) == {}
 
 
+def card(settings):
+    """A config of another task, with the settings of the card 游戏设置一键校准"""
+    def cross_get(task, group, arg, default=None):
+        assert (task, group) == ('GameSettings', 'GameSettings')
+        return settings.get(arg, default)
+    return SimpleNamespace(config_name='apc', cross_get=cross_get)
+
+
 def test_auto_calibrate_runs_once_per_device_fingerprint(monkeypatch, tmp_path):
     orig_state_file = gs_mod.settings_state_file
     monkeypatch.setattr(gs_mod, 'settings_state_file', lambda name: orig_state_file(name, folder=str(tmp_path)))
@@ -114,16 +122,9 @@ def test_auto_calibrate_runs_once_per_device_fingerprint(monkeypatch, tmp_path):
 
     monkeypatch.setattr(GameSettings, 'calibrate_in_game_settings', _fake_calibrate)
 
+    settings = {'AutoCalibrate': True}
     ui = SimpleNamespace(
-        config=SimpleNamespace(
-            config_name='apc',
-            GameSettings=SimpleNamespace(
-                AutoCalibrate=True,
-                HideDamageNumbers=False,
-                DisableBossIntro=True,
-                LockMinimapDirection=True,
-            ),
-        ),
+        config=card(settings),
         device=SimpleNamespace(
             is_cloud_web=False,
             serial='127.0.0.1:16384',
@@ -143,7 +144,7 @@ def test_auto_calibrate_runs_once_per_device_fingerprint(monkeypatch, tmp_path):
     assert len(calls) == 1
 
     # An option changed on the card is applied at the next login, not only by a run of the tool by hand
-    ui.config.GameSettings.HideDamageNumbers = True
+    settings['HideDamageNumbers'] = True
     assert ensure_game_settings_calibrated_once(ui) is True
     assert len(calls) == 2
 
@@ -182,7 +183,7 @@ def test_auto_calibrate_gives_up_after_repeated_partial_results(monkeypatch, tmp
 
     monkeypatch.setattr(GameSettings, 'calibrate_in_game_settings', _partial)
     ui = SimpleNamespace(
-        config=SimpleNamespace(config_name='apc', GameSettings=SimpleNamespace(AutoCalibrate=True)),
+        config=card({'AutoCalibrate': True}),
         device=SimpleNamespace(
             is_cloud_web=True,
             serial='cloud',

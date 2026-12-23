@@ -181,8 +181,9 @@ class TestKiboGuard:
 
     @image('combat/abyss_kibo_enemies.webp')
     def test_kibo_enemies(self, main: FieldCombat):
-        # 日渡尘影 IV before its fight: kibo enemies carry plates until they fight (dungeon fights have no guard)
-        assert len(main.field_kibo_plates()) == 2
+        # 日渡尘影 IV before its fight: kibo enemies carry plates until they fight (dungeon fights have no guard). Two
+        # of the seven with the icon of a species caught before
+        assert len(main.field_kibo_plates()) == 7
 
 
 class Screens(SimDevice):
@@ -477,10 +478,19 @@ class TestWorldGuard:
 class TestProvoke:
     def test_provoke_quest_enemy(self, clock):
         # A quest fight: enemies stand here and nothing fights yet, no kibo plate: lock on and attack to start it
-        main = field(clock, frame('combat/team_s1_start'))
+        screen = frame('combat/team_s1_start').copy()
+        # Without the 嘟噜 Lv.9 that stands there
+        screen[312:356, 600:690] = screen[312:313, 600:690]
+        main = field(clock, screen)
         main.field_fight(timeout=6, provoke=True)
         assert ('tap', 'FIGHT_LOCKON') in main.inputs
         assert any(kind == 'attack' for kind, *_ in main.inputs)
+
+    def test_provoke_not_next_to_kibo_without_icon(self, clock):
+        # Its plate shows the level and no icon: a species never caught
+        main = field(clock, frame('combat/team_s1_start'))
+        main.field_fight(timeout=12, provoke=True)
+        assert all(kind == 'hold' for kind, *_ in main.inputs)
 
     def test_no_provoke_by_default(self, clock):
         main = field(clock, frame('combat/team_s1_start'))

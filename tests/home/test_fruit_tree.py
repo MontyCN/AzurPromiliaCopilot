@@ -220,3 +220,34 @@ class TestClearOrder:
         # then the growing crop sown last (the longest time left) first
         assert [c.spot for c in clear_order(crops, 'growing')] == [(3, 3), (2, 2), (1, 1)]
         assert clear_order([], 'growing') == []
+
+
+class TestTrips:
+    def trip(self, monkeypatch, tmp_path, sold, seeds=(), day=''):
+        from types import SimpleNamespace
+        record = FruitRecord('alas', folder=str(tmp_path))
+        record.sold, record.seeds, record.day = list(sold), dict(seeds), day
+        main = Home.__new__(Home)
+        main.config = SimpleNamespace()
+        trips = []
+        monkeypatch.setattr('tasks.home.fruit_tree.FruitRecord', lambda config: record)
+        monkeypatch.setattr('tasks.home.fruit_tree.known_player_level', lambda config: 66)
+        monkeypatch.setattr('tasks.home.fruit_tree.server_day', lambda: '2026-12-23')
+        main.fruit_room = lambda record: 40
+        main.seed_shop_acquire = lambda: SimpleNamespace(release=lambda: None)
+        main.scene_enter = main.scene_leave = lambda: None
+        main.fruit_shop = lambda record: trips.append('shop')
+        main.fruit_plant_all = lambda record: 0
+        main.fruit_trees()
+        return trips
+
+    def test_nothing_to_buy(self, monkeypatch, tmp_path):
+        # 12-23: only 因子 left, it takes a 2x2 block nobody looks for: 2 min to the shop and back every day
+        single = [2010201, 2010202, 2010303, 2010304]
+        assert self.trip(monkeypatch, tmp_path, sold=single) == []
+        assert self.trip(monkeypatch, tmp_path, sold=single[1:]) == ['shop']
+        assert self.trip(monkeypatch, tmp_path, sold=single, seeds={STAR: 1}) == ['shop']
+
+    def test_once_a_day(self, monkeypatch, tmp_path):
+        # 12-22: a seed no field took was tried again every run, 7 trips of 4 to 14 min
+        assert self.trip(monkeypatch, tmp_path, sold=[], seeds={STAR: 1}, day='2026-12-23') == []

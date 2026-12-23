@@ -22,7 +22,7 @@ from tasks.event.sim import endless, run, sim
 from tasks.event.sim.data import SimData
 from tasks.event.sim.fight import SIM_GONE_FRAMES, SimFight
 from tasks.event.sim.page import SIM_FAILED_BACK
-from tasks.event.sim.sim import SIM_EVENT_GO, EventSim, SimOtherPageError
+from tasks.event.sim.sim import SIM_EVENT_GO, EventSim, SimOtherPageError, SimQuestError
 from tests.event.test_sim_page import load_image
 from tests.jp_util import jp
 
@@ -107,6 +107,69 @@ class TestLeave:
     def test_other_question(self, main: EventSim, text):
         main.sim_load(60001)
         assert not main.sim_is_leave(text)
+
+
+class TestQuest:
+    """After 提前体验 the event asks to go to its opening quest (CN, live 12-23). It is told, never confirmed"""
+    CN = '解锁活动「刃鸣!狩猎盛典!」需要完成任务「开幕,狩猎盛典!」,是否立即前往?'
+    JP = ('イベント「刃鳴散る！狩猟の祭典」を解放するにはクエスト「開幕、狩猟の祭典！」を完了する必要があります。'
+          '今すぐ向かいますか？')
+
+    @pytest.mark.parametrize('text, quest', [
+        (CN, '开幕,狩猎盛典!'),
+        ('解锁活动「刃鸣！狩猎盛典！」需要完成任务「开幕，狩猎盛典！」，是否\n立即前往？', '开幕，狩猎盛典！'),
+        (JP, '開幕、狩猟の祭典！'),
+        ('解锁活动「花会缘结之约」需要完成任务「开幕，狩猎盛典！」，是否立即前往？', ''),
+        ('解锁活动「刃鸣！狩猎盛典！」需要消耗100秘虹晶，是否立即前往？', ''),
+        ('解锁活动「刃鸣！狩猎盛典！」需要完成任务「开幕，狩猎盛典！」，是否消耗秘虹晶立即前往？', ''),
+        ('是否离开「刃鸣！狩猎盛典！」？当前进度将自动保存', ''), ('', '')])
+    @image('event/sim/jp_sim_leave.webp')
+    def test_text(self, main: EventSim, text, quest):
+        main.sim_load(60002)
+        assert main.sim_quest_needed(text) == quest
+
+    @pytest.mark.parametrize('text, quest', [(CN, '开幕,狩猎盛典!'), ('是否立即前往？', '')])
+    @image('event/sim/jp_sim_leave.webp')
+    def test_enter(self, main: EventSim, monkeypatch, fast, text, quest):
+        TestEnter.enter(main, monkeypatch, 60002)
+        clicks = []
+        monkeypatch.setattr(main, 'event_tab_enter', lambda event: True)
+        monkeypatch.setattr(main, 'event_tab_find', lambda event: (None, True))
+        monkeypatch.setattr(main, 'click_interval', lambda button, interval: clicks.append(str(button)))
+        monkeypatch.setattr(main, 'sim_question', lambda: text)
+
+        def cancel():
+            clicks.append('cancel')
+            main.device.set_image(load_image('tabs'))
+
+        monkeypatch.setattr(main, 'handle_popup_cancel', cancel)
+        if quest:
+            with pytest.raises(SimQuestError, match=quest):
+                main.sim_enter()
+            assert clicks == ['cancel']
+        else:
+            assert not main.sim_enter()
+            assert clicks[0] == 'cancel' and set(clicks) <= {'cancel', 'SIM_EVENT_GO'}
+
+    @image('event/sim/jp_sim_hub_60001.webp')
+    def test_told_once(self, main: EventSim, monkeypatch):
+        main.sim_lost = False
+        done, records = TestEnter.play(main, monkeypatch, [60002, 60001], None)
+        enter = main.sim_enter
+
+        def quest():
+            enter()
+            if main.sim.id == 60002:
+                raise SimQuestError('开幕，狩猎盛典！')
+            return True
+
+        monkeypatch.setattr(main, 'sim_enter', quest)
+        for _ in range(2):
+            main.run()
+        # Looked at once in every turn, told once, the other event is played
+        assert done.count(('enter', 60002)) == 2 and done.count(('play', 60001)) == 4
+        told, = [row for row in done if isinstance(row, tuple) and row[0] == 'need_you']
+        assert '开幕，狩猎盛典！' in told[1] and 'left' not in records['60002']['sim']
 
 
 class TestEnter:
