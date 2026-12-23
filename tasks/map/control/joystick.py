@@ -184,18 +184,6 @@ class Joystick:
             self.device.screenshot()
         self.release()
 
-    def push(self, bearing, seconds, run=False):
-        """
-        Walk towards a bearing and stop after `seconds` on the clock of the device, no frame in between: for a host
-        whose frames take longer than that
-        """
-        self.steer(bearing, run=run)
-        builder = self._builder(CONTACT_JOYSTICK)
-        builder.wait(int(seconds * 1000)).up().commit()
-        builder.send()
-        self.point = None
-        self.device.stuck_record_clear()
-
     def tap(self, point, contact=CONTACT_CAMERA, wait_ms=40):
         """
         Tap with another finger while the joystick is held, e.g. jump or sprint
