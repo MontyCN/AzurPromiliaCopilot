@@ -368,7 +368,8 @@ class TestGuide:
         monkeypatch.setattr(main, '_kibo_planner_shop_hints', lambda: (None, None))
         week = SimpleNamespace(Value=0, update=lambda: None, add=lambda amount: added.append(amount))
         added = []
-        monkeypatch.setattr(main, 'config', SimpleNamespace(config_name='template', ShopShinySpent=week))
+        monkeypatch.setattr(main, 'config', SimpleNamespace(
+            is_template_config=True, config_name='template', ShopShinySpent=week))
         conf = SimpleNamespace(WeeklySpend=1000000, CoinReserve=300000, Filter=())
         bought = main.shiny_trade(conf)
         assert {g.id: n for g, n in bought} == {
