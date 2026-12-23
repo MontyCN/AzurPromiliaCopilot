@@ -41,10 +41,11 @@ SOLD_TEXT = '售罄'
 LOCK_SIMILAR = 0.7
 # Views of a grid read at most: 闪亮奇珍 is the longest, 111 goods in 20 rows and 5 sections, about 17 views
 SCAN_VIEWS = 24
-# What two views of a grid share is this long at least, half a card, and this alike: the same cards keep 0.94 through a
-# strong compression of the picture, other rows of 闪亮奇珍 come to 0.81
-VIEW_OVERLAP = 120
-VIEW_OVERLAP_SIMILARITY = 0.9
+# What two views of a grid share is this long at least, a whole row of cards, and this alike. 闪亮奇珍 recorded live
+# (2026-12-23): 0.954 and more after a drag, which leaves 256 px; the rows of 星结卡, one like the other, 0.888, and
+# 0.925 over half a row
+VIEW_OVERLAP = 240
+VIEW_OVERLAP_SIMILARITY = 0.92
 # Unlocked, unsold card pictures sit over a light halo (mean >= 157, p95 >= 246); locked/sold dim below 108/203
 _STATE_BRIGHT_MEAN = 135.0
 _STATE_BRIGHT_P95 = 225.0
@@ -427,13 +428,19 @@ def views_overlap(before, after, vertical=True):
     Returns:
         bool: False if they share nothing, or too little to be sure
     """
-    before, after = view_edges(before, vertical), view_edges(after, vertical)
-    length = len(before)
-    for distance in range(length - VIEW_OVERLAP + 1):
-        a, b = before[distance:], after[:length - distance]
-        power = np.sqrt(np.vdot(a, a) * np.vdot(b, b))
-        if power > VIEW_PLAIN ** 2 * a.size and np.vdot(a, b) >= VIEW_OVERLAP_SIMILARITY * power:
-            return True
+    # The list rests between two pixels as well, half a pixel off sharp edges have little in common (live: 0.757 without
+    # this, 0.956 with it)
+    before, after = ((e[:-2] + 2 * e[1:-1] + e[2:]) / 4 for e in (view_edges(before, vertical),
+                                                                 view_edges(after, vertical)))
+    after = after[:-1]
+    length = len(after)
+    for part in (0, 0.25, 0.5, 0.75):
+        moved = (1 - part) * before[:-1] + part * before[1:]
+        for distance in range(length - VIEW_OVERLAP + 1):
+            a, b = moved[distance:], after[:length - distance]
+            power = np.sqrt(np.vdot(a, a) * np.vdot(b, b))
+            if power > VIEW_PLAIN ** 2 * a.size and np.vdot(a, b) >= VIEW_OVERLAP_SIMILARITY * power:
+                return True
     return False
 
 

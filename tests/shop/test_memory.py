@@ -96,10 +96,10 @@ class PagedShop(Shop):
                 for g in view if wanted_names is None or g.cn in wanted_names], view
 
     def image_crop(self, area, copy=True):
-        # A picture per goods, 64 px of the view
-        view = np.zeros((64 * self.ROWS, 64, 3), dtype=np.uint8)
+        # A picture per goods, 128 px of the view
+        view = np.zeros((128 * self.ROWS, 64, 3), dtype=np.uint8)
         for row, g in enumerate(self.page()[self.index * self.STEP:][:self.ROWS]):
-            view[64 * row:64 * row + 64] = np.random.default_rng(g.id).integers(0, 255, (64, 64, 3))
+            view[128 * row:128 * row + 128] = np.random.default_rng(g.id).integers(0, 255, (128, 64, 3))
         return view
 
     def shop_settle(self, grid):

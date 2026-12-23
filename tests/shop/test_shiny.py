@@ -549,11 +549,27 @@ class TestWhole:
         rows = np.concatenate([rows[i] for i in order])
         for top in range(0, 1200, 170):
             before = self.compressed(rows[top:top + 570])
-            for distance in (0, 40, 257, 313, 440):
-                assert views_overlap(before, self.compressed(rows[top + distance:top + distance + 570])), distance
+
+            def after(distance):
+                y = top + int(distance)
+                part = distance % 1
+                # The list between two pixels
+                view = (1 - part) * rows[y:y + 570] + part * rows[y + 1:y + 571]
+                return self.compressed(np.round(view).astype(np.uint8))
+            for distance in (0, 40, 257, 285.25, 285.5, 313.5, 320):
+                assert views_overlap(before, after(distance)), distance
             # Nothing in common, or too little of it to tell
-            for distance in (480, 540, 570, 600, 626):
-                assert not views_overlap(before, self.compressed(rows[top + distance:top + distance + 570])), distance
+            for distance in (345, 440.5, 480, 540, 570, 600, 626):
+                assert not views_overlap(before, after(distance)), distance
+
+    def test_real_views(self):
+        # Two captures of one list, 293.25 px apart (audit-code-b): a comparison by whole pixels came to 0.827
+        x1, y1, x2, y2 = SHINY_GRID.area
+        cards, kibo = (image_load(os.path.join(ROOT, 'collection', 'shop', f'{file}.webp'))[y1:y2, x1:x2]
+                       for file in ('shiny_cards', 'shiny_kibo'))
+        assert views_overlap(cards, kibo)
+        # Not the other way round, the scan only goes on
+        assert not views_overlap(kibo, cards)
 
     def test_empty_views(self):
         blank = np.full((570, 1020, 3), 40, dtype=np.uint8)
