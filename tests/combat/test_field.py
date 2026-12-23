@@ -8,6 +8,7 @@ from alasio.testing.screenshot import image
 
 from module.config.config import Config
 
+from tasks.combat.boss_catch import BossBar
 from tasks.combat.field import KIBO_AWAY_TRIES, KIBO_RING_CENTER, KIBO_RING_RADIUS, FieldCombat, ring_fill
 from tests.sim import SimDevice
 
@@ -500,84 +501,90 @@ class TestProvoke:
 
 
 class TestMultiBarBossCatch:
-    def test_multibar_upper_layer_never_crashes_or_leashes_and_stops_on_final_bar(self, clock, monkeypatch):
+    @pytest.fixture
+    def fight(self, clock, monkeypatch):
         """
-        Regression for 4-bar WorldBoss (`炎鬃霸主`, `hpIndex="4|7"`, `catch_hp=0.21`):
-        - Upper non-red layers (`boss_hp_ratio=None`, `boss_active_layer_ratio=0.90 -> 0.12`) must NOT raise
-          `TypeError`, must NOT throttle/suppress bursts prematurely, and must NOT run out of the arena on `hp=0.15`.
-        - Once the final red bar appears (`boss_hp_ratio=0.42 -> 0.19`), `throttle` and `no_burst` engage and
-          `field_fight` returns `'catch_ready'` cleanly at `0.19 <= 0.21`.
+        Returns:
+            callable: fight(bars, catch_hp, boss, **attrs) plays BossBar after BossBar, the last one stays. Gives back
+                the result, the steps of the controller as (throttle, no_burst) per bar they came from, and the inputs
         """
         import tasks.combat.field as field_module
         from tasks.world.keywords import WorldBoss
 
-        boss = WorldBoss.find('WorldBoss_1011004')
-        seq = iter([
-            (None, 0.90),
-            (None, 0.45),
-            (None, 0.12),
-            (0.42, None),
-            (0.19, None),
-        ])
-        state = {'cur': (None, 0.90)}
-        step_flags = []
+        def run(bars, catch_hp=0.21, boss='WorldBoss_1011004', timeout=30, **attrs):
+            boss = WorldBoss.find(boss)
+            looks = iter(bars)
+            state = {'bar': bars[0], 'look': -1}
+            steps = []
 
-        def next_frame():
-            state['cur'] = next(seq, (0.19, None))
-            return frame('combat/field_elite')
+            def next_frame():
+                state['bar'] = next(looks, state['bar'])
+                state['look'] += 1
+                return frame('combat/field_elite')
 
-        monkeypatch.setattr(field_module, 'boss_hp_ratio', lambda _img: state['cur'][0])
-        monkeypatch.setattr(field_module, 'boss_active_layer_ratio', lambda _img: state['cur'][1])
-        monkeypatch.setattr(field_module, 'boss_name_ocr', lambda _img: '炎鬃霸主')
+            monkeypatch.setattr(field_module, 'boss_bar', lambda _: state['bar'])
+            monkeypatch.setattr(field_module, 'boss_name_ocr', lambda _: boss.cn)
+            main = field(clock, next_frame)
+            main.is_hp_bar = lambda: True
+            main.hp_ratio = lambda: 0.15
+            main.field_switch = lambda *_a, **_kw: False
+            main.field_retreat = lambda: pytest.fail('ran away')
+            main.control_step = lambda _, throttle=False, no_burst=False: (
+                steps.append((state['bar'], throttle, no_burst)) or 'attack')
+            for name, value in attrs.items():
+                setattr(main, name, value)
+            return main.field_fight(timeout=timeout, boss=boss, catch_hp=catch_hp), steps, main.inputs
+        return run
 
-        main = field(clock, next_frame)
-        main.is_hp_bar = lambda: True
-        main.hp_ratio = lambda: 0.15
-        main.field_switch = lambda *_a, **_kw: False
-        retreats = []
-        main.field_retreat = lambda: retreats.append(True)
-        main.control_step = lambda _bars, throttle=False, no_burst=False: (
-            step_flags.append((throttle, no_burst)) or 'attack'
-        )
+    def test_first_bar_of_two(self, fight):
+        # 炎鬃霸主, 「4|7」: its first bar may go down to nothing, the catch HP is on the last one
+        first = [BossBar(0.9, 2), BossBar(0.45, 2), BossBar(0.12, 2), BossBar(0., 2)]
+        result, steps, _ = fight([*first, BossBar(0.99), BossBar(0.42), BossBar(0.19)])
+        assert result == 'catch_ready'
+        # Not throttled on the first bar, no burst at any time of a catch fight (live 12-21: ultimates finished
+        # 森彩灵蝶 twice), throttled near the catch HP
+        assert all(no_burst for *_, no_burst in steps)
+        assert not any(throttle for bar, throttle, _ in steps if bar.lives == 2)
+        assert steps[-1] == (BossBar(0.42), True, True)
 
-        res = main.field_fight(timeout=30, boss=boss, catch_hp=0.21)
-        assert res == 'catch_ready'
-        assert retreats == []
-        # Upper layer frames (even at 0.12 of Bar 4) are not throttled, but no burst at any time of a catch fight
-        # (live 12-21: upper bars read as 100 % let ultimates finish 森彩灵蝶 twice); the final red bar at 0.42
-        # engages `throttle=True`.
-        assert (False, True) in step_flags
-        assert all(no_burst for _, no_burst in step_flags)
-        assert step_flags[-1] == (True, True)
+    def test_boss_hp_never_rises_in_a_catch_fight(self, fight):
+        # Live 12-21: after 15.5 % a frame read as an upper bar let ultimates go, the boss died
+        result, steps, _ = fight([BossBar(0.4), BossBar(0.4), BossBar(0.2), BossBar(0.9, 2), BossBar(0.12)],
+                                 catch_hp=0.15, boss='WorldBoss_1001004')
+        assert result == 'catch_ready'
+        assert steps and all(throttle and no_burst for _, throttle, no_burst in steps)
 
-    def test_boss_hp_never_rises_in_a_catch_fight(self, clock, monkeypatch):
-        # Live 12-21: after 15.5 % a frame read the upper-bar logic as 100 %, ultimates went off, the boss died
-        import tasks.combat.field as field_module
-        from tasks.world.keywords import WorldBoss
+    def test_one_low_look_is_not_enough(self, fight):
+        # An effect over the dots of the first bar: one look says 12 % of the last one
+        result, steps, _ = fight([BossBar(0.12, 2)] * 3 + [BossBar(0.12)] + [BossBar(0.1, 2)] * 3
+                                 + [BossBar(0.9)] * 2 + [BossBar(0.2)])
+        assert result == 'catch_ready'
+        assert BossBar(0.9) in [bar for bar, *_ in steps] and BossBar(0.12) not in [bar for bar, *_ in steps]
 
-        boss = WorldBoss.find('WorldBoss_1001004')
-        seq = iter([(0.40, None), (0.20, None), (None, 0.9), (1.0, None), (0.12, None)])
-        state = {'cur': (0.40, None)}
-        step_flags = []
+    @pytest.mark.parametrize('gone', [BossBar(None), BossBar(0.5, 0), None])
+    def test_unread_is_not_hit(self, fight, gone):
+        # A brush stroke over the bar for some looks: nothing is pressed until it is read again
+        result, steps, _ = fight([BossBar(0.9)] * 3 + [gone] * 4 + [BossBar(0.5)] * 2 + [BossBar(0.2)],
+                                 is_combo=lambda: True)
+        assert result == 'catch_ready'
+        assert {bar for bar, *_ in steps} == {BossBar(0.9), BossBar(0.5)}
 
-        def next_frame():
-            state['cur'] = next(seq, (0.12, None))
-            return frame('combat/field_elite')
+    @pytest.mark.parametrize('gone', [BossBar(None), None])
+    def test_unread_for_good(self, fight, gone):
+        # Live 12-22: the last value read, 85.8 %, was taken for the HP while the bar fell to 2 %
+        result, steps, inputs = fight([BossBar(0.858)] * 3 + [gone], is_combo=lambda: True, timeout=300)
+        assert result == 'timeout'
+        assert {bar for bar, *_ in steps} == {BossBar(0.858)}
+        assert not [i for i in inputs if i[0] == 'attack']
 
-        monkeypatch.setattr(field_module, 'boss_hp_ratio', lambda _img: state['cur'][0])
-        monkeypatch.setattr(field_module, 'boss_active_layer_ratio', lambda _img: state['cur'][1])
-        monkeypatch.setattr(field_module, 'boss_name_ocr', lambda _img: '森彩灵蝶')
-        main = field(clock, next_frame)
-        main.is_hp_bar = lambda: True
-        main.hp_ratio = lambda: 0.9
-        main.field_switch = lambda *_a, **_kw: False
-        main.field_retreat = lambda: None
-        main.control_step = lambda _bars, throttle=False, no_burst=False: (
-            step_flags.append((throttle, no_burst)) or 'attack'
-        )
-        assert main.field_fight(timeout=30, boss=boss, catch_hp=0.15) == 'catch_ready'
-        # Every step after the 20 % reading stays throttled, the misreads included
-        assert step_flags and all(flags == (True, True) for flags in step_flags)
+    def test_unread_from_the_start(self, fight):
+        result, steps, _ = fight([BossBar(None)])
+        assert result == 'timeout' and not steps
+
+    def test_unread_boss_to_beat(self, fight):
+        # Nothing to catch: the fight goes on whatever its bar says
+        _, steps, _ = fight([BossBar(None)], catch_hp=0., timeout=5)
+        assert len(steps) > 3
 
     def test_field_fight_disables_hp_lock_burst_holding(self, clock, monkeypatch):
         """
@@ -587,8 +594,7 @@ class TestMultiBarBossCatch:
         """
         import tasks.combat.field as field_module
 
-        monkeypatch.setattr(field_module, 'boss_hp_ratio', lambda _img: None)
-        monkeypatch.setattr(field_module, 'boss_active_layer_ratio', lambda _img: None)
+        monkeypatch.setattr(field_module, 'boss_bar', lambda _img: None)
 
         main = field(clock, lambda: frame('kibo/plate_world_night'))
         observed = []

@@ -138,6 +138,19 @@ class Data:
         with open(os.path.join(self.folder, f'{name}.json'), encoding='utf-8') as f:
             return json.load(f)
 
+    def table(self, name):
+        """
+        A table of the CN client, for a column the projection does not have. The tables lie next to the projection
+
+        Returns:
+            dict: {id: row}
+        """
+        path = os.path.join(os.path.dirname(self.folder), 'CN', 'tables', f'{name}.json')
+        if not os.path.exists(path):
+            raise SystemExit(f'No {path}, the client tables have to lie next to the projection')
+        with open(path, encoding='utf-8') as f:
+            return {_int(row['id']): row for row in json.load(f)['rows']}
+
     @property
     def version(self):
         resources = self.manifest['resource_versions']
@@ -1170,10 +1183,12 @@ class Generator:
 
     def gen_world(self):
         module = self.module('world', 'boss', ['WorldBoss'])
+        enemies = self.data.table('enemy')
         for row in sorted(self.data.load('world_bosses'), key=lambda r: _int(r['id'])):
             ident = _int(row['id'])
             kwargs = self.kw(row, 'WorldBoss', ident)
             chest = row['first_chest']
+            bars = tuple(_int(share) for share in enemies[_int(row['enemy'])]['hpIndex'].split('|') if share)
             kwargs.update(
                 kind=row['kind'], plane_id=row['plane'], region_id=row['region'] or 0, zone_id=row['zone'] or 0,
                 position=_xz(row['position']), landing=_xz(row['landing']['position']) if row['landing'] else (),
@@ -1184,6 +1199,7 @@ class Generator:
                 reborn=row['reborn'] or '', icon=row['icon'] or '',
                 icon_file=self.map_icon(row['icon'], f'WorldBoss_{ident}'),
                 levels=tuple(tuple(lv) for lv in row.get('levels') or ()), catch_hp=row.get('catch_hp') or 0,
+                hp_bars=bars if len(bars) > 1 else (),
                 group_type=row.get('group_type') or 0, battle_radius=row.get('battle_radius') or 0)
             module.add('WorldBoss', kwargs['name'], comment=f'{kwargs["cn"]} / {row["kind"]}', **kwargs)
         self.finish('world', [module])

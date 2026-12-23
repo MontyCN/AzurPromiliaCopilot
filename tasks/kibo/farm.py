@@ -957,7 +957,7 @@ class KiboFarmMixin:
         Returns:
             bool: True if open-world combat indicators show the character is actively under attack
         """
-        from tasks.combat.boss_catch import boss_hp_ratio
+        from tasks.combat.boss_catch import boss_bar
         from tasks.combat.enemy import enemy_bars
         if hasattr(self, 'is_auto_fighting') and self.is_auto_fighting():
             return True
@@ -965,7 +965,7 @@ class KiboFarmMixin:
             return True
         img = getattr(getattr(self, 'device', None), 'image', None)
         if img is not None:
-            if boss_hp_ratio(img) is not None:
+            if boss_bar(img) is not None:
                 return True
             if enemy_bars(img):
                 return True
@@ -978,8 +978,8 @@ class KiboFarmMixin:
         here = getattr(self.minimap, 'position', None)
         plane = getattr(self.minimap, 'plane', 0)
         if spot.kind == 'boss':
-            from tasks.combat.boss_catch import boss_hp_ratio
-            if boss_hp_ratio(self.device.image) is not None:
+            from tasks.combat.boss_catch import boss_bar
+            if boss_bar(self.device.image) is not None:
                 return True
             return plane == spot.plane and here is not None and math.dist(here, spot.position) <= 45.0
         # For fixed kibo camps (`fight`), do not let FieldWorldGuard kill aggroed target kibos near the camp

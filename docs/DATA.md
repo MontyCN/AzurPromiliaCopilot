@@ -21,6 +21,8 @@ python -m dev_tools.route_extract grid --data ...         # 路线规划的可�
 python -m module.config.gen                               # 配置选项由关键字生成
 ```
 
+首领各条血量的占比（`enemy.hpIndex`）从 `apc/` 旁边的 `CN/tables/enemy.json` 读取，所以要用完整的仓库目录。
+
 生成器只改有变化的文件，并删除不再引用的图标；表结构变了的话先看 diff 再提交。
 
 `--data` 必须是一次完整生成的投影（数据仓库 `apc/`，或带全部导出参数 `--icons --map-textures --nav-meshes --colliders --quest-graphs --gate-shapes --extra-texts <日服表>` 的一次 `project-current`）：少了哪类导出，生成器就会把对应的图标、模板当作已删除。不由本生成器生成的关键字模块（`tasks/home/keywords/saddle_recipe.py`）列在 `KEPT_MODULES`，包的 `__init__` 继续导入它。

@@ -9,8 +9,7 @@ from alasio.logger import logger
 from module.base.button import ClickButton
 from tasks.combat.boss_catch import (
     STAGE2_MARGIN,
-    boss_active_layer_ratio,
-    boss_hp_ratio,
+    boss_bar,
     boss_name_is_special,
     boss_name_says_special,
     boss_name_ocr,
@@ -88,6 +87,9 @@ FAR_BAR_HEIGHT = 3
 # Weakening a boss to catch it: a reading may be this much above the lowest one before (hit flash, the tick of the
 # catch threshold), more is a misread
 BOSS_HP_NOISE = 0.05
+# Seconds a boss to catch is left alone while its HP is not readable, then the fight is given up. An effect over the bar
+# is gone after one or two looks
+BOSS_UNREAD_SECONDS = 10
 # Re-check top boss name OCR every N seconds while a boss HP bar is active (plus frames 1-2)
 BOSS_NAME_OCR_INTERVAL = 1.5
 # Active golden target-lock ring share inside FIGHT_LOCKON (unlocked=0.00, locked=0.50..0.68)
@@ -594,8 +596,11 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
         boss_lock_hold = Timer(12.0, count=20)
         boss_relock_at = 0.
         combo_ever_seen = False
-        last_boss_hp = None
         lowest_boss_hp = 1.0
+        # A boss to catch whose HP is not readable is not hit
+        boss_was_read = False
+        boss_unread = Timer(BOSS_UNREAD_SECONDS, count=5)
+        catch_looks = 0
         low_hp_streak = 0
         last_ctrl_switch_at = 0.
         self._urgent_null_tries = 0
@@ -648,11 +653,12 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
                     last_bars, last_plates = [], []
                     continue
 
-                boss_hp = boss_hp_ratio(self.device.image)
-                boss_layer_hp = boss_active_layer_ratio(self.device.image) if boss_hp is None else None
-                any_boss_hp = boss_hp if boss_hp is not None else boss_layer_hp
-                if any_boss_hp is not None:
+                # Its HP on its last bar: 1.0 while there is one more below the bar shown
+                bar = boss_bar(self.device.image)
+                boss_hp = bar.last if bar is not None else None
+                if bar is not None:
                     boss_seen += 1
+                    boss_was_read = boss_was_read or boss_hp is not None
                     now = time.time()
                     if boss_confirmed_normal < 2 and (
                         boss_seen <= 2 or boss_shiny_hits > 0 or now - boss_name_checked_at >= BOSS_NAME_OCR_INTERVAL
@@ -681,14 +687,20 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
                             boss_confirmed_normal += 1
                     if catch_hp > 0 and boss_hp is not None and 0.0 < boss_hp <= catch_hp:
                         self.control_release()
+                        catch_looks += 1
+                        if catch_looks < 2:
+                            # An effect over its dots or its bar shows on one look
+                            continue
                         if self.is_auto_fighting():
                             # Take control from native auto battle without hitting the boss
                             self.joystick_hold(dx=0, dy=JOYSTICK_RADIUS, duration=0.1)
                         logger.info(f'Boss HP {boss_hp:.1%} <= catch_hp {catch_hp:.1%}, ready for Star-link')
                         result = 'catch_ready'
                         break
+                    catch_looks = 0
                 else:
                     boss_seen = 0
+                    catch_looks = 0
 
                 bars = enemy_bars(self.device.image)
                 # Dedicated WorldBoss arenas already enforce 40m census (`field_special_kibo`) and shiny-name OCR;
@@ -709,14 +721,10 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
                 last_plates = plates
                 if combo:
                     combo_ever_seen = True
-                boss_active = any_boss_hp is not None and boss_seen >= 2
-                if boss_hp is not None:
-                    last_boss_hp = boss_hp
-                elif boss_layer_hp is not None:
-                    # Upper HP layer of a multi-bar WorldBoss (`hpIndex="4|7"`): >=1 full red bar remains below
-                    last_boss_hp = 1.0
-                eff_final_hp = boss_hp if boss_hp is not None else (1.0 if boss_layer_hp is not None else last_boss_hp)
-                if catch_hp > 0 and eff_final_hp is not None:
+                boss_active = bar is not None and boss_seen >= 2
+                eff_final_hp = boss_hp
+                boss_unknown = catch_hp > 0 and boss_hp is None and (bar is not None or boss_was_read)
+                if catch_hp > 0 and eff_final_hp:
                     # The HP of a boss only goes down: a frame read as an upper bar (1.0) after its last bar showed
                     # 15 % let ultimates go and killed it (live 12-21, twice)
                     lowest_boss_hp = min(lowest_boss_hp, eff_final_hp)
@@ -728,7 +736,7 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
                 if (
                     not primary_active
                     and boss is not None
-                    and (catch_hp <= 0 or (eff_final_hp is not None and eff_final_hp > catch_hp + 0.05))
+                    and (catch_hp <= 0 or boss_was_read)
                     and fought
                     and not plates
                     and self.is_field_locked_on()
@@ -799,6 +807,22 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
                     if boss is None and self.field_far_walk(bars):
                         self._manual_locked = False
                         continue
+                    if boss_unknown:
+                        # The value of a look before says nothing about the hits since: 85.8 % stayed in the log while
+                        # the bar fell to 2 % (live 12-22, 阿玛尔蒂亚)
+                        self.control_release()
+                        if auto:
+                            # Native auto battle hits on, a push of the joystick takes over from it
+                            self.joystick_hold(dx=0, dy=JOYSTICK_RADIUS, duration=0.1)
+                        if not boss_unread.started():
+                            boss_unread.start()
+                            if bar is None and not self.is_field_locked_on():
+                                self.field_tap(FIGHT_LOCKON)
+                        elif boss_unread.reached():
+                            logger.warning(f'HP of the boss not readable for {BOSS_UNREAD_SECONDS}s, no more hits')
+                            break
+                        continue
+                    boss_unread.clear()
                     if boss is not None and (catch_hp <= 0 or eff_final_hp is None or eff_final_hp > catch_hp + 0.05):
                         now_gap = time.time()
                         if (
@@ -811,11 +835,11 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
                             self._manual_locked = True
                         if combo:
                             boss_no_hit.clear()
-                        elif combo_ever_seen and (any_boss_hp is not None or boss_locked):
+                        elif combo_ever_seen and (bar is not None or boss_locked):
                             if not boss_no_hit.started():
                                 boss_no_hit.start()
                             elif boss_no_hit.reached():
-                                hp_disp = f'{any_boss_hp:.1%}' if any_boss_hp is not None else 'phase2-locked'
+                                hp_disp = f'{bar.ratio:.1%}' if bar is not None and bar.ratio is not None else '?'
                                 logger.info(
                                     f'Boss HP {hp_disp} with no hits landing for >=2.4s: '
                                     f'closing gap onto target'
@@ -870,7 +894,7 @@ class FieldCombat(CombatState, CombatTeam, CombatController):
                 # creature that does not fight is never attacked to start one, except enemies the caller knows of
                 # (provoke), and then never with a kibo plate in sight
                 if not engage.reached():
-                    if provoke and not plates and not last_plates:
+                    if provoke and not plates and not last_plates and not boss_unknown:
                         if not locked:
                             self.field_tap(FIGHT_LOCKON)
                             locked = True

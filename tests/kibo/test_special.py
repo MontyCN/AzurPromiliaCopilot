@@ -160,7 +160,7 @@ class TestFight:
         monkeypatch.setattr(main, 'field_special_marker', lambda: gone)
         if gone:
             # The fight goes on after it
-            monkeypatch.setattr('tasks.combat.field.boss_hp_ratio', lambda image: pytest.fail('went on'))
+            monkeypatch.setattr('tasks.combat.field.boss_bar', lambda image: pytest.fail('went on'))
             with pytest.raises(pytest.fail.Exception):
                 main.field_fight(provoke=True)
         else:
