@@ -238,12 +238,10 @@ class TestShiny:
         main.left[ticket.id] = 2
         shown, move, start = main.page, main.move, main.shop_scan_start
         main.page = lambda: [g for g in shown() if g != ticket]
-        calls = []
 
         def faulty(forward):
             if not forward:
                 return move(forward)
-            calls.append(forward)
             if fault == 'stuck' or fault == 'end' and main.index > 8:
                 return False
             if fault == 'jump' and main.index == 2:
@@ -253,7 +251,6 @@ class TestShiny:
         if fault == 'top':
             main.shop_scan_start = lambda grid: setattr(main, 'shiny_top', False)
         for date in (23, 24, 25):
-            calls.clear()
             day.time = day.time.replace(day=date)
             main.shiny_trade(CONF)
             data = day.file['shops']['shiny']['cn']

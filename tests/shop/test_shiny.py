@@ -516,7 +516,6 @@ class TestWhole:
     @pytest.fixture
     def scan(self, clock, monkeypatch):
         def run(fault):
-            monkeypatch.setattr(draggable_list.DragList, 'slow', False)
             monkeypatch.setattr('tasks.shop.shiny.known_player_level', lambda config, default=0: 60)
             main = ShinyShop(Config('template'), device=LongList(clock, fault))
             # Only the pictures are of interest: the names are fine in every scan
