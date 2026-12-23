@@ -147,7 +147,7 @@ class PastureAim:
             # Grass animation makes frames fresh even while the old view is still buffered.
             previous, _, _, requested = correction
             gain = (previous - (self.target - yaw)) / requested
-            if not .45 <= gain <= 2.8:
+            if not .3 <= gain <= 2.:
                 return None
         direction = math.radians(self.target - yaw)
         depth = 3. + distance * math.cos(direction)

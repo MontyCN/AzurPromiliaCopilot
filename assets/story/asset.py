@@ -34,6 +34,17 @@ STORY_HIDE = Asset(
         ),
     )
 )
+# Icon of a line to choose in a dialogue, one per choice on the right
+STORY_OPTION = Asset(
+    path=_path_, name='STORY_OPTION',
+    search=(800, 120, 900, 600),
+    template=lambda: (
+        Template(
+            area=(838, 353, 864, 373), color=(182, 192, 211)
+            # source='~172915_a25_talk_a.webp'
+        ),
+    )
+)
 # Unticked checkbox 本次登录不再提示 of the skip dialog, only the circle takes the tap, its label does not
 STORY_REMIND_OFF = Asset(
     path=_path_, name='STORY_REMIND_OFF',

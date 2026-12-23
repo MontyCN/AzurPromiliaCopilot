@@ -1122,3 +1122,51 @@ class TestRoadDecayAndRobustness:
         assert cloud['climb_eff'] < 1.0
         assert cloud['cliff_margin_m'] > android['cliff_margin_m']
         assert cloud['climb_dt_cap'] < android['climb_dt_cap']
+
+
+class TestUnknownRide:
+    @image('map/control/hud_riding.webp')
+    def test_gets_off(self, main: MapControl):
+        """
+        12-23 14:31: a late tap on the mount button left her riding, the walk went on with the speeds on foot
+        (23 of 49 moves above 6 m/s) and circled the npc for 5.5 min
+        """
+        import time
+        seen = []
+
+        class Joystick:
+            camera = 0.
+
+            def steer(self, bearing, run=False):
+                seen.append('steer')
+
+            def release(self):
+                seen.append('release')
+
+        class Result:
+            local = True
+            camera = rotation = None
+            position = (0., 0.)
+
+        class Tracker(FakeTracker):
+            def update(self, image, now=None, rotation=True):
+                return Result()
+
+        def mount_set(ride):
+            seen.append(('mount', ride))
+            main.device.image = main.device.image * 0
+            Result.position = (0., 59.9)
+            return True
+
+        main.__dict__['minimap'] = Tracker((0., 0.))
+        main.__dict__['joystick'] = Joystick()
+        main.map_screenshot = lambda: time.time()
+        main.is_in_main = lambda: True
+        main.mount_set = mount_set
+        main.device.stuck_record_clear = main.device.click_record_clear = lambda: None
+        main.nav_riding = False
+        assert main._goto(Waypoint((0., 60.)), end=True) == ['arrive']
+        assert seen.count(('mount', False)) == 1
+        assert main.nav_stats['unknown_ride'] == 1
+        # On foot from there on, it is looked at once and not again
+        assert not main.nav_riding

@@ -54,7 +54,8 @@ CrisisKey:
   args:
     Value:
       value: 0
-      range: "0~10"
+      # x/10, but more is a normal state: 11/10 on 12-23
+      range: "0~99"
 
 # 异辉晶钥石, the keys of the surprise crisis stages
 CrisisKeySurprise:
@@ -63,7 +64,7 @@ CrisisKeySurprise:
   args:
     Value:
       value: 0
-      range: "0~5"
+      range: "0~99"
 
 # 秘虹晶
 Crystal:

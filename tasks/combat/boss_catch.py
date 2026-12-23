@@ -4,7 +4,7 @@ WorldBoss / elite top HP bar meter, shiny/special boss guard, and weaken-and-cat
 Verified against 3325092 client tables (`world_bosses.json`, `pet.json`, `cellBattleBossHp.lua`,
 `petManager.lua`) and calibrated against real combat screenshots in `collection/combat/`:
 - Top boss HP bar (`cellBattleBossHp`): x=434..845 (412 px), y=47..54 (8 px), with the Star-link card
-  threshold tick overlaid at `catch_hp / 10000` for catchable open-world bosses & elites.
+  threshold tick on the last bar of catchable open-world bosses & elites, see `boss_catch_hp_ratio`.
 - Boss / species name above the bar (`OCR_BOSS_NAME`): displays `pet.nameSp` (`异色...`) / special
   variant names when a special/shiny boss spawns.
 - Catchable open-world bosses/elites: 26/27 in `WorldBoss` (`pet > 0` and `catch_hp > 0`); `1001001 巨刺凶鸟`
@@ -22,6 +22,7 @@ from alasio.ext import env
 from alasio.logger import logger
 
 from assets.kibo.catch.asset import STARLINK_SUCCESS
+from module.base.private import privacy_mask
 from module.base.words import has_any_word
 from module.ocr.ocr import Ocr
 from tasks.kibo.card import CARDS, FAMILIES
@@ -31,6 +32,17 @@ from tasks.kibo.stock import CardStockRecord
 # Top boss / elite HP bar (`cellBattleBossHp`), 412 px wide by 8 px tall
 BOSS_HP_BAR = (434, 47, 845, 54)
 BOSS_HP_WIDTH = BOSS_HP_BAR[2] - BOSS_HP_BAR[0] + 1
+# Its light outline: step from the row inside to the row outside, and the share of the width that has it. 1,185 bars
+# have 0.39 and more (all but 5 over 0.6), other screens up to 0.17
+BOSS_OUTLINE_STEP = 22
+BOSS_OUTLINE_SHARE = 0.35
+# Lightest a column of the empty part gets, over a white sky
+BOSS_TRACK_LIGHT = 200
+# Widest the card mark covers, and the white rest a big hit leaves behind the fill for a moment
+BOSS_MARK_WIDTH = 26
+BOSS_HIT_WIDTH = 60
+# The dots of a boss with two bars
+BOSS_LIFE_DOTS = ((828, 29), (845, 29))
 # Name above the top boss HP bar (element icon sits to the left of the name)
 OCR_BOSS_NAME = (480, 14, 800, 44)
 # Stage 2 throttling window: tap gently while `catch_hp < hp <= catch_hp + STAGE2_MARGIN`
@@ -52,130 +64,140 @@ BOSS_CARDS = tuple(
 _CJK_RE = re.compile(r'[^\u4e00-\u9fff\u3041-\u3096\u30a1-\u30fa\u30fc\u3005]')
 
 
-def boss_hp_ratio(image):
+@dataclass(frozen=True)
+class BossBar:
     """
-    Measure the top boss/elite HP bar fill ratio in [0.0, 1.0].
+    The HP bar at the top of the screen, see boss_bar()
 
-    Handles the Star-link card threshold tick icon overlaid on the bar at `catch_hp` (which covers ~19 px
-    of red fill while leaving red pixels both left and right of the tick when HP > catch_hp).
+    Attributes:
+        ratio (float | None): Fill of the bar shown, 0.0 to 1.0, None if it cannot be told: something covers it, or it
+            still slides in
+        lives (int): Bars left, this one included. 0 if the dots cannot be told
+        shield (bool): If a shield lies over it. The HP below it stay readable
+    """
+    ratio: float | None
+    lives: int = 1
+    shield: bool = False
+
+    @property
+    def last(self):
+        """
+        Returns:
+            float | None: Fill of the last bar, 1.0 while a whole one is left below the one shown. None if it cannot be
+                told
+        """
+        if not self.lives:
+            return None
+        return 1. if self.lives > 1 else self.ratio
+
+
+def _boss_bar_offset(image):
+    """
+    Returns:
+        int | None: Pixels the bar is off its place (a hit shakes it), None if there is no bar
+
+    The empty part of the bar is see-through and only 30 % darker than what is behind it, so nothing about its colour
+    says that a bar is there. Its light outline does: the row outside stands out from the row inside on any background.
+    """
+    light = image[40:62, 440:840].max(axis=2).astype(np.int16)
+    for dy in (0, 1):
+        top = (light[3 + dy] - light[5 + dy] >= BOSS_OUTLINE_STEP).mean()
+        bottom = (light[18 + dy] - light[15 + dy] >= BOSS_OUTLINE_STEP).mean()
+        if min(top, bottom) >= BOSS_OUTLINE_SHARE:
+            return dy
+    return None
+
+
+def _boss_bar_lives(image, dy):
+    """
+    Returns:
+        int: Bars left by the dots right above the bar: a red one per bar left, the right one goes out first. A boss
+            with a single bar has none. 0 if an effect covers them
+    """
+    cores = [np.median(image[y - 2 + dy:y + 3 + dy, x - 2:x + 3].reshape(-1, 3).astype(np.int16), axis=0)
+             for x, y in BOSS_LIFE_DOTS]
+    left, right = (r >= 190 and r - g >= 80 and r - b >= 70 for r, g, b in cores)
+    if left and right:
+        return 2
+    if right or left and cores[1].max() > BOSS_TRACK_LIGHT:
+        # The right one is never the last one, and is dark once it is out
+        return 0
+    return 1
+
+
+def boss_bar(image):
+    """
+    Read the HP bar of a boss or elite at the top of the screen.
+
+    A boss with several bars (`hpIndex` of its enemy row, 「3|7」 are 30 % and 70 % of its HP) loses them one after the
+    other: each looks the same, and the next one starts full.
 
     Args:
         image (np.ndarray | None): 1280x720 RGB screenshot
 
     Returns:
-        float | None: Fill ratio 0.0..1.0 if the top boss HP bar is visible, None otherwise
+        BossBar | None: None if there is no such bar
     """
-    if image is None or len(image.shape) < 3 or image.shape[0] < 60 or image.shape[1] < 855:
+    if image is None or len(image.shape) < 3 or image.shape[0] < 75 or image.shape[1] < 860:
         return None
-    x1, y1, x2, y2 = BOSS_HP_BAR
-    bar = image[y1:y2 + 1, x1:x2 + 1].astype(np.int16)
-    r, g, b = bar[..., 0], bar[..., 1], bar[..., 2]
-    red_px = (r > 155) & (r - g > 65) & (r - b > 65)
-    red_cols = red_px.sum(axis=0) >= 4
-    dark_px = (bar.max(axis=2) < 115) & (r - b <= 50)
-    dark_cols = dark_px.sum(axis=0) >= 4
-    # Must span the 412 px boss track (allowing ~25 px for the card tick / hit flash)
-    if int((red_cols | dark_cols).sum()) < 375:
+    dy = _boss_bar_offset(image)
+    if dy is None:
         return None
-    # Left ornament diamond cap is brighter than the frame notch separating it from the bar
-    cap = int(image[49:53, 428:431].max())
-    notch = float(image[49:53, 432:435].mean())
-    if cap < 120 or cap - notch < 25:
-        return None
-    # Bright stagger underline bar at y=57..58 below the dark lower border y=55..56
-    stagger = float(image[57:59, 440:840].mean())
-    border_bot = float(image[55:57, 440:840].mean())
-    if stagger - border_bot < 15:
-        return None
+    lives = _boss_bar_lives(image, dy)
+    x1, _, x2, _ = BOSS_HP_BAR
+    middle = image[49 + dy:53 + dy, x1:x2 + 1].astype(np.int16)
+    r, g, b = middle[..., 0], middle[..., 1], middle[..., 2]
+    # The track lets 70 % of the light through: what is behind it never gets as light as the fill. The brush strokes of
+    # a boss that gets angry, drawn over the bar, have no blue at all
+    fill = ((r >= 205) & (r - g >= 65) & (r - b >= 65) & (b >= 45)).sum(axis=0) >= 3
+    track = np.median(middle.max(axis=2), axis=0) <= BOSS_TRACK_LIGHT
+    xs = np.where(fill)[0]
+    if not len(xs):
+        return BossBar(0. if track.mean() >= 0.8 else None, lives)
+    end = int(xs[-1])
+    gaps = np.diff(xs, prepend=-1) - 1
+    # The card mark at the catch HP is one gap of up to 22 columns, the cracks of a shield are many
+    solid = len(xs) / (end + 1 - min(int(gaps.max()), BOSS_MARK_WIDTH))
+    shield = solid < 0.93 and gaps.max() <= 45 and bool(
+        np.median(image[47 + dy:55 + dy, 428:437].min(axis=2), axis=0).max() >= 205)
+    if not shield:
+        # Slides in from the middle, or an effect covers a part of it
+        if xs[0] > 25 or solid < 0.93 or gaps.max() > BOSS_MARK_WIDTH:
+            return BossBar(None, lives)
+        # Behind the fill comes the track, or the white rest of the hit first. Anything else hides where it ends
+        rest = track[end + 1:end + 1 + BOSS_HIT_WIDTH]
+        if len(rest) >= 12 and np.convolve(rest, np.ones(4), 'valid').max() < 4:
+            return BossBar(None, lives)
+    return BossBar(round((end + 1) / BOSS_HP_WIDTH, 4), lives, shield)
 
-    if red_cols.any():
-        xs = np.where(red_cols)[0]
-        if xs[0] > 25:
-            return None
-        # Allow a single <=30 px gap for the Star-link card threshold tick icon inside the red bar
-        end = int(xs[0])
-        for idx in xs[1:]:
-            idx_i = int(idx)
-            if idx_i - end <= 30:
-                end = idx_i
-            else:
-                break
-        filled = np.zeros(len(red_cols), dtype=bool)
-        filled[:end + 1] = red_cols[:end + 1]
-        if int(filled.sum()) >= 5:
-            fill_luma = float(bar[:, filled].max(axis=2).mean())
-            edge_top = float(image[45, x1:x2 + 1][filled].max(axis=1).mean())
-            edge_bot = float(image[56, x1:x2 + 1][filled].max(axis=1).mean())
-            if fill_luma - max(edge_top, edge_bot) < 40:
-                return None
-        if end + 35 < BOSS_HP_WIDTH:
-            # Reject upper orange-red layers (`hpIndex="4|7"`) draining over a colored lower bar (e.g. `[52, 84, 126]`
-            # in `result.webp`), while preserving translucent empty tracks over sky (`[58, 65, 92]` in `hp_blue.webp`).
-            right_med = np.median(bar[:, end + 30:, :], axis=(0, 1))
-            if float(right_med.max()) >= 115.0 or float(right_med.max() - right_med.min()) >= 45.0:
-                return None
-        return round(min(max((end + 1) / float(BOSS_HP_WIDTH), 0.0), 1.0), 4)
-    return 0.0
+
+def boss_hp_ratio(image):
+    """
+    Fill of the last bar of a boss or elite: what the catch HP is compared with.
+
+    Args:
+        image (np.ndarray | None): 1280x720 RGB screenshot
+
+    Returns:
+        float | None: 0.0 to 1.0, 1.0 while a whole bar is left below the one shown. None if there is no bar or it
+            cannot be told, see boss_bar() for which
+    """
+    bar = boss_bar(image)
+    return None if bar is None else bar.last
 
 
 def boss_active_layer_ratio(image):
     """
-    Measure the active top HP layer fill ratio in ``[0.0, 1.0]`` across multi-bar World Bosses
-    (e.g. ``hpIndex="4|7"`` / ``"3|7"`` where an Orange/Yellow/Green/Blue/Purple upper bar drains
-    over a colored lower bar instead of a dark empty track).
+    Fill of the bar shown, whichever it is: falls with every hit, and jumps up when the next bar starts.
 
-    Unlike ``boss_hp_ratio`` (which intentionally stays ``1.0`` until the final Red bar exposes the
-    dark empty track so ``catch_hp`` never stops early on an upper bar), ``boss_active_layer_ratio``
-    tracks the active upper bar boundary so ``CombatController`` never falsely declares HP-lock
-    while an upper bar is actively draining.
+    Args:
+        image (np.ndarray | None): 1280x720 RGB screenshot
+
+    Returns:
+        float | None: 0.0 to 1.0, None if there is no bar or it cannot be told
     """
-    if image is None or len(image.shape) < 3 or image.shape[0] < 60 or image.shape[1] < 855:
-        return None
-    cap = int(image[49:53, 428:431].max())
-    notch = float(image[49:53, 432:435].mean())
-    if cap < 120 or cap - notch < 25:
-        return None
-    stagger = float(image[57:59, 440:840].mean())
-    border_bot = float(image[55:57, 440:840].mean())
-    if stagger - border_bot < 15:
-        return None
-    x1, y1, x2, y2 = BOSS_HP_BAR
-    bar = image[y1:y2 + 1, x1:x2 + 1].astype(np.float32)
-    chroma = bar.max(axis=2) - bar.min(axis=2)
-    color_cols = ((bar.max(axis=2) > 125) & (chroma > 45)).sum(axis=0) >= 4
-    dark_cols = ((bar.max(axis=2) < 115) & (bar[..., 0] - bar[..., 2] <= 50)).sum(axis=0) >= 4
-    if int((color_cols | dark_cols).sum()) < 375:
-        return None
-    if int(dark_cols.sum()) >= 20:
-        base = boss_hp_ratio(image)
-        if base is not None:
-            return base
-        if not color_cols.any():
-            return 0.0
-        xs = np.where(color_cols)[0]
-    else:
-        left_rgb = np.median(bar[:, 4:24, :], axis=(0, 1))
-        right_rgb = np.median(bar[:, -24:-4, :], axis=(0, 1))
-        diff = left_rgb - right_rgb
-        if float(np.linalg.norm(diff)) < 32.0:
-            base = boss_hp_ratio(image)
-            return base if base is not None else 1.0
-        col_rgb = np.median(bar, axis=0)
-        mid = 0.5 * (left_rgb + right_rgb)
-        upper_cols = ((col_rgb - mid) @ diff) >= 0.0
-        if not upper_cols.any():
-            return 1.0
-        xs = np.where(upper_cols)[0]
-    if xs[0] > 25:
-        return None
-    end = int(xs[0])
-    for idx in xs[1:]:
-        idx_i = int(idx)
-        if idx_i - end <= 30:
-            end = idx_i
-        else:
-            break
-    return round(min(max((end + 1) / float(BOSS_HP_WIDTH), 0.0), 1.0), 4)
+    bar = boss_bar(image)
+    return None if bar is None else bar.ratio
 
 
 def boss_name_ocr(image):
@@ -261,12 +283,17 @@ def is_boss_catchable(boss):
 
 def boss_catch_hp_ratio(boss):
     """
-    HP threshold ratio `(0.0..1.0)` at or below which `boss` becomes catchable (`boss.catch_hp / 10000`).
+    Fill of the last HP bar `(0.0..1.0)` at or below which `boss` becomes catchable, where the game draws its card mark.
+    `boss.catch_hp` is a share of the whole HP, the last of several bars holds only a part of it (阿玛尔蒂亚 「3|7」:
+    18 % of the whole are 25.7 % of the bar).
     Returns 0.0 if `boss` is None or uncatchable.
     """
     if not is_boss_catchable(boss):
         return 0.0
-    return round(float(boss.catch_hp) / 10000.0, 4)
+    ratio = float(boss.catch_hp) / 10000.0
+    if boss.hp_bars:
+        ratio *= sum(boss.hp_bars) / boss.hp_bars[-1]
+    return round(min(ratio, 1.0), 4)
 
 
 def _stock_known_for_pool(stock_record, pool):
@@ -369,7 +396,7 @@ def mask_and_save_boss_screenshot(image, prefix='shiny_boss'):
         folder = os.path.join(str(env.PROJECT_ROOT), 'log', 'bug')
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, f'{prefix}_{time.strftime("%Y%m%d_%H%M%S")}.webp')
-        image_save(path, masked)
+        image_save(path, privacy_mask(masked))
         logger.warning(f'Saved masked boss screenshot: {path}')
         return path
     except Exception as e:
@@ -430,8 +457,8 @@ class BossCatchMixin:
         on_shiny=None,
     ):
         """
-        Weaken a catchable open-world boss/elite to `boss.catch_hp` with 2-stage attack throttling,
-        enforcing the zero-attack shiny/special guard, then switch into in-battle Star-link mode
+        Weaken a catchable open-world boss/elite to its card mark (`boss_catch_hp_ratio`) with 2-stage attack
+        throttling, enforcing the zero-attack shiny/special guard, then switch into in-battle Star-link mode
         and throw `boss`-tier Star-link cards (`4/6/5/9`, never `1000091`).
 
         Args:
@@ -462,6 +489,7 @@ class BossCatchMixin:
         target_hp = boss_catch_hp_ratio(boss)
         throws_spent = 0
         throw_results = []
+        first_card_hp = None
         shiny_starlink = False
         skip_next_weaken = False
         realigns = 0
@@ -539,6 +567,8 @@ class BossCatchMixin:
                         throw_results=throw_results,
                     )
 
+                if not throws_spent:
+                    first_card_hp = boss_hp_ratio(self.device.image)
                 remaining = max(1, max_throws - throws_spent)
                 catch_res = self.catch(
                     card=card,
@@ -606,7 +636,8 @@ class BossCatchMixin:
                     )
 
                 # Back on world HUD after escape/knockback: wait briefly for the top boss HP bar (or catch notice)
-                hp = boss_hp_ratio(self.device.image)
+                bar = boss_bar(self.device.image)
+                hp = bar.last if bar is not None else None
                 if hp is None and hasattr(self.device, 'screenshot'):
                     # The bar comes back once the camera is on the boss again (live 12-21: 森彩灵蝶 left at 12 %
                     # after 1.5 s without its bar); locking on is no attack
@@ -628,13 +659,14 @@ class BossCatchMixin:
                             )
                         if not hasattr(self, 'loop'):
                             self.device.screenshot()
-                        hp = boss_hp_ratio(self.device.image)
+                        bar = boss_bar(self.device.image)
+                        hp = bar.last if bar is not None else None
                         if hp is not None or hp_wait.reached():
                             break
                         if not relocked and hasattr(self, 'is_field_locked_on') and hasattr(self, 'loop'):
                             relocked = True
                             self.boss_lock_camera()
-                if hp is None:
+                if bar is None:
                     last_entry = self.throws_log[-1] if getattr(self, 'throws_log', None) else {}
                     if last_entry.get('result') == 'hit_failed' and float(last_entry.get('rate') or 0.0) >= 99.0:
                         logger.info(
@@ -685,13 +717,20 @@ class BossCatchMixin:
                         )
                     shiny_starlink = True
                     continue
-                if not shiny_starlink and hp > target_hp:
+                if hp is None:
+                    # It is there, how much is left cannot be told: cards, no more hits
+                    logger.info(f'Boss {boss.cn} escaped, its HP is not readable')
+                elif not shiny_starlink and hp > target_hp:
                     logger.info(f'Boss {boss.cn} escaped with HP {hp:.1%} > {target_hp:.1%}, re-weakening')
                     skip_next_weaken = False
                     continue
                 skip_next_weaken = True
         finally:
             self.combat_enemies = ()
+            if throws_spent:
+                hp = 'unread' if first_card_hp is None else f'{first_card_hp:.1%}'
+                logger.attr('BossCatchCost',
+                            f'{boss.cn}: {throws_spent} cards, first at HP {hp} (mark {target_hp:.1%})')
 
         return BossCatchOutcome(
             status='escaped',

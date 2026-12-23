@@ -1,6 +1,7 @@
 """
 log/error/<time>_<config>.zip, what players post when something fails.
 """
+import io
 import os
 import platform
 import zipfile
@@ -9,6 +10,7 @@ from alasio.ext.cache import cached_property_threadsafe
 from alasio.logger.error import ErrorZipWriter, extract_last_task
 
 from module.base.lang import game_lang
+from module.base.private import hide_names
 from module.pause import apc_version
 
 
@@ -52,4 +54,6 @@ class ErrorZip(ErrorZipWriter):
     def add_log(self, file, arcname='log.txt'):
         with self.zipfile.open(arcname, mode='w') as target_fd:
             target_fd.write(f'{self.header}\n'.encode())
-            extract_last_task(file, target_fd)
+            task = io.BytesIO()
+            extract_last_task(file, task)
+            target_fd.write(hide_names(task.getvalue()))

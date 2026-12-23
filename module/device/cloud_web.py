@@ -42,7 +42,7 @@ from module.device.cloud_patch import (
     patch_cloudgame_js,
     resolve_cloudgame_url,
 )
-from module.device.control import TouchBuilder, ensure_int, ensure_time, insert_swipe, point2str
+from module.device.control import TouchBuilder, drag_wait, ensure_int, ensure_time, insert_swipe, point2str
 from module.device.device import StuckAndClickMixin
 from module.device.screenshot import SCREEN_SIZE, limit_in
 from module.exception import (
@@ -888,6 +888,51 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
             elif kind == 'wait':
                 time.sleep(payload / 1000.0)
 
+    @staticmethod
+    def _touch_mark(button, margin=3) -> dict:
+        """
+        Args:
+            button (Button): Looked for where it matched last
+            margin (int): px around that place
+        """
+        first = button.templates[0].button
+        dx, dy = button.button[0] - first[0], button.button[1] - first[1]
+        templates = []
+        for t in button.templates:
+            h, w = t.image_luma.shape[:2]
+            templates.append({
+                'x': int(t.area[0] + dx), 'y': int(t.area[1] + dy), 'w': w, 'h': h,
+                'luma': base64.b64encode(np.ascontiguousarray(t.image_luma).tobytes()).decode(),
+            })
+        return {'similarity': min(t.similarity for t in button.templates), 'margin': margin, 'templates': templates}
+
+    def touch_down_on(self, x, y, button, off=None, contact=0) -> bool:
+        """
+        Put a finger down only if the page sees `button` in the video right then. Live 12-23, six touches: sent 95 to
+        255 ms after the frame, 402 to 871 ms after the screenshot was begun; the way of the picture and of the touch
+        through the stream comes on top. Less, not nothing: what changes in between is not seen. Only here, a touch
+        over ADB or the native cloud client has no such look. A stream that stands still gets no touch.
+
+        Args:
+            x, y: Where
+            button: Matched on the last screenshot, no touch without it in the video, at the same place
+            off: The page takes the finger up by itself when this shows on two frames in a row
+            contact (int):
+
+        Returns:
+            bool: If the finger is down
+        """
+        args = [int(contact), int(x), int(y), self._touch_mark(get_button(button)),
+                self._touch_mark(get_button(off)) if off is not None else None]
+        res = self._eval(f'window.__apcBridge.guardedDown({", ".join(json.dumps(a) for a in args)})',
+                         await_promise=True, timeout=8.0) or {}
+        gap = res.get('gap')
+        logger.info(f'Touch on {button} in the video: {"down" if res.get("down") else "not sent"}, '
+                    f'similarity {res.get("similarity") or 0:.2f}'
+                    + (f', {gap:.0f} ms after the frame' if gap is not None else '')
+                    + ('' if res.get('fresh') else ', no new frame'))
+        return bool(res.get('down'))
+
     def maatouch_send(self, builder: TouchBuilder) -> None:
         """Compatibility alias for any code calling maatouch_send directly."""
         self.touch_send(builder)
@@ -1004,17 +1049,18 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
         end_point = start_point + vector
         self.swipe(start_point, end_point, duration=duration, name=name, distance_check=distance_check)
 
-    def drag(self, p1, p2, point_random=(-10, -10, 10, 10), name='DRAG') -> None:
+    def drag(self, p1, p2, point_random=(-10, -10, 10, 10), name='DRAG', slow=False) -> None:
         self.handle_control_check(name)
         p1, p2 = ensure_int(*p1), ensure_int(*p2)
         logger.info('Drag %s -> %s' % (point2str(*p1), point2str(*p2)))
         p1_r = np.array(p1) - random_rectangle_point(point_random)
         p2_r = np.array(p2) - random_rectangle_point(point_random)
         points = insert_swipe(p0=p1_r, p3=p2_r, speed=20)
+        wait = drag_wait(points, slow=slow)
         builder = self.touch
-        builder.down(*points[0]).commit().wait(10)
+        builder.down(*points[0]).commit().wait(wait)
         for point in points[1:]:
-            builder.move(*point).commit().wait(10)
+            builder.move(*point).commit().wait(wait)
         builder.move(*p2_r).commit().wait(140)
         builder.move(*p2_r).commit().wait(140)
         builder.up().commit()

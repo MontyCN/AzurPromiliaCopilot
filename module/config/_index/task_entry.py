@@ -81,6 +81,10 @@ class TaskEntryGenerated(AlasioScheduler):
         from tasks.dungeon.dungeon import Dungeon
         Dungeon(config=self.config, device=self.device).run()
 
+    def EventSim(self):
+        from tasks.event.sim.sim import EventSim
+        EventSim(config=self.config, device=self.device).run()
+
     def Explore(self):
         from tasks.explore.explore import Explore
         Explore(config=self.config, device=self.device).run()
@@ -196,6 +200,10 @@ class TaskEntryGenerated(AlasioScheduler):
     def Shop(self):
         from tasks.shop.shop import Shop
         Shop(config=self.config, device=self.device).run()
+
+    def SideQuest(self):
+        from tasks.story.side_story import SideQuest
+        SideQuest(config=self.config, device=self.device).run()
 
     def SpecialExchange(self):
         from tasks.shop.special import SpecialExchange

@@ -419,12 +419,12 @@ def test_11017_passive_member_star_link_after_tags_and_the_special_scan(monkeypa
     states = iter([(3, 0), (4, 0)])
     monkeypatch.setattr(stronghold, '_objectives', lambda *a: next(states))
     ui = Mock()
-    ui.config.KiboCatch.CardReserve = 5
+    ui.config.cross_get = lambda task, group, arg, default: {('KiboCatch', 'CardReserve'): 30}[task, arg]
     ui.catch.return_value = 'caught'
     result = stronghold_catch.catch_passive_member(ui, spec, guard, 4)
     if expected == 'result':
         assert result == ('caught', (3, 0), (4, 0))
-        ui.catch.assert_called_once_with(card='cheapest', reserve=5, throws=camp_catch.THROWS, step_up=False)
+        ui.catch.assert_called_once_with(card='cheapest', reserve=30, throws=camp_catch.THROWS, step_up=False)
     else:
         assert result == expected
         ui.catch.assert_not_called()

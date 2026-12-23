@@ -33,7 +33,6 @@ from tasks.freebies.notice import red_dots
 from tasks.grow.feed import stage_drops
 
 
-
 class EnlargedOcr(Ocr):
     """Small dim text: the names of locked stages on JP are only found in the enlarged image"""
     SCALE = 1.5
@@ -53,6 +52,8 @@ class EnlargedOcr(Ocr):
 
 # Stage page: the names on the banners, a locked one has 未解锁 below its name
 OCR_EVENT_STAGES = EnlargedOcr((55, 270, 800, 440), name='OCR_EVENT_STAGES')
+# Around the middle of one name, to look at one banner again
+EVENT_STAGE_NAME = (-42, -11, 42, 11)
 # The banner right of it is cut off, its lock is not told for sure
 EVENT_STAGE_RIGHT = 720
 EVENT_STAGE_LIST = DragList('EVENT_STAGE_LIST', area=(60, 130, 780, 600), direction='right', drag_vector=(0.4, 0.5),
@@ -88,6 +89,11 @@ class EventStageCombat(EventPage, Combat):
     """
     # The stage page is on the way of other tasks too, it is a ready page only while a stage is fought
     event_stage_running = False
+
+    @property
+    def combat_damage_row(self):
+        # The HUD of these stages has no 1P row, scenery was read there as a digit or two (12-23, 168 reads, 54 s)
+        return not self.event_stage_running
 
     def is_combat_ready(self):
         if self.event_stage_running and self.is_event_stage_page():
@@ -151,6 +157,8 @@ class EventStageRun(EventStageCombat, CombatTeam):
     """
     # Claims of this run
     event_claimed = 0
+    # The banners event_stage_top() saw last, for the selection after it. None: read the list
+    _event_stages_view = None
 
     """
     What is known without the page
@@ -239,7 +247,7 @@ class EventStageRun(EventStageCombat, CombatTeam):
             in: page_event_stage
         """
         def find():
-            shown = self.event_stages_shown(event)
+            shown = self._event_stages_view = self.event_stages_shown(event)
             opened = [index for index, (_, is_open) in shown.items() if is_open]
             best.extend(opened)
             # The first locked one ends the chain
@@ -253,8 +261,28 @@ class EventStageRun(EventStageCombat, CombatTeam):
         logger.attr('EventStageTop', top)
         return top
 
+    def event_stage_banner(self, banner, stage):
+        """
+        Args:
+            banner (ClickButton): From event_stages_shown()
+            stage (EventStage):
+
+        Returns:
+            bool: If the stage is still there, one name takes a fraction of the time of the list
+
+        Pages:
+            in: page_event_stage
+        """
+        x, y = (banner.area[0] + banner.area[2]) // 2, (banner.area[1] + banner.area[3]) // 2
+        x1, y1, x2, y2 = EVENT_STAGE_NAME
+        ocr = EnlargedOcr((x + x1, y + y1, x + x2, y + y2), name='OCR_EVENT_STAGE_NAME')
+        stages = [s for s in EventStage.all() if s.event == stage.event]
+        return EventStage.find_ocr(ocr.ocr_single_line(self.device.image), candidates=stages) == stage
+
     def event_stage_select(self, event, index):
         """
+        The list takes seconds to read: it is read once, and again only after it moved.
+
         Returns:
             EventStage | None: The stage, selected; None if that failed
 
@@ -265,6 +293,8 @@ class EventStageRun(EventStageCombat, CombatTeam):
         stages = {s.index: s for s in EventStage.all() if s.event == event.id}
         stage = stages[index]
         logger.info(f'Event stage {index}: {stage.cn}, level {stage.level}')
+        shown, self._event_stages_view = self._event_stages_view, None
+        clicked = Timer(2, count=2)
         for _ in self.loop(timeout=40, skip_first=True):
             if not self.is_event_stage_page():
                 continue
@@ -272,12 +302,25 @@ class EventStageRun(EventStageCombat, CombatTeam):
                                         candidates=list(stages.values()))
             if title == stage:
                 return stage
-            shown = self.event_stages_shown(event)
+            if clicked.started() and not clicked.reached():
+                # The title follows the click a moment later
+                continue
+            # The list of this very screenshot needs no second look, one name misread must not keep it from the click
+            fresh = not shown
+            if fresh:
+                shown = self.event_stages_shown(event)
             if index in shown:
-                self.click_interval(shown[index][0], interval=2)
+                banner = shown[index][0]
+                if fresh or self.event_stage_banner(banner, stage):
+                    self.device.click(banner)
+                    clicked.reset()
+                else:
+                    logger.info(f'{stage.cn} is not where it was, read the list again')
+                    shown = None
                 continue
             if shown:
                 EVENT_STAGE_LIST.drag(self, forward=index > max(shown))
+                shown = None
         logger.warning(f'Event stage {stage.cn} cannot be selected')
         return None
 

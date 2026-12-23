@@ -37,7 +37,8 @@ def _camp(monkeypatch, pl=10311, readings=(), results=(), special=None, chest=No
     reward = spec.object_world_pos(spec.objects_by_spawner(50030)[0])
     guard = spec.object_world_pos(spec.objects_by_spawner(99010, 99016)[0])
     ui = SimpleNamespace(caught=0, chest_count=0)
-    ui.config = SimpleNamespace(KiboCatch=SimpleNamespace(CardReserve=5))
+    ui.config = SimpleNamespace(
+        cross_get=lambda task, group, arg, default: {('KiboCatch', 'CardReserve'): 5}[task, arg])
     ui.device = SimpleNamespace(image=np.zeros((720, 1280, 3), np.uint8))
     ui.is_in_main = lambda: True
     ui.appear = lambda *a, **k: False

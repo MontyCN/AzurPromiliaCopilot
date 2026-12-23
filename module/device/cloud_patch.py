@@ -443,6 +443,11 @@ APC_RUNTIME_JS = r"""
     for (const op of ops) {
       const kind = op[0];
       const contact = op[1];
+      if (kind === 'd') lifted.delete(contact);
+      // The watch was for the touch of guardedDown() only, this finger is something else from now on
+      if (kind !== 'm' && watched && watched.contact === contact) watched = null;
+      // The watch took this finger up: its moves would drag nothing
+      if (kind === 'm' && lifted.has(contact)) continue;
       if (kind === 'd') {
         ok = dispatchPointer('pointerdown', contact, op[2], op[3]) && ok;
       } else if (kind === 'm') {
@@ -462,6 +467,167 @@ APC_RUNTIME_JS = r"""
     }
     activeContacts.clear();
     primaryContact = null;
+    lifted.clear();
+    watched = null;
+  }
+
+  // A touch that depends on what the video shows at that moment, see CloudWebDevice.touch_down_on(). A mark is
+  // {similarity, margin, templates: [{x, y, w, h, luma}]}, luma in base64, x and y of 1280x720
+  let watched = null;
+  const lifted = new Set();
+  let patchCanvas = null;
+
+  // Waits for the next frame of the video. `fresh` false if none came within `ms`: the stream stands still. A player
+  // that does not tell of its frames (a canvas) is taken as it is after 50 ms, `shown` is null then
+  function nextFrame(video, ms) {
+    return new Promise((resolve) => {
+      const told = typeof video.requestVideoFrameCallback === 'function';
+      const timer = setTimeout(() => resolve({ shown: null, fresh: !told }), told ? ms : 50);
+      if (!told) return;
+      video.requestVideoFrameCallback((now, meta) => {
+        clearTimeout(timer);
+        resolve({ shown: (meta && meta.presentationTime) || now, fresh: true });
+      });
+    });
+  }
+
+  // Brightness of a part of the video. The plane of the decoded frame itself: a small drawImage() with getImageData()
+  // blocks the page for ~105 ms on a host without a GPU, this takes 2-90 ms and blocks nothing
+  async function videoLuma(video, x, y, w, h) {
+    if (typeof VideoFrame === 'function' && video.videoWidth === 1280 && video.videoHeight === 720) {
+      let frame = null;
+      try {
+        frame = new VideoFrame(video);
+        if (/^(I420|NV12)/.test(frame.format || '')) {
+          // Whole blocks of the colour planes
+          const left = x & ~1;
+          const top = y & ~1;
+          const rect = {
+            x: frame.visibleRect.x + left,
+            y: frame.visibleRect.y + top,
+            width: (x + w - left + 1) & ~1,
+            height: (y + h - top + 1) & ~1,
+          };
+          const data = new Uint8Array(frame.allocationSize({ rect }));
+          const { offset, stride } = (await frame.copyTo(data, { rect }))[0];
+          return { data, stride, start: offset + (y - top) * stride + (x - left), blocks: false };
+        }
+      } catch {
+      } finally {
+        if (frame) frame.close();
+      }
+    }
+    try {
+      if (!patchCanvas) patchCanvas = document.createElement('canvas');
+      patchCanvas.width = w;
+      patchCanvas.height = h;
+      const pen = patchCanvas.getContext('2d', { willReadFrequently: true });
+      const k = (video.videoWidth || video.width || 1280) / 1280;
+      pen.drawImage(video, x * k, y * k, w * k, h * k, 0, 0, w, h);
+      const rgba = pen.getImageData(0, 0, w, h).data;
+      const data = new Uint8Array(w * h);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (rgba[i * 4] * 299 + rgba[i * 4 + 1] * 587 + rgba[i * 4 + 2] * 114) / 1000;
+      }
+      return { data, stride: w, start: 0, blocks: true };
+    } catch {
+      return null;
+    }
+  }
+
+  function prepareMark(mark) {
+    for (const t of mark.templates) {
+      const raw = atob(t.luma);
+      let sum = 0;
+      for (let i = 0; i < raw.length; i++) sum += raw.charCodeAt(i);
+      t.values = Float64Array.from(raw, (c) => c.charCodeAt(0) - sum / raw.length);
+      t.norm = Math.sqrt(t.values.reduce((all, v) => all + v * v, 0));
+    }
+    return mark;
+  }
+
+  // Best normed correlation of a template around its place, cv2.TM_CCOEFF_NORMED
+  function bestMatch(luma, t, margin) {
+    const n = t.w * t.h;
+    const row = luma.stride;
+    let best = -1;
+    for (let dy = 0; dy <= 2 * margin; dy++) {
+      for (let dx = 0; dx <= 2 * margin; dx++) {
+        let sum = 0;
+        let square = 0;
+        let cross = 0;
+        for (let j = 0, i = 0; j < t.h; j++) {
+          let p = luma.start + (dy + j) * row + dx;
+          for (let end = i + t.w; i < end; i++, p++) {
+            const v = luma.data[p];
+            sum += v;
+            square += v * v;
+            cross += v * t.values[i];
+          }
+        }
+        const norm = Math.sqrt(Math.max(square - (sum * sum) / n, 0)) * t.norm;
+        if (norm > 0) best = Math.max(best, cross / norm);
+      }
+    }
+    return best;
+  }
+
+  async function markSeen(video, mark) {
+    const m = mark.margin;
+    let similarity = -1;
+    let blocks = false;
+    for (const t of mark.templates) {
+      const luma = await videoLuma(video, t.x - m, t.y - m, t.w + 2 * m, t.h + 2 * m);
+      if (!luma) continue;
+      blocks = luma.blocks;
+      similarity = Math.max(similarity, bestMatch(luma, t, m));
+    }
+    return { seen: similarity >= mark.similarity, similarity, blocks };
+  }
+
+  // The finger goes up by itself on the second new frame in a row that shows the mark
+  async function watchDown(contact, video, off) {
+    const mine = { contact };
+    watched = mine;
+    let hits = 0;
+    while (watched === mine && activeContacts.has(contact)) {
+      const { fresh } = await nextFrame(video, 300);
+      if (!fresh) continue;
+      const { seen, blocks } = await markSeen(video, off);
+      if (watched !== mine || !activeContacts.has(contact)) return;
+      hits = seen ? hits + 1 : 0;
+      if (hits >= 2) {
+        const pos = activeContacts.get(contact);
+        dispatchPointer('pointerup', contact, pos[0], pos[1]);
+        lifted.add(contact);
+        return;
+      }
+      if (blocks) await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+
+  // Down once a new frame shows `on`. Nothing is sent on a picture that is not new
+  async function guardedDown(contact, x, y, on, off) {
+    const video = findVideoEl();
+    if (!video) return { down: false, similarity: -1, gap: null, fresh: 0 };
+    prepareMark(on);
+    if (off) prepareMark(off);
+    let last = -1;
+    let frames = 0;
+    for (let look = 0; look < 3; look++) {
+      const { shown, fresh } = await nextFrame(video, 500);
+      if (!fresh) continue;
+      frames++;
+      const { seen, similarity } = await markSeen(video, on);
+      last = similarity;
+      if (!seen) continue;
+      lifted.delete(contact);
+      const down = dispatchPointer('pointerdown', contact, x, y);
+      const gap = shown === null ? null : performance.now() - shown;
+      if (down && off) watchDown(contact, video, off);
+      return { down, similarity, gap, fresh: frames };
+    }
+    return { down: false, similarity: last, gap: null, fresh: frames };
   }
 
   const MIN_VIDEO_W = 320;
@@ -651,6 +817,7 @@ APC_RUNTIME_JS = r"""
     recoverStream,
     dispatchPointer,
     dispatchBatch,
+    guardedDown,
     releaseAll,
     grabFrame,
     sendKey,

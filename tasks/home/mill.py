@@ -34,7 +34,7 @@ from tasks.home.building import HomeBuildingList
 from tasks.home.feed import PRODUCTION_SATIETY_BUFFER, HomeFeed
 from tasks.home.keywords import HomeBuilding, HomeCooking, HomeFood, HomeProduct, HomeSeed, HomeSellPrice
 from tasks.home.needs import needs_file, needs_load, needs_ref, needs_save
-from tasks.home.panel import DISH_QUALITIES, OCR_PANEL_NAME, PANEL_QUEUE, ProductionPanel
+from tasks.home.panel import DISH_QUALITIES, OCR_PANEL_NAME, ProductionPanel
 
 MILL_ID = 2014
 # Most flours of one row (products.numberLimit), the input box clamps above
@@ -221,7 +221,7 @@ def mill_queue_seconds(finish, after, plan):
     """
     Args:
         finish (list[int]): Seconds left of each row working before the run, see ProductionPanel.panel_finish_times
-        after (list[int]): The same read once the rows are started; a row 等待中 reads 60
+        after (list[int]): The same read once the rows are started; a row 等待中 reads 60 more than the one before it
         plan (list[tuple[MillCard, int]]): Rows started
 
     Returns:
@@ -304,7 +304,7 @@ class HomeMill(ProductionPanel, HomeBuildingList, HomeFeed):
             in: Any
             out: page_home_produce, the finished flours taken
         """
-        self.building_list_enter()
+        self.building_list_open()
         self.building_collect()
         tile = self.building_find(HomeBuilding.find(MILL_ID))
         if tile is None:
@@ -320,7 +320,7 @@ class HomeMill(ProductionPanel, HomeBuildingList, HomeFeed):
         else:
             logger.warning('The panel of the mill did not open')
             return False
-        self.wait_until_stable(PANEL_QUEUE)
+        self.panel_opened(HomeBuilding.find(MILL_ID))
         self.panel_collect()
         return True
 

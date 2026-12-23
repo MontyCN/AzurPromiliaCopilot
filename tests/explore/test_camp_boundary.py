@@ -7,7 +7,7 @@ import pytest
 
 from alasio.base.image.imfile import image_load
 from tasks.explore.minigames import camp_catch
-from tasks.combat.boss_catch import BOSS_HP_BAR, boss_active_layer_ratio, boss_hp_ratio
+from tasks.combat.boss_catch import boss_active_layer_ratio, boss_hp_ratio
 from tasks.combat.enemy import EnemyBar
 from tasks.combat.field import FieldCombat
 from tasks.explore.minigames import camp_boundary, camps
@@ -49,9 +49,8 @@ def encounter(monkeypatch):
 def _boss_frame(layered=False):
     image = image_load('collection/combat/field_elite.webp').copy()
     if layered:
-        x1, y1, x2, y2 = BOSS_HP_BAR
-        image[y1:y2 + 1, x1:x1 + 140] = (232, 92, 48)
-        image[y1:y2 + 1, x1 + 140:x2 + 1] = (52, 84, 126)
+        # The dots of a boss with two bars, an effect over the right one: only the bar shown can be read
+        image[24:35, 823:834], image[24:35, 840:851] = (238, 118, 121), 255
         assert boss_hp_ratio(image) is None and boss_active_layer_ratio(image) is not None
     return image
 

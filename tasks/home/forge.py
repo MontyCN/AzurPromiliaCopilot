@@ -141,11 +141,10 @@ class HomeForge(HomeBuildingList):
             in: Any
             out: page_home_forge, or page_home_building without a 锻造铺
         """
-        self.building_list_enter()
+        self.building_list_open()
         tile = self.building_find(HomeBuilding.find(FORGE_BUILDING))
         if tile is None:
             # placed by HomeBuild once crafted
-            self.building_list_enter()
             return False
         for _ in self.loop(skip_first=False, timeout=20):
             if self.appear(FORGE_CHECK):

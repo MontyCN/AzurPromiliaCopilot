@@ -337,6 +337,7 @@ class ParticleFarm(FieldWorldGuard, FieldCombat, World, ParticleUI):
         plates = super().field_kibo_plates()
         if plates and self._particle_gate is not None:
             plates = self._particle_gate.filter(self, plates)
+            self._field_own = self._particle_gate.own
         return plates
 
     def field_special_kibo(self):

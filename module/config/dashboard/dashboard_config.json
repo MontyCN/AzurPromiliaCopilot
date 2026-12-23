@@ -117,7 +117,7 @@
         "dt": "input-int",
         "value": 0,
         "ge": 0,
-        "le": 10
+        "le": 99
       }
     },
     "CrisisKeySurprise": {
@@ -137,7 +137,7 @@
         "dt": "input-int",
         "value": 0,
         "ge": 0,
-        "le": 5
+        "le": 99
       }
     },
     "Crystal": {

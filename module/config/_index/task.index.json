@@ -441,6 +441,13 @@
     },
     "config": {"task": ["Redeem"], "group": []}
   },
+  "EventSim": {
+    "group": {
+      "Scheduler": {"file": "alasio/alasio_model.py", "cls": "SchedulerU04", "task": "EventSim"},
+      "EventSim": {"file": "reward/reward_model.py", "cls": "EventSim", "task": "EventSim"}
+    },
+    "config": {"task": ["EventSim"], "group": []}
+  },
   "Shop": {
     "group": {
       "Scheduler": {"file": "alasio/alasio_model.py", "cls": "SchedulerEnableU04", "task": "Shop"},
@@ -475,6 +482,13 @@
       "StoryQuest": {"file": "story/story_model.py", "cls": "StoryQuest", "task": "StoryQuest"}
     },
     "config": {"task": ["StoryQuest"], "group": []}
+  },
+  "SideQuest": {
+    "group": {
+      "Scheduler": {"file": "alasio/alasio_model.py", "cls": "SchedulerU04", "task": "SideQuest"},
+      "SideQuest": {"file": "story/story_model.py", "cls": "SideQuest", "task": "SideQuest"}
+    },
+    "config": {"task": ["SideQuest"], "group": []}
   },
   "PresetApply": {
     "group": {

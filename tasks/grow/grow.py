@@ -1,19 +1,23 @@
+from dataclasses import dataclass
+from typing import Dict, Optional, Tuple
+
 from alasio.base.scheduler.task_entry import alasio_task
+from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
 from tasks.daily.activity import ActivityUI
 from tasks.daily.keywords import ActivityQuest_3, ActivityQuest_4, ActivityQuest_5
-from tasks.grow.character import ROSTER_VISIBLE, UNI_PER_EXP
+from tasks.grow.character import ROSTER_VISIBLE, UNI_PER_EXP, Stats
 from tasks.grow.content import content_level
 from tasks.grow.feed import grow_record
-from tasks.grow.keywords import Gear, GrowLine
+from tasks.grow.keywords import Gear, GrowLine, Soul
 from tasks.grow.gear import GEAR_SLOT_IDS, GEAR_SLOTS
 from tasks.grow.kibo import FEED_LIST_Y, GrowKibo
 from tasks.grow.plan import Member, exp_plan, level_targets, plan_exp, spendable, stock_exp, team_target
 from tasks.grow.soul import GrowSoul
+from tasks.grow.star import GrowStar
 from tasks.planner.gear import KEY_CARRY, gear_goals, gear_plan, is_carry
-from tasks.planner.model import UNI
-from tasks.planner.scan import PlannerScan
+from tasks.planner.model import UNI, item_text
 
 # The activity quests of a level-up: 提升1次角色等级, 提升1次灵子等级, 提升1次奇波等级
 QUESTS = {'hero': ActivityQuest_3, 'soul': ActivityQuest_4, 'kibo': ActivityQuest_5}
@@ -22,7 +26,120 @@ QUESTS = {'hero': ActivityQuest_3, 'soul': ActivityQuest_4, 'kibo': ActivityQues
 DAILY_KEEP = 7
 
 
-class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
+@dataclass
+class Seen:
+    """What this run knows of a team member, None for what it has not read or has changed since"""
+    name: Optional[str] = None
+    stats: Optional[Stats] = None
+    # (level, exp)
+    level: Optional[Tuple[int, int]] = None
+    # Level of its kibo
+    kibo: Optional[int] = None
+    # Its 灵子: ((level, cap, exp, exp to the next level), Soul)
+    soul: Optional[Tuple[Tuple[int, int, int, int], Soul]] = None
+
+
+class Grow(GrowKibo, GrowStar, GrowSoul, ActivityUI):
+    """
+    Each part of a team member is read once a run (seen) and again only after the run changed it. On 12-23 a run of 16
+    minutes read the level of three members at Lv80 fifteen times each.
+    """
+
+    @cached_property
+    def seen(self) -> Dict[int, Seen]:
+        """Roster row -> what is known of the team member there"""
+        return {}
+
+    @cached_property
+    def raised(self):
+        """
+        Returns:
+            set[int]: Roster rows of the team members this run made stronger
+        """
+        return set()
+
+    def member(self, row) -> Seen:
+        return self.seen.setdefault(row, Seen())
+
+    def member_look(self, row):
+        """
+        Read all of the tab 详情 of a team member at once.
+
+        Pages:
+            in: Any
+            out: page_character, tab 详情, the character selected
+        """
+        level, exp, name, _, kibo = self.character_detail(row)
+        seen = self.member(row)
+        if level:
+            seen.name, seen.level, seen.kibo = name, (level, exp), kibo
+        seen.stats = self.character_stats_read()
+        logger.attr(f'Stats {row}', seen.stats)
+        return seen
+
+    def member_level(self, row):
+        """
+        Returns:
+            tuple[int, int]: Level and exp of a team member, level 0 if unreadable
+
+        Pages:
+            in: page_character
+            out: page_character
+        """
+        seen = self.member(row)
+        if seen.level is None:
+            self.character_enter()
+            level, exp, _ = self.character_select(row)
+            if not level:
+                return 0, 0
+            seen.level = level, exp
+        return seen.level
+
+    def member_kibo(self, row):
+        """
+        Returns:
+            int: Level of the kibo of a team member, 0 if none
+
+        Pages:
+            in: page_character
+            out: page_character
+        """
+        seen = self.member(row)
+        if seen.kibo is None:
+            self.character_enter()
+            self.character_select(row)
+            seen.kibo = self.character_kibo_level()
+        return seen.kibo
+
+    def member_soul(self, row):
+        """
+        Returns:
+            tuple[tuple[int, int, int, int], Soul | None]: Level, cap, exp and exp to the next level of the 灵子 of a
+                team member, and which one it is
+
+        Pages:
+            in: page_character
+            out: page_character
+        """
+        seen = self.member(row)
+        if seen.soul is None:
+            read, soul = self.soul_peek(row), self.soul_peeked
+            if not read[0] or soul is None:
+                return read, soul
+            seen.soul = read, soul
+        return seen.soul
+
+    def soul_expected(self, row):
+        """
+        Returns:
+            tuple | None: What 装备替换 has to show before the 灵子 of a team member is levelled, as member_soul().
+                None if another member has the same one: the page cannot tell them apart
+        """
+        own = self.member_soul(row)
+        if any(other != row and seen.soul == own for other, seen in self.seen.items()):
+            return None
+        return own
+
     def plan_fn(self, line, goal, reserve, uni_reserve=None, keep_small=0):
         """
         Args:
@@ -102,7 +219,7 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
         """
         members = []
         for row in self.roster_team_rows():
-            level, exp, _ = self.character_select(row)
+            level, exp = self.member_level(row)
             if level:
                 cap = line.level_limit(player_level) if player_level else line.max_level
                 members.append(Member(line=line, level=level, exp=exp, cap=cap, index=row, team=True))
@@ -144,12 +261,16 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
             if member.level >= goal:
                 continue
             logger.info(f'Character {member.index}: Lv{member.level} -> Lv{goal}')
-            self.character_select(member.index)
+            self.character_show(member.index)
+            self.character_enter()
+            self.member(member.index).level = None
             before, after = self.character_level_up(self.plan_fn(
                 line, goal, self.config.Grow.CrystalReserve, self.config.Grow.UniReserve, keep_small=self.daily_keep),
                 what=f'team character row {member.index}')
             member.level = after or member.level
-            leveled |= after > before
+            if after > before:
+                leveled = True
+                self.raised.add(member.index)
             if after < goal:
                 # Out of items or 尤尼, the next member gets nothing either
                 break
@@ -168,8 +289,7 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
         self.character_enter()
         kibo = {}
         for row in self.roster_team_rows():
-            self.character_select(row)
-            level = self.character_kibo_level()
+            level = self.member_kibo(row)
             if level:
                 kibo[row] = level
         if not kibo:
@@ -187,6 +307,7 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
             if level >= target:
                 continue
             self.kibo_team_enter(row)
+            self.member(row).kibo = None
             before, after = self.kibo_feed(self.plan_fn(line, target, self.config.Grow.FruitReserve,
                                                         keep_small=self.daily_keep),
                                            what=f'team kibo of character row {row}')
@@ -226,10 +347,18 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
             return False
         pick = min(candidates, key=lambda m: (m.exp_to_next, m.index))
         logger.info(f'Character {pick.index}: Lv{pick.level} -> Lv{pick.level + 1}, {pick.exp_to_next} exp')
-        self.character_select(pick.index)
-        before, after = self.character_level_up(self.plan_fn(
-            line, pick.level + 1, self.config.Grow.CrystalReserve, self.config.Grow.UniReserve),
-            what=f'daily character row {pick.index}')
+        self.character_show(pick.index)
+        self.character_enter()
+        self.member(pick.index).level = None
+        plan_fn = self.plan_fn(line, pick.level + 1, self.config.Grow.CrystalReserve, self.config.Grow.UniReserve)
+
+        def one_level(panel):
+            if panel.level < pick.level:
+                logger.warning(f'Lv{panel.level} on the panel, Lv{pick.level} read before: another character, stop')
+                return {}
+            return plan_fn(panel)
+
+        before, after = self.character_level_up(one_level, what=f'daily character row {pick.index}')
         return after > before
 
     def grow_daily_soul(self):
@@ -243,7 +372,7 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
         self.character_enter()
         need = {}
         for row in self.roster_team_rows():
-            level, cap, exp, total = self.soul_peek(row)
+            (level, cap, exp, total), _ = self.member_soul(row)
             if level and level < cap and total:
                 need[row] = total - exp
         logger.attr('SoulNextLevel', need)
@@ -257,7 +386,9 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
                                 self.config.Grow.UniReserve)(panel)
 
         row = min(need, key=lambda r: (need[r], r))
-        before, after = self.soul_level_up(row, fn)
+        expected = self.soul_expected(row)
+        self.member(row).soul = None
+        before, after = self.soul_level_up(row, fn, expected=expected)
         return after > before
 
     def grow_queue_kibo(self, player_level) -> bool:
@@ -313,12 +444,12 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
         self.character_enter()
         kibo = {}
         for row in self.roster_team_rows():
-            self.character_select(row)
-            level = self.character_kibo_level()
+            level = self.member_kibo(row)
             if 0 < level < cap:
                 kibo[row] = level
         for row in sorted(kibo, key=lambda r: (kibo[r], r)):
             self.kibo_team_enter(row)
+            self.member(row).kibo = None
             before, after = self.kibo_feed(self.daily_kibo_plan(line), what=f'daily kibo of character row {row}')
             self.kibo_leave()
             if after > before:
@@ -351,10 +482,34 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
     def team_stats(self):
         """
         Returns:
-            dict[int, Stats]: HP / ATK / DEF of each team member (row -> stats)
+            dict[int, Stats]: HP / ATK / DEF of each team member (row -> stats), with the rest of 详情 in seen
         """
         self.character_enter()
-        return {row: self.character_stats(row) for row in self.roster_team_rows()}
+        return {row: self.member_look(row).stats for row in self.roster_team_rows()}
+
+    @cached_property
+    def gear_worn(self):
+        """
+        Returns:
+            dict[int, tuple[GearState, ...]]: Roster row -> the pieces the character wears, as far as read
+        """
+        return {}
+
+    def gear_worn_read(self, row):
+        """
+        Read what a team member wears, its 灵子 is on the same page.
+
+        Pages:
+            in: page_character
+            out: page_character
+        """
+        self.character_show(row)
+        gear = self.equip_peek()[1]
+        if self.soul_worn is None and not gear:
+            # 装备替换 did not open: nothing is known, not that nothing is worn
+            return
+        self.gear_worn[row] = gear
+        self.member(row).soul = self.soul_worn
 
     def grow_gear_read(self, rows):
         """
@@ -367,11 +522,12 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
         """
         out = {}
         for row in rows:
-            level, _, name, _, _ = self.character_detail(row)
-            if not level:
+            name = self.member(row).name or self.member_look(row).name
+            if name is None:
                 continue
-            _, gear = self.equip_peek()
-            out[row] = name, gear
+            if row not in self.gear_worn:
+                self.gear_worn_read(row)
+            out[row] = name, self.gear_worn.get(row, ())
         return out
 
     def grow_gear_plan(self, rows, player_level):
@@ -414,6 +570,23 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
                           for step, own in enumerate(goals) if own.get(piece.slot, 0) > piece.level]
         return [entry for _, entry in sorted(order, key=lambda o: o[0])]
 
+    def gear_same(self, row, piece, level, levels):
+        """
+        Args:
+            row (int): Roster row of another team member
+            piece (GearState):
+            level (int): Its level now
+            levels (dict[tuple[int, int], int]): (roster row, Gear.slot) -> level of the pieces this run raised
+
+        Returns:
+            bool: If that member wears the same piece at the same level, or it is not known what: 装备替换 cannot tell
+                then whose piece it shows
+        """
+        for own in self.gear_worn.get(row, ()):
+            if own.slot == piece.slot:
+                return not own.gear or own.gear == piece.gear and levels.get((row, own.slot), own.level) == level
+        return True
+
     def grow_gear_guide(self, rows, player_level):
         """
         GearOrder guide: raise the pieces in the order of grow_gear_plan(). What a piece is short of is not spent on
@@ -431,8 +604,19 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
             level = levels.get(key, piece.level)
             if level >= goal or key in stopped:
                 continue
-            levels[key] = level + self.gear_enhance(row, GEAR_SLOT_IDS.index(piece.slot), self.config.Grow.UniReserve,
-                                                    goal=goal, gear=Gear.find(piece.gear))
+            gear = Gear.find(piece.gear)
+            kept = self.gear_items_short.intersection(self.gear_level_items(gear, level))
+            if kept:
+                logger.info(f'Character {row} {gear.cn} +{level} stays, kept for a piece before it: '
+                            f'{[item_text(item) for item in kept]}')
+                stopped.add(key)
+                continue
+            twin = any(self.gear_same(other, piece, level, levels) for other in rows if other != row)
+            gained = self.gear_enhance(row, GEAR_SLOT_IDS.index(piece.slot), self.config.Grow.UniReserve,
+                                       goal=goal, gear=gear, level=level, twin=twin)
+            levels[key] = level + gained
+            if gained:
+                self.raised.add(row)
             if UNI in self.gear_items_short:
                 return
             if levels[key] < goal:
@@ -449,15 +633,24 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
         logger.hr('Team gear', level=2)
         self.character_enter()
         rows = self.roster_team_rows()
+        guide = self.config.Grow.GearOrder == 'guide'
         for row in rows:
-            self.gear_equip(row)
-        if self.config.Grow.GearOrder == 'guide':
+            if self.gear_equip(row):
+                # What the others wear may have moved too
+                self.gear_worn.clear()
+                for seen in self.seen.values():
+                    seen.soul = None
+                self.raised.add(row)
+            if guide:
+                self.gear_worn_read(row)
+        if guide:
             self.grow_gear_guide(rows, player_level)
             return
         reserve = self.config.Grow.UniReserve
         for row in rows:
             for slot in range(len(GEAR_SLOTS)):
-                self.gear_enhance(row, slot, reserve)
+                if self.gear_enhance(row, slot, reserve):
+                    self.raised.add(row)
 
     def grow_team_soul(self, hp=None):
         """
@@ -473,8 +666,7 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
         members = []
         souls = {}
         for row in self.roster_team_rows():
-            level, cap, exp, total = self.soul_peek(row)
-            soul = self.soul_peeked
+            (level, cap, exp, _), soul = self.member_soul(row)
             if not level or soul is None:
                 continue
             souls[row] = soul
@@ -495,6 +687,7 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
         budget = stock_exp(available)
         priority = sorted(hp, key=lambda row: (hp[row], row)) if hp else None
         targets = level_targets(members, budget, priority=priority)
+        expected = {member.index: self.soul_expected(member.index) for member in members}
         logger.attr('SoulTargets', {souls[m.index].cn: f'{m.level} -> {targets[m.index]}' for m in members})
         if any(targets[m.index] < m.cap for m in uncapped):
             # the crystals above the reserves take them part of the way
@@ -504,20 +697,28 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
             goal = targets[member.index]
             if goal <= member.level:
                 continue
+            self.member(member.index).soul = None
             before, after = self.soul_level_up(member.index, self.plan_fn(
                 member.line, goal, self.config.Grow.CrystalReserve, self.config.Grow.UniReserve,
-                keep_small=self.daily_keep))
-            leveled |= after > before
+                keep_small=self.daily_keep), expected=expected[member.index])
+            if after > before:
+                leveled = True
+                self.raised.add(member.index)
         return leveled
 
     def grow_team_star(self):
         """
-        一键赐予 of 星赐 on every team member: the runes that can be given, each a skill level or stats.
+        星赐 of every team member: the runes that can be given, each a skill level or stats, and with the setting
+        TeamRankUp 临阶 to the next rank where all five are in.
         """
         logger.hr('Team 星赐', level=2)
         self.character_enter()
         for row in self.roster_team_rows():
-            self.star_one_key(row, self.config.Grow.UniReserve)
+            changes = len(self.spending.changes)
+            self.star_raise(row, self.config.Grow.UniReserve, rank_up=self.config.Grow.TeamRankUp,
+                            boss=self.config.Grow.RankUpBoss)
+            if len(self.spending.changes) > changes:
+                self.raised.add(row)
 
     @alasio_task('Grow')
     def run(self):
@@ -539,9 +740,9 @@ class Grow(GrowKibo, PlannerScan, GrowSoul, ActivityUI):
         if self.config.Grow.QueueKibo and self.grow_queue_kibo(player_level):
             leveled.add('kibo')
         if strength:
-            after = self.team_stats()
-            for row, stats in after.items():
-                logger.attr(f'Team row {row}', f'{before.get(row)} -> {stats}')
+            for row, stats in before.items():
+                after = self.character_stats(row) if row in self.raised else 'as before'
+                logger.attr(f'Team row {row}', f'{stats} -> {after}')
         if self.config.Grow.DailyQuest:
             if not done.get('hero') and 'hero' not in leveled:
                 self.grow_daily_hero(player_level)

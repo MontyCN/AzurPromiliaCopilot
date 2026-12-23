@@ -17,6 +17,8 @@ SADDLE_BUILDING_IDS = (WORKBENCH_ID, WORKSHOP_ID)
 SADDLE_TAB = '1009'
 # Re-check locked recipes after this many seconds (or sooner if HomeLevel increases)
 SADDLE_LOCKED_TTL = 12 * 3600
+# A saddle that lacked materials is looked at again when the stock known has what it lacked, or after this long
+SADDLE_SHORT_TTL = 8 * 3600
 
 
 def is_flying_saddle(recipe):
@@ -84,6 +86,13 @@ class SaddleRecord:
                     self.locked[rid] = {'home_level': int(entry or 0), 'time': 0}
             except (TypeError, ValueError):
                 continue
+        # Recipe id -> time of the look, [[table, id, needed]] of what it lacked, [] if that is not known by its id
+        self.short = {}
+        for k, entry in (data.get('short') or {}).items():
+            try:
+                self.short[int(k)] = (int(entry[0]), [(str(t), int(i), int(n)) for t, i, n in entry[1]])
+            except (TypeError, ValueError, IndexError):
+                continue
         self.time = int(data.get('time', 0) or 0)
 
     @classmethod
@@ -120,19 +129,52 @@ class SaddleRecord:
             out.add(rid)
         return out
 
+    def mark_short(self, recipe_id, lacks, now=None):
+        """
+        Args:
+            recipe_id (int):
+            lacks (list[tuple[tuple[str, int] | None, int]]): (item, needed) of what the stock did not allow
+            now (float):
+        """
+        known = [(*key, need) for key, need in lacks if key is not None]
+        self.short[int(recipe_id)] = (int(time.time() if now is None else now),
+                                      known if len(known) == len(lacks) else [])
+
+    def waiting(self, free, now=None):
+        """
+        Args:
+            free (callable): (table, id) -> amount in stock over what is reserved, None if it is not known
+            now (float):
+
+        Returns:
+            set[int]: Recipes that lacked materials at the last look and still do, as far as the stock is known
+        """
+        now = int(time.time() if now is None else now)
+        out = set()
+        for recipe_id, (at, lacks) in self.short.items():
+            if now - at >= SADDLE_SHORT_TTL:
+                continue
+            amounts = [(free((table, ident)), need) for table, ident, need in lacks]
+            if amounts and all(amount is not None and amount >= need for amount, need in amounts):
+                continue
+            out.add(recipe_id)
+        return out
+
     def save(self):
         if self.readonly:
             return
         self.file.save({
             'time': self.time,
             'owned': sorted(self.owned),
+            'short': {str(k): [at, [list(lack) for lack in lacks]] for k, (at, lacks) in sorted(self.short.items())},
             'locked': {str(k): v for k, v in sorted(self.locked.items())},
         })
 
 
-def saddle_candidates_for_building(building, record, owned_kibos=(), home_level=0):
+def saddle_candidates_for_building(building, record, owned_kibos=(), home_level=0, waiting=()):
     """
-    Return unowned, unlocked `HomeSaddleRecipe` objects craftable at `building`, in priority order.
+    Return unowned, unlocked `HomeSaddleRecipe` objects craftable at `building`, in priority order, without the ones
+    `waiting` for materials (SaddleRecord.waiting()).
     """
     group = getattr(building, 'production_group', 0)
     if not group:
@@ -141,13 +183,14 @@ def saddle_candidates_for_building(building, record, owned_kibos=(), home_level=
     out = [
         r for r in HomeSaddleRecipe.instances.values()
         if group in r.group and not record.is_owned(r.saddle) and r.id not in locked
+        and r.id not in waiting
     ]
     out.sort(key=lambda r: saddle_priority_key(r, owned_kibos))
     return out
 
 
 def saddle_buildings_needed(record, owned_kibos=(), home_level=0, unavailable_buildings=(),
-                            workshop_present=False):
+                            workshop_present=False, waiting=()):
     """
     Decide which placed saddle building(s) (`工作台` 1000 and/or `工作室` 2023) still have pending
     saddles to craft. Only targets `工作室` when it is known placed so lower-level homesteads never
@@ -159,10 +202,12 @@ def saddle_buildings_needed(record, owned_kibos=(), home_level=0, unavailable_bu
     workshop = HomeBuilding.instances.get(WORKSHOP_ID)
     workbench = HomeBuilding.instances.get(WORKBENCH_ID)
     if workshop_present and workshop is not None and WORKSHOP_ID not in unavailable_buildings:
-        if saddle_candidates_for_building(workshop, record, owned_kibos, home_level=home_level):
+        if saddle_candidates_for_building(workshop, record, owned_kibos, home_level=home_level,
+                                          waiting=waiting):
             out.append(workshop)
             return out
     if workbench is not None and WORKBENCH_ID not in unavailable_buildings:
-        if saddle_candidates_for_building(workbench, record, owned_kibos, home_level=home_level):
+        if saddle_candidates_for_building(workbench, record, owned_kibos, home_level=home_level,
+                                          waiting=waiting):
             out.append(workbench)
     return out

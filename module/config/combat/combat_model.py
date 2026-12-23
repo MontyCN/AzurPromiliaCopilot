@@ -60,6 +60,7 @@ class MainQuestClear(a.GroupBase):
 
 class Training(a.GroupBase):
     Fails: str = ''
+    Done: str = ''
 
 
 LITERAL_WorldTrial_Level100000 = t.Literal['before', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
@@ -152,6 +153,7 @@ class Crisis(a.GroupBase):
     Stage: LITERAL_Crisis_Stage = 'auto'
     KeyUse: LITERAL_Crisis_KeyUse = 'auto'
     DailyRuns: e.Annotated[int, m.Meta(ge=0, le=10)] = 1
+    LowerFirstClears: bool = False
 
 
 class CrisisRunsToday(a.DashboardAmount):

@@ -20,10 +20,9 @@ from alasio.logger import logger
 
 from assets.home.tech.asset import TECH_GOTO_TREE_1, TECH_GOTO_TREE_2, TECH_GOTO_TREE_3, TECH_LEARN, TECH_PANEL
 from module.base.button import ClickButton, get_button
-from module.base.words import has_word
 from module.ocr.ocr import Digit, Ocr
 from module.ui.draggable_list import DragList
-from tasks.base.page import page_home_tech, page_home_tech_tree
+from tasks.base.page import page_home_tech_tree
 from tasks.home.advanced_planner import plan_tech_tree
 from tasks.home.base import HomeUI, known_player_level
 from tasks.home.keywords import HomeTechnology
@@ -41,10 +40,8 @@ TECH_TAB_DOTS = {1: (178, 84, 212, 112), 2: (178, 155, 212, 183), 3: (178, 229, 
 # Points above which every learnable node is learnt at once, without ranking them first (live 12-17: at most 11
 # nodes were learnable at once over the three trees)
 PLENTY = 12
-ALL = 'all'
+TECH_PANEL_CLOSE = ClickButton((1240, 640, 1270, 680), name='TECH_PANEL_CLOSE')
 TECH_TAB_NAMES = {1: '工业', 2: '农牧', 3: '冒险'}
-# The name of the tree over its picture, at its start
-OCR_TECH_TREE_NAME = Ocr((545, 78, 665, 108), name='OCR_TECH_TREE_NAME')
 # Cards of the 家园心得 page by tree
 TECH_CARDS = {1: TECH_GOTO_TREE_1, 2: TECH_GOTO_TREE_2, 3: TECH_GOTO_TREE_3}
 
@@ -94,28 +91,63 @@ class HomeTech(HomeUI):
     def tech_tab_dot(self, tab):
         return bool(red_dots(self.device.image, TECH_TAB_DOTS[tab]))
 
+    def tech_tab_selected(self, tab):
+        """
+        Returns:
+            bool: If the tree of the tab is shown: a red stroke behind its name, the other tabs are plain paper
+        """
+        x1, y1, x2, y2 = TECH_TABS[tab].area
+        # the left half, the red dot is on the right one
+        red, _, blue = self.device.image[y1:y2, x1:(x1 + x2) // 2].reshape(-1, 3).mean(axis=0)
+        return self.ui_page_appear(page_home_tech_tree) and red - blue > 30
+
     def tech_tab(self, tab):
         """
-        Show a tree at its start.
+        Show a tree. Where it stands is not known after a change of the tab, it does not open at its start.
+
+        Returns:
+            bool: If it is shown
 
         Pages:
             in: page_home_tech or page_home_tech_tree
             out: page_home_tech_tree, the tree of `tab`
         """
-        if self.ui_page_appear(page_home_tech):
-            for _ in self.loop(timeout=10):
-                if self.ui_page_appear(page_home_tech_tree):
-                    break
-                self.appear_then_click(TECH_CARDS[tab], interval=3)
-        name = TECH_TAB_NAMES[tab]
-        for _ in range(3):
+        for _ in self.loop(skip_first=False, timeout=10):
+            if self.tech_tab_selected(tab):
+                break
+            if self.appear_then_click(TECH_CARDS[tab], interval=3):
+                TECH_DRAG.offset = None
+                continue
+            if self.ui_page_appear(page_home_tech_tree) and self.click_interval(TECH_TABS[tab], interval=3):
+                TECH_DRAG.offset = None
+                continue
+        else:
+            logger.warning(f'The tree of {TECH_TAB_NAMES[tab]} did not show')
+            return False
+        if TECH_DRAG.offset is None:
+            TECH_DRAG.wait_until_still(self)
+        return True
+
+    def tech_place(self, tab, offset):
+        """
+        Show a place of a tree.
+
+        Args:
+            tab (int):
+            offset (int): TECH_DRAG.offset of the view, 0 for its start
+
+        Returns:
+            bool: If it is shown
+
+        Pages:
+            in: page_home_tech_tree
+            out: page_home_tech_tree
+        """
+        if not self.tech_tab(tab):
+            return False
+        if TECH_DRAG.offset is None or (offset == 0 and TECH_DRAG.offset != 0):
             TECH_DRAG.drag_to_start(self)
-            # at its start a tree shows its name over its picture
-            if has_word(OCR_TECH_TREE_NAME.ocr_single_line(self.device.image), name):
-                return
-            self.device.click(TECH_TABS[tab])
-            self.interval_reset(TECH_TABS[tab])
-        logger.warning(f'The tree of {name} did not show')
+        return TECH_DRAG.move(self, offset - TECH_DRAG.offset)
 
     def tech_dots(self):
         """
@@ -142,7 +174,7 @@ class HomeTech(HomeUI):
         for _ in self.loop(timeout=5):
             if self.appear(TECH_LEARN):
                 break
-            self.click_interval(button, interval=2)
+            self.click_interval(button, interval=3)
         else:
             self.tech_panel_close()
             return None
@@ -188,47 +220,95 @@ class HomeTech(HomeUI):
             in: page_home_tech_tree, a panel open
             out: page_home_tech_tree, no panel
         """
-        blank = ClickButton((1240, 640, 1270, 680), name='TECH_PANEL_CLOSE')
         for _ in self.loop(timeout=6):
             if not self.appear(TECH_LEARN) and not self.tech_panel_open():
                 break
-            self.click_interval(blank, interval=2)
+            self.click_interval(TECH_PANEL_CLOSE, interval=2)
 
     def tech_panel_open(self):
         # 能力 over the name of the panel, on either side of the node
         return self.appear(TECH_PANEL)
 
-    def tech_walk(self, learn=()):
+    def tech_node_done(self, button):
+        """
+        Nodes opened and closed one after the other are no clicks repeated on a stuck screen: two nodes seen, then
+        learnt, and the next click of the task raised GameTooManyClickError (12-23 04:39, Home broke off before the
+        farm).
+        """
+        self.device.click_record_remove(button)
+        self.device.click_record_remove(TECH_PANEL_CLOSE)
+
+    def tech_walk(self, learn=False):
         """
         Walk the trees with a red dot from their start to their end.
 
         Args:
-            learn (Iterable[str] | str): Names of the nodes to learn on the way, ALL for every one
+            learn (bool): Learn every node on the way
 
         Returns:
-            tuple[list[HomeTechnology], int]: Nodes seen learnable, nodes learnt
+            tuple[dict[HomeTechnology, tuple[int, int | None, ClickButton]], int]:
+                Nodes seen learnable -> (tab, TECH_DRAG.offset, where it is tapped), nodes learnt
         """
-        learn = learn if learn is ALL else set(learn)
-        seen = []
+        seen = {}
         learnt = 0
-        for tab in (1, 2, 3):
-            self.tech_tab(tab)
-            if not self.tech_tab_dot(tab):
+        # the dots of all tabs show whatever tree is open; the open one first, it needs no change
+        tabs = sorted((t for t in TECH_TABS if self.tech_tab_dot(t)), key=lambda t: not self.tech_tab_selected(t))
+        for tab in tabs:
+            if not self.tech_place(tab, 0):
                 continue
+            places = []
             for _ in range(10):
                 for button in self.tech_dots():
+                    if TECH_DRAG.offset is not None:
+                        # two views share 4 of 10 px, a node is opened in the first one only
+                        place = (button.area[0] + TECH_DRAG.offset, button.area[1])
+                        if any(abs(x - place[0]) < 12 and abs(y - place[1]) < 12 for x, y in places):
+                            continue
+                        places.append(place)
                     tech = self.tech_open(button)
                     if tech is None:
                         continue
-                    if tech not in seen:
-                        seen.append(tech)
-                    if (learn is ALL or tech.cn in learn) and self.tech_learn_node(tech):
+                    seen.setdefault(tech, (tab, TECH_DRAG.offset, button))
+                    if learn and self.tech_learn_node(tech):
                         learnt += 1
-                        continue
-                    self.tech_panel_close()
+                    else:
+                        self.tech_panel_close()
+                    self.tech_node_done(button)
                 if not TECH_DRAG.drag(self):
                     break
         return seen, learnt
+
+    def tech_learn_seen(self, chosen, seen):
+        """
+        Learn nodes tech_walk() saw, straight at their places.
+
+        Args:
+            chosen (list[HomeTechnology]):
+            seen (dict): See tech_walk()
+
+        Returns:
+            int: Nodes learnt
+        """
+        learnt = 0
+        # The tree the walk ended in first, from its end back
+        shown = next((t for t in TECH_TABS if self.tech_tab_selected(t)), 0)
+        for tech in sorted(chosen, key=lambda t: (seen[t][0] != shown, seen[t][0], -(seen[t][1] or 0))):
+            tab, offset, button = seen[tech]
+            if offset is None or not self.tech_place(tab, offset):
+                logger.info(f'The place of {tech.cn} is not known')
+                continue
+            # The list stops within a few px of the place
+            x, y = button.area[0] - (TECH_DRAG.offset - offset), button.area[1]
+            for found in sorted(self.tech_dots(), key=lambda b: abs(b.area[0] - x) + abs(b.area[1] - y))[:2]:
+                same = self.tech_open(found) == tech
+                if same:
+                    learnt += self.tech_learn_node(tech)
+                else:
+                    self.tech_panel_close()
+                self.tech_node_done(found)
+                if same:
+                    break
+        return learnt
 
     def tech(self):
         """
@@ -243,26 +323,23 @@ class HomeTech(HomeUI):
         """
         logger.hr('Home tech', level=1)
         self.ui_ensure(page_home_tech_tree)
+        TECH_DRAG.offset = None
+        # read once the tree stands still, not while the page slides in
+        TECH_DRAG.wait_until_still(self)
         rank = tech_rank(known_player_level(self.config), self.config.HomeLevel.Value)
         total = 0
         for _ in range(6):
-            # read once the tree stands still, not while the page slides in
-            self.tech_tab(1)
             points = self.tech_points()
             logger.attr('TechPoints', points)
             if points <= 0:
                 break
-            if points > PLENTY:
-                # more points than a tree has learnable nodes at once: the order does not matter, learn on the way
-                seen, learnt = self.tech_walk(learn=ALL)
-            else:
-                seen, _ = self.tech_walk()
-                if not seen:
-                    break
+            # with more points than the trees have learnable nodes at once the order does not matter, learn on the way
+            seen, learnt = self.tech_walk(learn=points > PLENTY)
+            logger.attr('TechLearnable', [t.cn for t in seen])
+            if points <= PLENTY:
                 chosen = sorted(seen, key=lambda t: rank.get(t.cn, 999))[:points]
                 logger.attr('TechChosen', [t.cn for t in chosen])
-                _, learnt = self.tech_walk(learn=[t.cn for t in chosen])
-            logger.attr('TechLearnable', [t.cn for t in seen])
+                learnt = self.tech_learn_seen(chosen, seen)
             total += learnt
             if not learnt:
                 break

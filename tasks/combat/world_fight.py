@@ -198,7 +198,7 @@ class WorldFight(BossCatchMixin, FieldWorldGuard, FieldCombat, World, ActivityUI
             self.device.screenshot()
         state = self.follower_state() if hasattr(self, 'follower_state') else 'none'
         if self.world_fight_follower_was_out is None:
-            self.world_fight_follower_was_out = state == 'out'
+            self.world_fight_follower_was_out = self.follower_due_take() or state == 'out'
         if state == 'out':
             self.follower_set(False)
 

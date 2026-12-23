@@ -37,6 +37,14 @@ from tasks.map.resource.resource import angle_diff, bearing
 from tasks.map.world.world import FAILED, SKIP
 
 
+class RaceMotion(MountMotion):
+    """
+    The mount on a race: _race() brakes and turns around itself, on the seed counter
+    """
+    TURN_RATE = None
+    STALL_TIME = GotoController.STALL_TIME
+
+
 class SeedCounter(DigitCounter):
     def format_result(self, result):
         # PL20040: "2/15" became "2715" against the grass. Only repair the
@@ -705,7 +713,7 @@ def _race(ui, course: Course, timer: Timer) -> bool:
             return False
     elif not ui.mount_set(True):
         return False
-    motion = FlyMotion if flying else MountMotion
+    motion = FlyMotion if flying else RaceMotion
     ui._nav_sync_speed_max(motion)
     ui.device.screenshot_interval_set(ui.GOTO_SCREENSHOT_INTERVAL)
     previous = None

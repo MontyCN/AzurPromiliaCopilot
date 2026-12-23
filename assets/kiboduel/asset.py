@@ -324,6 +324,17 @@ DUEL_GUIDE_REPLACE = Asset(
         ),
     )
 )
+# The arrows between the two levels of the page 新芽山谷Ⅳ 等级提升, after the quest of a region level of the kibo duels. No text: CN and JP. A tap on the blank area closes it
+DUEL_LEVEL_UP = Asset(
+    path=_path_, name='DUEL_LEVEL_UP',
+    search=(800, 400, 980, 448),
+    template=lambda: (
+        Template(
+            area=(871, 408, 906, 440), color=(224, 228, 236)
+            # source='~q_page1_115.webp'
+        ),
+    )
+)
 # Title 奇波对决 with its compass icon of the duel map (the map shows through it, luma only; the big map has the same icon with 冒险地图)
 DUEL_MAP_CHECK = Asset(
     path=_path_, name='DUEL_MAP_CHECK',
@@ -442,6 +453,20 @@ DUEL_RETRY = Asset(
         Template(
             lang='jp', area=(824, 567, 875, 585), color=(184, 157, 80)
             # source='~jp_duel_defeat.webp'
+        ),
+    )
+)
+# The icon of an interaction row 奇波对决·<name> on the world HUD, the rows are in one column.
+# 0.75 while the row fades in, 0.6 at most elsewhere
+DUEL_ROW = Asset(
+    path=_path_, name='DUEL_ROW',
+    search=(738, 110, 780, 620),
+    match=Template.match_template_luma,
+    similarity=0.7,
+    template=lambda: (
+        Template(
+            area=(746, 352, 770, 378), color=(172, 183, 206)
+            # source='~world_duelist.webp'
         ),
     )
 )

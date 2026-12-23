@@ -12,9 +12,9 @@ What each task does, which setting decides, and whether it is on by default, in 
 
 - APC never spends 秘虹晶 (premium currency), never pulls gacha and never buys stamina with premium currency.
 - It never attacks a kibo it has recognized as off-color, flash or star-color, it only throws star-link cards at one. It does not attack a rare kibo (珍迹) either, unless you choose "Weaken, then catch". For enemies it cannot tell apart, see [Special Kibo](#special-kibo).
-- It never releases a kibo, unless you switch releasing on under Kibo Box Organizer.
+- It never releases a kibo.
 - It never uses the 幻彩 star-link card.
-- Your UID and nickname are blacked out in the screenshots of error records.
+- APC blacks out your UID, your nickname and the phone number of the login in every screenshot it keeps, and removes phone numbers from the log. The names of the team stay readable in shots of a running minigame, your nickname may be among them: have a look before you share one.
 
 ## APC Settings
 
@@ -42,7 +42,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 - With "Enable Exception Handling" off, it stops at the first error.
 
 **Taking Turns**
-- Exploration, gathering, field chests, particles, the map stroll and kibo farming have no fixed end. They take turns once everything else is done. "Share of World Exploration" sets how much more time exploration gets.
+- Exploration, gathering, field chests, particles, the map stroll, kibo farming and the side quests have no fixed end. They take turns once everything else is done. "Share of World Exploration" sets how much more time exploration gets.
 - The main story comes last.
 - When you press stop, these tasks and the main story finish only the step they are at (one spot, one fight) instead of the rest of their time, and go on after the next start. Other tasks run to their end first.
 
@@ -53,6 +53,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 
 **Daily Report**
 - At the "Hour" you set (22 by default), the log gets the day's activity, runs, income and spending, and what was not done and why. It can be sent to your phone too. Start shows it at any time.
+- It also names what waits for you: a full kibo box, duelists APC cannot beat, steps of side quests you have to do, events that are not open yet and locked goods the event shop saves for.
 
 ## Daily & Rewards
 
@@ -87,12 +88,21 @@ What each task does, which setting decides, and whether it is on by default, in 
 - Claims the rewards for stars and clears. A stage your team loses is remembered, and the highest one it wins is played instead.
 - "Event Stages" can be switched off, or set to put the rest of the stamina into the event too.
 
+**Event Training Sims** (花会缘结之约, 刃鸣！狩猎盛典！; still being tested, off by default)
+- Plays run after run to its ending: training, rest, outings, guild, hunts, shop, story options and the fights of the trials. It costs no stamina.
+- Every step is chosen by numbers: the gain on the screen, the chance to fail, the stamina and what is missing for the goal, with data from the game. It never confirms a dialog it does not know.
+- Missing endings first, then missions and rewards, and one go at the endless trial with a high score. Between runs it upgrades the supporters with the items of the event.
+- You can pick one of the two events, all endings only or a certain ending, and limit the time of a turn. The game keeps a run that is not finished, the next turn goes on with it.
+- An event that asks for a part of the story first waits, and the daily report says so. With "Unlock Events Early" on, APC opens it with the game's 提前体验, which changes the order of the story.
+- If the page that opens is not the one of the event, nothing on it is clicked, you get a message and the next try is tomorrow.
+
 **Stamina Potions**
 - Expiring potions (凝萃原初水滴) are used before they run out.
 - Normal potions (原初水滴) are not used by default. You can allow them when stamina is short and set how many to keep.
 
 **Weekly Remnant, Crisis**
 - Weekly Remnant claims its 3 rewards a week, with the boss chosen by the growth plan.
+- Crisis plays the highest tier the team wins, stages not cleared yet first. In 10 stages the way between the waves is not proven yet (such as 外围清扫): auto leaves them out and the daily report says so, choose one by hand to try it. Turn on "First Clears of Lower Tiers" to do those of the lower tiers too.
 - Crisis uses up its keys within the week by default. To save keys, set "Use of the Keys" to fixed runs.
 
 **Main Quest Clears, Training**
@@ -134,7 +144,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 
 **Cultivate fields** (off by default)
 - Expands the homestead, cultivates fields, and places finished buildings and totems.
-- Uses free ground only. It never moves or puts away what you placed.
+- Uses free ground only. It never moves or puts away what you placed. It looks for about 5 minutes at most, and goes on the next day if it found none.
 
 **Food table, Kibo labour**
 - Refills the table by what the working kibo eat, only with the "Foods to use".
@@ -202,6 +212,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 
 **Open-World Gathering** (off by default)
 - Gathers what you choose, by default building materials and wild kibo eggs. What your orders lack is a choice too.
+- The best route goes first; it can also follow the order of your list.
 
 **Activate Teleports** (off by default)
 - Walks to teleports that are not active yet and activates them.
@@ -247,12 +258,13 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 - Challenges duelists you have not beaten, claims region level rewards and does the daily and weekly duels.
 - A duelist who beat you twice waits until your deck is stronger or a week has passed. With nobody left to beat, APC starts a duel and gives up, which counts too.
 - You can pick the region to challenge first; the others follow when nobody is left to beat there.
+- When the next region level opens with a side quest 强者对决, APC plays that quest (not proven in the live game yet). The dialogues of these quests are skipped, their answers included. What it cannot do is in the daily report, with what is left for you.
 
 **Kibo Box Organizer** (off by default)
 - Looks through every box once a week and lists the 20 kibo most worth keeping in the log: why, and in which box, row and column.
 - Locks kibo worth keeping: special ones, crowns, gold factors, high grades in the recommended stats, and training partners for the kibo you use. It never unlocks any.
-- "Auto Release" is off by default. You can preview only, release when nearly full or release every run, and set the highest grade, how many of a species stay and the most per run. After a change of settings the first run only lists.
-- Kibo that are locked, special, valuable, in use, still planned or not read clearly are never released, whatever the settings.
+- "Auto Release" is not available yet, for now it only lists: the kibo that could go by your highest grade, how many of a species stay and the most per run.
+- Kibo that are locked, special, valuable, in use, still planned or not read clearly are never on that list.
 
 **Kibo Codex**
 - Reads the codex every week. Hatching, catching and the shops use it to fill gaps.
@@ -274,7 +286,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 
 **Growth** (off by default, spends experience items and 尤尼)
 - Levels one character, one 灵子 and one kibo a day for the activity quests, then raises the characters and kibo of the team that lag behind.
-- Gear, 灵子 and 星赐 have their own switches, all off by default.
+- Gear, 灵子 and 星赐 have their own switches, all off by default. 星赐 gives the runes of the current rank only. With "Team 临阶" also on, a character with all five runes rises to the next rank, its reward is claimed and the next runes follow. This cannot be undone and spends 尤尼 and boss materials. Ranks after VI also take boss materials, spent only with "临阶 with Boss Materials" on.
 - Gear is raised in the order guides advise: weapon, earring and ring of the damage dealer and the rings of the others first, the rest later. Pieces the recommended set will replace are not raised all the way. The growth plan gathers materials in the same order.
 - Always keeps the amounts you set.
 
@@ -309,9 +321,18 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 ## Main Story
 
 **Main Story** (in development, off by default)
-- Advances the main story like a player: follows the quest, talks, fights, hands items in and skips the scenes.
-- Stops at a step it cannot do and tries again next time.
+- Advances the main story in idle time: only when no other task is due, and it gives way after the step at hand.
+- Follows the quest like a player, talks, fights and hands items in. Scenes are skipped by default, or played with the game's AUTO.
+- A step it cannot do (story dungeons, puzzles, lost fights, missing items) is left after a try or two. "Progress" names the step and what to do by hand, and you get a message.
+- Once you have done that step, or tick "Try Again", it goes on.
 - Does not change your team.
+
+**Side Quests** (in development, off by default)
+- Advances the 长路余音 side quests you have accepted, first those it can finish by itself, then by reward.
+- Hands in what a quest asks for when it is in the bag. Missing items and steps it cannot do (photos, kibo duels, story dungeons) leave a screenshot and are tried again the next day.
+- A quest without progress in 3 tries waits for the next day too.
+- Afterwards it tracks the side quest you had tracked before.
+- World Trials are handled by their own task.
 
 ## Tools
 

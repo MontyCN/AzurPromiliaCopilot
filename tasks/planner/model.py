@@ -669,6 +669,8 @@ class Plan:
     targets: List[Targets] = field(default_factory=list)
     needs: List[Need] = field(default_factory=list)
     stock: Dict[tuple, int] = field(default_factory=dict)
+    # The bag was not read to its end: `stock` is the one of the last full read, but for the 尤尼 and the particles
+    partial: bool = False
 
     def rows(self):
         """
@@ -703,6 +705,7 @@ class Plan:
             'targets': [asdict(t) for t in self.targets],
             'needs': [dict(asdict(n), item=key_text(n.item)) for n in self.needs],
             'stock': {key_text(item): amount for item, amount in self.stock.items()},
+            'partial': self.partial,
         }
 
     @classmethod
@@ -729,7 +732,8 @@ class Plan:
         needs = [Need(**dict(n, item=key_item(n['item']))) for n in data.get('needs', [])]
         stock = {key_item(k): v for k, v in data.get('stock', {}).items()}
         return cls(time=data.get('time', 0), player_level=data.get('player_level', 0), mode=data.get('mode', 'auto'),
-                    characters=characters, targets=targets, needs=needs, stock=stock)
+                   characters=characters, targets=targets, needs=needs, stock=stock,
+                   partial=data.get('partial', False))
 
     def target_level(self, index):
         """

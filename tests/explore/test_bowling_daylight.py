@@ -105,7 +105,7 @@ def test_20203_first_scene_cannot_launch_and_a_new_column_requires_a_fresh_pair(
         ui.joystick.camera_turn.assert_not_called()
     elif bad != 'initially_centred':
         assert ui.joystick.camera_turn.call_count == 1
-        assert -6. <= ui.joystick.camera_turn.call_args.args[0] <= -3.
+        assert -8.4 <= ui.joystick.camera_turn.call_args.args[0] <= -4.2
     ui.device.touch.down.assert_not_called()
 
 
@@ -129,9 +129,9 @@ def test_20009_east_facing_hay_view_can_only_start_a_left_search(monkeypatch, ba
     assert bowling.aim_roll(ui, 6, 3, 0, board=20009) is None
     turns = [a.args[0] for a in ui.joystick.camera_turn.call_args_list]
     if not bad:
-        assert turns == pytest.approx([-53.1], abs=.1)
+        assert turns == pytest.approx([-75.4], abs=.2)
     elif bad in ('one', 'frozen'):
         assert not turns
     else:
-        assert turns == [35.]
+        assert turns == [49.]
     ui.device.touch.down.assert_not_called()

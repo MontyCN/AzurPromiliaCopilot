@@ -46,8 +46,11 @@ class WorldBoss(Keyword):
     # ((world difficulty, enemy level), ...): the enemy's level at each 世界难度 (world_difficulty_obj_level)
     levels: Tuple[tuple, ...] = ()
     # Catching parameter of the enemy table (enemy.catchHp: 3000 for the elites, 1500-2500 for the bosses), like
-    # KiboSpecies.catch_hp. Not the fight HP: the client builds that from attribute templates, no table holds it
+    # KiboSpecies.catch_hp: 1/10000 of the whole HP. Not the fight HP: the client builds that from attribute templates,
+    # no table holds it
     catch_hp: int = 0
+    # Shares of the whole HP its bars hold, the last bar last (enemy.hpIndex), () for a boss with one bar
+    hp_bars: Tuple[int, ...] = ()
     # world_enemy_group.groupType (0/1) and battleRadius (metres)
     group_type: int = 0
     battle_radius: int = 0

@@ -203,6 +203,17 @@ class StuckAndClickMixin:
                 break
         return removed
 
+    def click_record_pop(self, button):
+        """
+        Take the last click back if it was this button: one that is repeated in another way counts once
+
+        Args:
+            button (Asset | Button | ClickButton | str): As in click_record_remove()
+        """
+        name = button if isinstance(button, str) else str(get_button(button))
+        if self.click_record and self.click_record[-1] == name:
+            self.click_record.pop()
+
     def click_record_check(self):
         """
         Raises:

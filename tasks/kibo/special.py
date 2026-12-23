@@ -54,6 +54,11 @@ RARE_METRES = 80.
 RARE_AGE = 2 * 86400
 RARE_INTERVAL = 5.
 
+# Seconds without a sign of a fight or a special kibo before the follower kibo comes out
+FOLLOWER_QUIET = 1.
+# Not empty while the follower kibo was to come out and stays away, for every task object like _LEFT
+_FOLLOWER_DUE = []
+
 # Kinds, the settings of the same name, and the reactions
 OFF_COLOR, FLASH, STAR_COLOR, RARE = 'OffColor', 'Flash', 'StarColor', 'Rare'
 KIND_CN = {OFF_COLOR: '异色', FLASH: '闪光', STAR_COLOR: '星彩', RARE: '珍迹', '': '特殊'}
@@ -212,6 +217,96 @@ class SpecialWatch:
     special_sight = None
     # (time, plane, position) of the last mount scan without a marker
     _special_clear = None
+    # When the last fight ended, time.time(): the marker is hidden for FIGHT_HIDES more
+    _special_fight_at = 0.
+
+    """
+    The own follower kibo: it fights what is near, a special kibo too (live 12-23, called out beside a 星彩松野鹿)
+    """
+
+    def follower_set(self, out):
+        """
+        NavState.follower_set(), the one way the follower comes out: not in a fight, and not near a special kibo. Then
+        it stays away until the next teleport.
+
+        Returns:
+            bool: If the button shows the state
+
+        Pages:
+            in: page_main
+        """
+        _FOLLOWER_DUE[:] = []
+        if out and not self.follower_may_come():
+            logger.warning('出战奇波先不放出来：附近有战斗或特殊奇波 / '
+                           'The follower kibo stays away: a fight or a special kibo is near')
+            if self.follower_state() == 'out':
+                super().follower_set(False)
+            self.follower_later()
+            return False
+        return super().follower_set(out)
+
+    @staticmethod
+    def follower_later():
+        """The follower kibo stays away here, it comes out after the next teleport"""
+        _FOLLOWER_DUE[:] = [True]
+
+    @staticmethod
+    def follower_due_take():
+        """
+        A task that puts the follower kibo away for itself and brings it back at its end takes over what is due.
+
+        Returns:
+            bool: If it was to come out after the next teleport
+        """
+        due = bool(_FOLLOWER_DUE)
+        _FOLLOWER_DUE.clear()
+        return due
+
+    def follower_may_come(self):
+        """
+        Returns:
+            bool: If two looks show neither a fight nor a special kibo. Up to FIGHT_HIDES after a fight, which hides
+                the marker
+
+        Pages:
+            in: page_main
+        """
+        quiet = Timer(max(FOLLOWER_QUIET, FIGHT_HIDES - (time.time() - self._special_fight_at)), count=1).start()
+        for _ in self.loop(timeout=FIGHT_HIDES * 2, skip_first=False):
+            if not self.is_in_main():
+                continue
+            if self.is_special_hidden() or self.is_special_here():
+                return False
+            if quiet.reached():
+                return True
+        return False
+
+    def is_special_here(self):
+        """
+        Returns:
+            bool: If a special kibo is near: its marker, its figure on the minimap or its plate on this screenshot, one
+                that was left near here, or one the big map showed
+        """
+        from tasks.combat.field import SPECIAL_KIBO_AGE, SPECIAL_KIBO_METRES
+        from tasks.stroll.census import special_kibo_near
+        image = self.device.image
+        if special_markers(image) or minimap_special(image) is not None or special_plates(image):
+            return True
+        plane, here = self.minimap.plane, self.minimap.position
+        if not plane or here is None:
+            return False
+        return is_special_left(plane, here) or special_kibo_near(
+            self.config, plane, here, metres=SPECIAL_KIBO_METRES, since=time.time() - SPECIAL_KIBO_AGE) is not None
+
+    def teleport(self, teleport):
+        from tasks.map.keywords import Teleport
+        arrived = super().teleport(teleport)
+        if arrived and _FOLLOWER_DUE:
+            # The place of the landing is looked up, the caller sets it only after this
+            teleport = Teleport.find(teleport)
+            self.map_init(teleport.arrival_plane, teleport.landing)
+            self.follower_set(True)
+        return arrived
     _rare_time = 0.
     _rare_position = None
 

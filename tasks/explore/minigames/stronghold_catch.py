@@ -45,7 +45,7 @@ def catch_passive_member(ui, spec, guard, groups):
         logger.info(f'T29 pl={spec.id}: passive member not confirmed again after the big map ({reading.status})')
         return None
     before = stronghold._objectives(ui, spec, groups)
-    reserve = int(ui.config.KiboCatch.CardReserve)
+    reserve = int(ui.config.cross_get('KiboCatch', 'KiboCatch', 'CardReserve', default=5))
     result = ui.catch(card='cheapest', reserve=reserve, throws=THROWS, step_up=False)
     ui._mg_settle(1.)
     after = stronghold._objectives(ui, spec, groups)

@@ -136,7 +136,7 @@ def test_20399_in_pad_coast_discards_first_read_and_only_allows_a_fresh_turn(mon
     else:
         assert result == (SKIP if bad in ('wild', 'special') else FAILED)
     if bad in (None, 'turn_drift'):
-        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(113.4, abs=.6))
+        ui.joystick.camera_turn.assert_called_once_with(pytest.approx(126.))
     else:
         ui.joystick.camera_turn.assert_not_called()
     ui.field_fight.assert_not_called()

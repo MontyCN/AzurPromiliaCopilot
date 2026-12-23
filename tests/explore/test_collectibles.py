@@ -714,6 +714,27 @@ class TestLiveCalibratedUpgrades:
         assert main.collect_kibo_egg(static_stop) == DONE
         assert main.collected_counts['kibo_egg'] == 0
 
+    @pytest.mark.parametrize('splash, result, eggs', [(True, DONE, 1), (False, SKIP, 0)])
+    def test_collect_kibo_egg_counts_the_splash_only(self, clock, splash, result, eggs):
+        class WorldSim(SimDevice):
+            def render(self):
+                return WORLD_DAY
+
+        dev = WorldSim(clock)
+        main = make_collectibles(dev)
+        main.device.screenshot()
+        main.interact_row = lambda kw: None if dev.clicks else ClickButton((786, 352, 882, 378), name='EGG_ROW')
+        # The splash comes 5 s after the tap
+        main.is_in_main = lambda: not (splash and dev.clicks and clock.now - tapped[0] > 5)
+        tapped = []
+        click = dev.click
+        dev.click = lambda button, *a, **kw: (tapped.append(clock.now), click(button, *a, **kw))
+        main.close_overlay_to_main = lambda **kw: True
+        stop = RouteStop(position=(10., 20.), kind='kibo_egg',
+                         target=RouteTarget((10., 20.), 'kibo_egg', 990001, 1501, 100000, reborn='1|252000'))
+        assert main.collect_kibo_egg(stop) == result
+        assert main.collected_counts['kibo_egg'] == eggs and len(tapped) == 1
+
     def test_update_explore_dashboard_syncs_all_four_cards(self, clock, tmp_path):
         class _Card:
             def __init__(self):
@@ -1271,7 +1292,7 @@ class TestLiveCalibratedUpgrades:
         from types import SimpleNamespace
         import numpy as np
         from tasks.explore import collectibles as col
-        from tasks.map.control.waypoint import GotoController, Waypoint
+        from tasks.map.control.waypoint import GotoController, MotionModel, Waypoint
         from tasks.map.keywords import WorldInteraction_123
         from tasks.map.route.planner import RouteStop
         from tasks.map.route.target import RouteTarget
@@ -1317,7 +1338,7 @@ class TestLiveCalibratedUpgrades:
         assert wc.collected_counts['puzzle'] == 1
 
         # 2. Mounted `GotoController` throttles `run=False` during tangential circular orbit around an intermediate via
-        class _MountMotion:
+        class _MountMotion(MotionModel):
             RUN_SPEED = 8.2
             WALK_SPEED = 2.0
             SPEED_MAX = 14.0

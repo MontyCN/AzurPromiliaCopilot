@@ -1,10 +1,15 @@
+import os
+from types import SimpleNamespace
+
 import pytest
+from alasio.base.image.imfile import image_load
 
 from alasio.testing.screenshot import image
 
 from assets.home.scene.asset import (
     BUILD_CHECK, FARM_GUIDE_CLOSE, FARM_MODE_ENTER, FARM_MODE_EXIT, FARM_SNAP_OFF, FARM_SNAP_ON, SEED_SHOP_CHECK,
     SHOP_BUY, SHOP_COIN)
+from module.ocr.ocr import Ocr
 from tasks.home.home import Home
 from tasks.home.keywords import HomeShopGoods
 from tasks.home.seed_shop import (
@@ -98,6 +103,22 @@ class TestSeedShop:
         assert main.seed_shop_card(HEMP_PACK) is None
         # nothing selected, nothing to buy
         assert not main.appear(SHOP_BUY)
+
+    @image('home/seed_shop.webp')
+    def test_cards(self, main: Home):
+        # one read for all the packs in view, in the order of the grid, the row cut by the bottom too
+        from tasks.home.seed_shop import card_button, seed_packs, spot_before
+        cards = main.seed_shop_cards(list(seed_packs().values()))
+        assert [goods.cn for goods, _, _ in cards] == [
+            '金麦种子*10', '新月薯种子*10', '丰盈玉米种子*10', '脆心红萝种子*10', '红茄种子*10',
+            '糖心包菜种子*10', '狼椒种子*10', '水灵瓜种子*10']
+        assert not any(sold for _, _, sold in cards)
+        spots = [spot for _, spot, _ in cards]
+        # each card stands where the one after it goes when it leaves
+        for before, after in zip(spots, spots[1:]):
+            x, y = spot_before(after)
+            assert abs(x - before[0]) < 8 and abs(y - before[1]) < 8
+        assert [card_button(goods, spot) is None for goods, spot, _ in cards] == [False] * 5 + [True] * 3
 
     @image('home/seed_shop_scrolled.webp')
     def test_scrolled(self, main: Home):
@@ -387,7 +408,8 @@ class TestPackLimit:
     @image('home/seed_pack_limit.webp')
     def test_left_today(self, main: Home):
         # 月麻种子*10 at 4 packs, past the 3 planned (live 2026-12-03 22:56); 本日限购: 5 left today
-        from tasks.home.seed_shop import OCR_PACK_LIMIT, OCR_PACK_NAME, OCR_PACK_QUANTITY, PACK_MINUS, PACK_PLUS
+        from tasks.home.seed_shop import (
+            OCR_PACK_LIMIT, OCR_PACK_NAME, OCR_PACK_QUANTITY, PACK_MAX, PACK_MINUS, PACK_PLUS)
         assert ocr(main, OCR_PACK_NAME) == '月麻种子*10'
         assert ocr(main, OCR_PACK_QUANTITY) == 4
         assert ocr(main, OCR_PACK_LIMIT) == 5
@@ -396,6 +418,7 @@ class TestPackLimit:
         assert 880 < x < 935
         x, _ = center(PACK_PLUS)
         assert 1110 < x < 1160
+        assert 'MAX' in Ocr(PACK_MAX.area, name='PACK_MAX').ocr_single_line(main.device.image)
 
 
 class TestShopOpening:
@@ -508,3 +531,13 @@ def test_no_flight_in_the_homestead():
     main.minimap = SimpleNamespace(plane=SCENE_PLANE, position=None)
     assert main.nav_fly_allowed() is False
     assert main.nav_fly_allowed(plane=SCENE_PLANE) is False
+
+
+class TestFieldCard:
+    @pytest.mark.parametrize('name', ['scene_farm_mode', 'scene_farm_mode_snap'])
+    def test_selected(self, name):
+        # the golden frame of the card in use, by day and in the evening
+        main = Home.__new__(Home)
+        main.device = SimpleNamespace(image=image_load(os.path.join('collection', 'home', f'{name}.webp')))
+        assert main.field_selected(good=False)
+        assert not main.field_selected(good=True)

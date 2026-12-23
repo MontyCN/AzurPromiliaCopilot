@@ -6,6 +6,7 @@ from alasio.base.timer import Timer
 from alasio.testing.screenshot import image
 from alasio.testing.screenshot_device import ScreenshotDevice
 
+from assets.combat.finish.asset import CRISIS_STATISTICS
 from module.config.config import Config
 from tasks.chest.indicator import ChestIndicator
 from tasks.combat import chest_goal
@@ -232,6 +233,15 @@ class TestWalk:
         assert main.combat_chest_step() == 'interact'
         assert len(main.device.clicks) == 1
 
+    def test_row_waits_for_the_popup(self, monkeypatch, clock):
+        monkeypatch.setattr(chest_goal, 'chest_indicators', lambda main: [])
+        main = fighter(with_row())
+        # Seconds since the look before, taps so far
+        for seconds, taps in ((0, 1), (2.3, 1), (2, 1), (2, 2)):
+            clock.sleep(seconds)
+            assert main.combat_chest_step() == 'interact'
+            assert len(main.device.clicks) == taps, seconds
+
     def test_a_row_far_from_the_chest_is_not_tapped(self):
         # 21 m away: the row belongs to something else
         main = fighter(with_row())
@@ -242,7 +252,7 @@ class TestWalk:
         monkeypatch.setattr(chest_goal, 'chest_indicators', lambda main: [ChestIndicator((660, 300), 12)])
         main = fighter(frame('combat/manual_cleared'))
         main.combat_chest_step()
-        main._chest_walked = 5
+        main._chest_walk.walked = 5
         main.combat_chest_step()
         assert ('jump',) in main.joystick.moves
 
@@ -274,6 +284,24 @@ class TestExecute:
         main.combat_stall = 120
         assert main.combat_execute() is True
         assert main.combat_result == 'won'
+
+    def test_card_of_a_reward_over_the_popup(self, monkeypatch):
+        """
+        12-23 08:54:58, 10202: won, the second tap on the chest opened the card before the loop saw the popup. Nothing
+        in it closed the card, GameStuckError a minute later
+        """
+        cleared, card, chest = frame('combat/manual_cleared'), frame('kibo_grow/tip_uni'), frame('combat/chest')
+        main = fighter(*[cleared] * 4, card)
+        real = main.device.click
+
+        def click(button):
+            real(button)
+            if str(button) == 'ITEM_DETAIL_CLOSE':
+                main.device.frames = [chest]
+        monkeypatch.setattr(main.device, 'click', click)
+        assert main.combat_execute() is True
+        assert main.combat_result == 'won'
+        assert 'ITEM_DETAIL_CLOSE' in [str(b) for b in main.device.clicks]
 
     def test_no_stall_at_the_goal(self, monkeypatch):
         main = fighter(*[frame('combat/manual_cleared')] * 8, frame('combat/chest'))
@@ -503,6 +531,48 @@ class TestClosedPopup:
         walked = max(i for i, move in enumerate(moves) if move == ('walk',))
         assert moves[walked + 1] == ('release',)
         assert ('tap', 'RESULT_BACK') in moves[walked + 2:]
+
+    @pytest.mark.parametrize('claim', [True, False])
+    def test_card_of_a_reward_over_it(self, monkeypatch, claim):
+        """
+        12-23 05:49:12 the second tap on the chest came as its popup opened and showed the card of a reward, the
+        answer went to the card: stuck until the restart at 05:50:14, the chest was neither claimed nor left
+        """
+        chest, card, cleared = frame('combat/chest'), frame('kibo_grow/tip_uni'), frame('combat/manual_cleared')
+        main = fighter(chest)
+        clicks = []
+        answer = 'CHEST_CLAIM' if claim else 'CHEST_DECLINE'
+
+        def tap(button, interval=0):
+            if not main.appear(button):
+                return False
+            clicks.append(button.name)
+            # The card is there with the first answer, below it the popup still waits
+            main.device.set_image({1: card, 2: chest}.get(len(clicks), cleared))
+            return True
+        monkeypatch.setattr(main.device, 'screenshot', lambda: main.device.image)
+        monkeypatch.setattr(main, '_combat_chest_decide', lambda: claim)
+        monkeypatch.setattr(main, 'appear_then_click', tap)
+        monkeypatch.setattr(main, 'is_combat_ready', lambda: len(clicks) >= 3)
+        assert main.combat_finish()
+        assert clicks == [answer, 'ITEM_DETAIL_CLOSE', answer]
+
+    def test_mvp_page_on_any_scenery(self, monkeypatch, clock):
+        """
+        12-23 07:27, a won 危机讨伐: one click on the MVP page that did nothing, then 战斗统计 was not seen again before
+        the scenery behind it, stuck for 60 s
+        """
+        mvp = frame('crisis/mvp').copy()
+        # What lies behind the half transparent button
+        mvp[80:120, 1140:1245] = np.random.default_rng(1).integers(0, 255, (40, 105, 3), dtype=np.uint8)
+        main = fighter(mvp)
+        clicks = []
+        main.device.screenshot = lambda: clock.tick(0.5)
+        main.device.click = lambda button, **kwargs: clicks.append(button.name)
+        monkeypatch.setattr(main, 'is_combat_ready', lambda: len(clicks) >= 3)
+        assert not main.appear(CRISIS_STATISTICS)
+        assert main.combat_finish()
+        assert clicks == ['CRISIS_RESULT_NEXT'] * 3
 
     def test_toggle_is_left_alone(self):
         main = fighter(frame('combat/hud_auto_off'))

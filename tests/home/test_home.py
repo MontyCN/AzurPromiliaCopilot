@@ -283,3 +283,168 @@ class TestSatietyRate:
         assert main.feed_target() == 1200
         main.satiety_rate = lambda: 825.
         assert main.feed_target() == 4950
+        assert main.table_hours() is None
+        main.hub_satiety = (1650, 30700)
+        assert main.table_low() and main.table_hours() == 2
+        main.hub_satiety = (4950, 30700)
+        assert not main.table_low() and main.table_hours() == 6
+
+
+class TestChoreDelay:
+    def minutes(self, monkeypatch, finish, food, hours=4):
+        from types import SimpleNamespace
+
+        from alasio.base.timer import getnow
+
+        from tasks.home import home
+        monkeypatch.setattr(home, 'home_hours', lambda config: hours)
+        targets = []
+        config = SimpleNamespace(task_delay=lambda target, server_update: targets.append(target))
+        home.chore_delay(config, finish, food_hours=food)
+        return round((targets[0] - getnow()).total_seconds() / 60)
+
+    def test_hungry(self, monkeypatch):
+        # the first batch is done after 80 min, half of them after 3 h
+        finish = [4800, 3 * 3600, 5 * 3600]
+        assert self.minutes(monkeypatch, finish, food=None) == 182
+        assert self.minutes(monkeypatch, finish, food=0) == 82
+
+    def test_hungry_and_short_batches(self, monkeypatch):
+        # batches of 1-2 min while the table never fills: not a run after each of them
+        assert self.minutes(monkeypatch, [0, 60, 120], food=0) == 62
+        assert self.minutes(monkeypatch, [60], food=0, hours=1) == 17
+
+    def test_food_left(self, monkeypatch):
+        # fetched two hours before the table is empty, not before the first batch is done
+        finish = [4800, 3 * 3600, 5 * 3600]
+        assert self.minutes(monkeypatch, finish, food=4) == 122
+        assert self.minutes(monkeypatch, finish, food=3) == 82
+        assert self.minutes(monkeypatch, finish, food=6) == 182
+
+    def test_nothing_cooks(self, monkeypatch):
+        assert self.minutes(monkeypatch, [], food=0) == 242
+
+    def test_never_later(self, monkeypatch):
+        finish = [9 * 3600, 10 * 3600]
+        assert self.minutes(monkeypatch, finish, food=0) == self.minutes(monkeypatch, finish, food=None)
+
+
+class TestHomeCookFeeds:
+    def run(self, monkeypatch, satiety, fed, enable=True):
+        from types import SimpleNamespace
+
+        from tasks.home import home
+        done = []
+        monkeypatch.setattr(home, 'home_coin_guide', lambda config: True)
+        monkeypatch.setattr(home, 'home_arg', lambda config, group, arg, default: enable)
+        monkeypatch.setattr(home, 'quests_call', lambda config: done.append('quests'))
+        monkeypatch.setattr(home, 'chore_delay', lambda config, finish, food_hours: done.append(food_hours))
+        main = home.HomeCookTask.__new__(home.HomeCookTask)
+        main.config = SimpleNamespace()
+        main.loop_begin = main.home_state = lambda: None
+        main.ui_ensure = main.loop_end = lambda _: None
+        main.cook_guide = lambda: (0, [600])
+        main.feed_target = lambda: 3672
+        main.feed_rate = lambda: 612
+        main.hub_satiety = (satiety, 30700)
+
+        def feed():
+            done.append('feed')
+            main.hub_satiety = (satiety + fed, 30700)
+            return int(fed > 0)
+
+        main.feed = feed
+        home.HomeCookTask.run(main)
+        return done
+
+    def test_empty_table(self, monkeypatch):
+        # live 2026-12-23 11:07: the food was taken out of the pot and the table stayed at 0 until Home at 13:52
+        assert self.run(monkeypatch, 0, 3672) == ['feed', 'quests', 6]
+        # nothing in the bag either
+        assert self.run(monkeypatch, 0, 0) == ['feed', 0]
+
+    def test_table_not_read(self, monkeypatch):
+        # the food page shows it
+        from tasks.home import home
+        main = home.HomeCookTask.__new__(home.HomeCookTask)
+        main.feed_target = lambda: 3672
+        main.hub_satiety = (0, 0)
+        assert main.table_low()
+
+    def test_full_or_off(self, monkeypatch):
+        assert self.run(monkeypatch, 4896, 0) == [8]
+        assert self.run(monkeypatch, 0, 0, enable=False) == [None]
+
+
+class TestGuideBiscuits:
+    def test_two_feeds(self):
+        from tasks.home.cook import guide_biscuit_target
+        # live 2026-12-23: 04:00 26 were wanted, 6 cooked; at 04:47 none with the bag empty
+        assert guide_biscuit_target(3719, 2445, 30700, 20) == 100
+        assert guide_biscuit_target(3719, 3839, 30700, 20) == 72
+        assert guide_biscuit_target(3672, 0, 30700, 20) == 147
+        # the table holds two feeds, a small table, a table not read
+        assert guide_biscuit_target(3672, 7400, 30700, 20) == 0
+        assert guide_biscuit_target(3672, 500, 1000, 20) == 30
+        assert guide_biscuit_target(3672, 0, 0, 20) == 0
+
+
+class TestHubSatiety:
+    def read(self, clock, monkeypatch, reads):
+        from itertools import chain, repeat
+        from types import SimpleNamespace
+
+        from module.config.config import Config
+        from tasks.home.base import OCR_HUB_SATIETY
+        from tasks.home.home import Home
+        from tests.sim import SimDevice
+        device = SimDevice(clock)
+        device.render = lambda: None
+        main = Home(Config('template'), device=device)
+        main.home_level = lambda: SimpleNamespace(table_food_max=27700)
+        reads = chain(reads, repeat(reads[-1]))
+        monkeypatch.setattr(OCR_HUB_SATIETY, 'ocr_single_line', lambda _: next(reads))
+        return main.get_hub_satiety()
+
+    def test_lost_digits(self, clock, monkeypatch):
+        # live 2026-12-23 14:39 and 12-21: the counter comes in with the page
+        assert self.read(clock, monkeypatch, [(2656, -2349, 307), (2656, 28044, 30700)]) == (2656, 30700)
+        assert self.read(clock, monkeypatch, [(0, 3070, 3070), (0, 0, 0), (0, 30700, 30700)]) == (0, 30700)
+
+    def test_never_read(self, clock, monkeypatch):
+        assert self.read(clock, monkeypatch, [(2656, -2349, 307)]) == (0, 0)
+
+
+class TestHomeOrder:
+    def test_walks_last(self, monkeypatch):
+        # live 2026-12-23: the search for ground ran for minutes with the food table almost empty
+        from types import SimpleNamespace
+
+        from tasks.home import home
+        done = []
+        on = SimpleNamespace(Enable=True, Day='', Buy=True, MaxSubmit=15, SellBoosted=False, SellSurplus=False,
+                             RunInterval=4)
+        config = SimpleNamespace(
+            HomeCollect=on, HomeFeed=on, HomeLabour=on, HomeRanch=on, HomeBuild=on, HomeFarm=on, HomeTech=on,
+            HomeTotem=on, HomeForge=on, HomeOrder=on, HomeFruitTree=on, Home=on,
+            task_call=lambda name, force_call: done.append(name), task_delay=lambda **kwargs: done.append('delay'))
+        monkeypatch.setattr(home, 'home_coin_guide', lambda _: False)
+        monkeypatch.setattr(home, 'quests_call', lambda _: done.append('quests'))
+        main = home.Home.__new__(home.Home)
+        main.config = config
+        main.hub_chips = {'workers': 1}
+        main.table_low = lambda: True
+        main.forge_short = main.forge_reserve = None
+        main.construct_make = main.construct_reserve = {}
+        for name in ('loop_begin', 'home_state'):
+            setattr(main, name, lambda: None)
+        main.ui_ensure = main.loop_end = lambda _: None
+        main.home_needs_save = lambda *_, **__: None
+        for name in ('collect_all', 'feed', 'labour', 'ranch', 'construct', 'farm', 'tech', 'totem_buy', 'forge',
+                     'order_submit_all', 'expand', 'build', 'totem_scene', 'fruit_trees'):
+            setattr(main, name, lambda name=name: done.append(name) or 1)
+        home.Home.run(main)
+        assert done[:3] == ['collect_all', 'feed', 'HomeCook']
+        walks = [done.index(name) for name in ('expand', 'build', 'fruit_trees')]
+        assert min(walks) > max(done.index(name) for name in ('farm', 'construct', 'order_submit_all', 'quests'))
+        assert done[-1] == 'delay'

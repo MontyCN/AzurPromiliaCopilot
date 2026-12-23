@@ -43,6 +43,9 @@ class FakeConfig:
     def release(self):
         pass
 
+    def config_cache(self):
+        pass
+
     def init_task(self, task=None):
         pass
 
@@ -273,6 +276,8 @@ class TestRestart:
         assert scheduler.resumed == ['RestartGame']
         # The compensation in the mail, the goods of the new version
         assert scheduler.config.called[-2:] == ['Freebies', 'DataUpdate']
+        # Training.Done is dropped, cross_set() of this config keeps the last value: new lessons are looked for
+        assert scheduler.config.next_run['Training'] == ''
 
     def test_browser_does_not_start(self, scheduler):
         """12-22 08:09: the first failed launch ended the scheduler"""

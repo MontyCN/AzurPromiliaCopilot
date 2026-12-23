@@ -29,3 +29,14 @@ class Redeem(a.GroupBase):
     Codes: str = ''
     Record: str = ''
     RecordChecked: bool = False
+
+
+LITERAL_EventSim_Event = t.Literal['all', '60001', '60002']
+LITERAL_EventSim_Goal = t.Literal['rewards', 'endings', 'ending_1', 'ending_2', 'ending_3', 'ending_4', 'ending_5']
+
+
+class EventSim(a.GroupBase):
+    Event: LITERAL_EventSim_Event = 'all'
+    Goal: LITERAL_EventSim_Goal = 'rewards'
+    TimeLimit: e.Annotated[int, m.Meta(ge=10, le=240)] = 60
+    EarlyUnlock: bool = False

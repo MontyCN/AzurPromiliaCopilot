@@ -13,8 +13,11 @@ import pytest
 from module.config.config import Config
 from tasks.chest.indicator import ChestIndicator
 from tasks.combat import chest_goal
-from tasks.combat.chest_goal import CHEST_HELD_AXES, CHEST_HELD_CENTRE, CombatChestGoal, chest_held
+from tasks.combat.chest_goal import CombatChestGoal
+from tasks.combat.indicator_walk import IndicatorWalk
 
+CHEST_HELD_CENTRE, CHEST_HELD_AXES = IndicatorWalk.centre, IndicatorWalk.axes
+chest_held = IndicatorWalk(None, 'chest').is_held
 FOCAL = 640 / math.tan(math.radians(35))
 READINGS = ['projection', 'mirrored', 'angle']
 
@@ -129,6 +132,7 @@ class WorldStick:
 
     def steer(self, bearing, run=False, radius=None):
         self.point = (1, 1)
+        self.run = run
         world = self.world
         world.steers.append((world.distance, world.project(world.x, world.y, world.yaw)[1]))
         world.move = (bearing - self.camera, 6. if run else 3.)
@@ -148,6 +152,7 @@ class WorldStick:
         self.world.run(0.2)
 
     def jump(self):
+        self.world.jump = self.world.now + 0.8
         self.world.run(0.05)
 
 
@@ -174,6 +179,49 @@ def walk(monkeypatch, world, walker=CombatChestGoal, module=chest_goal):
         if result in ('interact', 'timeout'):
             return result
     raise AssertionError('the walk does not end')
+
+
+def approach(monkeypatch, world, seconds=100):
+    """
+    The walk to the marker of 前往调查 in the same world
+
+    Returns:
+        float: Seconds until the character stands at the place, None if she never did
+    """
+    from tasks.combat import marker_walk
+    monkeypatch.setattr('time.perf_counter', lambda: world.now)
+    monkeypatch.setattr('time.time', lambda: world.now)
+    # Its ellipse is 3 px higher than the one of the chest
+    monkeypatch.setattr(marker_walk, 'dungeon_marker', lambda image: next(
+        ChestIndicator((c.point[0], c.point[1] - 3), c.distance) for c in world.indicators()))
+
+    class Main(marker_walk.ApproachWalk):
+        device = type('Device', (), {'image': None})
+        _progress_time = 0.
+
+        def appear(self, asset, **kwargs):
+            return False
+
+    main = Main()
+    main.joystick = WorldStick(world)
+    main.approach_walk_reset()
+    start = world.now
+    while world.now - start < seconds:
+        world.run(world.look)
+        assert main.approach_walk_step()
+        if world.distance <= world.row:
+            return world.now - start
+    return None
+
+
+class TestApproach:
+    @pytest.mark.parametrize('reading', READINGS)
+    @pytest.mark.parametrize('distance', [14, 19, 42])
+    def test_arrives(self, monkeypatch, reading, distance):
+        for seed in range(15):
+            world = World(seed, distance, reading)
+            assert approach(monkeypatch, world), seed
+            assert world.farthest <= distance + 4, seed
 
 
 class TestWorld:

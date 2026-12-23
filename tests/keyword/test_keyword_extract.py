@@ -158,6 +158,11 @@ def make_projection(folder):
     for name, value in data.items():
         with open(os.path.join(folder, f'{name}.json'), 'w', encoding='utf-8') as f:
             json.dump(value, f, ensure_ascii=False)
+    # The client table next to the projection
+    tables = os.path.join(os.path.dirname(folder), 'CN', 'tables')
+    os.makedirs(tables, exist_ok=True)
+    with open(os.path.join(tables, 'enemy.json'), 'w', encoding='utf-8') as f:
+        json.dump({'rows': [{'id': 400062, 'hpIndex': '4|7'}]}, f)
 
 
 def grow_projection():
@@ -539,6 +544,7 @@ def test_generation_idempotent(tmp_path):
     assert 'first_chest_reward=((' in files['tasks/world/keywords/boss.py']
     assert 'levels=((1, 30), (2, 48))' in files['tasks/world/keywords/boss.py']
     assert 'catch_hp=2100' in files['tasks/world/keywords/boss.py']
+    assert 'hp_bars=(4, 7)' in files['tasks/world/keywords/boss.py']
     assert 'battle_radius=30' in files['tasks/world/keywords/boss.py']
     assert 'fog_hidden=True' in teleport
     # Gather items register their item, so the icon template comes along

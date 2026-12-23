@@ -21,7 +21,6 @@ from tasks.explore.minigames.camera_track import CameraTrack
 from tasks.explore.minigames.dulu_field import Ground
 from tasks.explore.minigames.dulu_pens import PENS
 from tasks.explore.minigames.dulu_plan import FLEE, RUN_SPEED, Drive, Driver
-from tasks.map.control.joystick import CAMERA_DRAG_MAX, CAMERA_PX_PER_DEG
 from tasks.map.control.waypoint import GotoController
 from tasks.map.resource.resource import angle_diff, bearing
 
@@ -39,11 +38,9 @@ UNSEEN = 2
 # one on screen (2 of 1800 distances were misread, but a Dulu held up by a wall is quickly far from where it should be),
 # and metres between the two looks, it runs on meanwhile
 DOUBT, DOUBT_SHOWN, AGREE = 3.5, 9., 7.
-# The camera turns further than a drag asks for: 1.4 times, the same for both directions and all lengths (39 drags of
-# 12-22, spread 4.4 degrees; 91 in the logs since 12-05), from .2 s after its start, for 1.1 s. A client set to another
-# camera speed has another factor, so it is taken from the turns of the round. A longer drag is cut off
-DRAG, DRAG_RANGE = 1.4, (.6, 3.)
-DRAG_MOST = CAMERA_DRAG_MAX / CAMERA_PX_PER_DEG
+# Degrees of one turn of the view, a single drag, and when it turns: from .2 s after its start, for 1.1 s (39 drags of
+# 12-22). How far a drag turns is measured by the walks (CameraDrag): here the stick is held, nothing is measured
+TURN_MOST = 126.
 DRAG_START, DRAG_SECONDS = .2, 1.1
 # Where a Dulu is looked for when only the side is known, degrees from the view
 BEHIND = 110.
@@ -234,7 +231,6 @@ class HerdRound:
         self.run = None
         # (camera before, degrees, start) of the last turn
         self.turned = None
-        self.drag, self.measured = DRAG, True
         self.sweeps = self.gone = 0
 
     # ---- reading ----
@@ -289,7 +285,6 @@ class HerdRound:
         camera = self.camera()
         if camera is None:
             return False
-        self.learn_drag(camera)
         ui.map_camera = (camera + GotoController.CONE_OFFSET) % 360
         self.assign(markers, here, camera)
         return True
@@ -354,17 +349,6 @@ class HerdRound:
     def turning(self):
         return self.turned is not None and self.now - self.turned[2] < DRAG_START + DRAG_SECONDS
 
-    def learn_drag(self, camera):
-        """How far the last drag really turned the camera, once a turn."""
-        if self.measured or self.turned is None or not self.track.settled:
-            return
-        self.measured = True
-        before, degrees, _ = self.turned
-        factor = self.drag * angle_diff(camera, before) / degrees
-        # Up to 130 degrees, beyond it could have been the other way round
-        if 30. <= abs(degrees) <= 130. and DRAG_RANGE[0] <= factor <= DRAG_RANGE[1]:
-            self.drag += .4 * (factor - self.drag)
-
     def camera(self, ahead=0.):
         """Where the camera points, some seconds ahead while it turns."""
         if not self.turning():
@@ -375,11 +359,10 @@ class HerdRound:
     def turn(self, off):
         """Turn the view by some degrees, she runs on meanwhile."""
         camera = self.track.read()
-        off = max(-DRAG_MOST * self.drag, min(DRAG_MOST * self.drag, off))
+        off = max(-TURN_MOST, min(TURN_MOST, off))
         logger.info(f'T26 pl={self.spec.id}: turn the view by {off:.0f}°')
         self.turned = camera, off, time.monotonic()
-        self.measured = False
-        self.ui.joystick.camera_turn(off / self.drag)
+        self.ui.joystick.camera_turn(off)
         self.track.turned((camera + off) % 360)
         if self.run:
             self.run = self.run[0], self.turned[2] + DRAG_START + DRAG_SECONDS

@@ -66,6 +66,8 @@ SPRITE_SCALES = (0.7,)
 # A sprite match at least this good, and this far above another species, names the kibo
 SPRITE_SIMILARITY = 0.7
 SPRITE_MARGIN = 0.03
+# Sprites looked at in full size, the best ones at half of it
+SPRITE_SHORTLIST = 12
 SPRITE_FOLDER = 'assets/home/ranch/kibo'
 # Boxes of 奇波小屋: 20 in 1.0, 80 are announced for 1.1. After the last one the first comes back
 BOXES = 20
@@ -412,8 +414,12 @@ def sprite(species):
 
 
 @cache
-def sprite_templates(species):
+def sprite_templates(species, half=False):
     """
+    Args:
+        species (int):
+        half (bool): At half the size, for a first look
+
     Returns:
         list[tuple[np.ndarray, np.ndarray]]: (RGB, mask) of the sprite at SPRITE_SCALES
     """
@@ -422,6 +428,7 @@ def sprite_templates(species):
         return []
     out = []
     for scale in SPRITE_SCALES:
+        scale = scale / 2 if half else scale
         w, h = round(image.shape[1] * scale), round(image.shape[0] * scale)
         rgb = cv2.resize(image[:, :, :3], (w, h), interpolation=cv2.INTER_AREA)
         mask = (cv2.resize(image[:, :, 3], (w, h), interpolation=cv2.INTER_AREA) > 200).astype(np.uint8)
@@ -445,6 +452,21 @@ def sprite_twins():
     return {ident: tuple(group) for group in groups.values() for ident in group}
 
 
+def sprite_score(window, species, half=False):
+    """
+    Returns:
+        float: 0 to 1, how well the sprite of a species is found in a window
+    """
+    best = 0.
+    for rgb, mask in sprite_templates(species, half):
+        if rgb.shape[0] >= window.shape[0] or rgb.shape[1] >= window.shape[1]:
+            continue
+        result = cv2.matchTemplate(window, rgb, cv2.TM_CCOEFF_NORMED, mask=mask)
+        result[~np.isfinite(result)] = 0
+        best = max(best, float(result.max()))
+    return best
+
+
 def tile_species(image, x, top, species):
     """
     Args:
@@ -459,18 +481,14 @@ def tile_species(image, x, top, species):
     window = image[max(top - 15, 0):top + 85, x - 50:x + 50]
     twins = sprite_twins()
     scores = {}
-    for ident in species:
-        group = twins.get(ident, (ident,))
-        if group in scores:
-            continue
-        best = 0.
-        for rgb, mask in sprite_templates(ident):
-            if rgb.shape[0] >= window.shape[0] or rgb.shape[1] >= window.shape[1]:
-                continue
-            result = cv2.matchTemplate(window, rgb, cv2.TM_CCOEFF_NORMED, mask=mask)
-            result[~np.isfinite(result)] = 0
-            best = max(best, float(result.max()))
-        scores[group] = best
+    groups = {twins.get(ident, (ident,)): ident for ident in species}
+    if len(groups) > SPRITE_SHORTLIST:
+        # 216 sprites at full size took 2.4 s a tile on a busy host: at half the size first, the best of them again
+        half = cv2.resize(window, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+        coarse = {group: sprite_score(half, ident, half=True) for group, ident in groups.items()}
+        groups = {group: groups[group] for group in sorted(coarse, key=coarse.get)[-SPRITE_SHORTLIST:]}
+    for group, ident in groups.items():
+        scores[group] = sprite_score(window, ident)
     if not scores:
         return ()
     ranked = sorted(scores.items(), key=lambda kv: -kv[1])
@@ -612,13 +630,14 @@ class HomeRanch(HomeUI):
             self.click_interval(RANCH_BOX_NEXT, interval=2)
         self.wait_until_stable(ClickButton(LABOUR_GRID, name='RANCH_GRID'))
 
-    def ranch_tiles(self, view, species):
+    def ranch_tiles(self, view, species, on=True):
         """
         The kibo of the box in view.
 
         Args:
             view (str): 'top' or 'bottom'
             species (Iterable[int]): Species the free ones may be (the useful ones)
+            on (bool): If the kibo on the ranch are asked for
 
         Returns:
             tuple[list[tuple[tuple[int, int], int]], list[tuple[tuple[int, int], int]]]:
@@ -637,6 +656,8 @@ class HomeRanch(HomeUI):
                 if top + 92 > LABOUR_GRID[3] + 40:
                     continue
                 pooled = any(abs(ax - (x - 44)) < 14 and abs(ay - (top + 3)) < 14 for ax, ay in assigned)
+                if pooled and not on:
+                    continue
                 if pooled:
                     group = tile_species(image, x, top, every)
                     if group:
@@ -645,10 +666,11 @@ class HomeRanch(HomeUI):
                         on_ranch.append(((x, top), (owned or group)[0]))
                     continue
                 # only the kibo on the ranch are wanted (HomeRanch.KeepCurrent on a full ranch)
-                if not species or self.ranch_tile_busy(x, top):
+                if not species:
                     continue
+                # the sprite first, the tag only of a kibo that is asked for: 609 tags were read for one of them (12-23)
                 group = [s for s in tile_species(image, x, top, species) if s in species]
-                if group:
+                if group and not self.ranch_tile_busy(x, top):
                     free.append(((x, top), max(group, key=lambda s: kibo_value(s, self.ranch_wanted))))
         return on_ranch, free
 
@@ -661,9 +683,25 @@ class HomeRanch(HomeUI):
         tag = ocr.ocr_single_line(self.device.image)
         return labour_tag_busy(tag) or any(word in tag for word in ('派驻', '派遣', '队'))  # cn-only: JP 派遣中
 
-    def ranch_scan(self, species):
+    def ranch_box_end(self):
+        """
+        Show the last rows of the box, bottom aligned. A box is shorter than two views: one drag that moves it is
+        enough, the second is for one the game did not take.
+
+        Pages:
+            in: page_home_ranch_manage
+        """
+        for _ in range(2):
+            if RANCH_GRID_DRAG.drag(self):
+                break
+
+    def ranch_scan(self, species, on=True):
         """
         Look through every box.
+
+        Args:
+            species (Iterable[int]): Species the free ones may be (the useful ones)
+            on (bool): If the kibo on the ranch are asked for
 
         Returns:
             tuple[list[RanchKibo], list[RanchKibo]]: Kibo on the ranch, free kibo of `species`
@@ -677,11 +715,9 @@ class HomeRanch(HomeUI):
         for box in range(BOXES_MAX):
             for view in ('top', 'bottom'):
                 if view == 'bottom':
-                    # to the end of the box, its last rows bottom aligned
-                    while RANCH_GRID_DRAG.drag(self):
-                        pass
-                on, idle = self.ranch_tiles(view, species)
-                ranch += [RanchKibo(s, box, tile, view) for tile, s in on]
+                    self.ranch_box_end()
+                there, idle = self.ranch_tiles(view, species, on=on)
+                ranch += [RanchKibo(s, box, tile, view) for tile, s in there]
                 free += [RanchKibo(s, box, tile, view) for tile, s in idle]
             logger.attr('RanchBox', f'{box + 1}: {len(ranch)} on the ranch, {len(free)} free useful')
             self.ranch_box_next()
@@ -706,8 +742,7 @@ class HomeRanch(HomeUI):
             self.ranch_box_next()
             box = (box + 1) % self.ranch_boxes
         if kibo.view == 'bottom':
-            while RANCH_GRID_DRAG.drag(self):
-                pass
+            self.ranch_box_end()
         return box
 
     def ranch_card(self):
@@ -811,14 +846,17 @@ class HomeRanch(HomeUI):
         if not keep and not swap and not 0 <= used < total:
             return 0
         useful = GUIDE_RANCH_SPECIES if guide else [s for s in species_products() if kibo_value(s, wants) > 0]
-        ranch, candidates = self.ranch_scan(useful)
+        # the coin guide fills free places with its own kibo: who is on the ranch matters to it if one may make way
+        on = keep or not guide or policy != 'empty_only'
+        ranch, candidates = self.ranch_scan(useful, on=on)
         logger.attr('Ranch', sorted(k.name for k in ranch))
-        if len(ranch) < used:
+        if on and len(ranch) < used:
             # a kibo whose sprite is not sure is never taken off, nor kept: it is not in `ranch`
             logger.warning(f'{used - len(ranch)} kibo on the ranch not recognised, they stay')
         if keep:
             self.ranch_keep(ranch, record)
-        record.mine = mine_on_ranch(record.mine, ranch)
+        if on:
+            record.mine = mine_on_ranch(record.mine, ranch)
         protected = ranch_protected(self.config.HomeRanch.Protected)
         removable = ranch_removable(ranch, policy, record.mine, protected)
         logger.attr('RanchProtected', {KiboSpecies.find(s).cn: n for s, n in protected.items()})

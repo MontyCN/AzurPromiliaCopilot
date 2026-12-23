@@ -2,8 +2,12 @@
 The goto decision on a simulated character: a point that moves along `joystick angle + camera` at walk or run
 speed after a short acceleration, observed at about 3 frames per second with noise and latency.
 """
-import numpy as np
+from dataclasses import replace
 
+import numpy as np
+import pytest
+
+from tasks.map.control.control import MountMotion
 from tasks.map.control.waypoint import Command, DeadReckoning, GotoController, MotionModel, Waypoint, ensure_waypoints
 from tasks.map.resource.resource import angle_diff, distance
 
@@ -24,6 +28,9 @@ class Wall:
 class Character:
     # First order response: coasting ACCEL * speed after the release, 1.5 m running, as measured
     ACCEL = 0.35
+    # At full speed much sooner than she stands: timed runs of .34 to .66 s went 1.1 m further than the seconds alone
+    # (12-23 in 弗利斯城)
+    ACCEL_UP = 0.09
     # Measured: walking starts about 0.35 s after the push, running 0.15 s
     START_WALK = 0.35
     START_RUN = 0.15
@@ -75,7 +82,7 @@ class Character:
             else:
                 target = 0.
             # First order response, coasting distance about speed * ACCEL
-            self.speed += (target - self.speed) * min(dt / self.ACCEL, 1.)
+            self.speed += (target - self.speed) * min(dt / (self.ACCEL_UP if target > self.speed else self.ACCEL), 1.)
             rad = np.radians(self.direction)
             q = self.p + self.speed * dt * np.array([np.sin(rad), np.cos(rad)])
             if any(w.crosses(self.p, q) and not (w.jumpable and self.time < self.jump_until) for w in self.walls):
@@ -109,12 +116,18 @@ def simulate(controller, character, seconds=40., interval=0.33, age=0.15, noise=
         else:
             dead = None
         if cone is not None:
-            controller.camera_hint(cone(t, character, rng))
+            controller.camera_hint(cone(t, character, rng), t)
         command = controller.step(position, t, age=age)
         log.append((t, tuple(character.p), command))
         # The command takes effect after the processing time
         character.advance(age)
-        character.apply(command)
+        if command.action == 'push':
+            character.apply(replace(command, action='steer'))
+            character.advance(command.seconds)
+            character.apply(replace(command, action='release'))
+            t += command.seconds
+        else:
+            character.apply(command)
         if command.is_end:
             return command.action, log
         gap = interval * rng.uniform(0.8, 1.2)
@@ -146,6 +159,14 @@ class TestGoto:
         action, log = simulate(controller, character)
         assert action == 'arrive'
         assert distance(character.p, (12., -25.)) <= 1.8
+
+    def test_camera_turned_by_the_landing(self):
+        # 12-22 20:25: 319 of the flight, the cone read 102 and she ran 15 m the wrong way
+        controller = GotoController(Waypoint((12., -25.)), camera=319.)
+        controller.camera_hint(102.)
+        assert controller.camera == 319.
+        controller.camera_hint(102., direct=True)
+        assert controller.camera == (102. + GotoController.CONE_OFFSET) % 360
 
     def test_slow_frames(self):
         waypoint = Waypoint((25., 25.))
@@ -450,8 +471,221 @@ class TestGoto:
         assert abs(angle_diff(c2.camera, 207.)) < 25
 
 
+class Mount:
+    """Rides on at 8 m/s and turns 70 deg/s at most, as in the logs of 12-22; standing it starts in any direction"""
+    SPEED = 8.
+    TURN_RATE = 70.
+
+    def __init__(self, heading, turn_rate=TURN_RATE):
+        self.p, self.heading, self.turn_rate = np.zeros(2), heading, turn_rate
+        self.speed, self.steer = self.SPEED, heading
+
+    def advance(self, seconds):
+        for _ in range(max(int(seconds / 0.01), 1)):
+            self.speed += ((self.SPEED if self.steer is not None else 0.) - self.speed) * 0.01 / 0.25
+            if self.steer is not None:
+                limit = (self.turn_rate if self.speed > 2.5 else 400.) * 0.01
+                self.heading += min(max(angle_diff(self.steer, self.heading), -limit), limit)
+            rad = np.radians(self.heading)
+            self.p = self.p + self.speed * 0.01 * np.array([np.sin(rad), np.cos(rad)])
+
+
+def ride(target, heading, interval, seed, threshold=None, age=0.25):
+    """
+    Returns:
+        str: How the walk of a running mount to a via point ends, one frame every `interval` seconds
+    """
+    rng = np.random.default_rng(seed)
+    mount = Mount(heading, rng.uniform(55, 85))
+    controller = GotoController(Waypoint(target, threshold=threshold), end=False, camera=0., motion=MountMotion)
+    t = 0.
+    while t < 60:
+        controller.camera_hint(3.)
+        command = controller.step(tuple(mount.p + rng.normal(0, .15, 2)), t, age=age)
+        if command.is_end:
+            return command.action
+        mount.advance(age)
+        if command.action != 'wait':
+            mount.steer = None if command.action == 'release' else (command.bearing - command.camera) % 360
+        gap = max(interval * rng.uniform(.75, 1.35), age + .02)
+        mount.advance(gap - age)
+        t += gap
+    return 'running'
+
+
+@pytest.mark.parametrize('interval', [0.3, 0.6, 0.85, 1.1])
+def test_a_mount_does_not_circle_a_via_point(interval):
+    # 12-22 13:01, 13:17 and 13:22: 7 m from the via point, round and round at 8 m/s until the time was up. With
+    # these frames 9 of 40 ended like that at 1.1 s, and as many were given up in a turn at any frame time
+    results = []
+    for seed in range(40):
+        rng = np.random.default_rng(1000 + seed)
+        way, metres = rng.uniform(0, 2 * np.pi), rng.uniform(4, 22)
+        results.append(ride((metres * np.sin(way), metres * np.cos(way)), rng.uniform(0, 360), interval, seed))
+    assert results.count('arrive') >= 38, results
+
+
+def test_a_fast_mount_passes_a_via_point_between_two_frames():
+    controller = GotoController(Waypoint((0., 10.)), end=False, camera=0., motion=MountMotion)
+    assert controller.step((0., 0.), 0., age=.2).action == 'steer'
+    # Seen 5 m before and 5 m after it, never within 3 m
+    assert controller.step((0., 5.), 1.2, age=.2).action == 'steer'
+    assert controller.step((0.5, 15.), 2.4, age=.2).action == 'arrive'
+    # The end of a walk is where she stands, not where she came by
+    controller = GotoController(Waypoint((0., 10.)), end=True, camera=0., motion=MountMotion)
+    for t, z in ((0., 0.), (1.2, 5.), (2.4, 15.)):
+        assert controller.step((0., z), t, age=.2).action != 'arrive'
+
+
 def test_ensure_waypoints():
     assert len(ensure_waypoints((1., 2.))) == 1
     assert len(ensure_waypoints([(1., 2.), (3., 4.)])) == 2
     assert ensure_waypoints(Waypoint((1., 2.)).walk())[0].speed == 'walk'
     assert Waypoint((0., 0.)).set_threshold(4).get_threshold(True) == 4
+
+
+class TestSlowLooks:
+    """
+    12-23 14:31 on a host at load 36-40: looks 1.6 s and 8 m apart, 27 m to an npc not made in 5.5 min
+    """
+
+    @staticmethod
+    def cone(t, character, rng):
+        return (character.camera - GotoController.CONE_OFFSET + rng.normal(0, 5)) % 360
+
+    @pytest.mark.parametrize('interval, age', [(1.1, 0.5), (1.6, 0.8), (2.4, 1.2)])
+    def test_arrives(self, interval, age):
+        for seed in range(20):
+            controller = GotoController(Waypoint((7.1, 26.), threshold=1.6), push=True)
+            character = Character((0., 0.), camera=20. + 17 * seed)
+            action, log = simulate(controller, character, seconds=90., interval=interval, age=age, seed=seed,
+                                   cone=self.cone)
+            assert action == 'arrive', seed
+            assert distance(character.p, (7.1, 26.)) <= 2.5
+
+    @pytest.mark.parametrize('threshold', [1.5, 5.])
+    @pytest.mark.parametrize('interval', [0.8, 1.2, 1.6, 2.])
+    def test_mounted(self, interval, threshold):
+        # The way of a look is longer than the place is wide: she ran past it and back again
+        for seed in range(10):
+            controller = GotoController(Waypoint((25., 30.), threshold=threshold), push=True, motion=MountMotion,
+                                        camera=17. * seed)
+            character = Character((0., 0.), camera=17. * seed, motion=MountMotion)
+            action, log = simulate(controller, character, interval=interval, age=0.6 * interval, seed=seed,
+                                   cone=self.cone)
+            assert action == 'arrive' and log[-1][0] < 30, seed
+            ways = [distance(p, (25., 30.)) for _, p, _ in log]
+            nearest = ways.index(min(ways))
+            assert max(ways[nearest:]) - ways[nearest] < 3., seed
+
+    @pytest.mark.parametrize('interval', [0.8, 1.2, 1.6])
+    def test_mounted_at_a_wall(self, interval):
+        # The finger goes down and up again before each look: a stall all the same
+        for seed in range(10):
+            controller = GotoController(Waypoint((0., 20.), threshold=1.6), push=True, motion=MountMotion)
+            character = Character((0., 0.), camera=0., walls=[Wall((-50., 14.), (50., 14.), jumpable=False)],
+                                  motion=MountMotion)
+            action, log = simulate(controller, character, seconds=90., interval=interval, age=0.9 * interval,
+                                   seed=seed, cone=self.cone)
+            assert action == 'stuck' and log[-1][0] < 25, seed
+
+    def test_a_turned_camera_is_no_stall(self):
+        for seed in range(10):
+            controller = GotoController(Waypoint((25., 30.), threshold=3.), push=True, camera=180.)
+            action, _ = simulate(controller, Character((0., 0.), camera=0.), interval=1.4, age=0.8, seed=seed,
+                                 cone=self.cone, seconds=60.)
+            assert action == 'arrive', seed
+
+    def test_a_fast_host_never_pushes(self):
+        for seed in range(10):
+            controller = GotoController(Waypoint((7.1, 26.)), push=True)
+            action, log = simulate(controller, Character((0., 0.), camera=100.), interval=0.4, seed=seed,
+                                   cone=self.cone)
+            assert action == 'arrive'
+            assert not [c for _, _, c in log if c.action == 'push']
+
+    def test_only_for_a_caller_that_knows_it(self):
+        controller = GotoController(Waypoint((7.1, 26.)))
+        _, log = simulate(controller, Character((0., 0.), camera=100.), interval=2., age=1., cone=self.cone)
+        assert not [c for _, _, c in log if c.action == 'push']
+
+    def test_a_wall_ends_the_pushes(self):
+        controller = GotoController(Waypoint((0., 12.)), push=True)
+        character = Character((0., 0.), camera=0., walls=[Wall((-50., 6.), (50., 6.), jumpable=False)])
+        action, log = simulate(controller, character, seconds=90., interval=1.6, age=0.8, cone=self.cone)
+        assert action == 'stuck'
+        assert 1 <= len([c for _, _, c in log if c.action == 'push']) <= 8
+
+    def test_pace_goes_on_in_the_next_walk(self):
+        first = GotoController(Waypoint((0., 60.)), push=True)
+        for i in range(4):
+            first.step((0., 5. * i), 2. * i)
+        assert first.slow
+        assert GotoController(Waypoint((0., 60.)), before=first).slow
+        # A dialogue in between is no slow look
+        paused = GotoController(Waypoint((0., 60.)))
+        for t in (0., 0.3, 0.6, 30., 30.3):
+            paused.step((0., 0.), t)
+        assert not paused.slow
+
+    def test_turned_view_is_believed_after_seconds(self):
+        # 14:31:59: the cone read 188 for 5 s, the walk steered by 20 and ran the wrong way
+        controller = GotoController(Waypoint((0., 50.)), camera=20.)
+        for t in (0., 1.8, 3.8):
+            assert abs(angle_diff(controller.camera, 20.)) < 1
+            controller.camera_hint(188. - GotoController.CONE_OFFSET, t)
+        assert abs(angle_diff(controller.camera, 188.)) < 1
+        # The walk ends in between: the readings before count for the next one, unless they are old
+        for pause, camera in ((1.8, 188.), (60., 20.)):
+            first = GotoController(Waypoint((0., 50.)), camera=20.)
+            first.camera_hint(188. - GotoController.CONE_OFFSET, 0.)
+            first.camera_hint(188. - GotoController.CONE_OFFSET, 1.8)
+            second = GotoController(Waypoint((0., 50.)), camera=20., before=first)
+            second.camera_hint(188. - GotoController.CONE_OFFSET, 1.8 + pause)
+            assert abs(angle_diff(second.camera, camera)) < 1
+
+    def test_cone_and_travel_turn_the_camera_at_once(self):
+        # Steered by 20 with the cone at 188, she comes back: the very look that shows it corrects the camera
+        controller = GotoController(Waypoint((0., 50.)), camera=20.)
+        controller.camera_hint(188. - GotoController.CONE_OFFSET, 0.)
+        controller.step((0., 0.), 0.)
+        controller.camera_hint(188. - GotoController.CONE_OFFSET, 1.5)
+        controller.step((0., -2.), 1.5)
+        controller.camera_hint(188. - GotoController.CONE_OFFSET, 3.)
+        command = controller.step((0., -8.), 3.)
+        assert abs(angle_diff(command.camera, 188.)) < 1
+
+    def test_a_via_point_passed_between_two_looks_counts(self):
+        controller = GotoController(Waypoint((0., 15.)), end=False, camera=0.)
+        actions = [controller.step((0., z), 2. * i).action for i, z in enumerate((-16., -8., 0., 8., 24.))]
+        assert actions[-1] == 'arrive'
+
+    @pytest.mark.parametrize('interval', [0.6, 1.])
+    def test_short_ways_from_standing(self, interval):
+        # 12-23 16:59 in 弗利斯城: 3 of 10 ways of 1.5 to 3 m did not arrive, every push went 1.1 m too far
+        for seed in range(30):
+            rng = np.random.default_rng(seed)
+            way, metres = rng.uniform(0, 2 * np.pi), rng.uniform(1.5, 3.)
+            target = (metres * np.sin(way), metres * np.cos(way))
+            controller = GotoController(Waypoint(target, threshold=.8), push=True)
+            controller.interval, controller.gaps = interval, [interval, interval]
+            character = Character((0., 0.), camera=20. + 17 * seed)
+            action, log = simulate(controller, character, interval=interval, age=.3, noise=.08, seed=seed,
+                                   cone=self.cone)
+            assert action == 'arrive', seed
+            assert distance(character.p, target) <= 1.2
+            assert log[-1][0] < 9.
+
+    def test_a_push_after_the_jump_knows_the_stick_is_down(self):
+        controller = GotoController(Waypoint((0., 12.)), push=True, camera=0.)
+        character = Character((0., 0.), camera=0., walls=[Wall((-50., 6.), (50., 6.), jumpable=False)])
+        down = []
+        step = controller.step
+
+        def watched(*args, **kwargs):
+            command = step(*args, **kwargs)
+            down.append((command.action, controller.down))
+            return command
+        controller.step = watched
+        simulate(controller, character, seconds=90., interval=1., age=.4, cone=self.cone)
+        assert [d for action, d in down if action == 'jump'] == [True]

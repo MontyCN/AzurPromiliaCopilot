@@ -8,6 +8,7 @@ Everything happens in 快捷编队, the editor of the page 编队:
 """
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
@@ -37,6 +38,7 @@ from assets.team.asset import (
     SQUAD_SHOWN_MARK,
 )
 from module.base.button import ClickButton, get_button
+from module.base.private import learn_name
 from module.base.frames import debug_frames, save_frame
 from module.config.config_file import ConfigFile
 from module.ocr.ocr import Ocr
@@ -73,12 +75,24 @@ LIST_BLANK = ClickButton((880, 340, 920, 380), name='TEAM_LIST_BLANK')
 # The yellow tick of the squad on show sits this far above the middle of its row
 SHOWN_MARK_DY = 49
 
+
+class CardOcr(Ocr):
+    """
+    The card of the protagonist has the nickname of the player: a level is logged here, a name by team_cards_read()
+    once it is known whose it is
+    """
+
+    def _log(self, result, start_time):
+        if re.fullmatch(r'(?i)lv\s*\.?\s*\d+', result.strip()):
+            super()._log(result, start_time)
+
+
 # One OCR box per card, a tight single line: names and "Lv.67" read well that way, the strip of a whole row
 # drops the two-character names
 OCR_TEAM_CELLS = [
     [
-        Ocr((CARD_X0 + c * CARD_DX - 45, CARD_Y[r] + 27, CARD_X0 + c * CARD_DX + 45, CARD_Y[r] + 51),
-            name=f'OCR_TEAM_CELL_{r}_{c}')
+        CardOcr((CARD_X0 + c * CARD_DX - 45, CARD_Y[r] + 27, CARD_X0 + c * CARD_DX + 45, CARD_Y[r] + 51),
+                name=f'OCR_TEAM_CELL_{r}_{c}')
         for c in range(CARD_COLS)
     ]
     for r in range(CARD_ROWS)
@@ -566,7 +580,12 @@ class TeamSet(World):
                 cells.append((r, c))
                 texts.append(text)
         if names:
-            return [Card(r, c, name) for (r, c), name in zip(cells, resolve_card_names(texts)) if name]
+            known = resolve_card_names(texts)
+            unknown = [text for text, name in zip(texts, known) if name in ('', AVATAR)]
+            if len(unknown) == 1:
+                learn_name(unknown[0])
+            logger.attr('TeamCards', [name or '?' for name in known])
+            return [Card(r, c, name) for (r, c), name in zip(cells, known) if name]
         cards = []
         for (r, c), text in zip(cells, texts):
             digits = ''.join(ch for ch in text if ch.isdigit())

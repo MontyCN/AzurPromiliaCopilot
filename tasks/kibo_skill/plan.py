@@ -20,6 +20,8 @@ from tasks.kibo_skill.survey import LEVEL_EXP, LEVEL_UNI, SKILL_TIERS, TASK_EXP
 SLOTS = 3
 # A batch goes on to the next task of a species when it takes at most this many more casts
 EXTEND_CASTS = 7
+# Times a day the task comes back after 编队 was refused
+RETRY_LIMIT = 3
 
 
 def band_rate(need):
@@ -138,6 +140,8 @@ class SkillRecord:
             int(k): SkillProgress.from_dict(k, v) for k, v in (data.get('species') or {}).items()}
         self.day = data.get('day', '')
         self.seconds = float(data.get('seconds', 0))
+        # Times the task came back later today, 编队 was refused
+        self.retries = int(data.get('retries', 0))
 
     @classmethod
     def for_config(cls, config_name):
@@ -158,9 +162,23 @@ class SkillRecord:
 
     def spend(self, day, seconds):
         """Seconds of casting today, the time budget of the day"""
-        if self.day != day:
-            self.day, self.seconds = day, 0.
+        self._day_set(day)
         self.seconds += seconds
+
+    def _day_set(self, day):
+        if self.day != day:
+            self.day, self.seconds, self.retries = day, 0., 0
+
+    def retry(self, day):
+        """
+        Returns:
+            bool: If the task may come back today, counted; RETRY_LIMIT times a day
+        """
+        self._day_set(day)
+        if self.retries >= RETRY_LIMIT:
+            return False
+        self.retries += 1
+        return True
 
     def spent(self, day):
         return self.seconds if self.day == day else 0.
@@ -170,6 +188,7 @@ class SkillRecord:
             'species': {str(k): v.to_dict() for k, v in sorted(self.species.items())},
             'day': self.day,
             'seconds': round(self.seconds),
+            'retries': self.retries,
         })
 
 

@@ -47,7 +47,7 @@ CLOSE_ENOUGH = 3.
 # Seconds to read the tags on two different screenshots, and turns of the camera to look for the rest
 READ_SECONDS = 9.
 LOOK_TURNS = 2
-LOOK_TURN = 120.
+LOOK_TURN = 126.
 # Where the big map is not covered by its own buttons and panels. It opens at 50 %, centred on the character, where
 # PROTECTED_M is 84 px on 新芽山谷 and on 弗利斯城邦
 MAP_CLEAR = (200, 120, 1080, 600)
@@ -212,7 +212,7 @@ def _catch_guards(ui, spec, roster, reward, guard, deadline):
     from tasks.explore.minigames.camps import _position
     from tasks.kibo.catch import wild_fly_sweep
 
-    reserve = int(ui.config.KiboCatch.CardReserve)
+    reserve = int(ui.config.cross_get('KiboCatch', 'KiboCatch', 'CardReserve', default=5))
     extra = {'sweep': wild_fly_sweep, 'use_plates': False} if roster.plateless else {}
     reader = CampLabels(roster)
     if not reader.names:

@@ -8,7 +8,8 @@ from alasio.ext import env
 from alasio.ext.path import PathStr
 
 from module.base import frames
-from module.base.frames import FRAME_MASKS, KEEP_DAYS, prune_records, remove_stray_frames, save_frame
+from module.base.frames import KEEP_DAYS, prune_records, remove_stray_frames, save_frame
+from module.base.private import PRIVACY_AREAS, TEAM_AREA
 from tasks.explore.minigames.runner import WorldMinigames
 
 NOW = 1_800_000_000.
@@ -29,7 +30,7 @@ def test_a_kept_frame_is_masked(root):
     image = screen()
     file = save_frame(image, 'minigames', 'T10_pl1_failed')
     saved = image_load(file)
-    for x1, y1, x2, y2 in FRAME_MASKS:
+    for x1, y1, x2, y2 in PRIVACY_AREAS:
         assert saved[y1:y2, x1:x2].max() == 0
     assert saved[100, 640].min() == 255
     assert image.min() == 255, 'the screenshot itself is untouched'
@@ -51,6 +52,8 @@ def test_frames_of_a_folder_are_capped(root):
 def test_failed_minigames_leave_nothing_without_the_switch(root, monkeypatch):
     ui = object.__new__(WorldMinigames)
     ui.device = SimpleNamespace(image=screen())
+    # Its templates are not in the folder of this test
+    ui._mg_is_challenge_hud = lambda: False
     spec = SimpleNamespace(type=10, id=10186)
     ui._mg_diag(spec, 'failed')
     assert not list(root.iterdir())
@@ -106,3 +109,25 @@ def test_a_link_is_not_followed(tmp_path):
     link.symlink_to(folder)
     assert remove_stray_frames(link) == 0
     assert len(list(day.iterdir())) == 2
+
+
+@pytest.mark.parametrize('file, playing', [
+    ('explore/herd/covered_label.webp', True), ('explore/chick/seed_label_white_wall.webp', True),
+    ('combat/setup.webp', False), ('dungeon/main_quest_setup.webp', False), ('combat/jp_setup_page.webp', False),
+    ('base/menu.webp', False), ('crisis/mvp.webp', False), ('login/title.webp', False)])
+def test_only_a_running_minigame_keeps_the_strip_of_the_team_names(monkeypatch, tmp_path, file, playing):
+    """It is part of the field there; everywhere else a nickname may be in it"""
+    image = image_load(os.path.join(os.path.dirname(__file__), '../../collection', file))
+    ui = object.__new__(WorldMinigames)
+    ui.device = SimpleNamespace(image=image, stuck_record_add=lambda button: None)
+    assert ui._mg_is_challenge_hud() is playing
+    monkeypatch.setenv(frames.DEBUG_FRAMES, '1')
+    monkeypatch.setattr(frames, 'log_folder', lambda name: tmp_path / name)
+    ui._mg_diag(SimpleNamespace(type=10, id=10186), 'failed')
+    saved = image_load(str(next((tmp_path / 'minigames').iterdir())))
+    for area in PRIVACY_AREAS:
+        x1, y1, x2, y2 = area
+        if playing and area == TEAM_AREA:
+            assert np.array_equal(saved[y1:y2, x1:x2], image[y1:y2, x1:x2])
+        else:
+            assert saved[y1:y2, x1:x2].max() == 0

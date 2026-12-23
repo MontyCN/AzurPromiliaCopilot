@@ -151,13 +151,21 @@ class SaleOffer:
         return self.count * self.unit_price
 
 
-def sale_week(image):
+def sale_week(image, expected=None):
     """
+    Args:
+        image (np.ndarray):
+        expected (int): What the counter should show, read with its cap before (and the sale since then)
+
     Returns:
-        int | None: Coins the sales took this week, None if the counter is not read with its 10000000 cap
+        int | None: Coins the sales took this week, None if the counter is not read with its 10000000 cap. The
+            expected count also counts with a zero of the cap dropped: on a still page that repeats on every frame
+            (live 12-23: 651074/1000000 six times, nothing was sold)
     """
     current, _, total = OCR_SALE_WEEK.ocr_single_line(image)
     if total == WEEKLY_SALE_CAP and current <= WEEKLY_SALE_CAP:
+        return current
+    if expected is not None and current == expected and total == WEEKLY_SALE_CAP // 10:
         return current
     return None
 
@@ -210,8 +218,12 @@ class HomeSale(HomeUI):
     def is_in_sale(self):
         return self.appear(SALE_CHECK) and self.appear(SALE_TITLE)
 
-    def sale_used(self, skip_first=True):
+    def sale_used(self, skip_first=True, expected=None):
         """
+        Args:
+            skip_first (bool):
+            expected (int): See sale_week()
+
         Returns:
             int | None: The week's sales off the counter, read again on a few frames (the counter fades in after the
                 page, OCR drops a zero of 10000000 at times), None if it is never read with its cap
@@ -219,7 +231,7 @@ class HomeSale(HomeUI):
         for _ in self.loop(skip_first=skip_first, timeout=3):
             if self.handle_sale_report():
                 continue
-            used = sale_week(self.device.image)
+            used = sale_week(self.device.image, expected=expected)
             if used is not None:
                 return used
         logger.warning('Weekly sale counter not read')
@@ -269,7 +281,7 @@ class HomeSale(HomeUI):
         else:
             return False
         for _ in self.loop(timeout=5):
-            if not self.is_in_sale() or sale_week(self.device.image) != used:
+            if not self.is_in_sale() or sale_week(self.device.image, expected=used) != used:
                 continue
             if OCR_SALE_INCOME.ocr_single_line(self.device.image) != offer.proceeds:
                 continue
@@ -299,7 +311,8 @@ class HomeSale(HomeUI):
                     self.handle_popup_cancel()
                     return False
                 continue
-            if sale_week(self.device.image) == used + offer.proceeds:
+            after = used + offer.proceeds
+            if sale_week(self.device.image, expected=after) == after:
                 return True
         logger.warning(f'Guide sale receipt unconfirmed: {offer.name}, {offer.count}, expected {offer.proceeds}')
         return False
@@ -336,11 +349,12 @@ class HomeSale(HomeUI):
         sold = 0
         total = 0
         sorted_by_boost = False
+        used = None
         # Views of the stock list read, the first one is on screen; sold stacks are counted apart, so a list with
         # nothing to sell ends after GUIDE_SALE_VIEWS views instead of dragging until the repeated-click guard
         view = 1
         for _ in range(GUIDE_SALE_VIEWS + GUIDE_SALE_STACKS):
-            used = self.sale_used(skip_first=False)
+            used = self.sale_used(skip_first=False, expected=used)
             image = self.device.image
             if not self.is_in_sale() or used is None or used >= WEEKLY_SALE_CAP:
                 break
@@ -357,6 +371,7 @@ class HomeSale(HomeUI):
                     break
                 sold += 1
                 total += offers[0].proceeds
+                used += offers[0].proceeds
                 if sold >= GUIDE_SALE_STACKS:
                     break
                 self.device.screenshot()

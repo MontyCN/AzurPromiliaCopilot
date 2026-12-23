@@ -64,6 +64,11 @@ KiboCollect:
     Goal:
       value: 5
       range: 1~5
+    # Maps the kibo are looked for on
+    Area:
+      value: all
+      option: [ all, valley, village, city ]
+    # With several maps
     MapOrder:
       value: lowest
       option: [ lowest, valley, city ]

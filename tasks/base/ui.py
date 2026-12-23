@@ -122,6 +122,12 @@ class UI(RescueHandler):
                     self.ui_current = page
                     return page
 
+            # A page on its way, the seconds of an unknown one do not run. One that never comes ends in the stuck check
+            if self.is_loading():
+                timeout.reset()
+                self.rescue_reset(back_wait=10)
+                continue
+
             # Unknown page but able to handle
             logger.info('Unknown ui page')
             if self.ui_additional():
@@ -471,6 +477,8 @@ class UI(RescueHandler):
         if self.handle_trade_error():
             return True
         if self.handle_reward():
+            return True
+        if self.handle_duel_level_up():
             return True
         # Opens by itself on the first login after the daily reset
         if self.handle_signin():

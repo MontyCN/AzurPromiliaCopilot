@@ -16,6 +16,7 @@ from alasio.logger import logger
 from module import notify
 from module.base.server_day import server_day
 from module.base.frames import save_frame
+from module.base.private import is_login_banner, learn_from_plate, privacy_mask
 from module.config._index.task_entry import TaskEntryGenerated
 from module.config.config_file import ConfigFile
 from module.config.texts import task_name
@@ -31,41 +32,8 @@ from module.pause import (
     apc_version)
 from module.turns import OPEN_ENDED, SHORT_SLICE_DELAY, SHORT_SLICE_SECONDS, Turn, TurnRecord, turn_keep_due
 
-# Areas blacked out on the screenshots of error logs, (x1, y1, x2, y2) at 1280x720.
-# Users attach log/error/<time>_<config>.zip to bug reports, the screenshots must not tell who the player is.
-PRIVACY_AREAS = (
-    # UID:xxxxxxxxxxx at the bottom left of every page, at the same place whatever the latency on its left
-    (98, 690, 244, 720),
-    # Nickname of the player in the main menu
-    (116, 40, 396, 86),
-    # Nickname in the damage row of the combat HUD, "1P <nickname> <damage>"
-    (16, 276, 256, 310),
-    # Names under the three team cards of 单人挑战, the setup page of commissions:
-    # the protagonist carries the nickname, in whichever slot it is
-    (650, 552, 1175, 590),
-    # Kibo duel: the name plate of the prep page, the name pill of the loading and first-kibo screens,
-    # the name over the HP bar of the duel
-    (30, 655, 270, 697),
-    (0, 108, 160, 142),
-    (170, 8, 330, 36),
-)
-
 # Restarts of the game before one wait because the WhenTaskQueueEmpty task failed
 IDLE_RETRY = 2
-
-
-def privacy_mask(image):
-    """
-    Args:
-        image (np.ndarray): Screenshot
-
-    Returns:
-        np.ndarray: A copy with the UID and the nickname blacked out
-    """
-    image = image.copy()
-    for x1, y1, x2, y2 in PRIVACY_AREAS:
-        image[y1:y2, x1:x2] = 0
-    return image
 
 
 # Minutes to the next look at a guide the player is working through
@@ -249,6 +217,7 @@ class Scheduler(TaskEntryGenerated):
             success = self._run_task_once(task)
         finally:
             self.config.turn = None
+            self._camera_turns_save()
         if turn is not None and turn.stopped and success:
             turn_keep_due(self.config, task)
         if counted and task in OPEN_ENDED:
@@ -269,6 +238,11 @@ class Scheduler(TaskEntryGenerated):
             self._history_done(task, success, self._task_error, seconds)
             self._task_result(task, success, seconds=seconds)
         return success
+
+    def _camera_turns_save(self):
+        """How far the drags of this task turned the view, for the next one"""
+        from tasks.map.control.camera_drag import CameraDrag
+        CameraDrag.save_all()
 
     def _turn_result(self, task, success, seconds):
         """
@@ -714,6 +688,9 @@ class Scheduler(TaskEntryGenerated):
                 # The compensation comes by mail, and new stocks with the new version
                 self.config.task_call('Freebies', force_call=False)
                 self.config.task_call('DataUpdate', force_call=False)
+            if 'maintenance' in entry.tries or 'game_update' in entry.tries:
+                # A new client may have new lessons: Training reads its page again
+                self.config.cross_set('Training', 'Training', 'Done', '')
         else:
             logger.info(f'Task `{task}` works again after {entry.failures} failures')
         self._notify(self.notify_resume, entry)
@@ -980,8 +957,11 @@ class Scheduler(TaskEntryGenerated):
             return
         path = f'log/error/{datetime.now():%Y-%m-%d_%H-%M-%S-%f}_{self.config_name}.zip'
         logger.warning(f'Saving error: {path}')
+        # Before they are masked: the log has to lose the nickname as well. A page may just fade in on another frame
+        plates = [learn_from_plate(data['image']) for data in self.device.screenshot_deque]
+        banner = any(is_login_banner(data['image']) for data in self.device.screenshot_deque)
         for data in self.device.screenshot_deque:
-            data['image'] = privacy_mask(data['image'])
+            data['image'] = privacy_mask(data['image'], plates=any(plates), banner=banner)
         with ErrorZip(env.PROJECT_ROOT.joinpath(path), error_header(self.config)) as archive:
             archive.add_log(logger._writer.file)
             for file, image in self.device.screenshot_deque_iter():
@@ -990,12 +970,23 @@ class Scheduler(TaskEntryGenerated):
     def _task_loop(self):
         self._started_by_player()
         self._pause_ended_by_update()
+        self._collect_settings_changed()
         try:
             return super()._task_loop()
         except SchedulerError as e:
             # The scheduler is going to stop and wait for the user, tell them
             self.notify_error(e.__cause__ or e.__context__)
             raise
+
+    def _collect_settings_changed(self):
+        """KiboCollect with nothing left rests until Monday, another map in its settings is a reason to look again"""
+        from tasks.kibo.collector import collect_settings_changed
+        # After a wait nothing is loaded, cross_get() would answer with the defaults
+        self.config.release()
+        self.config.config_cache()
+        if collect_settings_changed(self.config):
+            logger.info('Settings of KiboCollect changed, it is due')
+            self.config.task_call('KiboCollect', force_call=False)
 
     def _stop_reason(self, error):
         """

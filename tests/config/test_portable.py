@@ -230,6 +230,24 @@ def test_legacy_rows_are_upgraded_before_validation():
         import_document(_document(legacy))
 
 
+@pytest.mark.parametrize('runs, expected', [
+    (3, {'DailyRuns': 3, 'KeyUse': 'fixed'}), (0, {'DailyRuns': 0, 'KeyUse': 'fixed'}),
+    # The default of v0.4.13, which a file has as well: every key is spent now
+    (1, {}),
+])
+def test_crisis_runs_of_an_old_file(runs, expected):
+    rows, skipped = import_document(_document({'Crisis': {'Crisis': {'Stage': 'auto', 'Runs': runs}}}))
+    assert rows['Crisis', 'Crisis'] == {'Stage': 'auto', **expected} and skipped == 0
+    with pytest.raises(ValueError):
+        import_document(_document({'Crisis': {'Crisis': {'Runs': 'many'}}}))
+
+
+def test_a_typing_error_in_the_grid_does_not_stop_the_export():
+    source = {('WorldExplore', 'WorldExplore'): {'PuzzleGridOrder': 'fire, water', 'TimeLimit': 50}}
+    args = export_document(source)['settings']['WorldExplore']['WorldExplore']
+    assert 'PuzzleGridOrder' not in args and args['TimeLimit'] == 50
+
+
 def test_no_card_of_a_scheduled_task_is_forgotten():
     """
     A new card or option has to be named in module/config/portable.py: portable, or local with a reason. A card that is

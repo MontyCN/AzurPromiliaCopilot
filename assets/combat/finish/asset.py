@@ -50,6 +50,32 @@ CHEST_DECLINE = Asset(
         ),
     )
 )
+# Crisis MVP page: the gold letters MVP, opaque, no text of a language. The nickname of the player is under them
+CRISIS_MVP = Asset(
+    path=_path_, name='CRISIS_MVP',
+    search=(890, 302, 1108, 382),
+    match=Template.match_template_luma,
+    similarity=0.75,
+    template=lambda: (
+        Template(
+            area=(902, 312, 1096, 372), color=(174, 153, 116)
+            # source='~mvp.webp'
+        ),
+    )
+)
+# Crisis score and result pages: the small MVP at the left, the nickname of the player is under it
+CRISIS_MVP_SMALL = Asset(
+    path=_path_, name='CRISIS_MVP_SMALL',
+    search=(122, 211, 236, 263),
+    match=Template.match_template_luma,
+    similarity=0.75,
+    template=lambda: (
+        Template(
+            area=(132, 221, 226, 253), color=(146, 125, 89)
+            # source='~result.webp'
+        ),
+    )
+)
 # Crisis result page: the yellow 返回
 CRISIS_RESULT_BACK = Asset(
     path=_path_, name='CRISIS_RESULT_BACK',
@@ -69,6 +95,7 @@ CRISIS_RESULT_BACK = Asset(
 CRISIS_STATISTICS = Asset(
     path=_path_, name='CRISIS_STATISTICS',
     match=Template.match_template_luma,
+    similarity=0.75,
     template=lambda: (
         Template(
             area=(1160, 88, 1226, 113), color=(49, 49, 42)
@@ -126,6 +153,7 @@ MAIN_RESULT_AGAIN = Asset(
     path=_path_, name='MAIN_RESULT_AGAIN',
     button=(849, 648, 1003, 687),
     match=Template.match_template_luma,
+    similarity=0.75,
     template=lambda: (
         Template(
             area=(887, 658, 961, 677), color=(119, 120, 122)
@@ -142,6 +170,7 @@ MAIN_RESULT_BACK = Asset(
     path=_path_, name='MAIN_RESULT_BACK',
     button=(667, 648, 823, 687),
     match=Template.match_template_luma,
+    similarity=0.75,
     template=lambda: (
         Template(
             area=(729, 658, 766, 677), color=(125, 126, 127)
@@ -158,6 +187,7 @@ RESULT_AGAIN = Asset(
     path=_path_, name='RESULT_AGAIN',
     search=(1035, 645, 1175, 690),
     button=(979, 647, 1193, 687),
+    similarity=0.75,
     template=lambda: (
         Template(
             area=(1046, 654, 1127, 681), color=(95, 96, 98)
@@ -174,6 +204,7 @@ RESULT_BACK = Asset(
     path=_path_, name='RESULT_BACK',
     search=(775, 645, 870, 690),
     button=(695, 647, 908, 687),
+    similarity=0.75,
     template=lambda: (
         Template(
             area=(783, 657, 821, 677), color=(119, 121, 122)

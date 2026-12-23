@@ -183,12 +183,13 @@ def kibo(mode):
 
 
 def collect(work, monkeypatch, request):
+    from tasks.kibo.collect import CollectStop
     from tasks.kibo.collector import KiboCollect
     main = quiet(KiboCollect(Config('template', task='KiboCollect'), device=SimDevice()))
     main.map_level_restore = main.collect_counts_read = lambda *args: None
     main.collect_report = lambda species, goal: {}
-    stops = [SimpleNamespace(key=str(i), plane=100000, position=(0., 0.), wants={500001: 1.}, occupancy=0.3, metres=9.,
-                             detail='') for i in range(4)]
+    stops = [CollectStop(key=str(i), kind='fight', species=None, plane=100000, position=(0., 0.), wants={500001: 1.},
+                         metres=9.) for i in range(4)]
     monkeypatch.setattr('tasks.kibo.collect.collect_stops', lambda *args, **kwargs: stops)
     main.kibo_collect_wanted = lambda species, goal: ({500001}, set())
     main.farm_goto_spot = lambda stop: True
@@ -220,24 +221,62 @@ def rare(work, monkeypatch, request):
 
 
 def story(work, monkeypatch, request):
-    from tasks.story.story import StoryQuest
-    main = quiet(StoryQuest(Config('template', task='StoryQuest'), device=SimDevice()))
+    # quests_call() reads it
+    request.getfixturevalue('activity_unread')
+    from tasks.story import story
+    from tasks.story.keywords import Quest
+    from tasks.story.tracker import QuestState
+    for name in ('parked_load', 'parked_save'):
+        monkeypatch.setattr(story, name, lambda *args: None)
+    main = quiet(story.StoryQuest(Config('template', task='StoryQuest'), device=SimDevice()))
     main.story_indoors = None
-
-    def state():
-        quest = SimpleNamespace(is_main=True, cn='', __ne__=None)
-        return SimpleNamespace(target=SimpleNamespace(id=work.pieces, cn='', name=''), text='', quest=quest,
-                               same=lambda other: False)
-
-    main.story_state = state
+    # Every other task of the template is due
+    main.story_yields = lambda: False
+    quest = Quest.find(102030)
+    main.story_state = lambda: QuestState(quest=quest, target=quest.target_keywords[work.pieces])
     main.story_step = work
+    return main
+
+
+def side(work, monkeypatch, request):
+    """One side quest whose steps move on, each a new one"""
+    from tasks.story import side_story
+    main = side_story.SideQuest(Config('template'), device=SimpleNamespace())
+    main.journal_side_list = lambda: [SimpleNamespace(id=203004, cn='', jp='')]
+    main.journal_side_track = lambda quest: True
+    main.track_player = lambda names: None
+    main.track_end = lambda later=False: None
+    main.ui_goto_main = lambda: None
+    monkeypatch.setattr(side_story, 'quests_call', lambda config: None)
+    monkeypatch.setattr(side_story.SideQuestSkipStore, 'load', lambda self: None)
+    monkeypatch.setattr(side_story.SideQuestSkipStore, 'save', lambda self: None)
+    main.story_state = lambda: SimpleNamespace(target=SimpleNamespace(id=work.pieces, cn='', name=''), text='',
+                                               same=lambda other: False)
+    main.story_step = work
+    return main
+
+
+def sim(work, monkeypatch, request):
+    from tasks.event.sim.sim import EventSim
+    main = quiet(EventSim(Config('template', task='EventSim'), device=SimDevice()))
+    main.sim_events = lambda: [60001]
+    main.sim_enter = lambda: True
+    main.sim_record = dict
+    # A run in progress, a day of it is a piece
+    main.appear = lambda *args, **kwargs: True
+    main.sim_resume = main.sim_leave = lambda: None
+    main.handle_story_skip = main.handle_sim_popup = lambda: False
+    main.handle_sim_guide = lambda page='': False
+    main.sim_page = lambda: 'run'
+    main.sim_day_ends_turn = lambda: False
+    main.sim_on_run = work
     return main
 
 
 TASKS = [
     ('Chest', chest), ('Gather', gather), ('WorldExplore', explore), ('ParticleFarm', particle), ('Stroll', stroll),
     ('KiboCatch', kibo('codex')), ('KiboCatch', kibo('farm')), ('KiboCatch', kibo('planner')),
-    ('KiboCollect', collect), ('KiboRare', rare), ('StoryQuest', story)]
+    ('KiboCollect', collect), ('KiboRare', rare), ('EventSim', sim), ('SideQuest', side), ('StoryQuest', story)]
 
 
 def schedule(task, main, monkeypatch):
@@ -274,7 +313,8 @@ def test_every_open_ended_task_is_here():
 
 @pytest.mark.parametrize('task, build', TASKS, ids=['Chest', 'Gather', 'WorldExplore', 'ParticleFarm', 'Stroll',
                                                     'KiboCatch-codex', 'KiboCatch-farm', 'KiboCatch-planner',
-                                                    'KiboCollect', 'KiboRare', 'StoryQuest'])
+                                                    'KiboCollect', 'KiboRare', 'EventSim', 'SideQuest',
+                                                    'StoryQuest'])
 class TestSeven:
     def test_stop(self, task, build, stopping, logs, monkeypatch, request):
         work = Work(stopping)

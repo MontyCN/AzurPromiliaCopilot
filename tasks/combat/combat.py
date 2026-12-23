@@ -8,6 +8,8 @@ from assets.combat.finish.asset import (
     CHEST_CHECK,
     CHEST_CLAIM,
     CHEST_DECLINE,
+    CRISIS_MVP,
+    CRISIS_MVP_SMALL,
     CRISIS_RESULT_BACK,
     CRISIS_STATISTICS,
     DEFEAT_CHECK,
@@ -22,10 +24,12 @@ from assets.combat.prepare.asset import COMBAT_SOLO, CRISIS_SOLO, SETUP_START
 from assets.combat.state.asset import (
     COMBAT_APPROACH, COMBAT_AUTO_OFF, COMBAT_AUTO_ON, COMBAT_EXIT)
 from module.base.button import ClickButton
+from module.base.frames import save_frame
 from tasks.base.page import Page
 from tasks.combat.chest_goal import CombatChestGoal
 from tasks.combat.enemy import enemy_bars
 from tasks.combat.field import FieldCombat
+from tasks.combat.marker_walk import ApproachWalk
 from tasks.combat.stamina import CHEST_MULTI_MAX, CombatStamina
 from tasks.combat.state import JOYSTICK_RADIUS, WALK_SPIRAL
 from tasks.daily.calls import quests_call
@@ -52,7 +56,7 @@ AUTO_CHEST = 20
 MANUAL_SEEK = 6
 
 
-class Combat(FieldCombat, CombatStamina, CombatChestGoal):
+class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
     """
     One stage of the commissions, from its catalog (the page with 单人挑战) to its
     catalog again, as many times as wanted and affordable:
@@ -253,6 +257,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
         self.device.screenshot_interval_set('combat')
         self.combat_approach_reset()
         self.combat_progress_reset()
+        self.approach_walk_begin()
         self.combat_chest_reset()
         self.combat_result = None
         stuck_timer = Timer(10).start()
@@ -268,6 +273,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
         finally:
             if self.combat_manual:
                 self.control_end()
+                self.approach_walk_end()
         self.device.screenshot_interval_set()
         if self.combat_result is None:
             self.combat_result = 'won' if win else 'lost'
@@ -309,7 +315,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
                         break
                     continue
                 auto_chest.clear()
-                stalled = self.combat_progress_update()
+                stalled = self.combat_progress_update(read=not self._approach_seen)
                 if stalled > self.combat_stall:
                     logger.warning(f'No damage dealt for {int(stalled)}s, the fight does not progress, leave it')
                     self.combat_leave()
@@ -359,6 +365,9 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
             if self.handle_story_skip():
                 continue
             if self.handle_combat_popup():
+                continue
+            # The card of a reward over the chest popup, a tap on the chest came late
+            if self.handle_item_detail():
                 continue
             # Loading screens and skill cut-ins have no HUD, just wait. A held attack is lifted until the HUD is back
             if self.combat_manual:
@@ -449,10 +458,14 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
             in: dungeon HUD
         """
         bars = enemy_bars(self.device.image)
-        if not bars and self.is_combat_approach():
-            # The place to investigate is ahead of the character when the fight begins
-            self.control_step(bars, approach=True)
+        if not bars and self.is_approach_goal():
+            self.control_release()
+            self._manual_seek.reset()
+            if not self.approach_walk_step():
+                # No marker seen yet. The place to investigate is ahead of the character when the fight begins
+                self.control_step(bars, approach=True)
             return
+        self.approach_walk_end()
         # In a fight: an enemy bar, the COMBO counter, or damage dealt a moment ago. The bar of a big enemy close by
         # is often cut at the top of the screen or drawn with its level beside it (苍雷之卫 I, live 12-03)
         if bars or self.is_combo() or time.time() - self._progress_time < MANUAL_SEEK:
@@ -489,51 +502,69 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
             logger.info('Leave the chest, as asked')
             return False
         if self.combat_cost <= 0:
+            if (self.chest_get_multiplier() or 1) > 1 and self.chest_set_multiplier(1) != 1:
+                return self._combat_chest_leave('the multiplier is not set back to 1')
             self.combat_done += 1
             self.combat_claimed += 1
             return True
 
+        # The client keeps the multiplier selected last, one for the chests of every kind, also over a restart
+        # (pageDungeonReward_LastSaveRate in the PlayerPrefs, saved on selecting it). Only a weekly boss is always 1x
         resource = self.combat_resource_get_chest()
         if resource is None:
             resource = self.combat_resource
-        raw_cost = self.chest_get_cost(default=self.combat_cost)
-        base_cost = raw_cost
+        self.combat_resource = resource
+        shown, price = self.chest_look(self.combat_cost, select=self.combat_chest_multiplier > 1)
+        if shown is None:
+            if price is None:
+                return self._combat_chest_leave('neither its price nor its multiplier is read')
+            if price > self.combat_cost:
+                return self._combat_chest_leave(f'it costs {price} in place of {self.combat_cost}, no multiplier read')
+        cost = self.combat_cost
+        if resource is not None and resource < cost:
+            return self._combat_chest_leave(f'not enough to claim it: {resource} < {cost}')
+
         mult = 1
+        if shown is not None:
+            # No more than wanted, planned and there: a won chest is claimed fewer times before it is left
+            target = self.combat_chest_target_multiplier(resource, cost)
+            mult = shown
+            if shown != target:
+                mult = self.chest_set_multiplier(target) or shown
+                if mult <= target:
+                    # The price follows the selector
+                    for _ in self.loop(timeout=2):
+                        price = self.chest_read_price(cost * mult)
+                        if price == cost * mult:
+                            break
+            if mult > target:
+                return self._combat_chest_leave(f'its multiplier stays at {mult}, wanted {target}')
+            if price is not None and price > cost * mult:
+                return self._combat_chest_leave(f'it costs {price} at {mult}x, not {cost * mult}')
 
-        if self.combat_chest_multiplier > 1:
-            current_mult = self.chest_get_multiplier()
-            if current_mult and current_mult > 1:
-                if self.combat_cost > 0 and raw_cost == self.combat_cost * current_mult:
-                    base_cost = self.combat_cost
-                elif self.combat_cost <= 0 and raw_cost % current_mult == 0:
-                    base_cost = raw_cost // current_mult
-            if resource is not None and resource < base_cost:
-                logger.warning(f'Not enough to claim the chest: {resource} < {base_cost}, leave it')
-                self.combat_done += 1
-                self.combat_resource = resource
-                return False
-            target = self.combat_chest_target_multiplier(resource, base_cost)
-            if current_mult is not None:
-                if current_mult == target:
-                    mult = current_mult
-                else:
-                    actual = self.chest_set_multiplier(target)
-                    mult = actual if actual is not None else 1
-
-        total_cost = base_cost * mult
-        logger.attr('ChestCost', total_cost)
+        logger.attr('ChestCost', cost * mult)
         if mult > 1:
             logger.attr('ChestMultiplier', mult)
-        if resource is not None and resource < total_cost:
-            logger.warning(f'Not enough to claim the chest: {resource} < {total_cost}, leave it')
-            self.combat_done += 1
-            self.combat_resource = resource
-            return False
         self.combat_done += mult
         self.combat_claimed += mult
         if resource is not None:
-            self.combat_resource = resource - total_cost
+            self.combat_resource = resource - cost * mult
         return True
+
+    def _combat_chest_leave(self, reason):
+        """
+        A won chest that is not claimed as planned: never for more than that. The popup is kept in log/combat, and no
+        further run of the stage is started for the same answer.
+
+        Returns:
+            bool: False, for _combat_chest_decide()
+        """
+        from module.base.private import privacy_mask
+        logger.warning(f'Leave the chest: {reason}')
+        save_frame(privacy_mask(self.device.image), 'combat', 'chest_left')
+        self.combat_done += 1
+        self.combat_limit = self.combat_done
+        return False
 
     def _combat_can_again(self):
         """
@@ -580,6 +611,9 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
                     answered = True
                     continue
                 continue
+            # The second tap on the chest came late and opened the card of a reward over the popup
+            if self.handle_item_detail():
+                continue
             # BATTLE RESULTS
             if self.appear(RESULT_AGAIN):
                 if again is None:
@@ -615,8 +649,8 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
             # Crisis: MVP -> score -> result with its own 返回
             if self.appear_then_click(CRISIS_RESULT_BACK, interval=3):
                 continue
-            if self.appear(CRISIS_STATISTICS, interval=3):
-                self.device.click(CRISIS_RESULT_NEXT)
+            if (self.is_crisis_result() and not self.appear(CRISIS_RESULT_BACK)
+                    and self.click_interval(CRISIS_RESULT_NEXT, interval=3)):
                 continue
             # After a claim some stages show the HUD again with a countdown
             # (打开宝箱，领取任务奖励), it can last a minute
@@ -640,6 +674,14 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
             if self.handle_reward():
                 continue
         return True
+
+    def is_crisis_result(self):
+        """
+        Returns:
+            bool: If one of the pages after 危机讨伐 is on: MVP, score, result. The button 战斗统计 lets the scenery
+                through and one click may come too early: 12-23 07:27 it was not seen again on the MVP page, stuck
+        """
+        return self.appear(CRISIS_MVP) or self.appear(CRISIS_MVP_SMALL) or self.appear(CRISIS_STATISTICS)
 
     def handle_combat_result(self):
         """
@@ -773,7 +815,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
             self.device.screenshot()
         in_fight = self.is_combat_executing() or self.is_combat_cutscene()
         after_fight = (self.appear(CHEST_CHECK) or self.appear(RESULT_AGAIN)
-                       or self.appear(CRISIS_STATISTICS) or self.appear(DEFEAT_CHECK))
+                       or self.is_crisis_result() or self.appear(DEFEAT_CHECK))
         if not in_fight and not after_fight:
             return False
 
@@ -790,7 +832,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
         self.combat_defeated = False
         if self.appear(CHEST_CHECK):
             # The chest tells its own cost
-            self.combat_cost = self.chest_get_cost(default=0)
+            self.combat_cost = self.chest_single_cost()
         if in_fight or self.appear(DEFEAT_CHECK):
             result = self.combat_execute()
             if result == 'cleared':
@@ -800,6 +842,6 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal):
                 self.combat_defeated = True
                 self.combat_defeat_exit()
                 return True
-            self.combat_cost = self.chest_get_cost(default=0)
+            self.combat_cost = self.chest_single_cost()
         self.combat_finish()
         return True

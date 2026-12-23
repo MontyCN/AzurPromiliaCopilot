@@ -15,16 +15,16 @@ import math
 import time
 from dataclasses import replace
 
-import cv2
 import numpy as np
 
 from alasio.base.timer import Timer
 from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
-from module.base.button import ClickButton
 from module.config.config_file import ConfigFile
+from tasks.map.control.camera_drag import TURN_SECONDS, CameraDrag
 from tasks.map.control.joystick import Joystick
+from tasks.map.control.lockon import FIGHT_LOCKON, is_lockon_active
 from tasks.map.control.snack import MountSnackMixin
 from tasks.map.control.state import MOUNT_BUTTON, NavState
 from tasks.map.control.waypoint import DeadReckoning, FlyMotion, GotoController, MotionModel, Waypoint, ensure_waypoints
@@ -45,8 +45,6 @@ from tasks.map.route.walk import (
     load_walk,
 )
 from tasks.story.progress import story_condition
-
-FIGHT_LOCKON = ClickButton((819, 519, 843, 543), name='FIGHT_LOCKON')
 
 
 class LandingMotion(MotionModel):
@@ -77,6 +75,11 @@ class MountMotion(MotionModel):
     JUMP = False
     SPEED_MAX = 22.
     TRAVEL_SPEED_MAX = 18.
+    # 303 sharp turns of 12-22 at 8 m/s: 52-113 deg/s, median 65-75. Standing it starts in any direction (41 starts,
+    # median 12 deg off)
+    TURN_RATE = 70.
+    # A half turn takes 2.6 s and makes no progress meanwhile
+    STALL_TIME = 2.8
     ADAPTIVE_SPEED = True
 
 
@@ -89,6 +92,12 @@ class MapControl(MountSnackMixin, NavState):
     # cost more than the mount gains), 40 against 39 arrived. Longer legs are not on the bench, riding stays for them
     # (before the dash: riding from 50 m arrived more often than on foot, 11 of 27 against 6 of 25)
     MOUNT_DISTANCE = 150.
+    # Metres a flight passes a target aside of and still gets off there, and from which on the rest is a run
+    FLY_DROP_ASIDE = 4.
+    FLY_TOUCH_RUN = 5.
+    # Seconds after a landing the game still turns the camera behind her. In 363 walks after a landing (12-04 to 12-22)
+    # she went the wrong way for 69 s in all with the camera of before, 26 s with every reading of these seconds taken
+    CAMERA_LAND_TIME = 3.
     DISMOUNT_DISTANCE = 10.
     # Seconds to wait for the mount to show up or to go away, and for the button to show at all
     MOUNT_TIMEOUT = 5.
@@ -120,10 +129,9 @@ class MapControl(MountSnackMixin, NavState):
     # An obstacle of an earlier run is only trusted when walks got stuck on it this many times
     OBSTACLE_PERSIST = 2
     ROAD_OBSTACLE_PERSIST = ROAD_OBSTACLE_PERSIST
-    # Outer-annulus minimap freeze & target-lock hijack thresholds
+    # Outer-annulus minimap freeze thresholds
     MINIMAP_FREEZE_CORR = 0.93
     MINIMAP_FREEZE_DIFF = 0.35
-    LOCKON_GOLD_SHARE = 0.30
     SKIP_VIA_MAX = 8.0
     SKIP_VIA_LAT = 6.0
     # Save the learned walk grid after this many metres walked, fixes closer than TRACK_STEP to the last one kept
@@ -222,11 +230,22 @@ class MapControl(MountSnackMixin, NavState):
 
     @cached_property
     def minimap(self) -> MinimapTracker:
-        return MinimapTracker()
+        tracker = MinimapTracker()
+        tracker.on_camera = self._camera_seen
+        return tracker
 
     @cached_property
     def joystick(self) -> Joystick:
         return Joystick(self.device)
+
+    def _camera_seen(self, camera, now, position=None):
+        """
+        Every read of the view cone, for the measurement of the camera drags (CameraDrag)
+        """
+        if now - self.nav_fly_land_time < self.CAMERA_LAND_TIME:
+            self.joystick.camera_drag.moved()
+        else:
+            self.joystick.camera_drag.cone(camera, now, position)
 
     # Camera bearing learnt by the last walk, None if unknown
     map_camera = None
@@ -239,6 +258,10 @@ class MapControl(MountSnackMixin, NavState):
     NAV_HEIGHT_NEAR = 8.
     # Riding now, as the last mount_set() saw it
     nav_riding = False
+    # The walk before, its pace of looks and its last readings of the cone go on in the next one
+    nav_walk_before = None
+    # Rides nobody asked for that one walk gets off from
+    UNKNOWN_RIDES_MAX = 2
     # Active flight mode (FLY_DOWN visible on HUD)
     nav_flying = False
     # Where the HUD last refused to ride, None if it did not
@@ -1254,6 +1277,10 @@ class MapControl(MountSnackMixin, NavState):
             'spire_lead_s': 0.61 if is_cloud else 0.50,
             'spire_cap_m': 5.4 if is_cloud else 4.2,
             'touchup_radius_m': 20.0 if is_cloud else 15.0,
+            # A flyer glides on after the fix that decides the landing: seconds on the last speed, and seconds per
+            # second between two frames. Fit over 2202 landings of 12-01 to 12-22 on ADB, 0.24 to 1.3 s per frame
+            'land_lead_s': 0.57 if is_cloud else 0.32,
+            'land_lead_frame': 0.87,
             'climb_eff': 0.85 if is_cloud else 1.0,
             'cliff_margin_m': 4.0 if is_cloud else 1.5,
             'climb_dt_cap': 0.45 if is_cloud else 0.60,
@@ -1545,10 +1572,51 @@ class MapControl(MountSnackMixin, NavState):
         finally:
             self.joystick.fly_vertical_release()
 
-    def _tap_mount_button_quick(self):
-        self.joystick.tap(MOUNT_BUTTON, wait_ms=80)
+    def _tap_mount_button_quick(self, delay_s=0.):
+        if delay_s > 0:
+            self.joystick.tap(MOUNT_BUTTON, wait_ms=80, delay_ms=delay_s * 1000)
+        else:
+            self.joystick.tap(MOUNT_BUTTON, wait_ms=80)
 
-    def fly_land(self, dismount=True, quick=False, drop_height=0., target_pos=None):
+    @staticmethod
+    def _fly_descend_seconds(drop_height):
+        """
+        Returns:
+            float: Seconds fly_land() descends on the mount before it gets off, 0 if it drops from here
+        """
+        return min(12.0, max(0.6, (drop_height - 5.5) / 6.5)) if drop_height > 8.5 else 0.
+
+    def _fly_drop_in(self, track, target, frame, descend_s=0.):
+        """
+        When to get off a flyer so that it comes down on the target. Between the fix and the ground it flies on, a
+        frame time and the dismount: 5 m with 0.3 s between two frames, 9 m with 0.8 s. With the drop at the target
+        itself 7 of 11 landings of 12-22 12:52 ended 11 to 15 m behind it, some below the step just flown over.
+
+        Args:
+            track (list[tuple[float, tuple]]): (time, position) of the last fixes
+            target (tuple[float, float]):
+            frame (float): Seconds between two frames, as measured now
+            descend_s (float): Seconds of descending on the mount before it gets off
+
+        Returns:
+            float | None: Seconds from now, below 0 if it is too late already, None if the flight does not pass near
+                the target the way it goes
+        """
+        if len(track) < 2:
+            return None
+        (t0, p0), (t1, p1) = track[-3:][0], track[-1]
+        if t1 <= t0 or distance(p0, p1) < 0.5:
+            return None
+        speed = distance(p0, p1) / (t1 - t0)
+        remain = distance(p1, target)
+        off = angle_diff(bearing(p1, target), bearing(track[-2][1], p1))
+        if abs(off) > 35. or remain * abs(math.sin(math.radians(off))) > self.FLY_DROP_ASIDE:
+            return None
+        tuning = self._nav_flight_tuning()
+        lead = tuning['land_lead_s'] + tuning['land_lead_frame'] * frame + min(descend_s, 2.)
+        return remain * math.cos(math.radians(off)) / speed - lead
+
+    def fly_land(self, dismount=True, quick=False, drop_height=0., target_pos=None, delay_s=0.):
         """
         Cleanly exit flight: release controls, descend first whenever high above the ground
         (`drop_height > 8.5 m`, preventing fall damage and landing atop canopies/poles) while
@@ -1561,7 +1629,7 @@ class MapControl(MountSnackMixin, NavState):
                 # High-altitude arrival (after climbing over a ridge/canopy): descend safely on the mount
                 # while banking back over `target_pos` so auto-gliding mounts never drift far away.
                 self.joystick.release()
-                descend_s = min(12.0, max(0.6, (drop_height - 5.5) / 6.5))
+                descend_s = self._fly_descend_seconds(drop_height)
                 logger.info(f'Fly land: descending {descend_s:.1f}s from ~{drop_height:.0f}m before dismount')
                 self.joystick.fly_down_hold(True)
                 t_desc = time.time()
@@ -1606,16 +1674,25 @@ class MapControl(MountSnackMixin, NavState):
                 # Proven on live true-flyer probe: an 80 ms tap on MOUNT_BUTTON *before* lifting CONTACT_JOYSTICK
                 # registers on the very first frame (0.54 s to grounded, 3.4 m drift vs 12 m+ when a 40 ms tap
                 # immediately followed joystick.release()).
-                self._tap_mount_button_quick()
+                if delay_s > 0:
+                    self._tap_mount_button_quick(delay_s)
+                else:
+                    self._tap_mount_button_quick()
                 self.joystick.release()
+            # Tapped again only on a frame taken after the first tap had its time: on a busy machine the frame of the
+            # tap itself comes a second later, still shows the mount, and the second tap mounts her again (12-22
+            # 12:54: a walk of 4 to 13 m/s, round the chest for 80 s)
             t0 = time.time()
             retried = False
-            while time.time() - t0 < 2.4:
+            shots = 0
+            while time.time() - t0 < 2.4 or shots < 3:
+                shot = time.time()
                 self.device.screenshot()
+                shots += 1
                 if not self.is_flying() and not self.is_mounted():
                     self._nav_count('dismount')
                     break
-                if not retried and time.time() - t0 >= 0.8:
+                if not retried and shot - t0 >= 0.8:
                     self._tap_mount_button_quick()
                     retried = True
             # Brief settle so ballistic vertical drop finishes and character feet touch the ground
@@ -2079,14 +2156,28 @@ class MapControl(MountSnackMixin, NavState):
                         ):
                             orbit_break = True
                             logger.info(f'GotoFly {fly_wp}: confirmed upper platform at {remain:.1f}m, land and walk')
+                # On open ground: get off so early that she comes down on the target, not over it
+                drop_now = False
+                drop_delay = 0.
+                if end and position is not None and not target_has_drop and not waypoint.precise and not orbit_break:
+                    height_left = (max(0., start_y + climbed_s * climb_rate - descended_s * descent_rate - end_y)
+                                   if start_y is not None and end_y is not None else 0.)
+                    drop_in = self._fly_drop_in(fly_pos_hist, fly_wp.position, controller.interval,
+                                                self._fly_descend_seconds(height_left))
+                    if drop_in is not None:
+                        drop_now = drop_in <= controller.interval
+                        drop_delay = max(0., drop_in)
+                        if not drop_now and command.action == 'steer':
+                            drop_radius = 0.
                 can_drop_here = (
-                    _over_upper_platform(position)
+                    drop_now
+                    or _over_upper_platform(position)
                     or remain <= 1.1
                     or (target_has_drop and closing and remain <= drop_radius)
                     or (orbit_break and (not target_has_drop or _safe_upper_plateau_drop(position)))
                 )
                 if position is not None and can_drop_here and (
-                    remain <= fly_threshold or remain <= drop_radius or orbit_break
+                    drop_now or orbit_break or (drop_radius > 0 and remain <= max(fly_threshold, drop_radius))
                 ):
                     # Before drop-landing on a higher rooftop/cliff/balcony, verify our accumulated climb
                     # has cleared `end_y + cliff_margin_m`; otherwise hover-climb straight up first so we
@@ -2157,6 +2248,7 @@ class MapControl(MountSnackMixin, NavState):
                         quick=True,
                         drop_height=est_drop_m,
                         target_pos=waypoint.position if end else None,
+                        **({'delay_s': drop_delay} if drop_delay > 0 else {}),
                     )
                     landed = self.minimap.position
                     if waypoint.precise and end:
@@ -2257,6 +2349,9 @@ class MapControl(MountSnackMixin, NavState):
                                     min(16.0, float(landed_dist) / 0.85 + 3.5),
                                 )
                                 touch_wp = replace(waypoint, speed='walk', timeout=walk_timeout)
+                            elif not waypoint.precise and landed_dist > self.FLY_TOUCH_RUN:
+                                # A dozen metres at walking speed take 12 s, a run slows down before the end
+                                touch_wp = replace(waypoint, speed='run')
                             else:
                                 touch_wp = waypoint
                             touch_t0 = time.time()
@@ -2524,6 +2619,15 @@ class MapControl(MountSnackMixin, NavState):
                     self._nav_record_speed(FlyMotion, controller)
                     if controller.camera is not None:
                         self.map_camera = controller.camera
+                    if end and command.action == 'arrive' and position is not None \
+                            and distance(position, waypoint.position) > fly_threshold:
+                        # Flown past between two looks: that is enough for a via point. The end of the way is where she
+                        # stands, down here and on from there
+                        logger.info(f'GotoFly {waypoint}: passed it, {distance(position, waypoint.position):.1f}m off '
+                                    f'now, land and plan again')
+                        self._nav_count('fly_passed')
+                        self.fly_land(dismount=True)
+                        return ['stuck']
                     if command.action == 'arrive':
                         _mark_fly_landed_height(position)
                         self._nav_count('fly_arrive')
@@ -2547,19 +2651,11 @@ class MapControl(MountSnackMixin, NavState):
     """
 
     def is_locked_on(self, image=None):
-        """True when the on-foot combat lock-on button shows active golden target lock."""
-        image = self.device.image if image is None else image
-        if image is None:
-            return False
-        x1, y1, x2, y2 = FIGHT_LOCKON.area
-        patch = image[y1:y2, x1:x2]
-        if patch.size == 0:
-            return False
-        p16 = patch.astype(np.int16)
-        hsv = cv2.cvtColor(patch, cv2.COLOR_RGB2HSV)
-        gold = ((hsv[..., 0] >= 15) & (hsv[..., 0] <= 32) & (hsv[..., 1] >= 75) & (hsv[..., 2] >= 120)
-                & (p16[..., 0] >= p16[..., 1] - 4) & (p16[..., 0] - p16[..., 2] >= 28))
-        return float(gold.mean()) >= self.LOCKON_GOLD_SHARE
+        """
+        Returns:
+            bool: If lock-on is on, on foot
+        """
+        return is_lockon_active(self.device.image if image is None else image)
 
     def _nav_unlock(self):
         tap = getattr(self.joystick, 'tap', None)
@@ -2677,7 +2773,9 @@ class MapControl(MountSnackMixin, NavState):
         elif self.nav_riding:
             motion = MountMotion
         self._nav_sync_speed_max(motion)
-        controller = GotoController(waypoint, end=end, camera=self.map_camera, motion=motion)
+        controller = GotoController(waypoint, end=end, camera=self.map_camera, motion=motion,
+                                    before=self.nav_walk_before, push=not self.nav_flying)
+        self.nav_walk_before = controller
         joystick = self.joystick
         if waypoint.precise and end and joystick.is_down:
             # A via point leaves the stick down. The new controller otherwise treats a first
@@ -2687,6 +2785,7 @@ class MapControl(MountSnackMixin, NavState):
             controller.run = joystick.run
         combat = dict(hp=0., hurt=0, quiet=0.)
         dismounted = 0
+        riding = unknown_rides = 0
         reckon = None
         reckon_relocate = self.RECKON_RELOCATE
         # Where the last fix of the reckoning put her, RELOCATE_STILL
@@ -2737,6 +2836,25 @@ class MapControl(MountSnackMixin, NavState):
                     self.nav_flying = False
                     controller.motion = MotionModel
                     self._nav_sync_speed_max(MotionModel)
+            elif unknown_rides < self.UNKNOWN_RIDES_MAX:
+                # The walk was planned on foot. A tap on the mount button that the game took late leaves her riding
+                # without it: twice the speed, and the mount turns in circles round the target
+                riding = riding + 1 if self.is_mounted() else 0
+                if riding >= 2:
+                    logger.warning(f'Goto {waypoint}: she rides, the walk is on foot, get off')
+                    self._nav_count('unknown_ride')
+                    unknown_rides += 1
+                    riding = 0
+                    joystick.release()
+                    if not self.ensure_on_foot() and self.is_mounted():
+                        self.nav_riding = True
+                        controller.motion = motion = MountMotion
+                        self._nav_sync_speed_max(motion)
+                    controller = GotoController(waypoint, end=end, camera=controller.camera, motion=controller.motion,
+                                                before=controller, push=controller.push)
+                    self.nav_walk_before = controller
+                    prev_fix = reckon = None
+                    continue
             result = self.minimap.update(self.device.image, now=now, rotation=False)
             freeze_fn = getattr(self.minimap, 'freeze_sample', None)
             if callable(freeze_fn) and self.device.image is not None:
@@ -2809,10 +2927,13 @@ class MapControl(MountSnackMixin, NavState):
                         reckon = DeadReckoning(fixed, time.time())
                         reckon_relocate = self.RECKON_RELOCATE
                         controller.last_position, controller.last_time = fixed, time.time()
-                    controller = GotoController(waypoint, end=end, camera=controller.camera, motion=motion)
+                    controller = GotoController(waypoint, end=end, camera=controller.camera, motion=controller.motion,
+                                                before=controller, push=controller.push)
+                    self.nav_walk_before = controller
                     controller.last_position, controller.last_time = reckon.position, time.time()
                     continue
-            controller.camera_hint(result.camera)
+            controller.camera_hint(result.camera, now,
+                                   direct=time.time() - self.nav_fly_land_time < self.CAMERA_LAND_TIME)
             cloud_lag = 0.18 if self._nav_is_cloud() else 0.0
             command = controller.step(position, now, age=time.time() - now + cloud_lag, local=local)
             reckoned = f' reckoned ({position[0]:.1f}, {position[1]:.1f})' if reckon is not None else ''
@@ -2847,7 +2968,10 @@ class MapControl(MountSnackMixin, NavState):
             if command.action == 'steer':
                 joystick.camera = command.camera
                 joystick.steer(command.bearing, run=command.run)
-                if self._nav_dash_due(waypoint, position, command.run, reckon is not None, now - dashed):
+                # Seen seldom, a dash near the end is past it before the next look
+                near = end and controller.slow and distance(position, waypoint.position) \
+                    <= controller.walk_distance() + self.DASH_REMAIN
+                if not near and self._nav_dash_due(waypoint, position, command.run, reckon is not None, now - dashed):
                     joystick.dash()
                     dashed = now
                     self._nav_count('dash')
@@ -2865,6 +2989,10 @@ class MapControl(MountSnackMixin, NavState):
                 joystick.steer(command.bearing, run=True if not self.nav_riding else command.run)
                 joystick.jump()
                 self._nav_count('jump')
+            elif command.action == 'push':
+                joystick.camera = command.camera
+                joystick.push(command.bearing, command.seconds, run=command.run)
+                self._nav_count('push')
             elif command.action == 'release':
                 joystick.release()
             if command.is_end:
@@ -2884,7 +3012,9 @@ class MapControl(MountSnackMixin, NavState):
                         self._nav_count('relocate')
                         self.minimap.reckon(fixed, self.RECKON_RADIUS)
                         reckon = DeadReckoning(fixed, time.time())
-                        controller = GotoController(waypoint, end=end, camera=controller.camera, motion=motion)
+                        controller = GotoController(waypoint, end=end, camera=controller.camera,
+                                                    motion=controller.motion, before=controller, push=controller.push)
+                        self.nav_walk_before = controller
                         controller.last_position, controller.last_time = fixed, time.time()
                         continue
                 if controller.camera is not None:
@@ -2987,7 +3117,7 @@ class MapControl(MountSnackMixin, NavState):
             return False
         return True
 
-    def _goto_around(self, waypoint, end):
+    def _goto_around(self, waypoint, end, land=False):
         """
         Walk to a waypoint through the via points of the walk grid, go around what a stuck walk ran into.
         A stuck ride gets off and goes on foot first; a stuck walk steps back, marks the ground ahead (more of it
@@ -3033,7 +3163,7 @@ class MapControl(MountSnackMixin, NavState):
                             allow_narrow_lip=getattr(waypoint, 'fly_lip', False)):
                         fly_tried_at = here
                         fly_attempts += 1
-                        fly_res = self._goto_fly(waypoint, end=end)
+                        fly_res = self._goto_fly(waypoint, end=end or land)
                         if fly_res not in (['no_fly'], ['stuck']):
                             return fly_res
                         if fly_res == ['stuck']:
@@ -3066,7 +3196,7 @@ class MapControl(MountSnackMixin, NavState):
                             allow_narrow_lip=getattr(waypoint, 'fly_lip', False)):
                         fly_tried_at = here
                         fly_attempts += 1
-                        fly_res = self._goto_fly(waypoint, end=end)
+                        fly_res = self._goto_fly(waypoint, end=end or land)
                         if fly_res not in (['no_fly'], ['stuck']):
                             return fly_res
                         if fly_res == ['stuck']:
@@ -3085,7 +3215,7 @@ class MapControl(MountSnackMixin, NavState):
                     fly_attempts += 1
                     logger.info(f'Goto {waypoint}: flying shortcut ({distance(here, waypoint.position):.0f}m air)')
                     self._nav_count('fly_shortcut')
-                    fly_res = self._goto_fly(waypoint, end=end)
+                    fly_res = self._goto_fly(waypoint, end=end or land)
                     if fly_res not in (['no_fly'], ['stuck']):
                         return fly_res
                     if fly_res == ['stuck']:
@@ -3190,7 +3320,7 @@ class MapControl(MountSnackMixin, NavState):
                 fly_attempts += 1
                 logger.info(f'Goto {waypoint}: stuck on foot ({replans} replans), flying over obstacle')
                 self._nav_count('fly_unstuck')
-                fly_res = self._goto_fly(waypoint, end=end)
+                fly_res = self._goto_fly(waypoint, end=end or land)
                 if fly_res not in (['no_fly'], ['stuck']):
                     return fly_res
                 if fly_res == ['stuck']:
@@ -3788,7 +3918,11 @@ class MapControl(MountSnackMixin, NavState):
                         self._ride_to_dismount(waypoint)
                     elif link and self.nav_riding:
                         self.mount_set(False)
-                    result = self._goto_around(waypoint, end=end or link)
+                    # A run to the stop before the last metres on foot to the same stop: a flight there gets off. Still
+                    # flying at the 'arrival' it went on for 2 s, up to 30 m, before mount_set() took her down
+                    land = not end and all(wp.position == waypoint.position for wp in waypoints[index + 1:])
+                    result = (self._goto_around(waypoint, end=link, land=True) if land
+                              else self._goto_around(waypoint, end=end or link))
                     if result == ['arrive'] and waypoint.height is not None:
                         # She stands at the height of where she arrived
                         self.nav_height_set(waypoint.height, self.minimap.position or waypoint.position)
@@ -3843,26 +3977,74 @@ class MapControl(MountSnackMixin, NavState):
 
     def camera_set(self, target, threshold=15, trials=5):
         """
-        Turn the camera to a world bearing, closed loop on the view cone of the minimap.
+        Turn the camera to a world bearing, closed loop on the view cone of the minimap: a drag for the whole
+        difference, then looks until the view is there or stands. Before 12-23 the cone was read while the view still
+        turned, and 4 of 10 series dragged again for a difference that was already on its way.
 
         Args:
             target (float): World bearing, degrees
             threshold (float):
-            trials (int): Drags at most
+            trials (int): Drags at most. 0 for one drag without waiting for it
 
         Returns:
             bool: If the camera is within the threshold
         """
-        for _ in range(trials + 1):
+        start, drags, still = time.time(), 0, 0
+        if trials and self.joystick.turning:
+            # A turn of the caller before this one
+            camera, rest = self._camera_settle()
+        else:
             now = self.map_screenshot()
-            result = self.minimap.update(self.device.image, now=now)
-            if result.camera is None:
-                logger.warning('Camera set: the view cone is not readable')
-                return False
-            diff = angle_diff(target, result.camera)
+            camera, rest = self.minimap.update(self.device.image, now=now).camera, True
+        first = camera
+        while camera is not None:
+            # Where it stands, for the walk or the takeoff that comes next all the same
+            self.map_camera = camera
+            diff = angle_diff(target, camera)
             if abs(diff) <= threshold:
-                self.map_camera = result.camera
+                if not rest:
+                    logger.warning('Camera set: something else turns the view')
+                    return False
+                if drags:
+                    logger.info(f'Camera set {target:.0f}: from {first:.0f} to {camera:.0f}, {drags} drags, '
+                                f'{time.time() - start:.1f}s')
                 return True
-            # Ask for a bit less than the difference, the drag tends to turn more than asked
-            self.joystick.camera_turn(diff * 0.7)
+            if still >= 2:
+                logger.warning('Camera set: the view does not turn')
+                return False
+            if drags >= max(trials, 1):
+                logger.info(f'Camera set {target:.0f}: from {first:.0f} to {camera:.0f}, not there after {drags} drags')
+                return False
+            self.joystick.camera_turn(diff)
+            drags += 1
+            if not trials:
+                return False
+            camera, rest = self._camera_settle()
+            if camera is not None:
+                turned = abs(angle_diff(target, camera) - diff)
+                still = still + 1 if min(turned, 360 - turned) < abs(diff) * .15 else 0
+        if drags:
+            self.map_camera = None
+        logger.warning('Camera set: the view cone is not readable')
         return False
+
+    def _camera_settle(self):
+        """
+        Look on after a drag until the view stands. Every drag is waited for, on the way within the threshold is not
+        there: with a wrong CameraDrag.per_px the view turns on past it, and the walk after it would end the
+        measurement that corrects it.
+
+        Returns:
+            tuple[float, bool]: Bearing of the view, None if the cone is not readable, and if it stands
+        """
+        ended, last = self.joystick.camera_drag.ended + TURN_SECONDS, None
+        timeout = Timer(TURN_SECONDS + 2.).start()
+        while not timeout.reached():
+            now = self.map_screenshot()
+            camera = self.minimap.update(self.device.image, now=now).camera
+            if camera is None:
+                continue
+            if now >= ended and last is not None and abs(angle_diff(camera, last)) <= CameraDrag.ALIKE:
+                return camera, True
+            last = camera
+        return last, False

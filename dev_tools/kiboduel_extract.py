@@ -3,8 +3,10 @@ Generate tasks/kiboduel/keywords/stage.py: the kibo duel stages of the duelists 
 
 kibo_duel rows 1001-1100 are the region challenges of 新芽山谷 (areaType 1) and 弗利斯城邦 (areaType 2): a duelist
 (world_spawner, its name is the duelist's) stands in a map and offers his stage once the region level reaches
-areaLevel. Rows 2001-2090 are the 挑战委托 chapters (kibo_duel_group, same ids). The position of a duelist is its
-worldmap row (spawnerId); scenes without a map plane of their own are layers of the plane below (SCENE_PLANE).
+areaLevel. Rows 2001-2090 are the 挑战委托 chapters (kibo_duel_group, same ids). Where a duelist stands is told by his
+worldmap row (spawnerId) and by what he does there (places()); scenes without a map plane of their own are layers of
+the plane below (SCENE_PLANE).
+Rows 3001 and on are the duels of side quests, the 强者对决 that open a region level among them.
 kibo_duel_area_level: region exp to the next level, the level reward and the side quest that opens the next level.
 
     python -m dev_tools.kiboduel_extract --data /path/to/AzurPromiliaData
@@ -13,6 +15,7 @@ kibo_duel_area_level: region exp to the next level, the level reward and the sid
 import argparse
 import glob
 import json
+import math
 import os
 import sys
 
@@ -27,6 +30,14 @@ SCENE_ORDER = (100, 101, 200, 944, 201, 701)
 # firstLoot currencies: 14 奇波经验, 501 / 502 region duel exp of 新芽山谷 / 弗利斯
 KIBO_EXP = 14
 REGION_EXP = (501, 502)
+# world_interact 奇波对决·{0} of a duelist in the world: a placement without it is him in another scene of the story
+DUEL_OPTION = '34'
+# world_ai bevtree_npc_stp: he walks (1 m/s) to a free point of world_stp that has one of his tags, stands there for
+# minPlayTime (20 s and more), and goes to the next one. With a single point he stands still. Points with a
+# conditionList (2011, a time of the day by the look of it) count all day: no duelist of a region level has one
+POINTS_TREE = 14
+# world_ai behaviour trees that go along a path of world_path_node, and run with MoveType 1
+PATH_TREES = 'bevtree_npc_move'
 
 
 def load(folder, lang, name):
@@ -60,13 +71,56 @@ def version(folder):
     return f"client {manifest.get('client_version', '')}, data {manifest.get('data_version', '')}"
 
 
+def point(text):
+    """'46.09|250.03|814.94' -> (46.09, 814.94, 250.03): x, z, height"""
+    x, y, z = (round(float(v), 2) for v in text.replace('#', '|').split('|'))
+    return x, z, y
+
+
+def places(row, scene, points, paths, trees):
+    """
+    Args:
+        row (dict): A placement, worldmap row
+        scene (int):
+        points (list[dict]): world_stp rows
+        paths (dict[int, str]): world_path_node id -> pathNode
+        trees (dict[int, dict]): world_ai rows
+
+    Returns:
+        tuple[str, list[tuple]]: What he does ('' stands still, 'walk' from one of the places to the other and stands
+            there, 'run' along them without a stop), and his places (x, z, height)
+    """
+    born = point(row['position'])
+    if row.get('aiTree') == POINTS_TREE:
+        tags = {int(tag) for tag in str(row.get('commonTag') or '').split('|') if tag}
+        stops = [point(p['position']) for p in points if p['sceneId'] == scene and p['commonTag'] in tags]
+        # The one next to where he is born first, he starts there
+        stops = sorted(dict.fromkeys(stops), key=lambda p: math.dist(p, born))
+        return ('walk', stops) if len(stops) > 1 else ('', stops or [born])
+    tree = trees.get(row.get('aiTree')) or {}
+    if PATH_TREES in tree.get('path', ''):
+        params = dict(part.split('#') for part in (tree.get('paramInt') or '').split('|') if '#' in part)
+        nodes = [point(node) for node in paths.get(int(params.get('pathId', 0)), '').split('|') if node]
+        if nodes:
+            return 'run', nodes
+    return '', [born]
+
+
 def positions(folder, spawners):
     """
+    Args:
+        folder (str):
+        spawners (set[int]): world_spawner ids
+
     Returns:
-        dict[int, tuple[int, tuple[tuple[float, float], ...], bool, float]]: spawner id -> (plane, its
-            placements in that plane in SCENE_ORDER, if it walks around (aiTree 14, 尼多 strolls about his boat),
-            the height (y) of the first placement)
+        dict[int, tuple[int, tuple[tuple[float, float], ...], str, tuple[float, ...]]]: spawner id -> (plane, where he
+            is to be talked to in that plane in SCENE_ORDER, what he does there (places(), '' if that is not the same
+            in all of his placements), the height (y) of each place)
     """
+    points, _ = load(folder, 'CN', 'world_stp')
+    paths = {r['id']: r['pathNode'] for r in load(folder, 'CN', 'world_path_node')[0]}
+    trees = {r['id']: r for r in load(folder, 'CN', 'world_ai')[0]}
+    options = {r['id']: r['interactOps'] for r in load(folder, 'CN', 'world_spawner')[0]}
     found = {}
     for path in glob.glob(os.path.join(folder, 'CN', 'tables', 'worldmap_*.json')):
         scene = os.path.basename(path)[9:-5]
@@ -75,17 +129,26 @@ def positions(folder, spawners):
         with open(path, encoding='utf-8') as f:
             rows = json.load(f)['rows']
         for row in rows:
-            if row.get('spawnerId') in spawners:
-                x, y, z = (float(v) for v in row['position'].split('|'))
-                found.setdefault(row['spawnerId'], []).append(
-                    (SCENE_ORDER.index(int(scene)), int(scene), round(x, 2), round(z, 2), row.get('aiTree') == 14,
-                     round(y, 2)))
+            spawner = row.get('spawnerId')
+            if spawner in spawners:
+                # A placement has the options of its spawner unless it has its own
+                duel = DUEL_OPTION in str(row.get('interactOptions') or options.get(spawner) or '').split('|')
+                found.setdefault(spawner, []).append((not duel, SCENE_ORDER.index(int(scene)), int(scene), row))
     out = {}
     for spawner, rows in found.items():
-        rows.sort()
-        plane = SCENE_PLANE[rows[0][1]]
-        places = tuple(dict.fromkeys((r[2], r[3]) for r in rows if SCENE_PLANE[r[1]] == plane))
-        out[spawner] = (plane, places, any(r[4] for r in rows), rows[0][5])
+        rows.sort(key=lambda r: (*r[:3], point(r[3]['position'])))
+        # Placements that do not offer the duel only if none does
+        rows = [r for r in rows if r[0] == rows[0][0]]
+        plane = SCENE_PLANE[rows[0][2]]
+        stands = [places(row, scene, points, paths, trees) for _, _, scene, row in rows if SCENE_PLANE[scene] == plane]
+        spots = []
+        for spot in (spot for _, stops in stands for spot in stops):
+            # The same place in two scenes
+            if all(math.dist(spot[:2], other[:2]) > 1 for other in spots):
+                spots.append(spot)
+        gaits = {gait for gait, _ in stands}
+        out[spawner] = (plane, tuple(spot[:2] for spot in spots), gaits.pop() if len(gaits) == 1 else '',
+                        tuple(spot[2] for spot in spots))
     return out
 
 
@@ -104,7 +167,7 @@ def generate(folder):
 
     duel = [r for r in stages if r['areaType'] in (1, 2) and 1001 <= r['id'] <= 2999]
     where = positions(folder, {r['worldSpawnerId'] for r in duel})
-    module = Module(OUTPUT, ['DuelArea', 'DuelStage'], version(folder))
+    module = Module(OUTPUT, ['DuelArea', 'DuelQuestStage', 'DuelStage'], version(folder))
     count = 0
     for r in sorted(levels, key=lambda r: r['Id']):
         reward = loot(r['reward'])
@@ -118,9 +181,15 @@ def generate(folder):
             quest=r['taskId'], quest_cn=quest_text.get(quest_names.get(r['taskId']), ''),
             quest_jp=quest_text_jp.get(quest_names.get(r['taskId']), ''),
         ))
+    for r in sorted((r for r in stages if r['areaType'] in (1, 2) and r['id'] > 3000), key=lambda r: r['id']):
+        name_key = spawner_names.get(r['worldSpawnerId'], '')
+        module.add('DuelQuestStage', f'DuelQuestStage_{r["id"]}', **dict(
+            id=r['id'], name=f'DuelQuestStage_{r["id"]}', cn=spawner_text.get(name_key, ''), en='',
+            jp=spawner_text_jp.get(name_key, ''), recommend_level=r['recommendLevel'],
+        ))
     for r in sorted(duel, key=lambda r: r['id']):
         name_key = spawner_names.get(r['worldSpawnerId'], '')
-        plane, places, wanders, height = where.get(r['worldSpawnerId'], (0, ((0., 0.),), False, 0.))
+        plane, spots, gait, heights = where.get(r['worldSpawnerId'], (0, ((0., 0.),), '', (0.,)))
         first = loot(r['firstLoot'])
         auto = split_ints(r['autoCondition'])
         cn = spawner_text.get(name_key, '')
@@ -130,8 +199,8 @@ def generate(folder):
             kind='region' if r['id'] < 2000 else 'commission',
             area=r['areaType'], tier=r['areaLevel'], recommend_level=r['recommendLevel'],
             difficulty=stage_text.get(r['levelName'], ''), difficulty_jp=stage_text_jp.get(r['levelName'], ''),
-            spawner=r['worldSpawnerId'], plane=plane, position=places[0], positions=places, wanders=wanders,
-            height=height,
+            spawner=r['worldSpawnerId'], plane=plane, position=spots[0], positions=spots, gait=gait,
+            heights=heights,
             trial=bool(r['kiboList'] and r['kiboLock']),
             kibo_exp=first.get((10, KIBO_EXP), 0),
             region_exp=sum(first.get((10, c), 0) for c in REGION_EXP),

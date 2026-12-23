@@ -30,13 +30,9 @@ class _FakeFeedHarness(MountSnackMixin):
         self.clicks = []
         self.long_clicks = []
         self.counts = {}
-        self.config = SimpleNamespace(
-            MountFeed=SimpleNamespace(
-                Enable=enable,
-                SatietyThreshold=threshold,
-                SkipIfOnlyRaw=skip_raw,
-            )
-        )
+        settings = {'Enable': enable, 'SatietyThreshold': threshold, 'SkipIfOnlyRaw': skip_raw}
+        self.config = SimpleNamespace(cross_get=lambda task, group, arg, default: {
+            ('WorldExplore', 'MountFeed'): settings}[task, group][arg])
         self.joystick = SimpleNamespace(
             release=lambda: None,
             fly_vertical_release=lambda: None,
@@ -137,6 +133,7 @@ class TestMountSnackScreenshots:
 class TestMountSatietyDashAndFeed:
     def test_mount_can_dash_suppresses_sprint_below_ten_percent_satiety(self):
         mc = MapControl.__new__(MapControl)
+        mc.config = SimpleNamespace(cross_get=lambda task, group, arg, default: default)
         mc.nav_flying = True
         mc.mount_dash_ready = lambda: True
 
@@ -285,8 +282,7 @@ class TestMountSatietyDashAndFeed:
         ctrl = GotoController(Waypoint((39.8, -718.2), speed='run'), end=False, camera=330., motion=MountMotion)
         cmd1 = ctrl.step((40.1, -725.0), 0.0)
         assert cmd1.action == 'steer' and cmd1.run is True
-        # Passing 4.8m east of the via requires a >60 deg turn inside 7.5m: throttle run=False to tighten turn radius
-        cmd2 = ctrl.step((44.3, -717.8), 0.4)
-        assert cmd2.action == 'steer' and cmd2.run is False
+        # 4.8m east of the via and past it: no turn at this speed reaches it, brake and start again
+        assert ctrl.step((44.3, -717.8), 0.4).action == 'release'
 
 

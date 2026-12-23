@@ -71,6 +71,12 @@ Training:
       dt: input
       hide: true
       value: ""
+    # State, not shown: lessons with nothing to play and the day they were read, "2026-12-23:201;202". Read again a week
+    # later and after a maintenance or an update of the client; a lesson not in it is open
+    Done:
+      dt: input
+      hide: true
+      value: ""
 
 # 群星的试炼 (tasks/trial/trial.py): the trials that open the map levels; finishing one raises the map by itself
 WorldTrial:
@@ -202,6 +208,10 @@ Crisis:
     DailyRuns:
       value: 1
       range: 0~10
+    # Stages of the tiers below the one the team wins that were never cleared, before that one is repeated. Off: each
+    # costs a key like any other run and most pay less than a repeat of tier V or VI (docs/PLAN.md)
+    LowerFirstClears:
+      value: false
 
 CrisisRunsToday:
   parent: DashboardAmount

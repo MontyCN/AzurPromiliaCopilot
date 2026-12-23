@@ -39,7 +39,7 @@ from module.exception import SCHEDULER_ERRORS
 from module.ocr.ocr import Ocr
 from module.turns import TurnLimit, turn_delay, turn_stopped
 from tasks.chest.chest import CHEST_HEIGHT_LIMIT, CHEST_INTERACTIONS, CHEST_WALK, ChestOpen, node_heights, reachable
-from tasks.combat.boss_catch import BossCatchMixin, boss_hp_ratio, is_boss_catchable
+from tasks.combat.boss_catch import BossCatchMixin, boss_bar, is_boss_catchable
 from tasks.combat.field import FIELD_REFUSED, FieldCombat, FieldWorldGuard
 from tasks.combat.team import SIDE_PORTRAITS
 from tasks.home.base import known_player_level
@@ -3457,14 +3457,23 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
         """
         Pick up a wild Kibo Egg (`神秘的蛋？？`, world_interact 30, interactRange=1.0 m).
         Supports both standard `WorldInteraction_30` rows and OCR fallback for `神秘的蛋` / `奇波蛋`.
+
+        Returns:
+            str: DONE if the egg showed, or a placed one was taken before; SKIP if nothing is there or nothing came
+                of the tap; FAILED if the row stayed
         """
         logger.info(f'Collect wild kibo egg at {stop}')
         wait_timer = Timer(2.5, count=3).start()
+        # The splash with the egg comes about 5 s after the tap
+        reward = Timer(10, count=10)
+        retap = Timer(2.5, count=2)
         tapped = 0
         looks = 0
-        for _ in self.loop(timeout=20):
+        for _ in self.loop(timeout=30):
             if not self.is_in_main():
                 self.close_overlay_to_main(timeout=self.OVERLAY_CLOSE_TIMEOUT, settle=1.0)
+                if not tapped:
+                    continue
                 self.collected_counts['kibo_egg'] += 1
                 return DONE
             row = self.interact_row(EGG_INTERACTIONS)
@@ -3474,16 +3483,22 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
                         row = res.button
                         break
             if row is not None:
+                # The row goes away within a second of a tap that took
+                if tapped and not retap.reached():
+                    continue
                 if tapped >= self.COLLECT_TAPS:
                     logger.warning(f'KiboEgg at {stop}: prompt stays after {tapped} taps')
                     return FAILED
                 self.device.click(row)
                 tapped += 1
-                wait_timer.reset()
+                retap.reset()
+                reward.reset()
                 continue
             if tapped:
-                self.collected_counts['kibo_egg'] += 1
-                return DONE
+                if reward.reached():
+                    logger.warning(f'KiboEgg at {stop}: the row is gone, no egg seen, not counted')
+                    return SKIP
+                continue
             if wait_timer.reached():
                 # Four nests of 12-07 to 12-09 were called empty and gave their egg later in the same cycle
                 if looks < 2 and self.world_face_spot(
@@ -3498,7 +3513,7 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
                     return SKIP
                 logger.info(f'KiboEgg at {stop}: static egg already collected before')
                 return DONE
-        return DONE
+        return FAILED
 
     def _puzzle_grid_mode(self) -> str:
         """
@@ -5427,7 +5442,7 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
         if (
             opened == 0
             and getattr(self.device, 'image', None) is not None
-            and boss_hp_ratio(self.device.image) is not None
+            and boss_bar(self.device.image) is not None
         ):
             logger.warning(f'WorldBoss {label}: boss HP bar still active with 0 chests opened, marking FAILED')
             return FAILED

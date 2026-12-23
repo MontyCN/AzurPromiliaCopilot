@@ -1068,7 +1068,7 @@ def test_wumi_300078_under_floating_sky_island_propagates_ground_layer_and_block
     flown = []
     walked = []
     nav._goto_fly = lambda wp, end=True, climb_s=None: (flown.append(wp), ['arrive'])[1]
-    nav._goto_around = lambda wp, end=True: (walked.append((wp, end)), ['arrive'])[1]
+    nav._goto_around = lambda wp, end=True, land=False: (walked.append((wp, end)), ['arrive'])[1]
 
     wps = [
         Waypoint((281.2, -321.9)),
@@ -1263,13 +1263,12 @@ def test_goto_fly_skips_hover_climb_overshoot_when_already_above_cliff_and_ignor
     assert res == ['arrive']
     assert hover_climbs == []
 
-    # Ground MountMotion intermediate via points (`end=False`) keep 3.0m initial threshold (so close-turn
-    # damping throttles `run=False`), then break >=150 deg circular orbit loops within 6.5m automatically.
+    # Ground MountMotion intermediate via points (`end=False`) keep 3.0m threshold, the way between two fixes counts:
+    # it came by 2.4 m from the via point
     via_ctrl = GotoController(Waypoint((-690.4, 154.4)), end=False, camera=220.0, motion=MountMotion)
     assert via_ctrl.threshold == pytest.approx(3.0)
     assert via_ctrl.step((-694.8, 155.1), 0.0).action == 'steer'
-    assert via_ctrl.step((-689.9, 150.8), 0.4).action == 'steer'
-    assert via_ctrl.step((-685.6, 153.7), 0.8).action == 'arrive'
+    assert via_ctrl.step((-689.9, 150.8), 0.4).action == 'arrive'
     end_ctrl = GotoController(Waypoint((-690.4, 154.4)), end=True, camera=220.0, motion=MountMotion)
     assert end_ctrl.threshold == pytest.approx(1.5)
 

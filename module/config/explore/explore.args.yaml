@@ -226,6 +226,9 @@ Gather:
       dt: filter-order
       value: GatherEgg > GatherCategory_5
       option: [ GatherCategory_5 ]
+    Order:
+      value: efficient
+      option: [ efficient, listed ]
     Planes:
       dt: filter-order
       value: MapPlane_100000 > MapPlane_101000

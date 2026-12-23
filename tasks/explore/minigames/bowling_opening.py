@@ -11,6 +11,9 @@ from tasks.explore.minigames.data import minigame_spec
 from tasks.explore.minigames.race_fris_cone import _inner_cone
 from tasks.map.resource.resource import angle_diff, bearing
 
+# Degrees of one turn of the search for the barrels
+SWEEP = 49.
+
 
 def _scene(image):
     return cv2.cvtColor(image[120:364, 160:1110], cv2.COLOR_RGB2GRAY)
@@ -85,7 +88,7 @@ def remember_opening(ui, spec, fix):
     angle = _inner_cone(ui.minimap, image, fix)
     if angle is None or not abs(angle_diff(angle, fix.camera)) <= 4.:
         return
-    # 07:16: four 35° requests carried the pasture view from 52° to
+    # 07:16: four 49° sweeps carried the pasture view from 52° to
     # about 251° (the two triangles at +39°). Stop one sweep earlier
     # and keep two ordinary searches in reserve. The treeline starts
     # 84° from the course. Its fourth sweep hid the challenge HUD.
@@ -98,38 +101,38 @@ def remember_opening(ui, spec, fix):
     if spec.id == 20203:
         origin, expected = (393.2, 289.82), 52.
         # Two groups, offset from the middle by 8° on either side.
-        request = (angle_diff(direction, angle) + 8.) / 1.42 - 70.
+        turn = angle_diff(direction, angle) + 8. - 2 * SWEEP
     elif (math.dist(fix.position, (99.68, 812.86)) <= .26 and abs(angle_diff(angle, 344.)) <= 2.5
           and abs(angle_diff(fix.camera, 344.)) <= 2.5):
-        # 00:13:21. The first 35° sweep passed the barrels between frames.
-        request = angle_diff(direction, angle) / 1.42
-        if 13. <= request <= 17.:
-            ui._bowling_opening = _Opening(spec.id, request, time.monotonic(), _scene(image), hedge=True)
+        # 00:13:21. The first sweep passed the barrels between frames.
+        turn = angle_diff(direction, angle)
+        if 18.5 <= turn <= 24.:
+            ui._bowling_opening = _Opening(spec.id, turn, time.monotonic(), _scene(image), hedge=True)
         return
     elif (math.dist(fix.position, (98.22, 813.69)) <= .30
           and abs(angle_diff(angle, 81.)) <= 3. and abs(angle_diff(fix.camera, 81.)) <= 3.):
         # 21:55:23: the initial view faced the hay bale and city at
         # 81°. A positive sweep took the field behind the large tree.
-        request = angle_diff(direction, angle) / 1.42
-        if -56. <= request <= -50.:
-            ui._bowling_opening = _Opening(spec.id, request, time.monotonic(), _scene(image))
+        turn = angle_diff(direction, angle)
+        if -79.5 <= turn <= -71.:
+            ui._bowling_opening = _Opening(spec.id, turn, time.monotonic(), _scene(image))
         return
     elif math.dist(fix.position, (99.67, 812.23)) <= .35:
-        # 19:02: the approach from the south faces 27°. A 35° right
+        # 19:02: the approach from the south faces 27°. A right
         # sweep would turn away from the barrels at 5.6° into the trees.
-        request = angle_diff(direction, angle) / 1.42
+        turn = angle_diff(direction, angle)
         if (abs(angle_diff(angle, 27.)) > 4. or abs(angle_diff(fix.camera, 27.)) > 4.
-                or not -18. <= request <= -12.):
+                or not -25.5 <= turn <= -17.):
             return
-        ui._bowling_opening = _Opening(spec.id, request, time.monotonic(), _scene(image))
+        ui._bowling_opening = _Opening(spec.id, turn, time.monotonic(), _scene(image))
         return
     else:
         origin, expected = (98.24, 813.79), 281.
-        request = angle_diff(direction, angle) / 1.42
+        turn = angle_diff(direction, angle)
     if (math.dist(fix.position, origin) > .55 or abs(angle_diff(angle, expected)) > 6.
-            or not 42. <= request <= 65.):
+            or not 59.5 <= turn <= 92.):
         return
-    ui._bowling_opening = _Opening(spec.id, request, time.monotonic(), _scene(image))
+    ui._bowling_opening = _Opening(spec.id, turn, time.monotonic(), _scene(image))
 
 
 def take_opening(ui, board, total, remaining, floor):

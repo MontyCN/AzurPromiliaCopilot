@@ -156,5 +156,5 @@ def review_overlap(ui, spawn, pen, budget):
     if view.expired():
         return False
     logger.info('T26 pl=12054: check the overlapping right-edge markers with one camera turn')
-    ui.joystick.camera_turn(23.)
+    ui.joystick.camera_turn(32.)
     return _review(view, True)

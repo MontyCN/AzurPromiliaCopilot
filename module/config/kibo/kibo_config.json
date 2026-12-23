@@ -274,6 +274,14 @@
         "ge": 1,
         "le": 5
       },
+      "Area": {
+        "task": "KiboCollect",
+        "group": "KiboCollect",
+        "arg": "Area",
+        "dt": "select",
+        "value": "all",
+        "option": ["all", "valley", "village", "city"]
+      },
       "MapOrder": {
         "task": "KiboCollect",
         "group": "KiboCollect",

@@ -129,10 +129,11 @@ def test_rounds_with_the_measured_errors_are_won(monkeypatch, driver, seed):
     assert game.orders[-1][1] is None if game.orders else game.stick is None
 
 
-def test_a_camera_of_another_speed_is_learnt_in_the_round(monkeypatch, driver):
-    game, won = played(monkeypatch, driver, 1, errors=Errors(turn=2.1, turn_weak=0.))
+@pytest.mark.parametrize('turn', [.7, 1.4])
+def test_a_round_with_a_camera_speed_not_learnt_yet(monkeypatch, driver, turn):
+    # Nothing is measured while she runs, the view is read after every turn
+    game, won = played(monkeypatch, driver, 1, errors=Errors(turn=turn, turn_weak=0.))
     assert won
-    assert game.round.drag > 1.7
 
 
 def test_a_dulu_without_its_marker_is_never_pushed(monkeypatch, driver):

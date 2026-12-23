@@ -215,7 +215,7 @@ def test_no_goods_ends_after_the_view_cap(monkeypatch):
     main.device = SimpleNamespace(image=None, drag=lambda *a, **kw: drags.append(kw.get('name')),
                                   screenshot=lambda: None)
     monkeypatch.setattr(sale.HomeSale, 'sale_open', lambda self: True)
-    monkeypatch.setattr(sale.HomeSale, 'sale_used', lambda self, skip_first=True: 0)
+    monkeypatch.setattr(sale.HomeSale, 'sale_used', lambda self, skip_first=True, expected=None: 0)
     monkeypatch.setattr(sale.HomeSale, 'is_in_sale', lambda self: True)
     monkeypatch.setattr(sale.HomeSale, 'sale_sort_by_boost', lambda self: False)
     monkeypatch.setattr(sale.HomeSale, 'appear', lambda self, button, *a, **kw: button is sale.SALE_MAX_MODE)
@@ -304,7 +304,7 @@ def test_a_sale_from_start_to_end(monkeypatch, level):
     main.device = SimpleNamespace(image=None, drag=lambda *a, **kw: None, screenshot=lambda: None)
     monkeypatch.setattr(sale, 'known_player_level', lambda config, default=999: level)
     monkeypatch.setattr(sale.HomeSale, 'sale_open', lambda self: True)
-    monkeypatch.setattr(sale.HomeSale, 'sale_used', lambda self, skip_first=True: 0)
+    monkeypatch.setattr(sale.HomeSale, 'sale_used', lambda self, skip_first=True, expected=None: 0)
     monkeypatch.setattr(sale.HomeSale, 'is_in_sale', lambda self: True)
     monkeypatch.setattr(sale.HomeSale, 'sale_sort_by_boost', lambda self: False)
     monkeypatch.setattr(sale.HomeSale, 'sale_one', sale_one)
@@ -361,7 +361,7 @@ def test_sale_under_the_reward_page(monkeypatch):
     monkeypatch.setattr(sale.HomeSale, 'appear_then_click', appear_then_click)
     monkeypatch.setattr(sale.HomeSale, 'click_interval', lambda self, button, interval: click(button) or True)
     week = {'sale': 0, 'cart': 0, 'sold': 316980}
-    monkeypatch.setattr(sale, 'sale_week', lambda image: week.get(state['page']))
+    monkeypatch.setattr(sale, 'sale_week', lambda image, expected=None: week.get(state['page']))
     monkeypatch.setattr(sale.OCR_SALE_INCOME, 'ocr_single_line', lambda image: 316980)
     monkeypatch.setattr(sale.OCR_SALE_DIALOG, 'ocr_dialog', lambda image: '是否确认出售选中的货品?')
     offer = SimpleNamespace(name='灵角摆饰', count=1174, unit_price=270, proceeds=316980,
@@ -404,3 +404,16 @@ class TestCoins:
 
 class SimpleDevice:
     image = None
+
+
+def test_week_cap_misread(monkeypatch):
+    from tasks.home import sale
+    # live 12-23 16:14: the page stood still, the cap read 1000000 on six frames in a row and nothing was sold
+    reads = {'text': (651074, 348926, 1000000)}
+    monkeypatch.setattr(sale.OCR_SALE_WEEK, 'ocr_single_line', lambda image: reads['text'])
+    assert sale.sale_week(None) is None
+    assert sale.sale_week(None, expected=651074) == 651074
+    # another count is not taken without its cap
+    assert sale.sale_week(None, expected=609872) is None
+    reads['text'] = (609872, 9390128, 10000000)
+    assert sale.sale_week(None, expected=651074) == 609872

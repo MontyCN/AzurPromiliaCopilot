@@ -1,7 +1,6 @@
 # Screen text still compared with CN words only, see dev_tools/check_cn_text.py. This list may only get
 # shorter: whoever fixes a place deletes its line. file::function::word
 tasks/abyss/abyss.py::AbyssUI.abyss_rewards_claim::领取
-tasks/combat/stamina.py::parse_chest_multiplier::倍领取
 tasks/combat/stamina.py::parse_chest_multiplier::消耗
 tasks/explore/minigames/altar.py::_press::开启
 tasks/explore/minigames/altar.py::_without_tracked_marker::开启
@@ -39,9 +38,6 @@ tasks/explore/minigames/totem_demolish.py::demolish::拆除祖赞卡之梯
 tasks/explore/minigames/wumi_shuffle.py::crate_prompt::藏在这里?
 tasks/freebies/pami.py::PamiLetterReward.pami_check_shiny_sightings::什么也没有
 tasks/kibo_grow/grow.py::cjk::.・-—一
-tasks/story/story.py::StoryQuest.handle_quest_popup::是否传送至目标附近
-tasks/story/story.py::StoryQuest.handle_quest_popup::是否传送至附近
 tasks/story/story.py::StoryQuest.is_story_gated::不去那边
 tasks/story/story.py::StoryQuest.is_story_gated::看起来很不妙
-tasks/story/story.py::StoryQuest.story_row::前往
 tasks/tool/team_picker.py::label_busy::家园

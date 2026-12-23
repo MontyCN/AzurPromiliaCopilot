@@ -254,6 +254,7 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
         gate = getattr(self, '_mg_plate_gate', None)
         if plates and gate is not None:
             plates = gate.filter(self, plates)
+            self._field_own = gate.own
         return plates
 
     def field_special_kibo(self):
@@ -653,7 +654,9 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
         img = getattr(getattr(self, 'device', None), 'image', None)
         if img is None or not isinstance(getattr(img, 'ndim', None), int):
             return
-        save_frame(img, 'minigames', f'T{spec.type:02d}_pl{spec.id}_{tag}', keep=1000)
+        # The strip of the team names is part of the field, but only while the round runs
+        save_frame(img, 'minigames', f'T{spec.type:02d}_pl{spec.id}_{tag}', keep=1000,
+                   playing=self._mg_is_challenge_hud())
 
     def _mg_is_challenge_hud(self) -> bool:
         """True when top-left active challenge HUD (`MG_EXIT` / `MG_CHALLENGE_CHECK`) replaces `MAIN_GOTO_MENU`."""
@@ -915,7 +918,8 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
         if cur_cam is not None and hasattr(self.joystick, 'camera_turn'):
             delta = ((target_deg - cur_cam + 180.0) % 360.0) - 180.0
             if abs(delta) >= 4.0:
-                self.joystick.camera_turn(delta)
+                # What it really turned in the rounds played so far. The plain angle waits for a round to show it
+                self.joystick.camera_turn(max(-126., min(126., delta * 1.4)))
                 self._mg_settle(0.25)
             self._mg_dr_cam = target_deg
             joy_deg = 0.0
@@ -1310,7 +1314,8 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
             if hasattr(self, 'follower_set') and (
                 hasattr(self.device, 'screenshot') or 'follower_set' in self.__dict__
             ):
-                self.follower_set(True)
+                if self.follower_set(True) is False:
+                    return SKIP
             if hasattr(self, '_aim_at_puzzle_target'):
                 self._aim_at_puzzle_target(SimpleNamespace(position=(g_pos[0], g_pos[1])))
             if hasattr(self.device, 'click'):
@@ -1390,7 +1395,8 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
             return FAILED if result == 'fight' else result
         # Without a live tracker, keep the same ordered batch interface as the other trails.
         if hasattr(self.device, 'screenshot') or 'follower_set' in self.__dict__:
-            self.follower_set(True)
+            if self.follower_set(True) is False:
+                return SKIP
         if not self._mg_move_to(spec.plane, start, threshold=1.4, allow_fly=False, speed='walk', timeout=10.):
             return FAILED
         self._mg_face_nearby(start)
@@ -2881,8 +2887,10 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
     MG_TEAM_LEAVE_SECONDS = 20.
 
     def _mg_combat_squad_enabled(self) -> bool:
-        cfg = getattr(getattr(self, 'config', None), 'WorldExplore', None)
-        return getattr(cfg, 'CombatSquad', False) is True
+        # Chest plays its guarded chests here too, config.WorldExplore has the defaults there
+        config = getattr(self, 'config', None)
+        return config is not None and bool(
+            config.cross_get('WorldExplore', 'WorldExplore', 'CombatSquad', default=True))
 
     def _mg_team_set(self):
         from tasks.tool.team import TeamSet
@@ -2972,14 +2980,12 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
 
     def mg_team_restore(self) -> None:
         """At the end of a sweep: the squad that was active before the combat squad, also one left from a cut run."""
-        switched, self._mg_team_combat = getattr(self, '_mg_team_combat', False), False
-        if not switched:
-            if not self._mg_combat_squad_enabled():
-                return
-            from tasks.tool.team import combat_pending
+        from tasks.tool.team import combat_pending
 
-            if not combat_pending(self.config.config_name):
-                return
+        self._mg_team_combat = False
+        # With CombatSquad turned off meanwhile as well: the player's squad comes back
+        if not hasattr(self, 'config') or not combat_pending(self.config.config_name):
+            return
         if getattr(self, '_mg_exit_unresolved', False) is True:
             logger.info('WorldMinigames: a challenge is still on, the combat squad stays until the next sweep')
             return
@@ -2990,7 +2996,7 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
             logger.info('WorldMinigames: a challenge is still on, the combat squad stays until the next sweep')
             return
         try:
-            ok = self._mg_team_set().team_combat(False)
+            ok = self._mg_team_ready() and self._mg_team_set().team_combat(False)
         except (GameTooManyClickError, GameStuckError) as e:
             logger.warning(f'WorldMinigames: {type(e).__name__} while switching the squad back')
             self.device.click_record_clear()

@@ -161,6 +161,8 @@ class CombatState(UI):
     # Damage dealt as last confirmed, the last read, when the damage last increased and
     # when it was last looked at, see combat_progress_update()
     _progress_damage = 0
+    # If the HUD has the 1P row. Without it only the COMBO counter tells that the fight goes on
+    combat_damage_row = True
     # If hits (COMBO) are progress where no damage is read. False where hits can go on for nothing: a lesson
     combat_combo_progress = True
     _progress_read = None
@@ -366,7 +368,7 @@ class CombatState(UI):
         """
         return Digit(OCR_COMBAT_DAMAGE, name='CombatDamage').ocr_single_line(self.device.image)
 
-    def combat_progress_update(self, hud=True):
+    def combat_progress_update(self, hud=True, read=True):
         """
         Track the damage dealt. Two reads in a row above the damage counted so far count with the lower one:
         the particles of a skill sometimes add a digit to a single read (31537 -> 234425 -> 36115), and damage
@@ -376,6 +378,7 @@ class CombatState(UI):
         Args:
             hud (bool): If the HUD is on screen. Without it (cutscenes, skill cut-ins, popups)
                 nothing is read and the time does not count.
+            read (bool): False on the way to the next place: the time counts, there is no damage to read
 
         Returns:
             float: Seconds since the damage dealt last increased
@@ -388,16 +391,17 @@ class CombatState(UI):
             self._progress_read = None
             return now - self._progress_time
         self._progress_seen = now
-        if now < self._progress_next:
+        if not read or now < self._progress_next:
             return now - self._progress_time
         self._progress_next = now + DAMAGE_INTERVAL
-        damage = self.combat_damage()
-        if self._progress_read is not None:
-            lower = min(damage, self._progress_read)
-            if lower > self._progress_damage:
-                self._progress_damage = lower
-                self._progress_time = now
-        self._progress_read = damage
+        if self.combat_damage_row:
+            damage = self.combat_damage()
+            if self._progress_read is not None:
+                lower = min(damage, self._progress_read)
+                if lower > self._progress_damage:
+                    self._progress_damage = lower
+                    self._progress_time = now
+            self._progress_read = damage
         # The HUD of the JP client has no 1P row, scenery is read there as a digit or two: hits show in the COMBO
         # counter only (12-22, a fight in its second wave was left as stalled)
         if self.combat_combo_progress and self._progress_damage < DAMAGE_REAL and self.is_combo():

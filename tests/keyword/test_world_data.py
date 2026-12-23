@@ -64,6 +64,7 @@ def test_world_bosses():
     assert boar.first_chest == 101 and resolve_item(boar.first_chest_reward[0]) is not None
     assert (boar.group_type, boar.battle_radius) == (0, 30)
     assert WorldBoss.find('巨刺凶鸟').group_type == 1
+    assert boar.hp_bars == (4, 7) and WorldBoss.find('钻山蜥').hp_bars == ()
     assert WorldBoss.find('幻域兽·柯瑞夏').kind == 'phantom'
     assert all(b.landing == () for b in WorldBoss.instances.values() if b.kind == 'elite')
 

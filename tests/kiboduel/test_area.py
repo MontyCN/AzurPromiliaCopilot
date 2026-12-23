@@ -7,7 +7,7 @@ from alasio.testing.screenshot import image
 from assets.base.page.asset import MENU_BACK
 from tasks.kiboduel.duel import MAP_AREAS
 from tasks.kiboduel.keywords import DuelArea, DuelStage
-from tasks.kiboduel.kiboduel import APPROACH, KiboDuel, TALK_SPOTS, area_order
+from tasks.kiboduel.kiboduel import APPROACH, CHALLENGES_PER_RUN, KiboDuel, TALK_SPOTS, area_order
 from tasks.kiboduel.plan import gate_quests, level_of, on_plane
 from tasks.kiboduel.record import DuelRecord
 
@@ -195,10 +195,23 @@ class TestPick:
         lists = {**self.LISTS, 'sprout': (3, [(name, True) for name in SPROUT_3])}
         record = DuelRecord(FakeFile())
         main = Duelists('map', 'sprout', lists, closed=('floris',))
-        stage, located, looked = main.duel_pick(record)
+        stage, located, looked = main.duel_pick(record, skip={3001})
         assert stage is None and located is None and [tier for tier, _ in looked] == [3, 2]
         main.duel_blocked_report(looked, record)
         assert record.blocked == [] and DuelRecord(record.file).quests == ['新芽山谷强者对决·一']
+
+    def test_quest_before_the_next_area(self):
+        # 新芽山谷 Ⅲ is beaten: its quest first, not the duelists of 弗利斯
+        lists = {**self.LISTS, 'sprout': (3, [(name, True) for name in SPROUT_3])}
+        main = Duelists('map', 'sprout', lists)
+        stage, _, looked = main.duel_pick(DuelRecord(FakeFile()))
+        assert stage is None and main.visited == [] and [tier for tier, _ in looked] == [3]
+        # Played or not found in this run, or not found today: on to the next area
+        stage, _, _ = main.duel_pick(DuelRecord(FakeFile()), skip={3001})
+        assert stage.area == 2
+        record = DuelRecord(FakeFile())
+        record.absent(3001)
+        assert Duelists('map', 'sprout', lists).duel_pick(record)[0].area == 2
 
     def test_area_not_known(self):
         main = Duelists('floris', '', self.LISTS)
@@ -265,3 +278,95 @@ class TestApproach:
         main = Walker()
         main.nav_walk = lambda plane: grid
         assert main.duel_spots(HELYA, HELYA.position, TALK_SPOTS) == list(TALK_SPOTS)
+
+
+class Seeker(Walker):
+    """Reaches every spot, finds a duelist only on the spot `found`"""
+
+    def __init__(self, monkeypatch, seconds, found=None):
+        super().__init__()
+        self.minimap = SimpleNamespace(position=None)
+        self.now, self.seconds, self.found, self.talks = 1000., seconds, found, 0
+        monkeypatch.setattr('alasio.base.timer.time.perf_counter', lambda: self.now)
+
+    def ui_page_appear(self, page):
+        return False
+
+    def nav_walk(self, plane):
+        return None
+
+    def world_goto(self, plane, position, threshold=1, height=None):
+        # The ride to the first spot takes longer than the search may
+        self.now += self.seconds if self.talks else 600
+        return True
+
+    def duel_talk(self, name=None, timeout=30, gait='', limit=0):
+        self.talks += 1
+        return self.talks == self.found
+
+
+class TestSearchEnds:
+    STAGE = DuelStage.find(1002)
+
+    def test_not_found(self, monkeypatch):
+        main = Seeker(monkeypatch, seconds=40)
+        assert not main.duel_reach(self.STAGE)
+        # 300 s at 40 s a spot, the ride before the first one does not count
+        assert main.talks == 9
+
+    def test_found_late(self, monkeypatch):
+        assert Seeker(monkeypatch, seconds=40, found=9).duel_reach(self.STAGE)
+
+
+class TestMissedInARow:
+    LISTS = {
+        'floris': (1, [(name, False) for name in FLORIS_1]),
+        'sprout': (4, [(name, False) for name in ('希拉薇', '萨托尔', '拉克夏', '贝塔恩', '铁牙')]),
+        'village': (2, [(name, True) for name in ('赤牙', '阿拿', '库库雅', '卡露缇', '帕其')]),
+    }
+
+    def run(self, monkeypatch, *results, start=True):
+        """
+        Returns:
+            tuple[list[int], DuelRecord]: Region of each duelist tried, one per result, the last result for all after
+        """
+        main = Duelists('floris', 'floris', {area: (tier, list(rows)) for area, (tier, rows) in self.LISTS.items()})
+        record = DuelRecord(FakeFile())
+        monkeypatch.setattr(DuelRecord, 'for_config', lambda config: record)
+        main.duel_map_open = main.duel_map_panel_close = lambda: True
+        main.duel_map_leave = lambda: None
+        tried = []
+
+        def challenge(stage, record, located):
+            result = results[min(len(tried), len(results) - 1)]
+            tried.append(stage.area)
+            if result == 'victory':
+                rows = main.lists[main.shown][1]
+                rows[[name for name, _ in rows].index(stage.cn)] = (stage.cn, True)
+            elif start:
+                record.absent(stage)
+            return result, int(result != 'failed')
+        main.duel_challenge = challenge
+        assert main.duel_challenges() == sum(results[min(i, len(results) - 1)] != 'failed' for i in range(len(tried)))
+        return tried, record
+
+    def test_the_next_region_is_still_tried(self, monkeypatch):
+        tried, record = self.run(monkeypatch, 'failed')
+        assert tried == [2, 2, 1, 1]
+        # The ones not tried are no work for the player
+        assert record.blocked == ['莱拉伊', '佩姬', '希拉薇', '萨托尔']
+
+    def test_duel_did_not_start(self, monkeypatch):
+        tried, record = self.run(monkeypatch, 'failed', start=False)
+        assert tried == [2, 2, 1, 1] and record.blocked == []
+
+    def test_within_the_challenges_of_a_run(self, monkeypatch):
+        assert self.run(monkeypatch, 'failed', 'failed', 'victory')[0] == [2, 2, 1, 1, 1, 1, 1]
+        assert len(self.run(monkeypatch, 'victory')[0]) == CHALLENGES_PER_RUN
+
+    def test_not_in_a_row(self, monkeypatch):
+        # One missed, one beaten, one missed: the region goes on
+        assert self.run(monkeypatch, 'failed', 'victory', 'failed', 'victory')[0] == [2] * 5 + [1] * 3
+        # One missed in each region is no two in a row
+        assert self.run(monkeypatch, 'victory', 'victory', 'victory', 'victory', 'failed', 'failed', 'victory')[0] \
+            == [2] * 5 + [1] * 3

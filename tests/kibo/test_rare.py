@@ -204,6 +204,30 @@ class TestSearch:
         assert task.rare_visit(VALLEY, limit()) is False
         assert task.went.count(3) == 2 and task.rare_record.row(VALLEY)['state'] == 'none'
 
+    def test_walk_given_up(self):
+        """
+        Once more after the other points, then not on the same day. The two walks of a day are one try of the refresh
+        """
+        task = Search()
+        goto = task.world_goto
+
+        def far(plane, position, **kwargs):
+            goto(plane, position, **kwargs)
+            task.walk_given_up = 'no nearer than 300 m in 15 s' if task.went[-1] == 3 else ''
+            if task.walk_given_up:
+                task.__dict__['minimap'].position = (5000., 5000.)
+            return not task.walk_given_up
+
+        task.world_goto = far
+        assert task.rare_visit(VALLEY, limit()) is False
+        assert task.rare_visit(VALLEY, limit()) is False
+        assert task.went.count(3) == 2 and task.went[-1] == 3
+        row = task.rare_record.row(VALLEY)
+        assert row['state'] == 'seen' and row['failed'] == [3]
+        task.rare_record.row(VALLEY)['given_up']['day'] = '2026-01-01'
+        assert task.rare_visit(VALLEY, limit()) is False
+        assert task.went.count(3) == 4 and row['failed'] == [3, 3] and row['state'] == 'none'
+
     def test_other_tasks_keep_out(self, monkeypatch):
         """The mark on the census stays for days, also after the catch"""
         record = RareRecord(None, readonly=True)
@@ -313,6 +337,24 @@ class TestFrames:
         main.device.image = load('rare_plate')
         assert main.rare_level() == 45
 
+    @pytest.mark.parametrize('tagged', [False, True])
+    @pytest.mark.parametrize('zoom', [1.2, 1.5, 2.])
+    def test_any_size(self, main, zoom, tagged):
+        """
+        Close by its plate is bigger: the frame blown up round it, the label of another marker on its left taken out,
+        two more letters in front of the name for a tag
+        """
+        image = load('rare_plate')
+        image[240:290, 219:277] = image[295, 277]
+        if tagged:
+            image[269:286, 274:291] = image[269:286, 291:308]
+        w, h = int(1280 / zoom), int(720 / zoom)
+        x, y = max(329 - w // 2, 0), max(265 - h // 2, 0)
+        main.device.image = cv2.resize(image[y:y + h, x:x + w], (1280, 720), interpolation=cv2.INTER_CUBIC)
+        sign, = rare_plates(main.device.image)
+        assert sign.scale > 1.1 and sign.is_plain is not tagged
+        assert main.rare_level() == (0 if tagged else 45)
+
     def test_neighbour(self, main):
         """The 火岩灵 has a plate without the icon of a kibo: nothing is hit with it in sight"""
         main.device.image = load('rare_marker')
@@ -360,8 +402,9 @@ class TestGuard:
     def seen(self, monkeypatch):
         """Plates (name, icon) and bars on screen, the level above the bars"""
         seen = SimpleNamespace(plates=[], bars=[], level='Lv.45', markers=[], labels=[], width=0)
-        plate = lambda name, icon: SimpleNamespace(name=name, icon=icon, body=(icon[0], icon[1] + 60))  # noqa: E731
-        monkeypatch.setattr(special_catch, 'kibo_plates', lambda image: [plate(*row) for row in seen.plates])
+        plate = lambda name, icon: SimpleNamespace(  # noqa: E731
+            name=name, icon=icon, body=(icon[0], icon[1] + 60), scale=1.)
+        monkeypatch.setattr(special_catch, 'guard_plates', lambda image: [plate(*row) for row in seen.plates])
         monkeypatch.setattr(special_catch, 'has_label', lambda image, plate: True)
         monkeypatch.setattr(special_catch, 'plate_name', lambda image, plate: plate.name)
         monkeypatch.setattr(special_catch, 'rare_name_width', lambda image, plate: seen.width or 8 * len(plate.name))

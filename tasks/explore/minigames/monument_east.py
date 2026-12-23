@@ -156,7 +156,7 @@ def push_second(board, first, step):
             if abs(error) > 22.:
                 if turns >= 3:
                     return False
-                ui.joystick.camera_turn(error * .60)
+                ui.joystick.camera_turn(max(-126., min(126., error * .84)))
                 ui._mg_settle(.8)
                 turns += 1
                 previous = row = None

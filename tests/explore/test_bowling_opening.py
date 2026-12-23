@@ -53,7 +53,7 @@ def test_20009_near_hedge_and_far_arch_must_both_match(monkeypatch, bad):
     if bad in ('angle', 'origin', 'jp', 'other_board'):
         assert pan is None
         return
-    assert pan.hedge and pan.requested == pytest.approx(15.11, abs=.08)
+    assert pan.hedge and pan.requested == pytest.approx(21.46, abs=.11)
     pan.stamp -= 25. if bad == 'expired' else 4.
     assert pan.observe(after) is None
     second = after.copy()
@@ -101,7 +101,7 @@ def test_two_minimap_rings_the_layout_and_start_must_agree(monkeypatch, pid, bad
     first = opening.take_opening(ui, 12035 if bad == 'other_round' else pid,
                                  10 if bad == 'total' else 6, 2 if bad == 'other_turn' else 3, int(bad == 'floor'))
     if bad is None:
-        assert first.requested == pytest.approx(59.14 if pid == 20009 else 47.8, abs=.2)
+        assert first.requested == pytest.approx(83.98 if pid == 20009 else 69.3, abs=.3)
     else:
         assert first is None
     assert opening.take_opening(ui, pid, 6, 3, 0) is None
@@ -151,8 +151,8 @@ def test_an_opening_pan_never_licenses_a_roll_even_with_a_known_marker(monkeypat
     if bad in ('one', 'same', 'no_hud', 'overlay', 'no_roll', 'popup', 'counter', 'already_visible'):
         assert turns == []
     elif bad in ('other_scene', 'rotated', 'expired', 'partial', 'later'):
-        assert turns == [35.]
+        assert turns == [49.]
     else:
-        assert turns == pytest.approx([59.14 if pid == 20009 else 47.8], abs=.2)
+        assert turns == pytest.approx([83.98 if pid == 20009 else 69.3], abs=.3)
     ui.device.touch.down.assert_not_called()
     assert '_bowling_opening' not in vars(ui)

@@ -182,7 +182,7 @@ def test_first_roll_turns_once_from_the_kept_yaw(monkeypatch):
     ui = _rear(monkeypatch, [_frame(50)] * 2 + [_frame(90)] * 2, [(0, 3)] * 4)
     knocked, yaw, scene = plan.aim_planned(ui, 10., 30., 6, 3, 0)
     assert (knocked, yaw) == (0, 30.)
-    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(20. / plan.REAR_GAIN))
+    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(20.))
     assert scene is not None
 
 
@@ -200,7 +200,7 @@ def test_later_rolls_wait_for_the_view_of_the_last_roll(monkeypatch):
     ui = _rear(monkeypatch, frames, [(3, 2)] * 7)
     knocked, yaw, _ = plan.aim_planned(ui, 30., 10., 6, 2, 3, reference)
     assert (knocked, yaw) == (3, 10.)
-    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-20. / plan.REAR_GAIN))
+    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(-20.))
 
 
 def test_a_moving_view_or_another_turn_never_starts_a_drag(monkeypatch):
@@ -212,12 +212,11 @@ def test_a_moving_view_or_another_turn_never_starts_a_drag(monkeypatch):
     ui.joystick.camera_turn.assert_not_called()
 
 
-def test_a_large_turn_is_split_into_drags(monkeypatch):
+def test_a_large_turn_is_asked_for_at_once(monkeypatch):
     ui = _rear(monkeypatch, [_frame(50)] * 2 + [_frame(90)] * 2, [(0, 3)] * 4)
     plan.aim_planned(ui, 56., 205., 6, 3, 0)
-    parts = [c.args[0] for c in ui.joystick.camera_turn.call_args_list]
-    assert len(parts) == 2 and all(abs(p) <= 80. for p in parts)
-    assert sum(parts) == pytest.approx(149. / plan.REAR_GAIN)
+    # The joystick splits it into drags
+    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(149.))
 
 
 def test_planned_turns_roll_three_times_along_the_plan(monkeypatch):

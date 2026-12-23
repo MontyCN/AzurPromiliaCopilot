@@ -237,7 +237,7 @@ def test_return_from_the_southwest_first_turn_then_verify_new_fixes(monkeypatch,
         views[4] = ((-186., 356.36), None, middle[2], None)
     _visit(ui, monkeypatch, initial=views)
     assert site.claim_delivery(ui, spec, (1, 1)) is (bad is None)
-    ui.joystick.camera_turn.assert_called_once_with(65.)
+    ui.joystick.camera_turn.assert_called_once_with(91.)
     if bad is None:
         assert ui.step.call_count == 2
         assert all(0 < call.args[2] <= 620 for call in ui.step.call_args_list)

@@ -1,9 +1,15 @@
+import math
+
+import cv2
+import numpy as np
+import pytest
 from alasio.testing.screenshot import image
 
 from assets.combat.objective.asset import OBJECTIVE_CHECK
 from tasks.combat.marker_walk import dungeon_marker
 from tasks.combat.objective import match_objective, objective_action, read_objective
 from tasks.training.training import Training
+from tests.combat.test_combat_manual import fighter
 
 
 class TestObjectiveLine:
@@ -33,6 +39,50 @@ class TestObjectiveLine:
         marker = dungeon_marker(main.device.image)
         assert marker is not None and marker.distance == 8
         assert marker.side == 'right' and marker.bearing > 45
+
+
+class TestApproach:
+    """前往调查 of a fight by hand"""
+
+    @staticmethod
+    def frame(point=None):
+        """The start of a fight, its marker "15m" at (657, 222), moved to `point`"""
+        out = cv2.cvtColor(cv2.imread('collection/combat/manual_approach.webp'), cv2.COLOR_BGR2RGB)
+        if point is not None:
+            marker = out[204:264, 627:689].copy()
+            out[204:264, 627:689] = 90
+            x, y = point[0] - 30, point[1] - 18
+            out[y:y + 60, x:x + 62] = marker
+        return out
+
+    def fight(self, *frames):
+        main = fighter(*frames)
+        # The step of Combat, fighter() puts a counter in its place
+        del main.combat_manual_step
+        main.combat_manual_reset()
+        main.approach_walk_reset()
+        return main
+
+    def test_ahead(self):
+        main = self.fight(self.frame())
+        main.combat_manual_step()
+        assert main.joystick.moves == [('steer', 1, True)]
+
+    @pytest.mark.parametrize('point, side', [
+        # 危机讨伐 V and VI, 12-22: she ran straight ahead there, the distance went from 19 m to 59 m
+        ((1051, 326), 1), ((1018, 263), 1), ((917, 186), 1), ((905, 180), 1), ((875, 167), 1),
+        ((224, 367), -1), ((247, 438), -1)])
+    def test_held_turns_the_view(self, point, side):
+        main = self.fight(self.frame(point))
+        main.combat_manual_step()
+        assert main.joystick.moves == [('turn', 45 * side)]
+
+    def test_no_finger_left_on_the_joystick(self):
+        main = self.fight(self.frame())
+        main.combat_manual_step()
+        assert main.joystick.point is not None
+        main.approach_walk_end()
+        assert main.joystick.point is None
 
 
 class TestObjectiveWords:
@@ -185,3 +235,24 @@ def test_jp_lines_not_in_the_table_by_their_words():
     line = 'キャラクターを切り替え、星閃スキル・登場と星閃スキル・持続を同時に発動する'
     assert objective_action(line).move == 'switch'
     assert objective_action('エネミーが攻撃する時、タイミングを合わせて回避し、ジャスト回避を発動する').arg == 'dodge'
+
+
+@pytest.mark.parametrize('sky', [(150, 205, 245), (120, 190, 240), (60, 90, 70)])
+def test_marker_before_the_sky(sky):
+    # 12-23, 10402: the glow is one with a blue sky. Drawn, the frames of the fight show the nickname
+    from tasks.combat import marker_walk
+    from tasks.story.marker import MarkerIcon
+    rgb, mask, (dx, dy) = MarkerIcon.of(marker_walk.DUNGEON_MARKER_TYPE).templates[0]
+    random = np.random.default_rng(0)
+    image = np.zeros((720, 1280, 3), np.uint8)
+    image[:380], image[380:] = sky, (70, 130, 60)
+    image = np.clip(image + random.normal(0, 3, image.shape), 0, 255).astype(np.uint8)
+    empty = image.copy()
+    h, w = rgb.shape[:2]
+    # Its light is as blue as the sky
+    cv2.circle(image, (518, 357), 17, (150, 205, 245), -1)
+    x, y = round(518 - dx - w / 2), round(357 - dy - h / 2)
+    np.copyto(image[y:y + h, x:x + w], rgb, where=mask > 0)
+    marker = dungeon_marker(image)
+    assert marker is not None and math.dist(marker.point, (518, 357)) < 4
+    assert dungeon_marker(empty) is None

@@ -102,6 +102,29 @@ QUEST_TAB_SIDE = Asset(
         ),
     )
 )
+# The yellow pin over tab 长路余音 while it is selected: a quest of the tab is tracked
+QUEST_TAB_SIDE_TRACKED = Asset(
+    path=_path_, name='QUEST_TAB_SIDE_TRACKED',
+    search=(676, 585, 713, 626),
+    template=lambda: (
+        Template(
+            area=(686, 595, 703, 616), color=(238, 213, 143)
+            # source='~q_log1_01.webp'
+        ),
+    )
+)
+# The pin of the tracked quest in its selected row on tab 长路余音, a quest not tracked shows a diamond there
+QUEST_TRACKED_ROW = Asset(
+    path=_path_, name='QUEST_TRACKED_ROW',
+    search=(44, 84, 84, 572),
+    match=Template.match_template_luma,
+    template=lambda: (
+        Template(
+            area=(54, 97, 70, 118), color=(188, 189, 193)
+            # source='~q_log1_01.webp'
+        ),
+    )
+)
 # 追踪目标 of the quest selected on tab 长路余音
 QUEST_TRACK_TARGET = Asset(
     path=_path_, name='QUEST_TRACK_TARGET',

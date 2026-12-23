@@ -6,11 +6,12 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from alasio.testing.screenshot import image
 
 from module.config.config_file import ConfigFile
-from tasks.gather.gather import (GATHER_PLANES, OPTION_EGG, OPTION_NEEDS, Gather, egg_worth, gather_options,
-                                 gather_selection, leg_value)
+from tasks.gather.gather import (GATHER_PLANES, OPTION_EGG, OPTION_NEEDS, Gather, egg_worth, gather_groups,
+                                 gather_options, gather_selection, leg_value)
 from tasks.gather.keywords import GatherCategory, GatherItem
 from tasks.gather.needs import load_needs
 from tasks.home.needs import needs_save
@@ -43,6 +44,42 @@ def test_selection():
     chosen = gather_selection([OPTION_EGG, OPTION_NEEDS])
     assert chosen.eggs and chosen.needs and not chosen.items and chosen
     assert not gather_selection([])
+
+
+def test_groups():
+    names = ['GatherItem_5003', 'GatherEgg', 'GatherCategory_1']
+    together, = gather_groups(names)
+    assert together == gather_selection(names)
+    # Gather.Order 'listed': one after the other, as the player has them
+    stone, egg, berries = gather_groups(names, listed=True)
+    assert [item.cn for item in stone.items] == ['尘石'] and not stone.eggs
+    assert egg.eggs and not egg.items and not egg.categories
+    assert len(berries.categories) == 1 and not berries.eggs
+
+
+@pytest.mark.parametrize('order, expected', [
+    ('efficient', ['eggs', '尘石+浆果']), ('listed', ['尘石', 'eggs', '浆果'])])
+def test_run_order(monkeypatch, order, expected):
+    from tasks.gather import gather
+    calls = []
+    config = SimpleNamespace(
+        config_name='template', task_delay=lambda **kwargs: None, task_call=lambda task: None,
+        Gather=SimpleNamespace(Targets=('GatherItem_5003', 'GatherEgg', 'GatherCategory_1'), Order=order,
+                               Planes=('MapPlane_100000',), TimeLimit=30, EggTimeLimit=10))
+    monkeypatch.setattr(gather, 'home_coin_guide', lambda config: False)
+    monkeypatch.setattr(gather, 'TurnLimit', lambda config, seconds: SimpleNamespace(
+        start=lambda: SimpleNamespace(part=lambda seconds: None)))
+    monkeypatch.setattr(gather, 'select_targets', lambda plane, items=(), item_categories=(): '+'.join(
+        row.cn for row in [*items, *item_categories]))
+    main = Gather.__new__(Gather)
+    main.config = config
+    main.world_teleports_load = lambda: {}
+    main.world_teleports_save = lambda teleports: None
+    main.ui_goto_main = lambda: None
+    main.gather_eggs = lambda *args, **kwargs: calls.append('eggs') or 0
+    main.gather_targets = lambda plane, targets, record, deadline: calls.append(targets)
+    main.run()
+    assert calls == expected
 
 
 def test_plan_near_landing(planner_clock):

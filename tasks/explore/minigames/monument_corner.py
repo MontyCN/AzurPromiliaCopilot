@@ -333,7 +333,7 @@ def verify_south(board, target):
             if turns >= 4:
                 return False
             before_turn = camera
-            ui.joystick.camera_turn(.55 * error)
+            ui.joystick.camera_turn(max(-126., min(126., .77 * error)))
             ui._mg_settle(.8)
             previous = None
             turns += 1

@@ -31,10 +31,18 @@ class Source:
     drops: Tuple[Tuple[tuple, int], ...]
     # Gear keyword ids dropped randomly by 武备获取 (DailyStage.gear)
     gear: Tuple[int, ...] = ()
+    # The open difficulty to clear first where this one is still locked, 0 for an open one. cost has the claims of all
+    # the difficulties on the way
+    through: int = 0
 
     @property
     def text(self):
         return f'{self.stage.cn} {ROMAN[self.difficulty - 1]}'
+
+    @property
+    def fight(self):
+        """The difficulty to fight now, 1 is I"""
+        return self.through or self.difficulty
 
     def drop(self, item):
         return dict(self.drops).get(item, 0)
@@ -62,17 +70,17 @@ def source_of(stage, difficulty):
     return Source(stage=stage, difficulty=difficulty, cost=cost, drops=tuple(drops.items()), gear=gear)
 
 
-def fight_difficulty(stage, player_level, difficulty='highest', cap=None):
+def fight_difficulty(stage, player_level, difficulty='highest', cap=None, top=None):
     """
-    The difficulty the Dungeon task fights a stage at: the configured one, at most the highest one 星识等级 opens
-    (the catalog may open fewer, a difficulty also needs the one before it cleared: the task takes the highest open
-    one there), below those the team lost.
+    The difficulty the Dungeon task fights a stage at: the configured one, at most the highest one 星识等级 opens and
+    the catalog showed open (a difficulty also needs the one before it cleared), below those the team lost.
 
     Args:
         stage (DailyDungeon):
         player_level (int): 星识等级
         difficulty (str): Dungeon.Difficulty, 'highest' or I .. VI
         cap (int | None): The highest one to try after lost fights, 0 for none (TierMemory.cap)
+        top (int | None): The highest one open on the catalog, None if it was not looked at yet (TierMemory.opened)
 
     Returns:
         int | None: 1 is I, None if 星识等级 opens none or every one was lost
@@ -87,26 +95,69 @@ def fight_difficulty(stage, player_level, difficulty='highest', cap=None):
         opened = [d for d in opened if d <= wanted] or opened[:1]
     if cap is not None:
         opened = [d for d in opened if d <= cap]
+    if top is not None:
+        opened = [d for d in opened if d <= top]
     return opened[-1] if opened else None
 
 
-def daily_sources(player_level, difficulty='highest', cap=None):
+def stage_opened(tiers, stage, player_level):
+    """
+    Args:
+        tiers (TierMemory):
+        stage (DailyDungeon):
+        player_level (int): 星识等级
+
+    Returns:
+        int | None: As TierMemory.opened()
+    """
+    unlocks = {d: unlock_player_level(stage.stage(d).unlock) for d in stage.difficulties}
+    return tiers.opened(f'dungeon:{stage.id}', player_level, unlocks)
+
+
+def locked_sources(stage, player_level, difficulty, cap, level):
+    """
+    Args:
+        stage (DailyDungeon):
+        player_level, difficulty, cap: As fight_difficulty()
+        level (int): The highest open difficulty, from fight_difficulty()
+
+    Returns:
+        list[Source]: The difficulties above it that only wait for the ones below them to be cleared
+    """
+    out = []
+    cost = 0
+    for d in range(level, (fight_difficulty(stage, player_level, difficulty, cap) or level) + 1):
+        source = source_of(stage, d)
+        cost += source.cost
+        if d > level:
+            out.append(replace(source, cost=cost, through=level))
+    return out
+
+
+def daily_sources(player_level, difficulty='highest', cap=None, top=None, way=None):
     """
     Args:
         player_level (int): 星识等级
         difficulty (str): Dungeon.Difficulty
         cap (callable): DailyDungeon -> cap of fight_difficulty(), None for no limit
+        top (callable): DailyDungeon -> top of fight_difficulty(), None if nothing is known of the catalog
+        way (callable): DailyDungeon -> if a clear of its highest open difficulty can open the next one
 
     Returns:
         list[Source]: Every stage of 日常委托 at the difficulty it would be fought (plus the highest unlocked lower
             difficulty for any lower-tier material that ceases dropping at `level`, e.g. `普通的灵粹` on `千锤百炼 II`
-            and `·烁` on `首领挑战 I`), in the order of the catalog
+            and `·烁` on `首领挑战 I`), in the order of the catalog. Then the locked ones (Source.through), with only
+            what no open difficulty gives
     """
     out = []
+    locked = []
     for stage in sorted(DailyDungeon.all(), key=lambda d: (d.tab_keyword.sort, d.sort)):
-        level = fight_difficulty(stage, player_level, difficulty, cap(stage) if cap else None)
+        stage_cap = cap(stage) if cap else None
+        level = fight_difficulty(stage, player_level, difficulty, stage_cap, top(stage) if top else None)
         if level is None:
             continue
+        if way is None or way(stage):
+            locked += locked_sources(stage, player_level, difficulty, stage_cap, level)
         top_src = source_of(stage, level)
         out.append(top_src)
         covered = {item for item, amt in top_src.drops if amt > 0}
@@ -120,7 +171,41 @@ def daily_sources(player_level, difficulty='highest', cap=None):
             if new_items:
                 out.append(src)
                 covered |= new_items
+    given = set(prices(out))
+    for source in locked:
+        drops = tuple((item, amount) for item, amount in source.drops if amount > 0 and item not in given)
+        if drops:
+            out.append(replace(source, drops=drops))
     return out
+
+
+def locked_text(source):
+    """
+    Returns:
+        str: '无惧之战砧 III (locked, clear II first)'
+    """
+    if not source.through:
+        return source.text
+    return f'{source.text} (locked, clear {ROMAN[source.through - 1]} first)'
+
+
+def closed_text(item, player_level):
+    """
+    Args:
+        item (tuple):
+        player_level (int): 星识等级
+
+    Returns:
+        str: The easiest difficulty of 日常委托 that gives an item no stage of the plan gives, and what it waits for:
+            '无惧之战砧 V (星识等级 60)'. '' if none gives it
+    """
+    found = [(d, source_of(stage, d)) for stage in DailyDungeon.all() for d in stage.difficulties]
+    found = [(d, source) for d, source in found if source.drop(item) > 0]
+    if not found:
+        return ''
+    d, source = min(found, key=lambda row: (row[0], row[1].stage.sort))
+    needed = unlock_player_level(source.stage.stage(d).unlock)
+    return f'{source.text} ({f"星识等级 {needed}" if needed > player_level else "not open"})'
 
 
 def prices(sources):
@@ -318,7 +403,7 @@ def need_reason(source, first):
     """
     parts = [f'{need.owner} {need.part} {item_text(need.item)} short {need.short} ({amount} a claim)'
              for need, amount in first[:3]]
-    return f'{source.text}: ' + '; '.join(parts)
+    return f'{locked_text(source)}: ' + '; '.join(parts)
 
 
 def item_days(needs, days):

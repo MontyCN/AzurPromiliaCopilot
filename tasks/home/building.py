@@ -35,6 +35,14 @@ TILE_IDLE = '空闲中'
 
 LIST_COLUMNS = 3
 LIST_COLUMN_DX, LIST_ROW_DY = 289, 255
+# NO.1 with the list at its top, the label of a tile (NO.x and the name under it) from there, right, down. A tile is
+# opened with its label between these y: the label and the ground under it are in view
+LIST_LABEL = (171, 147)
+LIST_ROW_PITCH = 256
+TILE_LABEL = (-12, -30, 255, 64)
+TILE_LABEL_Y = (100, 500)
+# ... this far from the middle of them is still between them
+TILE_LABEL_NEAR = 180
 LABEL_NUMBER = re.compile(r'^N[OU0]\.?(\d+)$')
 LAYOUT_RESCAN_TTL = 6 * 3600
 # buildingPixelIcon sprites are drawn at ~0.88x source size on the isometric grass diamonds
@@ -381,19 +389,148 @@ class HomeBuildingList(HomeUI):
         """
         return BUILDING_LIST_DRAG.drag(self, forward=down)
 
+    def building_list_open(self):
+        """
+        Pages:
+            in: Any
+            out: page_home_building, the list anywhere: building_find() knows its way from there
+        """
+        page = self.ui_get_current_page()
+        if page == page_home_building:
+            return
+        self.ui_goto(page_home_building)
+        BUILDING_LIST_DRAG.wait_until_still(self)
+        # A building closes to the list where it was left, from anywhere else the list opens at its top
+        if page is None or set(page.links) != {page_home_building}:
+            BUILDING_LIST_DRAG.offset = 0
+
     def building_list_enter(self):
         """
         Pages:
             in: Any
             out: page_home_building, the list at its top
         """
-        if self.ui_get_current_page() == page_home_building:
-            # left open, maybe dragged
+        self.building_list_open()
+        if BUILDING_LIST_DRAG.offset != 0:
             BUILDING_LIST_DRAG.drag_to_start(self)
-        else:
-            # the list opens at its top
-            self.ui_goto(page_home_building)
-            self.wait_until_stable(BUILDING_LIST_DRAG.button)
+
+    def _building_label(self, area):
+        """
+        Args:
+            area (tuple): Around the label of a tile
+
+        Returns:
+            tuple[int, HomeBuilding | None, int]: Its NO.x (0 if unread), its name, y of the number
+        """
+        number, name, y = 0, None, 0
+        for result in Ocr(area, name='OCR_BUILDING_LABEL').detect_and_ocr(self.device.image):
+            if found := LABEL_NUMBER.match(result.ocr_text.replace(' ', '')):
+                number, y = int(found.group(1)), result.box[1]
+            elif name is None:
+                name = OCR_BUILDING_LIST._match_result(result.ocr_text, [HomeBuilding])
+        return number, name, y
+
+    def _building_anchor(self, slot):
+        """
+        Args:
+            slot (int):
+
+        Returns:
+            int | None: y the label of a slot has, by the other NO.x in view; None if none is read
+        """
+        # One column of numbers tells, the whole list takes 6 s to read on a busy host
+        for column in range(LIST_COLUMNS):
+            x = LIST_LABEL[0] + LIST_COLUMN_DX * column
+            area = (x + TILE_LABEL[0], BUILDING_LIST[1], x + TILE_LABEL[0] + 110, BUILDING_LIST[3])
+            for result in Ocr(area, name='OCR_BUILDING_NUMBERS').detect_and_ocr(self.device.image):
+                if found := LABEL_NUMBER.match(result.ocr_text.replace(' ', '')):
+                    rows = (slot - 1) // LIST_COLUMNS - (int(found.group(1)) - 1) // LIST_COLUMNS
+                    return result.box[1] + rows * LIST_ROW_PITCH
+        return None
+
+    def building_row(self, slot):
+        """
+        Show the row of a slot in the middle of the view, or as near to it as the ends of the list let it.
+
+        Returns:
+            bool: If it is in view
+
+        Pages:
+            in: page_home_building
+            out: page_home_building
+        """
+        if BUILDING_LIST_DRAG.offset is None:
+            return False
+        y = LIST_LABEL[1] + LIST_ROW_PITCH * ((slot - 1) // LIST_COLUMNS) - BUILDING_LIST_DRAG.offset
+        return BUILDING_LIST_DRAG.move(self, y - sum(TILE_LABEL_Y) // 2)
+
+    def building_goto(self, building):
+        """
+        Go straight to the place a building had when the list was read: the tiles are a lattice, the layout knows its
+        NO.x. The label of the tile is read before it is trusted.
+
+        Args:
+            building (HomeBuilding):
+
+        Returns:
+            ClickButton | None: Its tile, None if its place is not known or something else stands there
+
+        Pages:
+            in: page_home_building
+            out: page_home_building, the tile in view
+        """
+        layout = self.building_layout()
+        slots = layout.slots_of(building.id)
+        if not slots:
+            return None
+        slot = slots[0]
+        rows, column = (slot - 1) // LIST_COLUMNS, (slot - 1) % LIST_COLUMNS
+        x = LIST_LABEL[0] + LIST_COLUMN_DX * column
+        place = LIST_LABEL[1] + LIST_ROW_PITCH * rows
+        for _ in range(5):
+            if BUILDING_LIST_DRAG.offset is None:
+                # any NO.x in view tells where the list is, the way back to its start is up to eight drags
+                y_read = self._building_anchor(slot)
+                if y_read is None:
+                    BUILDING_LIST_DRAG.drag_to_start(self)
+                else:
+                    BUILDING_LIST_DRAG.offset = place - y_read
+            y = place - BUILDING_LIST_DRAG.offset
+            if not TILE_LABEL_Y[0] <= y <= TILE_LABEL_Y[1]:
+                # to the middle of the room, so the list may stop short of it at its end
+                if not BUILDING_LIST_DRAG.move(self, y - sum(TILE_LABEL_Y) // 2, near=TILE_LABEL_NEAR):
+                    continue
+                y = place - BUILDING_LIST_DRAG.offset
+                if TILE_LABEL_Y[0] <= y <= TILE_LABEL_Y[1]:
+                    continue
+                # The list goes no further, so it is not where it was measured
+                y_read = self._building_anchor(slot)
+                if y_read is None or abs(y - y_read) <= 20:
+                    return None
+                BUILDING_LIST_DRAG.offset = place - y_read
+                continue
+            area = (x + TILE_LABEL[0], y + TILE_LABEL[1], x + TILE_LABEL[2], y + TILE_LABEL[3])
+            number, name, y_read = self._building_label(area)
+            if not number:
+                # A bubble hides it, or the view is not where it was measured: any other NO.x in view tells
+                number, y_read = slot, self._building_anchor(slot)
+                if y_read is None:
+                    return None
+                if abs(y - y_read) > 20:
+                    BUILDING_LIST_DRAG.offset += y - y_read
+                    continue
+            elif number != slot:
+                # the view is some rows off what was measured
+                BUILDING_LIST_DRAG.offset += ((number - 1) // LIST_COLUMNS - rows) * LIST_ROW_PITCH + y - y_read
+                continue
+            if name is not None and name != building:
+                logger.info(f'NO.{slot} is {name.cn}, not {building.cn}: the homestead was rebuilt')
+                layout.update_slots({slot: name.id})
+                return None
+            BUILDING_LIST_DRAG.offset += y - y_read
+            logger.info(f'{building.cn} at NO.{slot}')
+            return ClickButton((x - 12, y_read + 67, x + 178, y_read + 157), name=f'BUILDING_{building.id}')
+        return None
 
     def building_collect(self):
         """
@@ -457,7 +594,7 @@ class HomeBuildingList(HomeUI):
 
         Pages:
             in: Any
-            out: page_home_building, the list at its top
+            out: page_home_building, the list anywhere
         """
         self.building_list_enter()
         # a bubble of finished goods hides the name of its building
@@ -484,7 +621,7 @@ class HomeBuildingList(HomeUI):
         if by_slot:
             known = {slot: ident for slot, ident in layout.slots.items() if HomeBuilding.find_or_none(ident)}
             end = max(by_slot)
-            if set(known) - set(by_slot):
+            if max(known, default=0) > end:
                 # a drag that did not take ends the scan early (12-22 04:08: 22 of 31 buildings, the last two mines
                 # missing). The list read to the same end twice is that short: buildings after it were taken down
                 logger.info(f'Buildings not in view, read again: {sorted(set(known) - set(by_slot))}')
@@ -498,6 +635,10 @@ class HomeBuildingList(HomeUI):
                 gone = first == again
             else:
                 gone = True
+                # Read past, a name was not: another look at their rows only, from the end back
+                for slot in sorted(set(known) - set(by_slot), reverse=True):
+                    if slot not in by_slot and self.building_row(slot):
+                        read()
             layout.mark_scanned({slot: b.id for slot, b in by_slot.items()}, max_seen=end if gone else 0)
             layout.save()
             by_slot.update({slot: HomeBuilding.find(ident) for slot, ident in layout.slots.items()
@@ -506,7 +647,6 @@ class HomeBuildingList(HomeUI):
         buildings = [by_slot[slot] for slot in sorted(by_slot)] + [
             b for bid, b in fallback.items() if bid not in slotted_ids
         ]
-        self.building_list_enter()
         self.building_idle = [HomeBuilding.find(ident) for ident, state in idle.items() if state]
         logger.attr('Buildings', [b.cn for b in buildings])
         return buildings
@@ -706,7 +846,8 @@ class HomeBuildingList(HomeUI):
 
     def building_find(self, building):
         """
-        Drag the list down until the tile of a building shows (via text match or NO.x anchor cache).
+        Go to the tile of a building: straight to its place, or if that is not known down the list from its top until
+        it shows (via text match or NO.x anchor cache).
 
         Args:
             building (HomeBuilding):
@@ -715,8 +856,12 @@ class HomeBuildingList(HomeUI):
             ClickButton | None: Its tile, None if it is not in the list or hidden without cache
 
         Pages:
-            in: page_home_building, the list at its top or above the building
+            in: page_home_building
+            out: page_home_building, the tile in view
         """
+        tile = self.building_goto(building)
+        if tile is not None:
+            return tile
         layout = self.building_layout()
 
         def find(ocr_fallback):
@@ -724,38 +869,29 @@ class HomeBuildingList(HomeUI):
             return found[0][1] if found else None
 
         def sweep(ocr_fallback):
-            # step down a drag at a time: the list hitches on a drag now and then (a drag that does not move it
-            # while the list is long, live 2026-12-17: 工作室 at NO.25, the last tile, was missed by a scan that
-            # stopped there)
+            # step down a drag at a time
             tile = find(ocr_fallback)
             for _ in range(20):
                 if tile is not None:
                     break
-                if not any(self.building_scroll(down=True) for _ in range(3)):
+                if not self.building_scroll(down=True):
                     break
                 tile = find(ocr_fallback)
             return tile
 
-        tile = sweep(False)
-        if tile is None and not layout.slots_of(building.id):
+        if BUILDING_LIST_DRAG.offset != 0:
+            tile = find(False)
+            if tile is None:
+                BUILDING_LIST_DRAG.drag_to_start(self)
+        if tile is None:
+            tile = sweep(False)
+        if tile is None:
             # a sprite that scores under the threshold (锻造铺 0.62 against 0.65 since the 12-17 update, live
             # 2026-12-21) is read by its name; the slot it is found at makes the next scans read names at once
             logger.info(f'No sprite of {building.cn}, read the names of the list')
-            self.building_list_enter()
+            BUILDING_LIST_DRAG.drag_to_start(self)
             tile = sweep(True)
         layout.save()
         if tile is None:
             logger.info(f'No tile of {building.cn} in the building list')
         return tile
-
-    def building_scroll_down_to_next(self):
-        """
-        Drag down once, tolerating one brief unmoved hitch before concluding the bottom is reached.
-
-        Returns:
-            bool: True if the list moved down, False at bottom
-        """
-        for _ in range(2):
-            if self.building_scroll(down=True):
-                return True
-        return False

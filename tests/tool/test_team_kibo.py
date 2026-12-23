@@ -35,7 +35,7 @@ def test_unknown_kibo_and_empty_pools_leave_a_member_without_one():
 def test_names_are_read_forgivingly():
     assert parse_names('涂山小玉，米砂, 枫糖、 ') == ['涂山小玉', '米砂', '枫糖']
     # The stream slips a character (夏儿 -> 复儿), the one text of no character is the player's avatar
-    names = resolve_card_names(['末音', 'Ellye', '涂山小王', '复儿', '米蒂', ''])
+    names = resolve_card_names(['末音', 'Wanderer', '涂山小王', '复儿', '米蒂', ''])
     assert names == ['末音', AVATAR, '涂山小玉', '夏儿', '米蒂', '']
     # Two cards that read the same character are not both given to it
     assert resolve_card_names(['末音', '末音']).count('末音') == 1

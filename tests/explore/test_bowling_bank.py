@@ -53,7 +53,7 @@ def test_20095_requires_two_front_and_two_side_readings(monkeypatch, remaining, 
     monkeypatch.setattr(bowling, 'read_rolls', lambda *args: (0, remaining))
     ui = _lane_ui([_view(.5, 1), _view(.5, 2), _view(angle, 3), _view(angle, 4)])
     assert plan.aim(ui, remaining, 0) == (0, None, None)
-    ui.joystick.camera_turn.assert_called_once_with(pytest.approx((angle - .5) / 1.35, abs=.6))
+    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(angle - .5, abs=.6))
     ui.device.touch.down.assert_not_called()
 
 

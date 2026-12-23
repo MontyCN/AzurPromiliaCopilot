@@ -163,15 +163,29 @@ def node_row(rows, names, kind=''):
         kind (str): Category of the node, e.g. 'tree'
 
     Returns:
-        GatherRow | None: The first row with one of the names, else the only pickaxe row of a node that takes
-            the pickaxe
+        GatherRow | None: The first row with one of the names, else the only row of the tool the node takes, unless
+            it says the name of another node (12-22 02:57: 焰光石矿 mined for a 尘石 next to it)
     """
     row = next((row for row in rows if name_match(row.name, names)), None)
     if row is None and kind in NODE_TOOLS:
-        tools = [row for row in rows if row.kind in NODE_TOOLS[kind]]
+        tools = [row for row in rows if row.kind in NODE_TOOLS[kind] and not (names and name_known(row.name))]
         if len(tools) == 1:
             row = tools[0]
     return row
+
+
+def rows_alike(rows, row, names):
+    """
+    Args:
+        rows (list[GatherRow]):
+        row (GatherRow): The row of the node
+        names (list[str]): row_names()
+
+    Returns:
+        list[GatherRow]: The rows of nodes of the same kind, the node's own among them while it is there
+    """
+    return [other for other in rows if other.kind == row.kind
+            and (fold(other.name) == fold(row.name) or name_match(other.name, names))]
 
 
 def row_unknown(rows, kind=''):
@@ -276,8 +290,8 @@ class GatherInteract(UI):
         Use the 采集 row of the node at a stop.
 
         Returns:
-            str: 'done' if gathered, 'skip' if nothing is there (picked by hand, an empty nest), 'failed' if the row
-                stayed after the taps or was not understood
+            str: 'done' if the reward showed, 'skip' if nothing is there (picked by hand, an empty nest) or nothing
+                came of the tap, 'failed' if the row stayed after the taps or was not understood
 
         Pages:
             in: page_main, at the node
@@ -295,6 +309,12 @@ class GatherInteract(UI):
         settled = Timer(self.GATHER_SETTLE_MAX)
         tapped = None
         taps = 0
+        # Rows like the node's at the tap: as many after the drops, and the node is still there
+        alike = 0
+        # A drop of the node was seen
+        gained = False
+        # The egg row was found by its text, its icon did not match
+        by_text = False
         # The toast of the node before, e.g. two 岚灵花 side by side, has to go before this one counts
         stale = False
         # Picking up a wild Kibo egg shows a full-screen '获得!' splash with no left-side toast
@@ -316,8 +336,21 @@ class GatherInteract(UI):
                     if shown:
                         settle.reset()
                     if settle.reached() or settled.reached():
-                        logger.info(f'Gathered {names}, last {self.gather_toast_text}')
-                        return 'done'
+                        left = rows_alike(self.gather_rows(), tapped, on_row) if self.is_in_main() else []
+                        if not left or len(left) < alike or taps >= self.GATHER_TAPS:
+                            logger.info(f'Gathered {names}, last {self.gather_toast_text}')
+                            return 'done'
+                        # #65: a stone or a tree can take more than one tap on the JP client
+                        logger.info(f'Gather {tapped}: dropped {self.gather_toast_text} and is still there, again')
+                        gained = True
+                        stale = shown
+                        settle.clear()
+                        settled.clear()
+                        tapped, alike = left[0], len(left)
+                        self.device.click(tapped.button)
+                        taps += 1
+                        retap.reset()
+                        toast.reset()
                     continue
                 elif shown:
                     if tapped.kind not in SWING_TOOLS:
@@ -341,13 +374,15 @@ class GatherInteract(UI):
             away.clear()
             rows = self.gather_rows()
             row = node_row(rows, on_row, kind=kind)
-            if row is None and kind == 'kibo_egg':
+            if row is None and kind == 'kibo_egg' and (retap.reached() and by_text if taps else appear.reached()):
                 # Wild egg fallback: if the hand icon template is occluded by bright terrain/grass,
-                # still match the 神秘的蛋 / 奇波蛋 row directly by OCR.
+                # still match the 神秘的蛋 / 奇波蛋 row directly by OCR. Once a look, after the icon had its time: the
+                # read takes 0.3 s and more, on every frame it was 174 reads for 32 nests on 12-22, none found an egg
                 for res in OCR_EGG_ROW.detect_and_ocr(self.device.image):
                     # Without the icon only the whole name counts, 神秘的门 is near it
                     if any(fold(name) in fold(res.ocr_text) for name in names):
                         row = GatherRow(button=res.button, kind='pick', name=res.ocr_text)
+                        by_text = True
                         break
             if row is not None:
                 # The row goes away within a second of a tap that took
@@ -355,21 +390,26 @@ class GatherInteract(UI):
                     continue
                 if taps >= self.GATHER_TAPS:
                     logger.warning(f'Gather {row}: still there after {taps} taps')
-                    return 'failed'
+                    return 'done' if gained else 'failed'
                 stale = self.gather_toast(names)
                 self.device.click(row.button)
                 tapped = row
+                alike = len(rows_alike(rows, row, on_row))
                 taps += 1
                 retap.reset()
                 toast.reset()
                 continue
             if taps:
                 if toast.reached():
+                    if gained:
+                        logger.info(f'Gathered {names}, nothing more after {taps} taps')
+                        return 'done'
                     if strayed:
                         return 'failed'
-                    # The row went away with the tap, the toast was missed
-                    logger.warning(f'Gather {names}: no toast')
-                    return 'done'
+                    # The row went away with the tap and nothing was received: not counted, and nothing is left here
+                    # (3 of 14 nests to 12-22, the others showed their egg 5 s after the tap)
+                    logger.warning(f'Gather {stop}: {tapped} is gone, no reward seen, not counted')
+                    return 'skip'
                 continue
             if appear.reached():
                 unknown = row_unknown(rows, kind)

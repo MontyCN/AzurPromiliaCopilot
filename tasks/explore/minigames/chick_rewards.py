@@ -211,8 +211,8 @@ def clear_lower_lids(ui, spec):
             if (earlier and math.dist(earlier[0], fix.position) <= .2 and abs(earlier[1]-fix.camera) <= 2.
                     and _fresh(earlier[2], image) and all(math.dist(markers[k], earlier[3][k]) <= 8. for k in markers)):
                 # The discs moved about 3 px per degree between the
-                # two arrivals. Move the right disc clear of the strip.
-                turn = min(12., max(7., (861.-markers[1][0])/3.))
+                # two arrivals. Move the right disc well clear of the strip.
+                turn = min(17., max(10., (861.-markers[1][0])/2.1))
                 logger.info(f'T05 pl=10105: clearing the covered row at {markers[1]}, camera={fix.camera:.1f}°')
                 ui.joystick.camera_turn(-turn)
                 turned = True

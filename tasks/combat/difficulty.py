@@ -100,6 +100,9 @@ class CombatDifficulty(UI):
         locked = len([x for x in xs if 0 <= x < bar.count])
         return bar.count - locked
 
+    # If the bar of the last difficulty_wait() stood still: only then its locks are known
+    difficulty_stood = False
+
     def difficulty_wait(self, get_bar, timeout=6):
         """
         Wait until the bar reads the same for a moment: its place, its locks and the selected difficulty.
@@ -116,6 +119,7 @@ class CombatDifficulty(UI):
             in: a catalog with this difficulty bar
         """
         stable = Timer(BAR_STABLE, count=BAR_STABLE_COUNT)
+        self.difficulty_stood = False
         last = None
         bar = get_bar()
         unlocked = 1
@@ -129,6 +133,7 @@ class CombatDifficulty(UI):
                 stable.reset()
                 continue
             if stable.reached():
+                self.difficulty_stood = True
                 return bar, unlocked
         selected = self.difficulty_selected(bar)
         logger.warning(f'{bar.name} does not stand still: {unlocked} unlocked, selected {selected}')

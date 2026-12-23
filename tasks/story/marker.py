@@ -126,7 +126,11 @@ class MarkerIcon:
             size = (round(data.shape[1] * scale), round(data.shape[0] * scale))
             rgb = cv2.cvtColor(cv2.resize(data[:, :, :3], size, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
             mask = (cv2.resize(data[:, :, 3], size, interpolation=cv2.INTER_AREA) >= 200).astype(np.uint8)
-            self.templates.append((rgb, cv2.merge([mask] * 3)))
+            # Only the opaque part, the match of a blob costs a fifth: its middle from the middle of the icon
+            ys, xs = np.nonzero(mask)
+            x1, y1, x2, y2 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+            offset = size[0] / 2 - (x1 + x2) / 2, size[1] / 2 - (y1 + y2) / 2
+            self.templates.append((rgb[y1:y2, x1:x2], cv2.merge([mask[y1:y2, x1:x2]] * 3), offset))
 
     @classmethod
     def of(cls, quest_type=1):
@@ -141,9 +145,9 @@ class MarkerIcon:
             tuple[float, tuple[float, float]]: Best similarity near `point` and the icon centre there
         """
         best = (0., point)
-        for rgb, mask in self.templates:
+        for rgb, mask, (dx, dy) in self.templates:
             h, w = rgb.shape[:2]
-            x1, y1 = int(point[0] - w / 2 - radius), int(point[1] - h / 2 - radius)
+            x1, y1 = int(point[0] - dx - w / 2 - radius), int(point[1] - dy - h / 2 - radius)
             ox, oy = max(x1, 0), max(y1, 0)
             crop = image[oy:y1 + h + 2 * radius, ox:x1 + w + 2 * radius]
             if crop.shape[0] < h or crop.shape[1] < w:
@@ -152,7 +156,7 @@ class MarkerIcon:
             result[~np.isfinite(result)] = 0
             _, similarity, _, loc = cv2.minMaxLoc(result)
             if similarity > best[0]:
-                best = (float(similarity), (ox + loc[0] + w / 2, oy + loc[1] + h / 2))
+                best = (float(similarity), (ox + loc[0] + w / 2 + dx, oy + loc[1] + h / 2 + dy))
         return best
 
 
@@ -162,7 +166,17 @@ def gold_blobs(image):
         list[tuple[float, float]]: Centres of the gold glows on the view, the HUD left out
     """
     r, g, b = (image[..., k].astype(np.int16) for k in range(3))
-    mask = ((r > 200) & (g > 120) & (g < 215) & (b < 120) & (r - b > 110)).astype(np.uint8)
+    return _glow_centres((r > 200) & (g > 120) & (g < 215) & (b < 120) & (r - b > 110))
+
+
+def blue_blobs(image):
+    """Centres of the cyan-blue glows of 长路余音, excluding the HUD."""
+    r, g, b = (image[..., k].astype(np.int16) for k in range(3))
+    return _glow_centres((b > 170) & (g > 110) & (r < 175) & (b - r > 70))
+
+
+def _glow_centres(mask):
+    mask = mask.astype(np.uint8)
     for x1, y1, x2, y2 in MARKER_EXCLUDE:
         mask[y1:y2, x1:x2] = 0
     # The glow of a near marker at night breaks into pieces (live 12-04: 23 + 11 px at 10 m)
@@ -170,7 +184,7 @@ def gold_blobs(image):
     count, _, stats, centres = cv2.connectedComponentsWithStats(mask, 8)
     out = []
     for k in range(1, count):
-        x, y, w, h, area = (int(v) for v in stats[k])
+        _, _, w, h, area = stats[k]
         if area >= GOLD_AREA and w <= GOLD_SIZE and h <= GOLD_SIZE:
             out.append((float(centres[k][0]), float(centres[k][1])))
     return out
@@ -203,14 +217,15 @@ def quest_markers(image, quest_type=1):
     """
     Args:
         image (np.ndarray): Screenshot of the world HUD, RGB
-        quest_type (int): QuestType of the tracked quest, 1 for 星之旅谣
+        quest_type (int): QuestType of the tracked quest, 1 for 星之旅谣 or 2 for 长路余音
 
     Returns:
         list[QuestMarker]: The markers on this frame, one per target of the step (在客厅中四处走走 0/4 shows four)
     """
     icon = MarkerIcon.of(quest_type)
     out = []
-    for blob in gold_blobs(image):
+    blobs = blue_blobs(image) if quest_type == 2 else gold_blobs(image)
+    for blob in blobs:
         similarity, point = icon.match(image, blob)
         if similarity < MARKER_SIMILARITY:
             continue
@@ -331,9 +346,9 @@ TRACKER_AREA = (40, 215, 430, 480)
 MARKER_BOX = (-42, -32, 48, 66)
 
 
-def tracker_image(image):
+def tracker_image(image, quest_type=1):
     """
-    The screenshot with the main quest's marker blanked where it lies over the quest tracker: its distance would be
+    The screenshot with the quest's marker blanked where it lies over the quest tracker: its distance would be
     read into a line (live 12-04: 寻找莉莉30m).
 
     Args:
@@ -342,7 +357,7 @@ def tracker_image(image):
     Returns:
         np.ndarray: The same image, or a copy with the marker black
     """
-    marker = quest_marker(image)
+    marker = quest_marker(image, quest_type)
     if marker is None:
         return image
     x, y = marker.point

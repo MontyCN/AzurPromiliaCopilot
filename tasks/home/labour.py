@@ -116,25 +116,27 @@ def labour_demand(buildings, guide=False):
     return demand
 
 
-def labour_swap(tiles):
+def labour_swap(tiles, busy):
     """
     In the grid filtered by a work type (best score of the type first), a free kibo above the last one of the pool
     is better than it.
 
     Args:
-        tiles (list[tuple[int, int, bool, bool]]): See HomeLabour.labour_tiles()
+        tiles (list[tuple[int, int, bool]]): See HomeLabour.labour_tiles()
+        busy (callable): (row, column) -> if the kibo is in a squad or on the ranch. A look at its tag takes 0.4 s, so
+            only the ones above the last of the pool are asked, up to the first free one
 
     Returns:
         tuple[tuple[int, int], tuple[int, int]] | None: (tile to take out of the pool, tile to put in)
     """
-    pooled = [i for i, (_, _, p, _) in enumerate(tiles) if p]
+    pooled = [i for i, (_, _, p) in enumerate(tiles) if p]
     if not pooled:
         return None
     last = pooled[-1]
-    better = [i for i, (_, _, p, busy) in enumerate(tiles[:last]) if not p and not busy]
-    if not better:
-        return None
-    return tiles[last][:2], tiles[better[0]][:2]
+    for row, column, p in tiles[:last]:
+        if not p and not busy(row, column):
+            return tiles[last][:2], (row, column)
+    return None
 
 
 def labour_next(demand, counts):
@@ -239,13 +241,12 @@ class HomeLabour(HomeBuildingList):
 
     def labour_dialog_capture(self):
         """
-        Keep a screenshot of an unknown dialog, UID masked, to learn it: log/labour_dialog_<time>.webp
+        Keep a screenshot of an unknown dialog, UID and nickname masked, to learn it: log/labour_dialog_<time>.webp
         """
         from alasio.base.image.imfile import image_save
-        image = self.device.image.copy()
-        image[694:720, 100:240] = 0
+        from module.base.private import privacy_mask
         file = os.path.join(str(env.PROJECT_ROOT), 'log', f'labour_dialog_{int(time.time())}.webp')
-        image_save(file, image)
+        image_save(file, privacy_mask(self.device.image))
         logger.info(f'Saved {file}')
 
     def labour_upgrade_due(self):
@@ -276,12 +277,17 @@ class HomeLabour(HomeBuildingList):
             out[labor] = Digit((1222, y - 10, 1246, y + 10), name='OCR_LABOUR_NUM').ocr_single_line(self.device.image)
         return out
 
-    def labour_tile_busy(self, x, top):
+    def labour_tile_busy(self, row, column):
         """
+        Args:
+            row (int):
+            column (int):
+
         Returns:
             bool: If the tag under a kibo says it rides, fights or is on the ranch. Read twice, a missed tag
                 would take a kibo off the ranch.
         """
+        x, top = tile_center(row, column)
         image = self.device.image
         texts = [LabourTagOcr((x - 34, top + 64, x + 34, top + 92), name='OCR_LABOUR_TAG').ocr_single_line(image)]
         wide = LabourTagOcr((x - 38, top + 50, x + 38, top + 96), name='OCR_LABOUR_TAG')
@@ -315,7 +321,7 @@ class HomeLabour(HomeBuildingList):
         The kibo in view of the grid, in its order.
 
         Returns:
-            list[tuple[int, int, bool, bool]]: (row, column, in the pool, in a squad or on the ranch)
+            list[tuple[int, int, bool]]: (row, column, in the pool)
         """
         image = self.device.image
         gray = image.astype(np.int16).mean(axis=2)
@@ -329,7 +335,7 @@ class HomeLabour(HomeBuildingList):
                 if (band < 100).mean() < 0.18:
                     continue
                 pooled = any(abs(ax - (x - 44)) < 14 and abs(ay - (top + 3)) < 14 for ax, ay in assigned)
-                tiles.append((row, column, pooled, self.labour_tile_busy(x, top)))
+                tiles.append((row, column, pooled))
         return tiles
 
     def labour_filter(self, labor):
@@ -390,7 +396,7 @@ class HomeLabour(HomeBuildingList):
             logger.info(f'No free kibo of {name}')
         # a kibo that is somewhere else asks to confirm (seen: a crowned 浇水 30 照料 30), the dialog is cancelled
         # unless known to be safe, then the next free one is tried
-        for row, column in free[:3]:
+        for row, column in free:
             added = self.labour_tile_tap((row, column), 1, name)
             if added:
                 card = OCR_LABOUR_CARD.ocr_single_line(self.device.image)
@@ -464,7 +470,7 @@ class HomeLabour(HomeBuildingList):
         """
         name = HomeLaborType.find(labor).cn
         self.labour_filter(labor)
-        swap = labour_swap(self.labour_tiles())
+        swap = labour_swap(self.labour_tiles(), self.labour_tile_busy)
         done = False
         if swap is not None:
             out, new = swap
@@ -486,8 +492,12 @@ class HomeLabour(HomeBuildingList):
         self.labour_filter_clear()
         return done
 
-    def labour_free(self, labor):
+    def labour_free(self, labor, limit=3):
         """
+        Args:
+            labor (int): Work type
+            limit (int): Stop after so many, each one asked for its tag takes 0.4 s
+
         Returns:
             list[tuple[int, int]]: Tiles of the kibo of a work type that can join the pool, best score first
 
@@ -495,8 +505,16 @@ class HomeLabour(HomeBuildingList):
             in: page_home_labour, filtered by the type
         """
         equipped = self.labour_equipped()
-        return [(r, c) for r, c, pooled, busy in self.labour_tiles() if not pooled and not busy
-                and not (equipped and f'{labor}:{self.labour_tile_signature(r, c)}' in equipped)]
+        free = []
+        for row, column, pooled in self.labour_tiles():
+            if len(free) >= limit:
+                break
+            if pooled or self.labour_tile_busy(row, column):
+                continue
+            if equipped and f'{labor}:{self.labour_tile_signature(row, column)}' in equipped:
+                continue
+            free.append((row, column))
+        return free
 
     def labour_exchange(self, short, spare, demand):
         """
@@ -519,7 +537,7 @@ class HomeLabour(HomeBuildingList):
         full = self.labour_pool()[0]
         self.labour_filter(spare)
         out = None
-        pooled = [(r, c) for r, c, p, _ in self.labour_tiles() if p]
+        pooled = [(r, c) for r, c, p in self.labour_tiles() if p]
         for tile in pooled[::-1][:3]:
             before = self.labour_counts()
             if not self.labour_tile_tap(tile, -1, name):
@@ -714,7 +732,7 @@ class HomeLabour(HomeBuildingList):
         """
         empty = []
         for building in idle:
-            self.building_list_enter()
+            self.building_list_open()
             tile = self.building_find(building)
             if tile is None:
                 continue

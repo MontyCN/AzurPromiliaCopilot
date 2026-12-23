@@ -4,7 +4,7 @@ for the 星识经验. A job with an end, unlike the farm of tasks/kibo/farm.py.
 
 What is wanted is a number of star-link catches per species (KiboCatchRecord), owning a kibo says nothing about it. The
 camps and wild placements of all wanted species are put together into stops: evolution lines share their camps, so one
-stop may serve several species. The next stop is the one with the most wanted species per second of travel and visit:
+stop may serve several species. The next stop is the one with the most wanted species per second of travel and look:
 
 - species never caught first; as long as one of them has a stop, only they decide the way;
 - at a stop every kibo below its goal is caught, that is where the catches two to five come from without a detour;
@@ -23,13 +23,14 @@ from module.config.config_file import ConfigFile
 from module.turns import time_up
 from tasks.combat.boss_catch import is_boss_catchable
 from tasks.kibo.farm import (
-    BOSS_EXCLUSION_METRES, FIGHT_REBORN_SECONDS, FarmSpot, FarmState, PLATELESS_SPECIES, UNCATCHABLE_STORY_FIGHT_GROUPS,
-    _camp_height, _camp_heights, _region_id)
-from tasks.kibo.hunt import HUNT_PLANES, fogged_regions, usable_landings
+    BOSS_EXCLUSION_METRES, FIGHT_REBORN_SECONDS, FarmSpot, FarmState, PLATELESS_SPECIES, REFILL_SECONDS,
+    UNCATCHABLE_STORY_FIGHT_GROUPS, _camp_height, _camp_heights, _region_id, log_plan, select_next_farm_spot)
+from tasks.kibo.hunt import HUNT_PLANES, LANDINGS_PER_SPOT, fogged_regions, route_metres, usable_landings
 from tasks.kibo.keywords import KiboSource, KiboSpecies
 from tasks.kibo.progress import LIMIT
 from tasks.kibo.special import RARE_SPECIES
 from tasks.kibo.target import SPOT_LINK
+from tasks.kibo.walk_limit import DETOUR
 from tasks.map.keywords import Teleport
 from tasks.map.route.target import RouteTarget
 from tasks.world.keywords import WorldBoss
@@ -38,19 +39,16 @@ from tasks.world.keywords import WorldBoss
 # 21 % of the wild spots; the random events of enemy_random were not counted, taken as the rarest
 OCCUPANCY = {'enemy_fixed': 0.3, 'wild': 0.2}
 OCCUPANCY_OTHER = 0.1
-# Way of the walk against the straight line, metres a second, and the seconds of a teleport
-DETOUR = 1.3
-WALK_SPEED = 6.
-TELEPORT_SECONDS = 25.
-# Seconds of a look round, and of one catch
-LOOK_SECONDS = 15.
-CATCH_SECONDS = 30.
+# Seconds of a look round
+LOOK_SECONDS = 10.
 # Seconds of the sweep for a kibo without a plate (PLATELESS_SPECIES), an empty stop takes them too
 SWEEP_SECONDS = 45.
 # A catch two to five of a species against its first one, when no first one is left to go for
 MORE_WORTH = 0.2
 # Kibo with the goal reached met in a row at a stop whose plates could not be read
 FULL_IN_ROW = 2
+# Routes planned at most for one choice of the next stop
+ROUTES_PLANNED = 6
 # Kibo caught at one stop
 STOP_CATCHES = 6
 # Seconds before a stop is looked at again: found empty, and a kibo that got away from the throws
@@ -67,6 +65,23 @@ class CollectStop(FarmSpot):
     # KiboSpecies id -> expected kibo of it here at a full camp (a placement shared by two species counts half)
     wants: dict = field(default_factory=dict)
     occupancy: float = 0.3
+    # The landings nearest to it, the first one is `teleport`
+    landings: tuple = ()
+
+    @property
+    def way_key(self):
+        return f'{self.key}@{"/".join(str(t.id) for t in self.landings)}'
+
+    def way_plan(self):
+        """
+        Returns:
+            float: Metres of the route from a landing, -1 if there is none
+        """
+        for landing in self.landings:
+            metres = route_metres(self.plane, tuple(landing.landing[:2]), self.position)
+            if math.isfinite(metres):
+                return round(metres, 1)
+        return -1.
 
 
 def _placements(species, planes):
@@ -129,7 +144,7 @@ def collect_stops(species, locked=(), planes=HUNT_PLANES, teleports=None):
         region = _region_id(g['plane'], *pos)
         if region in fog:
             continue
-        landing = min(landings[g['plane']], key=lambda t: math.dist(t.landing[:2], pos))
+        near = sorted(landings[g['plane']], key=lambda t: math.dist(t.landing[:2], pos))[:LANDINGS_PER_SPOT]
         first = max(g['wants'], key=lambda s: (s in species, g['wants'][s]))
         kind = 'wild' if g['kind'] == 'wild' else 'fight'
         out.append(CollectStop(
@@ -142,24 +157,14 @@ def collect_stops(species, locked=(), planes=HUNT_PLANES, teleports=None):
             target=RouteTarget(position=pos, kind='kibo' if kind == 'wild' else 'fight', object_id=0, spawner=0,
                                plane=g['plane'], region=region, item_id=len(points), ref=first,
                                height=_camp_height(heights, g['plane'], pos)),
-            teleport=landing,
-            metres=round(math.dist(landing.landing[:2], pos) * DETOUR, 1),
+            teleport=near[0],
+            metres=round(math.dist(near[0].landing[:2], pos) * DETOUR, 1),
             detail='/'.join(KiboSpecies.instances[s].cn for s in sorted(g['wants'])) + f' ({len(points)})',
             wants=g['wants'],
             occupancy=OCCUPANCY.get(g['kind'], OCCUPANCY_OTHER),
+            landings=tuple(near),
         ))
     return out
-
-
-def collect_travel(stop, plane=0, position=None):
-    """
-    Returns:
-        float: Seconds to the stop, on foot from where the character is or from the nearest landing
-    """
-    seconds = TELEPORT_SECONDS + stop.metres / WALK_SPEED
-    if plane == stop.plane and position is not None:
-        seconds = min(seconds, math.dist(position, stop.position) * DETOUR / WALK_SPEED)
-    return seconds
 
 
 def collect_value(stop, first, more, occupancy, travel=0.):
@@ -172,14 +177,14 @@ def collect_value(stop, first, more, occupancy, travel=0.):
         travel (float): Seconds to the stop
 
     Returns:
-        float: Wanted species met per second
+        float: Wanted species met per second. The seconds of a catch are not counted, they are what the way is for
     """
     def met(species):
         return sum(1 - (1 - occupancy) ** stop.wants[s] for s in stop.wants if s in species)
     found = met(first) + MORE_WORTH * met(more)
     if (first | more) & PLATELESS_SPECIES & set(stop.wants):
         travel += SWEEP_SECONDS
-    return found / (travel + LOOK_SECONDS + CATCH_SECONDS * min(found, 3.))
+    return found / (travel + LOOK_SECONDS)
 
 
 def collect_blockers(species, stops):
@@ -267,6 +272,7 @@ class KiboCollectMixin:
         result = 'none'
         for _ in range(STOP_CATCHES * 2):
             before = time.time()
+            self.knocked_out = 0
             stop.species = self.collect_species(stop, goal)
             result = self.farm_wild_spot(stop, card=card, reserve=reserve, max_throws=max_throws, goal=goal)
             logger.info(f'[KiboCollect] {stop.detail}: {result} {self.caught_kibo if result == "caught" else ""} '
@@ -288,7 +294,78 @@ class KiboCollectMixin:
             return result
         if caught:
             return 'caught'
-        return 'none' if result in ('none', 'full') else 'missed'
+        # Knocked out before a card flew: a kibo is there, MISSED_VISITS counts it
+        return 'none' if result in ('none', 'full') and not self.knocked_out else 'missed'
+
+    def collect_ready(self, stops, planes, state, first, more, done=()):
+        """
+        Returns:
+            list[CollectStop]: Ready ones of the first map that has any, those with a species never caught if any does
+        """
+        now, unreachable = time.time(), state.unreachable
+        wanted = first | more
+        ready = [s for s in stops if wanted & set(s.wants) and state.ready.get(s.key, 0.) <= now
+                 and s.key not in unreachable and s.key not in done
+                 and state.missed.get(s.key, 0) < MISSED_VISITS]
+        ready = [s for s in ready if first & set(s.wants)] or ready
+        plane = min((planes.index(s.plane) for s in ready), default=0)
+        return [s for s in ready if s.plane == planes[plane]]
+
+    @staticmethod
+    def collect_chance(stop, state):
+        """
+        Returns:
+            float: Chance that a placement of the stop has its kibo, OCCUPANCY and the visits so far
+        """
+        visits, found = state.learned.get(stop.key, (0, 0))
+        return (found + stop.occupancy * 3) / (visits + 3)
+
+    def collect_worth(self, state, first, more):
+        """
+        Returns:
+            callable: (stop, travel seconds) -> wanted species met per second
+        """
+        def value(stop, travel):
+            serves = bool(first & set(stop.wants))
+            return collect_value(stop, first if serves else set(), set() if serves else more,
+                                 self.collect_chance(stop, state), travel)
+        return value
+
+    def collect_pick(self, stops, planes, state, first, more, plane, here, done=()):
+        """
+        Returns:
+            CollectStop | None: The next stop, None if no one is ready
+        """
+        ready = self.collect_ready(stops, planes, state, first, more, done)
+        value = self.collect_worth(state, first, more)
+        for _ in range(ROUTES_PLANNED):
+            stop = select_next_farm_spot(ready, {}, 0., current_plane=plane, current_pos=here, value=value,
+                                         pace=self.kibo_pace())[0]
+            if stop is None or math.isinf(stop.way(plane, here, self.kibo_pace())[0]):
+                # Those without a way come last
+                return None
+            if not stop.landings or stop.way_key in state.ways:
+                return stop
+            # The length of the walk was a guess from the straight line. A plan takes a second, one for each of the
+            # hundreds of stops is too much: only what comes out first, until it stays first
+            state.ways[stop.way_key] = stop.way_plan()
+            self.collect_way(stop, state)
+        return stop
+
+    @staticmethod
+    def collect_way(stop, state):
+        metres = state.ways.get(stop.way_key)
+        if metres is not None:
+            stop.metres = math.inf if metres < 0 else metres
+
+    def collect_plan(self, stops, planes, state, first, more):
+        for stop in stops:
+            self.collect_way(stop, state)
+        log_plan(
+            lambda done, plane, here: self.collect_pick(stops, planes, state, first, more, plane, here, done),
+            self.collect_worth(state, first, more), lambda stop: self.collect_chance(stop, state),
+            self.minimap.plane, self.minimap.position, self.kibo_pace())
+        state.save()
 
     def kibo_collect(self, species, goal=LIMIT, card='cheapest', reserve=5, limit=None, planes=HUNT_PLANES):
         """
@@ -320,34 +397,21 @@ class KiboCollectMixin:
         state = self.kibo_collect_state()
         caught = 0
         unreached = 0
+        if first or more:
+            self.collect_plan(stops, planes, state, first, more)
         while first or more:
-            now = time.time()
             if time_up(self.kibo_collect_deadline):
                 logger.info('Kibo collect: time is up')
                 break
-            plane, here = self.minimap.plane, self.minimap.position
-            ready = [s for s in stops if state.ready.get(s.key, 0.) <= now
-                     and state.missed.get(s.key, 0) < MISSED_VISITS]
-            served = [s for s in ready if first & set(s.wants)]
-            group = first if served else set()
-            ready = served or ready
-            here_first = min((planes.index(s.plane) for s in ready), default=0)
-            ready = [s for s in ready if s.plane == planes[here_first]]
-
-            def value(s):
-                occupancy = s.occupancy
-                visits, found = state.learned.get(s.key, (0, 0))
-                if visits:
-                    occupancy = (found + occupancy * 3) / (visits + 3)
-                return collect_value(s, group, set() if served else more, occupancy, collect_travel(s, plane, here))
-
-            stop = max(ready, key=value, default=None)
-            if stop is None or value(stop) <= 0:
+            stop = self.collect_pick(stops, planes, state, first, more, self.minimap.plane, self.minimap.position)
+            if stop is None:
                 logger.info('Kibo collect: no stop ready')
                 break
             logger.hr(f'Kibo stop {stop.detail} {stop.position}', level=2)
             if not self.farm_goto_spot(stop):
                 state.ready[stop.key] = time.time() + EMPTY_RETRY
+                if self.walk_given_up:
+                    state.walk_given_up(stop)
                 state.save()
                 unreached += 1
                 if unreached >= self.FAILURES_IN_ROW:
@@ -356,9 +420,14 @@ class KiboCollectMixin:
                 continue
             unreached = 0
             result = self.collect_visit(stop, card=card, reserve=reserve, goal=goal)
-            state.learn(stop, result != 'none')
+            near_only = self.farm_near_only and result == 'none'
+            if not near_only:
+                state.learn(stop, result != 'none', refill=REFILL_SECONDS)
             missed = state.missed[stop.key] = state.missed.get(stop.key, 0) + 1 if result == 'missed' else 0
-            state.ready[stop.key] = time.time() + (MISSED_RETRY if missed == 1 else EMPTY_RETRY)
+            state.ready[stop.key] = time.time() + (
+                REFILL_SECONDS if result == 'caught' else MISSED_RETRY if missed == 1 else EMPTY_RETRY)
+            if near_only:
+                state.walk_given_up(stop)
             if missed >= MISSED_VISITS:
                 logger.info(f'[KiboCollect] {missed} visits without a catch, no more today')
             state.save()

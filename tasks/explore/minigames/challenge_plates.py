@@ -78,6 +78,8 @@ class PlateGate:
         # callable(plate) -> bool, where a plate without a readable tag may stand (camp_defeat.in_corridor); None
         # lets such plates through, as inside T03 / T29
         self.corridor = None
+        # If the last filter() saw plates and read the whole name of one of its own on every one of them
+        self.own = False
         # (screenshot, named tags on it) of the last reading
         self._last = (None, [])
 
@@ -142,6 +144,7 @@ class PlateGate:
     def _read(self, image, plates, close):
         named = self._labels(image)
         others = []
+        self.own = bool(plates)
         for plate in plates:
             tags = [label for label in named
                     if TAG_DX[0] * label.h <= plate.icon[0] - label.x <= TAG_DX[1] * label.h
@@ -151,6 +154,9 @@ class PlateGate:
             elif not tags and self.corridor is not None and not self.corridor(plate):
                 # T12 bouts: a plate without a readable tag must lie in the camp's spawn corridor
                 others.append(plate)
+            if not tags or any(name_of(label.name, self.names, self.every) is None for label in tags):
+                # Not surely one of its own, whatever lets it through above
+                self.own = False
         # A close plate has no position: any readable name that is not of the group keeps it
         mismatch = bool(others) or (close and any(not self.resolves(label.name)
                                                   for label in named))
@@ -183,6 +189,7 @@ class PlateGate:
 
     def filter(self, ui, plates):
         """The plates of other kibo among `plates`, all of them before the objective is confirmed."""
+        self.own = False
         if not plates or not self.confirmed:
             return plates
         return self._read(ui.device.image, plates, False)[1]

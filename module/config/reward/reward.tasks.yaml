@@ -24,3 +24,10 @@ Redeem:
     Redeem:
   displays:
     - [ Redeem, Scheduler ]
+
+EventSim:
+  groups:
+    Scheduler: SchedulerU04
+    EventSim:
+  displays:
+    - [ EventSim, Scheduler ]

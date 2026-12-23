@@ -8,8 +8,10 @@ from alasio.testing.screenshot import image
 
 from module.base.button import ClickButton
 from module.config.config import Config
+from module.ocr.ocr import BoxedResult
+from tasks.gather import interact
 from tasks.gather.interact import (SPAWNER_ITEMS, GatherInteract, GatherRow, known_names, name_match, node_names,
-                                   node_row, row_names, row_unknown, toast_amount)
+                                   node_row, row_names, row_unknown, rows_alike, toast_amount)
 from tasks.gather.keywords import GatherItem
 from tasks.map.route.extra import load_explore_extra
 from tasks.map.route.planner import RouteStop
@@ -138,6 +140,12 @@ class TestGatherLoop:
     def test_done(self, clock):
         assert self.gather(Node(clock, state='gather/row_stone')) == ('done', [])
 
+    def test_no_reward_seen(self, clock):
+        # The row goes away with the tap and nothing is received: not counted (12-22, 3 stones and 3 eggs)
+        device = Node(clock, state='gather/row_stone', tap='gather/no_rows')
+        assert self.gather(device) == ('skip', [])
+        assert len(device.clicks) == 1
+
     def test_row_from_another_stance(self, clock):
         assert self.gather(Node(clock), shown_at=1) == ('done', [1])
 
@@ -157,15 +165,78 @@ class TestGatherLoop:
         assert self.gather(device) == ('failed', [])
         assert [click.name for click in device.clicks][1:] == [button]
 
+    def test_more_than_one_tap(self, clock):
+        # #65: on the JP client the row of a stone stays after the first drops
+        class Hard(Node):
+            def __init__(self, clock, times):
+                self.times = times
+                super().__init__(clock, state='gather/row_stone')
+
+            def on_click(self, button):
+                super().on_click(button)
+                self.shown = self.clock.now
+
+            def render(self):
+                if self.state == 'gather/toast_stone' and self.clock.now - self.shown > .5:
+                    self.state = 'gather/row_stone' if len(self.clicks) < self.times else 'gather/no_rows'
+                return super().render()
+
+        # Two taps for two, never more than GATHER_TAPS: what it gave counts
+        for times, taps in ((1, 1), (2, 2), (9, GatherInteract.GATHER_TAPS)):
+            device = Hard(clock, times)
+            assert self.gather(device) == ('done', [])
+            assert len(device.clicks) == taps
+
+
+class TestEggText:
+    def gather(self, clock, monkeypatch, text, looks=0):
+        device = Node(clock)
+        main = GatherInteract(Config('template'), device=device)
+        monkeypatch.setattr(GatherInteract, 'GATHER_EGG_LOOKS', looks)
+        main.gather_look_again = lambda stop, look: True
+        reads = []
+
+        def read(image):
+            reads.append(clock.now)
+            return [BoxedResult((800, 350, 900, 378), text, 0.9)]
+
+        monkeypatch.setattr(interact.OCR_EGG_ROW, 'detect_and_ocr', read)
+        return main.gather_interact(stop_of(600540, categories=['kibo_egg'])), reads, device.clicks
+
+    def test_once_a_look(self, clock, monkeypatch):
+        # Read on every frame before: 174 reads for 32 nests on 12-22
+        result, reads, clicks = self.gather(clock, monkeypatch, '395m', looks=2)
+        assert result == 'skip' and len(reads) == 3 and not clicks
+
+    def test_found_by_text(self, clock, monkeypatch):
+        # The icon does not match: the row is tapped by its text, and again while it stays
+        result, reads, clicks = self.gather(clock, monkeypatch, '神秘的蛋？？')
+        assert result == 'failed' and len(clicks) == GatherInteract.GATHER_TAPS
+        assert len(reads) == GatherInteract.GATHER_TAPS + 1
+
+
+def test_rows_alike():
+    def row(kind, name):
+        return GatherRow(button=ClickButton((786, 352, 882, 378)), kind=kind, name=name)
+
+    rows = [row('chop', '悠荡树'), row('chop', '悠荡树'), row('pick', '灌木'), row('hit', '尘石')]
+    assert rows_alike(rows, rows[0], []) == rows[:2]
+    # Misread the second time
+    assert rows_alike([row('chop', 'ペペッリー')], row('chop', 'ペペツリー'), ['ペペツリー'])
+
 
 def test_tool_row():
     def row(kind, name, y):
         return GatherRow(button=ClickButton((786, y, 882, y + 26)), kind=kind, name=name)
 
     rows = [row('pick', '狼椒', 303), row('chop', '悠荡树', 352), row('hit', '星辉矿', 401)]
-    # A tree's row is the only axe row, an ore's the only pickaxe row; a flower has no such fallback
-    assert node_row(rows, ['软木', '纤维'], kind='tree') is rows[1]
-    assert node_row(rows, ['星结之辉'], kind='ore') is rows[2]
+    # A node without any name takes the only row of its tool; a flower has no such fallback
+    assert node_row(rows, [], kind='tree') is rows[1]
+    assert node_row(rows, [], kind='ore') is rows[2]
+    assert node_row([row('hit', '坐石', 364)], ['尘石', '片塵石'], kind='stone') is not None
+    # The row of another node is not taken: 12-22 02:57, 焰光石矿 next to a 尘石
+    assert node_row([row('hit', '焰光石矿', 364)], ['尘石', '片塵石'], kind='stone') is None
+    assert node_row(rows, ['软木', '纤维'], kind='tree') is None
     assert node_row(rows, ['岚灵花'], kind='flower') is None
     assert node_row(rows + [row('chop', '悠荡树', 450)], ['软木', '纤维'], kind='tree') is None
 
@@ -217,13 +288,13 @@ class TestRows:
         # The axe row of a tree is named after the tree, next to a 灌木
         rows = main.gather_rows()
         assert [(row.kind, row.name) for row in rows] == [('pick', '灌木'), ('chop', '悠荡树')]
-        assert node_row(rows, node_names(stop_of(400527, categories=['tree'])), kind='tree') is rows[1]
+        assert node_row(rows, row_names(stop_of(400527, categories=['tree'])), kind='tree') is rows[1]
 
     @image('gather/row_ore.webp')
     def test_ore(self, main: GatherInteract):
         rows = main.gather_rows()
         assert [(row.kind, row.name) for row in rows] == [('hit', '星辉矿')]
-        assert node_row(rows, node_names(stop_of(1300911, categories=['ore'])), kind='ore') is rows[0]
+        assert node_row(rows, row_names(stop_of(1300911, categories=['ore'])), kind='ore') is rows[0]
 
     @image('gather/rows_crop.webp')
     def test_crops(self, main: GatherInteract):

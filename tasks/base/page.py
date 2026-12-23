@@ -146,6 +146,11 @@ from module.base.button import ClickButton  # noqa: E402
 page_event_shop = Page(EVENT_SHOP_CHECK)
 page_event_stage.link(ClickButton((340, 640, 520, 666), name='EVENT_STAGE_GOTO_SHOP'), destination=page_event_shop)
 page_event_shop.link(MENU_CLOSE, destination=page_event_stage)
+# 花会缘结之约 and 刃鸣！狩猎盛典！, a training sim. A run in progress is behind it (tasks/event/sim). Its X is dark
+from assets.event.sim.asset import SIM_HUB_CHECK  # noqa: E402
+
+page_event_sim = Page(SIM_HUB_CHECK)
+page_event_sim.link(ClickButton((1218, 18, 1257, 57), name='SIM_HUB_CLOSE'), destination=page_event)
 
 """
 Commissions (combat), owned by tasks/combat, tasks/dungeon, tasks/weekly, tasks/crisis.
@@ -472,14 +477,18 @@ page_soul = Page(SOUL_CHECK)
 page_soul_picker.link(SOUL_PICKER_CLOSE, destination=page_soul)
 page_soul.link(SOUL_CLOSE, destination=page_soul_replace)
 # 装备强化 (强化 / 升星 / 继承), opened from 装备替换 -> 强化, its return arrow goes back there
-from assets.grow.gear.asset import GEAR_ENHANCE_CHECK, STAR_CANCEL, STAR_CONFIRM_CHECK, STAR_RESULT  # noqa: E402
+from assets.grow.gear.asset import (  # noqa: E402
+    GEAR_ENHANCE_CHECK, STAR_CANCEL, STAR_CONFIRM_CHECK, STAR_RANK_UP_CANCEL, STAR_RANK_UP_CHECK, STAR_RESULT)
 
 page_gear_enhance = Page(GEAR_ENHANCE_CHECK)
 page_gear_enhance.link(SOUL_REPLACE_BACK, destination=page_soul_replace)
 # The confirm of 一键赐予 (星赐) with the runes and the cost; a run cut off on it leaves by 取消
 page_star_confirm = Page(STAR_CONFIRM_CHECK)
 page_star_confirm.link(STAR_CANCEL, destination=page_character)
-# Its result, LEVEL UP of the rune, closed by a tap below the panel
+# The confirm of 临阶, left by its X
+page_star_rank_up = Page(STAR_RANK_UP_CHECK)
+page_star_rank_up.link(STAR_RANK_UP_CANCEL, destination=page_character)
+# Its result, LEVEL UP of the rune or of the 临阶度, closed by a tap below the panel
 STAR_RESULT_CLOSE = ClickButton((560, 600, 720, 660), name='STAR_RESULT_CLOSE')
 page_star_result = Page(STAR_RESULT)
 page_star_result.link(STAR_RESULT_CLOSE, destination=page_character)

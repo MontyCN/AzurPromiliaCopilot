@@ -1,14 +1,137 @@
+import numpy as np
+from alasio.base.image.imfile import image_load
 from alasio.testing.screenshot import image
 
 from assets.home.produce.asset import BUILDING_COLLECT
-from tasks.home.building import BuildingLayoutRecord, building_icon
+from module.config.config import Config
+from tasks.base.page import page_home, page_home_building, page_home_cook, page_home_produce, page_main
+from tasks.home.building import (
+    BUILDING_LIST, BUILDING_LIST_DRAG, BuildingLayoutRecord, OCR_BUILDING_LIST, building_icon, building_slots_from_ocr,
+)
 from tasks.home.home import Home
 from tasks.home.keywords import HomeBuilding
+from tests.sim import SimDevice
 
 
 def center(button):
     x1, y1, x2, y2 = button.area
     return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+class LongList(SimDevice):
+    """
+    建筑管理 with eleven rows of tiles, put together from frames: the list as long as the one of an old homestead.
+    Its rows, 256 px apart: frame, y of its first row, rows taken
+    """
+    ROWS = [('building_collected', 147, 2), ('hatch_building_idle', 114, 2), ('building_forge_1221', 125, 2),
+            ('hatch_building_idle', 114, 2), ('building_mine_idle', 179, 2)]
+    offset = 0
+
+    def __init__(self, clock=None):
+        self.frame = image_load('collection/home/building_collected.webp')
+        x1, y1, x2, y2 = BUILDING_LIST
+        rows = [self.frame[y1:147 - 22, x1:x2]]
+        for file, y, count in self.ROWS:
+            image = image_load(f'collection/home/{file}.webp')
+            for row in range(count):
+                top = y - 22 + 256 * row
+                rows.append(image[top:top + 256, x1:x2])
+        rows.append(np.repeat(rows[0][:1], 80, axis=0))
+        self.content = np.concatenate(rows)
+        super().__init__(clock)
+
+    def render(self):
+        x1, y1, x2, y2 = BUILDING_LIST
+        image = self.frame.copy()
+        image[y1:y2, x1:x2] = self.content[self.offset:self.offset + y2 - y1]
+        return image
+
+    def on_drag(self, p1, p2):
+        end = len(self.content) - (BUILDING_LIST[3] - BUILDING_LIST[1])
+        self.offset = min(max(self.offset + p1[1] - p2[1], 0), end)
+
+
+class TestGoto:
+    def test_there_and_back(self, clock, tmp_path):
+        device = LongList(clock)
+        main = Home(Config('template'), device=device)
+        layout = main._building_layout = BuildingLayoutRecord.for_config('goto_test', folder=str(tmp_path))
+        # Frames of several homesteads: rows 1, 2 and 9, 10 of the list are at their NO.x
+        names = {5: '烹饪锅', 6: '风铜矿场'}
+        layout.update_slots({no: HomeBuilding.find(name).id for no, name in names.items()})
+        BUILDING_LIST_DRAG.offset = 0
+        x, y = center(main.building_goto(HomeBuilding.find('烹饪锅')))
+        assert abs(x - 545) < 15 and abs(y - 515) < 15
+        assert not device.drags
+        # From far down in the list straight back
+        device.offset = BUILDING_LIST_DRAG.offset = 1400
+        main.device.screenshot()
+        assert main.building_goto(HomeBuilding.find('烹饪锅')) is not None
+        assert BUILDING_LIST_DRAG.offset - device.offset in range(-4, 5)
+        assert len(device.drags) <= 4
+
+    def test_wrong_place(self, clock, tmp_path):
+        device = LongList(clock)
+        main = Home(Config('template'), device=device)
+        layout = main._building_layout = BuildingLayoutRecord.for_config('goto_test', folder=str(tmp_path))
+        cook, copper = HomeBuilding.find('烹饪锅'), HomeBuilding.find('风铜矿场')
+        layout.update_slots({5: cook.id})
+        # The offset is a row off: NO.x of the label puts it right
+        BUILDING_LIST_DRAG.offset = -256
+        x, y = center(main.building_goto(cook))
+        assert abs(y - 515 + device.offset) < 15 and abs(BUILDING_LIST_DRAG.offset - device.offset) < 4
+        # The homestead was rebuilt: another building stands there, it is not opened and its place is learned
+        layout.slots = {5: copper.id}
+        assert main.building_goto(copper) is None
+        assert layout.slots == {5: cook.id}
+        assert main.building_goto(HomeBuilding.find('孵化桩')) is None
+
+    def test_end_of_list(self, clock, tmp_path):
+        # Measured two rows short (live 2026-12-23): the list is at its end and goes no further, 20 drags against it
+        device = LongList(clock)
+        main = Home(Config('template'), device=device)
+        layout = main._building_layout = BuildingLayoutRecord.for_config('goto_test', folder=str(tmp_path))
+        device.on_drag((0, 9999), (0, 0))
+        main.device.screenshot()
+        results = OCR_BUILDING_LIST.detect_and_ocr(main.device.image)
+        slots, _ = building_slots_from_ocr(results)
+        slot, building = max(slots.items())
+        layout.update_slots({slot: building.id})
+        row = (slot - 1) // 3
+        BUILDING_LIST_DRAG.offset = 147 + 256 * row - 900
+        assert main.building_goto(building) is not None
+        assert len(device.drags) <= 2
+        # The same place not known at all: read, no way back to the start
+        device.drags.clear()
+        BUILDING_LIST_DRAG.offset = None
+        assert main.building_goto(building) is not None
+        assert len(device.drags) <= 1
+
+    def test_bubble(self, clock, tmp_path):
+        # A bubble hides NO.x and name of the tile: its neighbours tell where it is
+        frame = image_load('collection/home/building_top_bubble.webp')
+        device = SimDevice(clock)
+        device.render = lambda: frame
+        device.screenshot()
+        main = Home(Config('template'), device=device)
+        main._building_layout = BuildingLayoutRecord.for_config('goto_test', folder=str(tmp_path))
+        bench = HomeBuilding.find('工作台')
+        main._building_layout.update_slots({1: bench.id})
+        BUILDING_LIST_DRAG.offset = 0
+        x, y = center(main.building_goto(bench))
+        assert abs(x - 255) < 15 and abs(y - 260) < 15
+        assert main._building_layout.slots == {1: bench.id}
+
+    def test_open(self, clock, monkeypatch):
+        # A panel closes to the list where it was, the hub opens it at its top
+        main = Home(Config('template'), device=LongList(clock))
+        monkeypatch.setattr(main, 'ui_goto', lambda page: None)
+        for page, offset in ((page_home_produce, 700), (page_home_cook, 700), (page_home_building, 700), (page_home, 0),
+                             (page_main, 0)):
+            BUILDING_LIST_DRAG.offset = 700
+            monkeypatch.setattr(main, 'ui_get_current_page', lambda page=page: page)
+            main.building_list_open()
+            assert BUILDING_LIST_DRAG.offset == offset, page
 
 
 class TestBuildingList:
@@ -208,6 +331,23 @@ class TestBuildingList:
         inv = bld.building_inventory()
         assert len(inv) == 10
         assert bld._building_layout.slots_of(13013) == []
+
+        # 12-23 04:14: read to its end, five names on the way not: a look at their rows, not at the whole list again
+        cut = [r for r in frame2 if r.ocr_text not in ('NO.8', '孵化桩', 'NO.9')]
+        ends = iter([[frame1[:6], cut]])
+        rows = []
+
+        def row(slot):
+            rows.append(slot)
+            frames[:] = [frame2]
+            idx['i'] = 0
+            return True
+
+        bld.building_row = row
+        inv = bld.building_inventory()
+        assert Counter(b.cn for b in inv) == counts
+        # NO.9 is told by its place beside NO.7
+        assert rows == [8]
 
 
 class TestForge1221:

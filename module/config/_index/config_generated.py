@@ -64,6 +64,10 @@ class ConfigGenerated(AlasioConfigBase):
     # Scheduler: "alasio.SchedulerU04"
     Redeem: "reward.Redeem"
 
+    # ----- EventSim -----
+    # Scheduler: "alasio.SchedulerU04"
+    EventSim: "reward.EventSim"
+
     """
     ========== nav: combat ==========
     """
@@ -300,6 +304,10 @@ class ConfigGenerated(AlasioConfigBase):
     # ----- StoryQuest -----
     # Scheduler: "alasio.SchedulerU04"
     StoryQuest: "story.StoryQuest"
+
+    # ----- SideQuest -----
+    # Scheduler: "alasio.SchedulerU04"
+    SideQuest: "story.SideQuest"
 
     """
     ========== nav: tool ==========

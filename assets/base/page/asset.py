@@ -6,6 +6,28 @@ from alasio.assets.template import Asset, Template
 
 _path_ = 'assets/base/page'
 
+# The loading screen before a kibo page: the white emblem on the dark band
+LOADING_KIBO = Asset(
+    path=_path_, name='LOADING_KIBO',
+    match=Template.match_template_luma,
+    template=lambda: (
+        Template(
+            area=(572, 300, 692, 460), color=(126, 126, 128)
+            # source='~jp_loading_kibo.webp'
+        ),
+    )
+)
+# The white loading screen with clouds: the left arc of the ring around the kibo, which change
+LOADING_SKY = Asset(
+    path=_path_, name='LOADING_SKY',
+    match=Template.match_template_luma,
+    template=lambda: (
+        Template(
+            area=(478, 300, 508, 420), color=(232, 251, 253)
+            # source='~jp_loading_sky.webp'
+        ),
+    )
+)
 # World HUD: the chat icon at the bottom left, on its own dark disc
 MAIN_CHAT = Asset(
     path=_path_, name='MAIN_CHAT',
