@@ -255,9 +255,9 @@ class DragList:
         reach = int(abs(finger) * 1.3) + VIEW_STILL_PX
         distances = range(-VIEW_STILL_PX, reach) if finger > 0 else range(VIEW_STILL_PX, -reach, -1)
         shift = view_shift(before, after, distances, vertical=self.vertical, finger=finger)
-        if shift is not None and VIEW_STILL_PX < abs(shift) < abs(finger) / 2:
+        if shift is not None and VIEW_STILL_PX < abs(shift) < abs(finger) * 0.6:
             # So little is the end of the list, maybe pulled past it: on a busy host it hangs there for two looks before
-            # it springs back (JP, 2026-12-23: 111 px)
+            # it springs back (JP, 2026-12-23: 111 px). The shorter the finger's way, the greater the share of the pull
             self.wait_until_still(main, after, late=Timer(0.4, count=2))
             after = main.image_crop(self.area)
             shift = view_shift(before, after, distances, vertical=self.vertical, finger=finger)

@@ -420,6 +420,23 @@ class TestPulledPastTheEnd:
         assert not rows.drag(main, forward=forward)
         assert rows.offset == end and not rows.is_slow()
 
+    @pytest.mark.parametrize('finger', [60, 90, 150])
+    def test_short_pull(self, clock, finger):
+        """The last step of move() at an end: half of a short way is pull"""
+        class ShortPull(HangingList):
+            def on_drag(self, p1, p2):
+                super().on_drag(p1, p2)
+                self.pulled = round(finger * 0.53) * (1 if self.pulled > 0 else -1)
+
+        device = ShortPull(clock, view=VIEW, slop=0)
+        device.offset = device.max_offset
+        main = module(device)
+        main.device.screenshot()
+        rows = DragList('LIST', area=VIEW)
+        rows.offset = device.offset
+        assert rows._drag(main, (800, 400), (800, 400 - finger)) is None
+        assert rows.offset == device.max_offset
+
     def test_no_look_more_in_the_middle(self, clock):
         device = HangingList(clock, view=VIEW, slop=0)
         main = module(device)
