@@ -16,9 +16,10 @@ from module.base.button import ClickButton
 from module.ocr.ocr import Digit, Ocr
 from module.ui.draggable_list import DragList
 from tasks.base.page import page_home_rare_shop
-from tasks.home.base import home_coin_guide
+from tasks.home.base import home_coin_guide, known_player_level
 from tasks.shop.clerk import ShopClerk, ShopDialog, spent
 from tasks.shop.keywords import Shop_200022, Shop_200023, Shop_200024, Shop_200025, Shop_200026
+from tasks.shop.memory import SoldOut
 from tasks.shop.planner import GACHA, goods_class
 from tasks.shop.ui import CardGrid, PriceBarOcr, PriceOcr
 
@@ -119,11 +120,17 @@ class ShinyShop(ShopClerk):
         guide = home_coin_guide(self.config)
         # the cards are told apart among every goods of the page, the guide only narrows what is bought
         candidates = [g for shop in SHINY_SHOPS for g in shop.goods]
+        settings = (conf.Filter, conf.WeeklySpend, reserve, guide)
+        memory = SoldOut(self.config, 'shiny', settings, level=known_player_level(self.config, default=0))
+        sold = memory.goods()
+        logger.attr('ShinySoldOut', ', '.join(f'{g.cn}({g.id})' for g in sold) or 'not known, read everything')
         schedule = ('gacha', 'stamina', 'runes', 'materials', 'exp') if guide else conf.Filter
         bought = self.shop_trade(SHINY_GRID, SHINY_DIALOG, candidates, balance, filter_text=schedule,
                                  buyable=guide_shiny_goods() if guide else None,
                                  sections=tuple(s.id for s in SHINY_SHOPS), reserve=reserve, budget=budget,
-                                 record=self.shop_codex, labour=self.shop_labour, expensive=guide)
+                                 record=self.shop_codex, labour=self.shop_labour, expensive=guide, sold=sold)
+        if self.shop_read is not None:
+            memory.learn(self.shop_read, self.shop_unseen, self._shop_scan_sections)
         capped = spent([(g, n) for g, n in bought if goods_class(g) != GACHA])
         if capped:
             week.add(capped)

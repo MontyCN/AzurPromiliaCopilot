@@ -19,10 +19,12 @@ from module.ui.draggable_list import DragList
 from tasks.base.page import page_event_shop
 from tasks.event.page import EventPage
 from tasks.event.record import event_record_set, event_records, event_window
-from tasks.shop.clerk import ShopClerk, ShopDialog, plan_text, plan_unlocked, shop_hold, spent
+from tasks.shop.clerk import (
+    ShopClerk, ShopDialog, limit_read, plan_decided, plan_text, plan_unlocked, shop_hold, spent)
 from tasks.shop.keywords import Shop
-from tasks.shop.planner import ShopFilter, plan_purchase
-from tasks.shop.ui import CardGrid, PriceBarOcr, PriceOcr, shop_offers
+from tasks.shop.memory import ShopMemory
+from tasks.shop.planner import ShopFilter, filter_wanted, plan_purchase
+from tasks.shop.ui import CardGrid, PriceBarOcr, PriceOcr, ShopCard, shop_offers
 
 # Nothing is saved for later goods this long before the end
 SPEND_ALL = timedelta(days=2)
@@ -134,16 +136,17 @@ class EventShop(ShopClerk, EventPage):
                     card.others = ()
         return cards, matched
 
-    def shop_scan(self, grid, candidates, wanted=None, sections=None):
+    def shop_scan(self, grid, candidates, wanted=None, sections=None, enough=None):
         """
         A drag or two that a slow phone missed look like the end of the list (JP 12-22: one section of three listed).
-        The last section is always there, so a scan without it is done again.
+        The last section is always there, so a scan without it is done again, unless what was read is `enough`.
         """
-        seen = super().shop_scan(grid, candidates, wanted=wanted, sections=sections)
+        kwargs = dict(wanted=wanted, sections=sections, enough=enough)
+        seen = super().shop_scan(grid, candidates, **kwargs)
         last = max(g.shop for g in (wanted or candidates))
-        if grid is EVENT_SHOP_GRID and not any(g.shop == last for g in seen):
+        if grid is EVENT_SHOP_GRID and not any(g.shop == last for g in seen) and not (enough and enough(seen)):
             logger.warning('The scan ended before the last section of the event shop, scan again')
-            seen = {**seen, **super().shop_scan(grid, candidates, wanted=wanted, sections=sections)}
+            seen = {**seen, **super().shop_scan(grid, candidates, **kwargs)}
         locked = [g for g, card in seen.items() if card.locked and (wanted is None or g in wanted)]
         if locked:
             logger.info(f'Locked, not for sale yet: {", ".join(f"{g.cn}({g.id}) {g.unlock_text}" for g in locked)}')
@@ -186,6 +189,62 @@ class EventShop(ShopClerk, EventPage):
                            f'{goods.unlock_text}')
         event_record_set(self.config, event.id, shop_locked=[g.id for g in held])
 
+    def event_shop_memory(self, event, conf):
+        """
+        The last reading of the shop: {"points": 1035, "goods": {"1001513": [2, false]}}, purchases left and if locked.
+        `goods` is empty after a purchase.
+
+        Returns:
+            ShopMemory:
+        """
+        return ShopMemory(self.config, f'event_{event.id}', (conf.First, conf.Filter))
+
+    @staticmethod
+    def event_shop_learn(memory, cards, balance):
+        """
+        Args:
+            memory (ShopMemory): event_shop_memory()
+            cards (dict[ShopGoods, ShopCard]): shop_scan(), {} if they do not hold any more
+            balance (int):
+        """
+        read = {g: card for g, card in cards.items() if not card.others and limit_read(card, cards)}
+        memory.save(points=balance, goods={str(g.id): [card.left, card.locked] for g, card in read.items()})
+
+    def event_shop_waits(self, memory, goods, balance, conf):
+        """
+        Points only come in between two visits: with the last reading and the points of now, does the plan still save
+        for goods it can not pay one of? Goods that are locked may be on sale by now, so with one of them in reach the
+        shop is read.
+
+        Args:
+            memory (ShopMemory): event_shop_memory()
+            goods (list[ShopGoods]): All of the shop
+            balance (int):
+            conf: The config group ShopEvent
+
+        Returns:
+            bool: True if there is nothing to buy, whatever a scan would read
+        """
+        if not memory.known or not memory.data.get('goods'):
+            return False
+        if balance < memory.data.get('points', 0):
+            logger.info('Points were spent since the event shop was read last')
+            return False
+        left = memory.data['goods']
+        cards = {g: ShopCard(goods=g, button=None, left=left[str(g.id)][0], price=g.price, locked=left[str(g.id)][1])
+                 for g in goods if str(g.id) in left}
+        wants, eggs = self._kibo_planner_shop_hints()
+        order = self.event_shop_order(conf)
+        wanted = filter_wanted(goods, order, kibo_wants=wants)
+        for hold in (self.event_shop_named(goods, conf), goods):
+            shop_hold(cards, hold)
+            plan, decided = plan_decided(
+                cards, wanted, balance, filter_text=order, record=self.shop_codex, labour=self.shop_labour,
+                kibo_wants=wants, egg_priority=eggs, save=True)
+            if plan or not decided:
+                return False
+        return True
+
     def event_shop_preview(self, event, goods, balance, conf):
         """
         The points of an event come once. Its first visit only says what will be bought, the next daily run buys: the
@@ -205,6 +264,7 @@ class EventShop(ShopClerk, EventPage):
         plan_kwargs = dict(filter_text=self.event_shop_order(conf), record=self.shop_codex, labour=self.shop_labour,
                            kibo_wants=wants, egg_priority=eggs)
         self.event_shop_locked(event, held)
+        self.event_shop_learn(self.event_shop_memory(event, conf), cards, balance)
         plan = plan_unlocked(plan_purchase(offers, balance, save=True, **plan_kwargs), cards)
         everything = plan_purchase(offers, sum(o.goods.price * max(o.left, 0) for o in offers), **plan_kwargs)
         logger.info(f'First visit to this shop, nothing is bought today. The next run will buy for {balance} points: '
@@ -251,10 +311,19 @@ class EventShop(ShopClerk, EventPage):
             return []
         # In the last days nothing is kept, not for locked goods either
         named = self.event_shop_named(goods, conf) if save else []
+        memory = self.event_shop_memory(event, conf)
+        if save and self.event_shop_waits(memory, goods, balance, conf):
+            logger.info(f'Skip grid scan: {balance} points do not pay what the event shop is saved for')
+            logger.attr('ShopPlan', 'nothing')
+            memory.save(**{**memory.data, 'points': balance})
+            return []
         bought = self.shop_trade(EVENT_SHOP_GRID, EVENT_SHOP_DIALOG, goods, balance,
                                  filter_text=self.event_shop_order(conf),
-                                 record=self.shop_codex, labour=self.shop_labour, save=save, hold=named)
+                                 record=self.shop_codex, labour=self.shop_labour, save=save, hold=named,
+                                 early=memory.known)
         self.event_shop_locked(event, self.shop_held)
+        if self.shop_read is not None:
+            self.event_shop_learn(memory, {} if bought else self.shop_read, balance)
         if bought:
             after = self.shop_balance(self.event_points)
             logger.attr('Balance', f'{balance} -> {after}, spent {spent(bought)}')

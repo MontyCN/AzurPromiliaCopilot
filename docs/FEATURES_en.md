@@ -296,7 +296,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 **Shops**
 - Visits 危机讨伐, 日渡尘影, 星轨兑换 and 闪亮奇珍 every day, each with its own switch and classes to buy.
 - Gacha tickets first, then goods with a purchase limit in the order you set.
-- 闪亮奇珍 spends at most 50,000 闪亮的硬币 a week by default (tickets not counted) and keeps 20,000. The weekly 原初水滴 is bought here with coins.
+- 闪亮奇珍 spends at most 50,000 闪亮的硬币 a week by default (tickets not counted) and keeps 20,000. The weekly 原初水滴 is bought here with coins. Goods that are sold out are remembered until their limit refreshes (daily, weekly, monthly or never), so the shop is not searched for them every day. After a change of the shop settings or an update it is read in full again.
 - The event shop (星光商店) spends the event's 流光棱片 in the order you set, and you can name goods it should buy before all others. On the first day it only lists what it will buy, so you can still change the order. It saves for the next goods it cannot pay yet, except in the last two days. If it cannot read how many of some goods are left, it buys nothing that comes after them that day. It does not wait for locked goods, unless you put them first: then it keeps the 流光棱片 and tells you once what unlocks them.
 - Never buys goods without a limit, vehicles or the 幻彩 star-link card.
 

@@ -442,6 +442,7 @@ class ShopUI(UI):
             by_name.setdefault(g.cn, []).append(g)
 
         cards = []
+        settled = []
         matched_keywords = []
         taken = {}
         for result in reading_order(names):
@@ -485,6 +486,13 @@ class ShopUI(UI):
             goods, others = match_card(keyword, candidates, price, period, left, taken)
             cards.append(ShopCard(goods=goods, button=ClickButton(card, name=f'SHOP_CARD_{goods.id}'),
                                   left=left, price=price, locked=locked, others=others))
+        for card in [card for card in cards if card.others]:
+            # both tiers of a name sold out, side by side: no doubt is left which one is
+            same = {card.goods, *card.others}
+            if same <= {c.goods for c in cards if c.left == 0 and {c.goods, *c.others} == same}:
+                settled.append(card)
+        for card in settled:
+            card.others = ()
         logger.attr(grid.name, ', '.join(str(c) for c in cards) or 'no card')
         return cards, matched_keywords
 
@@ -539,7 +547,7 @@ class ShopUI(UI):
                     return None
         return None
 
-    def shop_scan(self, grid, candidates, wanted=None, sections=None):
+    def shop_scan(self, grid, candidates, wanted=None, sections=None, enough=None):
         """
         Every card of the grid: read the view, drag on until every wanted item/section is seen or the grid stops.
 
@@ -550,6 +558,7 @@ class ShopUI(UI):
                 None for every candidate
             sections (tuple[int, ...] | list[int] | None): Ordered shop section IDs; stops once a later section
                 past the last wanted section enters view
+            enough (callable | None): (cards seen so far) -> bool, ends the scan as well
 
         Returns:
             dict[ShopGoods, ShopCard]: In the order seen
@@ -573,6 +582,7 @@ class ShopUI(UI):
         seen = {}
         stays = 0
         view_idx = 0
+        self._shop_scan_sections = passed = set()
         for _ in range(SCAN_VIEWS):
             past_wanted = False
             if stays == 0:
@@ -592,11 +602,16 @@ class ShopUI(UI):
                     if card.goods not in seen or (seen[card.goods].left < 0 <= card.left):
                         card.view = view_idx
                         seen[card.goods] = card
+                passed.update(kw.shop for kw in matched_keywords)
                 if last_section is not None:
                     past_wanted = any(section_idx.get(kw.shop, -1) > last_section for kw in matched_keywords)
             if all(goods in seen and not seen[goods].others for goods in wanted):
                 logger.info('Every goods that may be bought is seen')
                 break
+            if stays == 0 and enough is not None and enough(seen):
+                logger.info('The goods the plan buys and saves for are seen, stop scan')
+                self._shop_scan_view = view_idx
+                return seen
             if past_wanted:
                 logger.info('Reached section past wanted goods, stop scan')
                 break

@@ -326,7 +326,7 @@ class Offer:
 
 def plan_purchase(offers, balance, filter_text=FILTER_DEFAULT, steady=True, level=999, reserve=0, budget=None,
                   expensive=False, record=None, labour=LABOUR_PRIORITY, kibo_wants=None, egg_priority=None,
-                  caps=None, worth=None, save=False):
+                  caps=None, worth=None, save=False, stop=None):
     """
     Args:
         offers (list[Offer]): Goods in the shop and the purchases left
@@ -349,6 +349,7 @@ def plan_purchase(offers, balance, filter_text=FILTER_DEFAULT, steady=True, leve
             of it): items of one cap, e.g. 星脉结晶 of 500 and 2000 experience under the experience short
         save (bool): Stop at the first goods the balance does not cover and save for them, instead of spending the
             rest on what comes later: for a currency that ends before everything can be bought
+        stop (list[ShopGoods] | None): Gets the goods it saves for, they are not logged then
 
     Returns:
         list[tuple[ShopGoods, int]]: (goods, how many) in the order to buy
@@ -446,7 +447,10 @@ def plan_purchase(offers, balance, filter_text=FILTER_DEFAULT, steady=True, leve
         if save and afford < cap and price > 0:
             if count > 0:
                 counts[goods] = counts.get(goods, 0) + count
-            logger.info(f'Save for {goods.cn}({goods.id}), {price} each')
+            if stop is None:
+                logger.info(f'Save for {goods.cn}({goods.id}), {price} each')
+            else:
+                stop.append(goods)
             break
         if count <= 0:
             continue
