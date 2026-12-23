@@ -130,7 +130,7 @@ class ShinyShop(ShopClerk):
                                  sections=tuple(s.id for s in SHINY_SHOPS), reserve=reserve, budget=budget,
                                  record=self.shop_codex, labour=self.shop_labour, expensive=guide, sold=sold)
         if self.shop_read is not None:
-            memory.learn(self.shop_read, self.shop_unseen, self._shop_scan_sections)
+            memory.learn(self.shop_read, self.shop_unseen, self.shop_passed)
         capped = spent([(g, n) for g, n in bought if goods_class(g) != GACHA])
         if capped:
             week.add(capped)

@@ -54,9 +54,11 @@ RETRY_TRIES = 3
 class ShopClerk(ShopUI):
     # Locked goods the last shop_trade() kept the currency for, over all its scans
     shop_held = ()
-    # What the last shop_trade() read before it bought, None without a scan, and the goods it looked for in vain
+    # What the last shop_trade() read before it bought, None without a scan, the goods it looked for in vain, and the
+    # shops it passed
     shop_read = None
     shop_unseen = ()
+    shop_passed = ()
     _shop_scan_sections = ()
 
     def shop_balance(self, read, timeout=4):
@@ -391,6 +393,7 @@ class ShopClerk(ShopUI):
                 logger.info(f'{first.cn}({first.id}) is not on the page, or its limit is not readable')
         self.shop_read = dict(cards)
         self.shop_unseen = [g for g in looked if g not in cards]
+        self.shop_passed = set(self._shop_scan_sections)
         for goods in sold:
             # with 0 left it still tells the plan that there is a cheaper tier (cheapest_tiers())
             if goods not in cards and goods.period != 'permanent':
