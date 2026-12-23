@@ -23,7 +23,8 @@ from assets.base.popup.asset import (
 from assets.explore.asset import EXPLORE_PANEL_CHECK, MG_DRAWER_HEADER_JP
 from assets.freebies.asset import SIGNIN_CHECK
 from assets.kiboduel.asset import (
-    DUEL_FORFEIT_CHECK, DUEL_FORFEIT_CONFIRM, DUEL_GUIDE_DRAG, DUEL_GUIDE_NEXT, DUEL_GUIDE_REPLACE, DUEL_PAUSE)
+    DUEL_FORFEIT_CHECK, DUEL_FORFEIT_CONFIRM, DUEL_GUIDE_DRAG, DUEL_GUIDE_NEXT, DUEL_GUIDE_REPLACE, DUEL_LEVEL_UP,
+    DUEL_PAUSE)
 from assets.map.control.asset import MOUNT_ROULETTE_CHECK, SNACK_BAG_CHECK, SNACK_BAG_CLOSE
 from assets.story.asset import (
     STORY_AUTO, STORY_HIDE, STORY_REMIND_OFF, STORY_SKIP, STORY_SKIP_QUESTION, STORY_SUMMARY_CHECK)
@@ -121,6 +122,19 @@ class PopupHandler(ModuleBase):
         if self.appear_then_click(GET_REWARD, interval=interval):
             return True
         return self.handle_appearance(interval=interval)
+
+    def handle_duel_level_up(self, interval=2):
+        """
+        The page 新芽山谷Ⅳ 等级提升 after the quest of a region level of the kibo duels (live 12-23), its
+        点击空白处关闭 stands higher than that of other pages.
+
+        Returns:
+            bool: If clicked
+        """
+        if self.appear(DUEL_LEVEL_UP) and self.click_interval(CLICK_BLANK_CONTINUE, interval=interval):
+            logger.info('A region level of the kibo duels is open, close its page')
+            return True
+        return False
 
     def handle_appearance(self, interval=2):
         """

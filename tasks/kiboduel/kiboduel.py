@@ -517,7 +517,7 @@ class KiboDuel(DuelMaster):
         """
         before = record.left.get(master.stage)
         joined = 0
-        talked = won = pending = False
+        talked = won = pending = again = False
         self.master_skipped = self.master_won = False
         kind = self.duel_master_reach(master)
         if self.master_skip_take():
@@ -569,6 +569,10 @@ class KiboDuel(DuelMaster):
                 if pending and kind == 'duel':
                     self.master_skip_log(master, master.first)
                     pending = False
+            elif not again and not self.master_left:
+                # The row went at the tap and nothing opened (live 12-23, a minute later it did): up to him once more
+                again = True
+                kind = self.duel_master_reach(master)
             else:
                 break
         if self.master_left:

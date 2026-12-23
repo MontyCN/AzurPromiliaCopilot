@@ -230,7 +230,20 @@ class TestVisit:
     def test_stuck_talk(self):
         main = Visit(['talk'], pages={'talk': ''})
         assert main.duel_master(TERARA, DuelRecord(FakeFile())) == (False, 0)
-        assert main.calls == ['talk', 'main', 'main']
+        # Up to him a second time, not more
+        assert main.calls == ['talk', 'talk', 'main', 'main'] and len(main.walks) == 2
+
+    def test_tap_opens_nothing_once(self):
+        # Live 12-23 15:19: the row went, the world HUD stayed; the next try opened the duel
+        main = Visit(['duel', 'talk'], ['victory'])
+        tap, tries = main.master_tap, []
+
+        def first_lost(master, kind):
+            tries.append(kind)
+            return '' if len(tries) == 1 else tap(master, kind)
+        main.master_tap = first_lost
+        assert main.duel_master(TERARA, DuelRecord(FakeFile())) == (True, 1)
+        assert tries == ['duel', 'duel', 'talk'] and len(main.walks) == 2
 
     @pytest.mark.parametrize('log, reason', [
         (['家园扩建·一', '家园'], 'unstarted'), ([], 'unstarted'), ([*LISTED, '奇波对决地区等级'], 'other')])
@@ -437,7 +450,8 @@ class Screens(KiboDuel):
 
     def appear(self, button, **kwargs):
         return button.name in {'story': ('STORY_SKIP',), 'choice': ('STORY_SKIP',), 'line': ('STORY_AUTO',),
-                               'reward': ('GET_REWARD',), 'prep': ('DUEL_EDIT',)}.get(self.shown, ())
+                               'reward': ('GET_REWARD',), 'level': ('DUEL_LEVEL_UP',),
+                               'prep': ('DUEL_EDIT',)}.get(self.shown, ())
 
     def appear_then_click(self, button, interval=None):
         if self.shown == 'result' and button.name == 'DUEL_VICTORY_EXIT':
@@ -529,7 +543,17 @@ class TestPages:
 
     def test_row_goes_without_a_talk(self, monkeypatch):
         main = Screens(monkeypatch, ['row', 'hud'])
-        assert main.master_tap(TERARA, 'talk') == '' and main.master_left == ''
+        assert main.master_tap(TERARA, 'talk') == '' and main.master_left == '' and 10 <= main.now < 13
+
+    def test_page_opens_late(self, monkeypatch):
+        main = Screens(monkeypatch, ['row', *['hud'] * 16, 'prep'], row='duel')
+        assert main.master_tap(TERARA, 'duel') == 'prep' and main.taps == ['ROW']
+
+    def test_level_up(self, monkeypatch):
+        # Live 12-23: 新芽山谷 Ⅲ to Ⅳ came after the last talk, the visit ended on it as a page not known
+        main = Screens(monkeypatch, ['row', 'story', *['level'] * 80, 'hud'])
+        assert main.master_tap(TERARA, 'talk') == 'talk' and main.master_left == ''
+        assert 'CLICK_BLANK_CONTINUE' in [getattr(tap, 'name', tap) for tap in main.taps]
 
 
 class TestLog:

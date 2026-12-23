@@ -10,6 +10,7 @@ import pytest
 from alasio.base.image.imfile import image_load
 
 from module.config.config import Config
+from tasks.home.base import OCR_HOME_LEVEL
 from tasks.home.home import Home
 from tasks.home.place import (
     FIELD_SIZE, PLACE_RUN, PlaceMemory, area_holds, building_size, footprint, footprint_high, footprint_low,
@@ -228,16 +229,34 @@ class TestMemory:
 
     def test_key(self):
         memory = PlaceMemory(Config('template', task='Home'))
-        memory.check([38, 2, 4])
+        memory.check([92, 2, 92])
         memory.taken((-60.0, -9.2))
-        memory.check([38, 2, 4])
+        memory.check([92, 2, 92])
         assert memory.full
         memory.place((-26.1, 19.6), (1, 1))
-        # a field removed by hand: 5 on the hub
-        memory.check([38, 2, 5])
+        # a home level with two more fields, one of them made by hand (live 12-23, level 67): nothing came free
+        memory.check([94, 2, 92])
+        memory.check([94, 2, 93])
+        assert len(memory.full) == 2 and memory.key == [94, 2, 93]
+        # a field removed by hand
+        memory.check([94, 2, 92])
+        assert not memory.full
+        # new ground
+        memory.taken((-60.0, -9.2))
+        memory.check([94, 3, 92])
         assert not memory.full
         # what was put down is kept, the totems are found from there
         assert memory.placed == [(-26.1, 19.6, 1)]
+
+    def test_file_before_0417(self, tmp_path):
+        # home level 66 allows 92 fields, 2 were not made
+        memory = PlaceMemory('alas', folder=str(tmp_path))
+        memory.taken((-60.0, -9.2))
+        memory.file.save({'key': [66, 2, 2], 'full': {'-60,-9.2': [[2, 2]]}, 'placed': []})
+        loaded = PlaceMemory('alas', folder=str(tmp_path))
+        assert loaded.key == [92, 2, 90]
+        loaded.check([94, 2, 92])
+        assert loaded.is_full((-60.0, -9.2), (2, 2))
 
     def test_file(self, tmp_path):
         memory = PlaceMemory('alas', folder=str(tmp_path))
@@ -371,6 +390,46 @@ class TestPlaceFields:
         loaded = PlaceMemory('alas', folder=str(tmp_path))
         assert loaded.key == main.place_key(0)
         assert loaded.full
+
+    def test_search_limit(self, clock, tmp_path, layout, monkeypatch):
+        # live 12-23: a spot a minute, 224 of them, and no field fits: the run ends, the next one goes on
+        from tasks.home import scene
+        device = SimHome(clock, layout['expansion'], taken=[(-70, -50, 0, 50)])
+        folder = str(tmp_path)
+        monkeypatch.setattr(scene, 'PlaceMemory', lambda config: PlaceMemory('alas', folder=folder))
+        walks = []
+        for _ in range(2):
+            main = home(device, None, expanded=layout['expansion'] == 2, plots=2)
+            goto = main.world_goto
+
+            def walk(plane, spot, threshold=None, goto=goto):
+                clock.tick(60)
+                return goto(plane, spot, threshold)
+
+            main.world_goto = walk
+            device.walks = []
+            start = clock.now
+            assert main.build() == 0
+            assert 240 <= clock.now - start < 330
+            walks.append(list(device.walks))
+        # the first walk of a run is the look at the 快捷栏, the others look for fields
+        first, second = walks[0][1:], walks[1][1:]
+        assert len(first) == len(second) == 3
+        assert not set(first) & set(second)
+
+    def test_level_up(self, clock, tmp_path, layout, monkeypatch):
+        # between the level up and the next receipt the hub counts fields the level known does not allow
+        device = SimHome(clock, layout['expansion'], taken=layout['taken'])
+        main = home(device, PlaceMemory('alas', folder=str(tmp_path)), level=66, plots=2)
+        main.home_level_up = True
+        assert main.build() == 0 and not device.walks
+        before = main.config.HomePlots.Total
+        main.record_places()
+        assert main.config.HomePlots.Total == before
+        monkeypatch.setattr(OCR_HOME_LEVEL, 'ocr_single_line', lambda _: 67)
+        main.record_home_level()
+        assert (main.config.HomePlots.Value, main.config.HomePlots.Total) == (92, 94)
+        assert not main.home_level_up
 
 
 # Like the homestead of this account in December 2026: the owner's mines, pots and fields all round the spawn in both

@@ -478,6 +478,8 @@ class UI(RescueHandler):
             return True
         if self.handle_reward():
             return True
+        if self.handle_duel_level_up():
+            return True
         # Opens by itself on the first login after the daily reset
         if self.handle_signin():
             return True
