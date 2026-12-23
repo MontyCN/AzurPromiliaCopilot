@@ -110,7 +110,8 @@ def random_rectangle_vector(vector, box, padding=10):
     """
     Place a drag of `vector` at a random place of `box`, both ends inside it
     (SRC module/base/utils/utils.py:72 random_rectangle_vector_opted, without its white and black lists).
-    A vector longer than the box is cut to the box.
+    A vector longer than the box is cut to the box. A box too narrow for the padding, like the gap between two cards, is
+    met in its middle.
 
     Args:
         vector (tuple): (x, y) from the start to the end
@@ -124,7 +125,7 @@ def random_rectangle_vector(vector, box, padding=10):
     x1, y1, x2, y2 = box
     low = np.array([x1 + padding, y1 + padding], dtype=float)
     high = np.array([x2 - padding, y2 - padding], dtype=float)
-    high = np.maximum(high, low)
+    low, high = np.where(high < low, (low + high) / 2, low), np.where(high < low, (low + high) / 2, high)
     # Starts from which the end is still inside the box
     start_low = np.maximum(low, low - vector)
     start_high = np.minimum(high, high - vector)

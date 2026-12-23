@@ -30,7 +30,7 @@ SHINY_TAB_TOP = ClickButton((80, 150, 146, 220), name='SHINY_TAB_TOP')
 SHINY_GRID = CardGrid(
     'SHINY_GRID', area=(195, 120, 1215, 690),
     drag=DragList('SHINY_GRID', area=(195, 120, 1215, 690), direction='down', drag_vector=(0.45, 0.55),
-                  drag_area=(358, 160, 371, 650)),
+                  drag_area=(358, 160, 371, 650), close=SHOP_DIALOG_CLOSE),
     countdown=False)
 # The dialog of a card: [coin] price, the struck-through price before the discount, | 购买 (ShopClerk.shop_dialog_price)
 SHINY_DIALOG = ShopDialog(

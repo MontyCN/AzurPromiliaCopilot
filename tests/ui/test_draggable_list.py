@@ -1,15 +1,24 @@
 import collections
+import importlib
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
 
 from alasio.base.image.imfile import image_load
 
+from assets.freebies.asset import SHOP_DIALOG_CLOSE
 from module.base.base import ModuleBase
 from module.config.config import Config
+from module.device import control
 from module.device.control import drag_wait, insert_swipe
 from module.device.device import StuckAndClickMixin
+from module.exception import GameStuckError
 from module.ui.draggable_list import DragList, view_shift
+from tasks.event.shop import EVENT_SHOP_GRID
+from tasks.shop.mall import MALL_GRID
+from tasks.shop.shiny import SHINY_GRID
 from tests.sim import SimDevice, SimList
 
 VIEW = (600, 120, 1000, 560)
@@ -51,6 +60,25 @@ class TestDrag:
             assert 360 <= x1 <= 376 and 360 <= x2 <= 376
             assert 250 <= min(y1, y2) and max(y1, y2) <= 590
             assert 0.5 * 440 - 1 <= y1 - y2 <= 0.6 * 440 + 1
+
+    @pytest.mark.parametrize('module, name', [
+        ('tasks.shop.shiny', 'SHINY_GRID'), ('tasks.shop.mall', 'MALL_GRID'), ('tasks.shop.special', 'SPECIAL_GRID'),
+        ('tasks.event.shop', 'EVENT_SHOP_GRID'), ('tasks.home.seed_shop', 'SHOP_LIST'),
+        ('tasks.bag.bag', 'OPTION_LIST'), ('tasks.event.page', 'EVENT_TABS')])
+    @pytest.mark.parametrize('slow', [False, True])
+    def test_finger_stays_in_the_gap(self, monkeypatch, module, name, slow):
+        """Beside the gap are cards: a lost drag that ends on one opens it (闪亮奇珍, JP, live 12-23)"""
+        rows = getattr(importlib.import_module(module), name)
+        rows = getattr(rows, 'drag', rows) if not isinstance(rows, DragList) else rows
+        ends = []
+        monkeypatch.setattr(control, 'insert_swipe', lambda p0, p3, speed: ends.extend([p0, p3]) or [p0, p3])
+        device = SimpleNamespace(touch=MagicMock())
+        x1, y1, x2, y2 = rows.drag_area
+        for i in range(200):
+            p1, p2 = rows.drag_points(forward=bool(i % 2))
+            control.Control.drag_maatouch(device, p1, p2, point_random=rows.point_random, slow=slow)
+        ends = np.array(ends)
+        assert (ends >= (x1, y1)).all() and (ends <= (x2, y2)).all()
 
     def test_horizontal(self):
         rows = DragList('STRIP', area=(100, 500, 1100, 600), direction='right')
@@ -140,7 +168,7 @@ class TestSlow:
         return DragList('LIST', area=VIEW, drag_vector=(0.65, 0.75))
 
     def said(self):
-        return sum('took a slow one' in str(line) for line in self.lines)
+        return sum('missed a drag, slow' in str(line) for line in self.lines)
 
     def test_middle(self, clock, rows):
         device = DeafList(clock, view=VIEW)
@@ -375,6 +403,89 @@ class CreepingList(LivelyList):
         SimList.on_drag(self, p1, p2)
         # On the way the finger went
         self.left = tuple(px if p1[1] > p2[1] else -px for px in self.creep)
+
+
+class CardList(SimList):
+    """The game takes the drags of the numbers `taps` for a tap on a card, whose dialog comes some looks later"""
+    taps = ()
+    late = 0
+    looks = 0
+    opened = False
+    closes = True
+
+    def __init__(self, *args, **kwargs):
+        self.dialog = image_load('collection/freebies/shop_dialog_free_pack.webp')
+        super().__init__(*args, **kwargs)
+
+    def render(self):
+        if self.opened and self.looks:
+            self.looks -= 1
+        elif self.opened:
+            return self.dialog
+        return super().render()
+
+    def on_drag(self, p1, p2):
+        assert not self.opened or self.looks, 'a drag over an open card'
+        if len(self.drags) - 1 in self.taps:
+            self.opened, self.looks = True, self.late
+        else:
+            super().on_drag(p1, p2)
+
+    def on_click(self, button):
+        assert str(button) == 'SHOP_DIALOG_CLOSE', button
+        self.opened = not self.closes
+
+
+class TestTap:
+    def list(self, clock, taps, late=0, offset=0):
+        device = CardList(clock, view=VIEW, slop=0)
+        device.taps, device.late, device.offset = taps, late, offset
+        main = module(device)
+        main.device.screenshot()
+        return device, main, DragList('LIST', area=VIEW, drag_vector=(0.65, 0.75), close=SHOP_DIALOG_CLOSE)
+
+    @pytest.mark.parametrize('late', [0, 1, 2, 3])
+    @pytest.mark.parametrize('taps', [(0,), (0, 1)])
+    def test_drag_is_done_again(self, clock, taps, late):
+        device, main, rows = self.list(clock, taps, late)
+        rows.offset = 0
+        assert rows.drag(main)
+        assert not device.opened and len(device.clicks) == len(taps) and len(device.drags) == len(taps) + 1
+        # The card on screen was no view of the list
+        assert rows.offset == device.offset > 0 and rows.unseen == 0 and rows.is_slow()
+
+    @pytest.mark.parametrize('taps', [(0,), (1,), (0, 1), (2,)])
+    def test_at_the_end(self, clock, taps):
+        device, main, rows = self.list(clock, taps, offset=1160)
+        for _ in range(2):
+            assert not rows.drag(main)
+        assert not device.opened and device.offset == device.max_offset and len(device.clicks) == len(taps)
+
+    @pytest.mark.parametrize('tap', range(8))
+    def test_whole_list(self, clock, tap):
+        device, main, rows = self.list(clock, (tap,), late=2)
+        assert rows.insight(main, find=lambda: None) is None
+        assert device.offset == device.max_offset and not device.opened
+
+    def test_card_comes_after_the_wait(self, clock):
+        device, main, rows = self.list(clock, (1,), late=9, offset=1160)
+        assert not rows.drag(main)
+        assert device.opened
+        main.device.screenshot()
+        # Closed before the next drag
+        for _ in main.loop(timeout=3):
+            pass
+        assert not rows.drag(main) and not device.opened
+
+    def test_does_not_close(self, clock):
+        device, main, rows = self.list(clock, (0,))
+        device.closes = False
+        with pytest.raises(GameStuckError):
+            rows.drag(main)
+
+    def test_lists_of_the_shops(self):
+        for grid in (SHINY_GRID, MALL_GRID, EVENT_SHOP_GRID):
+            assert grid.drag.close is SHOP_DIALOG_CLOSE
 
 
 class HangingList(LivelyList):

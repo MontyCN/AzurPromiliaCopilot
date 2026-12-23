@@ -134,7 +134,7 @@ MALL_SHOP_TAB = {Shop_502: '资源交换', Shop_504: '资源交换', Shop_401: '
 MALL_GRID = CardGrid(
     'MALL_GRID', area=(430, 140, 1232, 625),
     drag=DragList('MALL_GRID', area=(430, 140, 1232, 625), direction='right', drag_vector=(0.5, 0.65),
-                  drag_area=(450, 378, 1210, 388)))
+                  drag_area=(450, 378, 1210, 388), close=SHOP_DIALOG_CLOSE))
 # The dialog of a card: name, countdown, 本期限购, MIN - n + MAX, [icon] price | 兑换 (ShopClerk.shop_dialog_price)
 MALL_DIALOG = ShopDialog(
     name='MALL_DIALOG',

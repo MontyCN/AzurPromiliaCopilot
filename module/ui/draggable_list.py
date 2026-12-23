@@ -14,6 +14,7 @@ from alasio.logger import logger
 
 from module.base.button import ClickButton, get_button
 from module.device.control import random_rectangle_vector
+from module.exception import GameStuckError
 
 # px, a finger that goes less is a tap for some lists
 MOVE_MIN = 40
@@ -21,6 +22,8 @@ REVERSE = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}
 # A list creeps on for 1.5 to 2.4 s after the finger lifts (live 2026-12-23, 建筑管理: 17, 5, 1 px from look to look).
 # It counts as still once two looks are this close, what is left of the way is less than that
 VIEW_STILL_PX = 6
+# Drags of one call that open a card before it goes on as a drag without effect
+DRAG_TAPS = 3
 # How alike the edges of two views are at the right distance. Frames of the lists of the script, CN and JP: 0.58 and
 # more at one place, minutes apart and with buildings at work in the picture, 0.14 and less at another place unless some
 # whole rows away
@@ -104,7 +107,7 @@ class DragList:
     # takes 0.5 s more a drag, a missed one costs 1.8 s: worth it only while the host is busy
     slow = Timer(1800)
 
-    def __init__(self, name, area, direction='down', drag_vector=None, drag_area=None):
+    def __init__(self, name, area, direction='down', drag_vector=None, drag_area=None, close=None):
         """
         Args:
             name (str):
@@ -116,6 +119,8 @@ class DragList:
                 default `DragList.drag_vector`. Shorter to keep the rows of one view in the next
             drag_area (tuple): Where the finger goes, for lists that do not move from anywhere: e.g. between two
                 columns of cards, where a drag that starts on a card does not move the list
+            close (Asset): X of the dialog a card opens on a tap. A drag that the game took for a tap is done again
+                once the dialog is closed
         """
         if isinstance(area, (tuple, list)):
             area = tuple(int(v) for v in area)
@@ -130,6 +135,11 @@ class DragList:
         if drag_vector is not None:
             self.drag_vector = drag_vector
         self.drag_area = tuple(drag_area) if drag_area is not None else area
+        self.close = close
+        # Both ends of a drag stay in drag_area: beside a gap of 13 px is a card, a lost drag that ends there taps it
+        # (闪亮奇珍 on JP, 2026-12-23: the purchase card of a recipe opened)
+        x, y = (int(np.clip((self.drag_area[i + 2] - self.drag_area[i]) // 2 - 3, 0, 10)) for i in (0, 1))
+        self.point_random = (-x, -y, x, y)
         # Where the view is, in px from where the caller set it to 0 (the start of the list, when its page opens): every
         # drag is measured from then on. None if it is not known, a list whose place nobody asks for is not measured
         self.offset = None
@@ -210,6 +220,39 @@ class DragList:
             return False
         return True
 
+    def learn_slow(self):
+        """
+        The game missed a drag of this list
+        """
+        if not self.is_slow():
+            logger.info(f'{self} missed a drag, slow drags in all lists for 30 min')
+        DragList.slow.reset()
+
+    def close_card(self, main):
+        """
+        Closes a card that a drag opened, with its X.
+
+        Args:
+            main (ModuleBase):
+
+        Returns:
+            bool: If one was open. The list is on screen again
+
+        Raises:
+            GameStuckError: If it does not close
+        """
+        if self.close is None or not main.appear(self.close):
+            return False
+        logger.warning(f'{self}: a drag was taken for a tap and opened a card, close it')
+        for _ in main.loop(timeout=20):
+            if not main.appear(self.close):
+                break
+            main.click_interval(self.close, interval=2)
+        else:
+            raise GameStuckError(f'The card opened from {self} does not close')
+        self.wait_until_still(main)
+        return True
+
     def _drag_or_slow(self, main, points):
         """
         Args:
@@ -230,9 +273,7 @@ class DragList:
         moved = self._drag(main, *points(), slow=True)
         # A picture that only changed is no move, it tells nothing of the device
         if moved is not None and self.unseen == unseen:
-            if not slow:
-                logger.info(f'{self} missed a drag and took a slow one, slow drags in all lists for 30 min')
-            DragList.slow.reset()
+            self.learn_slow()
         return moved
 
     def _drag(self, main, p1, p2, slow=False):
@@ -241,12 +282,19 @@ class DragList:
             int | None: px the list went on, negative if back; 0 if it moved and its place is not known, None if it did
                 not move
         """
-        before = main.image_crop(self.area)
         name = f'{self.name}_DRAG'
-        main.device.drag(p1, p2, name=name, slow=slow)
-        # Nothing moved yet: the picture may lag behind the finger, up to 2 s on a busy host and more than two looks (JP
-        # and CN cloud, 2026-12-23). A drag on top of one that is only late would skip a view
-        self.wait_until_still(main, before, late=Timer(0.8, count=3))
+        # One the last drag opened, come late
+        self.close_card(main)
+        before = main.image_crop(self.area)
+        for _ in range(DRAG_TAPS):
+            main.device.drag(p1, p2, point_random=self.point_random, name=name, slow=slow)
+            # Nothing moved yet: the picture may lag behind the finger, up to 2 s on a busy host and more than two looks
+            # (JP and CN cloud, 2026-12-23). A drag on top of one that is only late would skip a view
+            self.wait_until_still(main, before, late=Timer(0.8, count=3))
+            if not self.close_card(main):
+                break
+            self.learn_slow()
+            slow = True
         after = main.image_crop(self.area)
         # Moved by whole rows of one height a list looks much like it did: 0.61 in 神奇动物商店, 0.69 in 祖灵战歌, and
         # 0.75 is what buildings at work leave of a list at rest. So it did not move only if no distance the finger can
