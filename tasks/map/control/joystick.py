@@ -167,6 +167,28 @@ class Joystick:
         self.point = None
         self.device.stuck_record_clear()
 
+    def push(self, bearing, seconds, run=False):
+        """
+        One push towards a bearing and up again, timed by the touch itself: no frame is waited for in between, on a
+        slow host the next one can be seconds away
+
+        Args:
+            bearing (float): World bearing, degrees
+            seconds (float):
+            run (bool):
+        """
+        self.release()
+        logger.info(f'Joystick push {bearing:.0f} for {seconds:.1f}s, run={run}')
+        self.camera_drag.moved()
+        radius = RADIUS_RUN if run else RADIUS_WALK
+        builder = self._builder(CONTACT_JOYSTICK)
+        builder.down(*JOYSTICK_CENTER).commit().wait(30)
+        for scale in (0.35, 0.7, 1.0):
+            builder.move(*angle_to_point(self.screen_angle(bearing), scale * radius)).commit().wait(15)
+        builder.wait(int(seconds * 1000)).up().commit()
+        builder.send()
+        self.device.stuck_record_clear()
+
     def hold(self, bearing, seconds, run=False):
         """
         Walk towards a bearing for some seconds, then stop
