@@ -22,6 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from alasio.logger import logger
 
+from module.base.imread import imwrite
 from tasks.explore.collectibles import (
     COLLECTIBLE_EXPLORE_EXP,
     COLLECTIBLE_PLANES,
@@ -371,7 +372,7 @@ def export_explore_report(
             summary['planes'][str(pid)] = rep.to_dict()
             continue
         png_path = os.path.join(out_dir, f'{config_name}_{pid}.png')
-        cv2.imwrite(png_path, cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+        imwrite(png_path, cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
         summary['planes'][str(pid)] = rep.to_dict()
         summary['files'][str(pid)] = png_path
         logger.info(f'ExploreReport: wrote {png_path} ({rep.name} core {rep.core_done}/{rep.core_total})')

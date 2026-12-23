@@ -179,4 +179,4 @@ jobs:
         env:
           APC_RUN_WINDOWS_BROWSER_SMOKE: '1'
         run: |
-          .venv\Scripts\python.exe -m pytest -v -s tests/device/test_cloud_web.py tests/device/test_cloud_login_api.py tests/device/test_windows_cloud_smoke.py
+          .venv\Scripts\python.exe -m pytest -v -s tests/base/test_imread.py tests/device/test_cloud_web.py tests/device/test_cloud_login_api.py tests/device/test_windows_cloud_smoke.py

@@ -19,6 +19,7 @@ import numpy as np
 
 from alasio.ext import env
 
+from module.base.imread import imread
 from module.ocr.ocr import Digit
 from tasks.map.resource.const import MINIMAP_CENTER, MINIMAP_CENTER_OFFSET, MINIMAP_RADIUS
 from tasks.story.keywords import QuestType
@@ -118,7 +119,7 @@ class MarkerIcon:
     _cache = {}
 
     def __init__(self, file):
-        data = cv2.imread(f'{env.PROJECT_ROOT}/{file}', cv2.IMREAD_UNCHANGED)
+        data = imread(f'{env.PROJECT_ROOT}/{file}', cv2.IMREAD_UNCHANGED)
         if data is None:
             raise FileNotFoundError(file)
         self.templates = []
@@ -304,7 +305,7 @@ class MinimapStar:
 
 @lru_cache(maxsize=1)
 def minimap_star_template():
-    data = cv2.imread(f'{env.PROJECT_ROOT}/{MINIMAP_STAR_FILE}')
+    data = imread(f'{env.PROJECT_ROOT}/{MINIMAP_STAR_FILE}')
     if data is None:
         raise FileNotFoundError(MINIMAP_STAR_FILE)
     return data.min(axis=2).astype(np.float32)

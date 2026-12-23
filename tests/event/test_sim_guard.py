@@ -538,7 +538,7 @@ class TestGuide:
         assert main.sim_sells_for_coins('shop', (560, 250, 572, 262), text=True)
 
     def look(self, main, monkeypatch, text, times):
-        monkeypatch.setattr(run, 'read_guide', lambda image: (text, (420, 470, 432, 482)))
+        monkeypatch.setattr(run, 'read_guide', lambda image, **_: (text, (420, 470, 432, 482)))
         monkeypatch.setattr(main, 'handle_guide_bubble', lambda: False)
         for _ in range(times):
             assert main.handle_sim_guide()

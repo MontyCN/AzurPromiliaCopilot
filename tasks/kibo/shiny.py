@@ -25,21 +25,50 @@ Odds from the client data (pet.petDailyRefreshProb / petOnceRefreshProb, pet_spe
 import difflib
 import re
 import time
+from dataclasses import replace
 
 import cv2
 import numpy as np
 from alasio.logger import logger
 
+from module.base.lang import game_lang
 from module.base.words import has_any_word
 from module.config.config_file import ConfigFile
 from module.ocr.ocr import Ocr
 from tasks.kibo.keywords.ordinary import ORDINARY_GROUPS
+from tasks.kibo.plate import plate_icon, plate_scale
 
 # CN words of the special variants, has_any_word() matches their JP words too
 SHINY_WORDS = ('异色', '闪光', '星彩', '珍迹')
 # The name line under the icon of a wild kibo plate, from the icon centre (measured on 小浮蝶 plates at 5-25 m:
 # 「Lv.27」left of the icon, the name centred below it, 8 px glyphs). Wide enough for「异色小浮蝶」
 PLATE_NAME_OFFSET = (-64, 5, 30, 20)
+# For plate_species(), px on a plate of normal size from its icon. The plate with room for a tag before the name, and
+# the rows of the name in it
+NAME_AREA = (-66, -14, 28, 20)
+NAME_ROWS = (5, 18)
+# Where the icon is: radius, and the share of white from which on something is there (.10-.27 with an icon). The ring
+# around it
+NAME_CARD = 7
+NAME_CARD_WHITE = .06
+NAME_RING = 10
+# Middle of the name: that of 「Lv.N」, or that of 「Lv.N」 and the icon. How far it may be off: a hidden tag moves it
+# by one glyph. 75 plates of 12-23: up to 1.6
+NAME_MIDDLE = {False: -18.8, True: -13.7}
+NAME_OFF = 2.2
+# JP, 130 plates of 12-23: with the icon .1 to 2.6 farther left. None without it was seen, so none of those is sure. A
+# tag has three glyphs, hidden it moves the name by 9
+NAME_MIDDLE_JP = {True: -14.9}
+# Width of a glyph, and how much a line may be off the name read. The same plates: 19.3-24.3 for three glyphs, 35.3-41.3
+# for five
+NAME_GLYPH = 7.5
+NAME_GLYPH_JP = 6.5
+NAME_WIDE = 3.
+# The name is white, whatever shines through: difference of the channels
+NAME_COLOUR = 70
+# How much the plate is enlarged, and the widest gap between two glyphs then
+NAME_ZOOM = 3
+NAME_GAP = 14
 # KiboSpecies ids whose 闪光 variant has a name of its own (pet.nameSp, second entry): 小浮蝶 浮蝶 幻蝶 森彩灵蝶. Only
 # for these a plain name means a plain kibo
 FLASH_NAMED = frozenset({500043, 500044, 500045, 500185})
@@ -112,6 +141,103 @@ def plate_name(image, plate):
         return ''
     plate.name = Ocr(area, name='OCR_PLATE_NAME').ocr_single_line(image).strip()
     return plate.name
+
+
+def _name_line(image, plate):
+    """
+    The name line of a plate enlarged, its glyphs are 8 px high on a far one and read badly as they are.
+
+    Returns:
+        tuple[tuple, float, float]: Where the glyphs of the line are on the screen, their width, and how far their
+            middle is off the middle of a plate, both on a plate of normal size
+        str: Why there is none: no glyphs, or the icon or the colour of the name is not that of an ordinary kibo
+    """
+    x, y = plate.icon
+    left, top, right, bottom = (int(round(d * plate.scale)) for d in NAME_AREA)
+    if x + left < 0 or y + top < 0 or x + right > image.shape[1] or y + bottom > image.shape[0]:
+        return 'edge'
+    size = [(NAME_AREA[i + 2] - NAME_AREA[i]) * NAME_ZOOM for i in (0, 1)]
+    area = cv2.resize(np.ascontiguousarray(image[y + top:y + bottom, x + left:x + right]), size,
+                      interpolation=cv2.INTER_CUBIC)
+    luma = cv2.cvtColor(area, cv2.COLOR_RGB2GRAY)
+    rows, columns = np.ogrid[:size[1], :size[0]]
+    from_icon = np.hypot(columns / NAME_ZOOM + NAME_AREA[0], rows / NAME_ZOOM + NAME_AREA[1])
+    icon = plate_icon(image, plate)
+    if not icon and (luma[from_icon < NAME_CARD] > 170).mean() >= NAME_CARD_WHITE:
+        # No icon, and not nothing either: a light on a leaf in front of the plate
+        return 'icon'
+    middle = (NAME_MIDDLE_JP if game_lang() == 'jp' else NAME_MIDDLE).get(icon)
+    if middle is None:
+        return 'icon'
+    # White strokes on whatever is behind them, without the ring of the icon
+    glyphs = (cv2.morphologyEx(luma, cv2.MORPH_TOPHAT, np.ones((15, 15), np.uint8)) > 45) & (luma > 150)
+    glyphs[from_icon < NAME_RING] = False
+    line = slice(*((row - NAME_AREA[1]) * NAME_ZOOM for row in NAME_ROWS))
+    columns = np.where(glyphs[line].sum(axis=0) >= 2)[0]
+    if not len(columns):
+        return 'no name'
+    centre = (middle - NAME_AREA[0]) * NAME_ZOOM
+    runs = np.split(columns, np.where(np.diff(columns) > NAME_GAP)[0] + 1)
+    first, last = min(runs, key=lambda r: max(r[0] - centre, centre - r[-1], 0))[[0, -1]]
+    strokes = area[line, first:last + 1][glyphs[line, first:last + 1]].astype(int)
+    if np.median(strokes.max(axis=1) - strokes.min(axis=1)) > NAME_COLOUR:
+        return 'colour'
+    box = [int(round(value / NAME_ZOOM * plate.scale)) for value in (first - 6, line.start, last + 7, line.stop)]
+    box = (x + left + max(box[0], 0), y + top + box[1], x + left + box[2], y + top + box[3])
+    return box, (last - first + 1) / NAME_ZOOM, ((first + last) / 2 - centre) / NAME_ZOOM
+
+
+class OcrPlateSpecies(Ocr):
+    def __init__(self, area, scale):
+        super().__init__(area, name='OCR_PLATE_SPECIES')
+        self.zoom = NAME_ZOOM / scale
+
+    def pre_process(self, image):
+        return cv2.resize(image, None, fx=self.zoom, fy=self.zoom, interpolation=cv2.INTER_CUBIC)
+
+
+def plate_reading(image, plate, names):
+    """
+    The species of a plate that surely names an ordinary kibo. A name stands in the middle of its plate, so 「异色」 or
+    「星彩」 before it makes the line two glyphs wider, and one glyph off the middle if something hides them: the line
+    has to be as wide as the name and in the middle, and the name read whole. One character of three may be misread if
+    no other species is as close.
+
+    Args:
+        image: Screenshot, RGB
+        plate (KiboPlate):
+        names (dict[str, int]): {name: species id} of every species
+
+    Returns:
+        tuple[int, str, str]: KiboSpecies id, 0 if it is not sure, the text read, and why it is not sure: 'size',
+            'edge', 'icon', 'no name', 'colour', 'text' or 'place', '' if it is
+    """
+    from tasks.explore.minigames.camp_labels import name_of
+    scale = plate_scale(image, plate)
+    if not scale:
+        return 0, '', 'size'
+    plate = replace(plate, scale=scale)
+    found = _name_line(image, plate)
+    if isinstance(found, str):
+        return 0, '', found
+    box, width, off = found
+    text = OcrPlateSpecies(box, plate.scale).ocr_single_line(image).strip()
+    species = name_of(text, names, names)
+    if species is None:
+        return 0, text, 'text'
+    glyph = NAME_GLYPH_JP if game_lang() == 'jp' else NAME_GLYPH
+    if abs(off) > NAME_OFF or abs(width - len(text) * glyph) > NAME_WIDE:
+        logger.info(f'Plate {text}: {width:.0f} wide, {off:+.0f} off the middle, something may stand before the name')
+        return 0, text, 'place'
+    return species, text, ''
+
+
+def plate_species(image, plate, names):
+    """
+    Returns:
+        int: KiboSpecies id of plate_reading()
+    """
+    return plate_reading(image, plate, names)[0]
 
 
 def is_kibo_name(name):

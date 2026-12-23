@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 from alasio.testing.screenshot import image
 
@@ -10,6 +11,16 @@ from tests.jp_util import jp, jp_only
 
 
 class TestMainPageAndRecovery:
+    @image('base/world_day.webp')
+    def test_black_screen_is_not_read(self, main: UI, monkeypatch):
+        """The line with the latency and the UID stays bright on a black loading screen"""
+        frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+        frame[700:712, 20:230:6] = 230
+        main.device.set_image(frame)
+        monkeypatch.setattr(popup_mod.OCR_CLICK_BLANK, 'ocr_single_line', lambda _: pytest.fail('read a black screen'))
+        main.click_blank_timer.clear()
+        assert main.handle_click_blank() is False
+
     @image('stroll/scan_glow_ride.webp')
     def test_is_in_main_recognizes_canopy_and_scan_glow(self, main: UI):
         # MAIN_GOTO_MENU luma drops to ~0.79 under active scan glow / purple canopies while MAIN_CHAT stays >0.91

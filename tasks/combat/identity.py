@@ -16,6 +16,7 @@ from functools import lru_cache
 import cv2
 import numpy as np
 
+from module.base.imread import imread
 from tasks.combat.keywords import CharacterKit
 
 # Both female (199001) and male (199002) protagonists (`星临者`) share identical combat skill icons
@@ -53,7 +54,7 @@ def icon_glyph(path):
     Returns:
         np.ndarray: The bright glyph of the icon, 255 where lit
     """
-    icon = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+    icon = imread(path, cv2.IMREAD_UNCHANGED)
     gray = cv2.cvtColor(icon[..., :3], cv2.COLOR_BGR2GRAY).astype(np.float32)
     alpha = icon[..., 3].astype(np.float32) / 255 if icon.shape[2] == 4 else np.ones(gray.shape, np.float32)
     return ((gray * alpha) > 150).astype(np.uint8) * 255

@@ -6,7 +6,9 @@ and the texts are read in boxes that hold both.
 import re
 from dataclasses import dataclass
 
+import cv2
 import numpy as np
+from alasio.base.image.imfile import crop
 from alasio.logger import logger
 
 from assets.combat.finish.asset import DEFEAT_CHECK
@@ -88,6 +90,9 @@ OCR_SIM_GAUGES = {
 }
 SIM_TRAIN_MOOD_AREA = (905, 60, 960, 84)
 OCR_SIM_TRAIN_STAMINA = Ocr((815, 58, 918, 86), name='OCR_SIM_TRAIN_STAMINA')
+
+# The panel of an event, for the teal frame of a guide: 440 x 70 with 4,700 to 5,300 pixels, 0 to 6 without a guide
+SIM_LIT_AREA = (770, 0, 1262, 720)
 
 # Outing map
 OCR_SIM_POINTS = Ocr((1085, 60, 1260, 90), name='OCR_SIM_POINTS')
@@ -288,6 +293,24 @@ class SimPage:
             return 'hub'
         return ''
 
+    def sim_lit_button(self):
+        """
+        A guide on the panel of an event leaves the panel bright and puts a teal frame around the only button that
+        reacts. Its star lies on the text of the panel, read_guide does not find it there.
+
+        Returns:
+            tuple[int, int, int, int] | None: Area of that button
+        """
+        x, y = SIM_LIT_AREA[:2]
+        r, g, b = cv2.split(crop(self.device.image, SIM_LIT_AREA, copy=False).astype(np.int16))
+        teal = (g - r >= 20) & (b - r >= 20) & (g >= 170) & (g >= b - 14)
+        count, _, stats, _ = cv2.connectedComponentsWithStats(teal.astype(np.uint8), connectivity=8)
+        for left, top, width, height, size in stats[1:count].tolist():
+            if width >= 400 and 50 <= height <= 110 and size >= 3000:
+                # Without the glow
+                return x + left + 30, y + top + 18, x + left + width - 30, y + top + height - 18
+        return None
+
     def is_sim_trial_team(self):
         """
         The mark of the page is thin and lies on the blurred world, a bright place takes its score to 0.8. The start
@@ -375,21 +398,27 @@ class SimPage:
         m = re.search(r'\d', self.sim_layout(OCR_SIM_DAYS).ocr_single_line(self.device.image))
         return int(m[0]) if m and int(m[0]) <= max(self.sim.days) else None
 
-    def sim_read_actions(self):
-        pattern = r'(\d)\s*/\s*\d'
-        m = re.search(pattern, SIM_DIGITS.read(self.device.image, OCR_SIM_ACTIONS.area)) \
-            or re.search(pattern, OCR_SIM_ACTIONS.ocr_single_line(self.device.image))
+    def sim_read_counter(self, ocr):
+        """
+        Returns:
+            int | None: What is left of a counter such as 「2/3」
+        """
+        # The total does not matter and is not always a glyph that is known. OCR takes the slash for a 1
+        m = re.search(r'(\d)/[\d?]', SIM_DIGITS.read(self.device.image, ocr.area))
+        if not m:
+            text = ocr.ocr_single_line(self.device.image)
+            m = re.search(r'(\d)\s*/\s*\d', text) or re.search(r'(\d)\s*1\s*\d', text)
         return int(m[1]) if m else None
+
+    def sim_read_actions(self):
+        return self.sim_read_counter(OCR_SIM_ACTIONS)
 
     def sim_read_points(self):
         """
         Returns:
             int | None: Outing points left today
         """
-        pattern = r'(\d)\s*/\s*\d'
-        m = re.search(pattern, SIM_DIGITS.read(self.device.image, OCR_SIM_POINTS.area)) \
-            or re.search(pattern, OCR_SIM_POINTS.ocr_single_line(self.device.image))
-        return int(m[1]) if m else None
+        return self.sim_read_counter(OCR_SIM_POINTS)
 
     def sim_read_money(self):
         text = SIM_DIGITS.read(self.device.image, OCR_SIM_MONEY.area, height=(8, 20))

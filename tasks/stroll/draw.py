@@ -9,6 +9,7 @@ the ground not swept by reason.
 import cv2
 import numpy as np
 
+from module.base.imread import imwrite
 from tasks.map.keywords import Teleport
 from tasks.map.resource.resource import load_map
 from tasks.stroll.ground import FOG, GATED, MISSED, NO_LANDING, account_reach, map_ground
@@ -147,4 +148,4 @@ def draw_plan(plan, teleports, swept=None, track=None, scans=None):
 def save_image(image, file):
     import os
     os.makedirs(os.path.dirname(file) or '.', exist_ok=True)
-    cv2.imwrite(file, cv2.cvtColor(image, cv2.COLOR_RGB2BGR))
+    imwrite(file, cv2.cvtColor(image, cv2.COLOR_RGB2BGR))

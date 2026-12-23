@@ -26,23 +26,28 @@ class Place(SpecialKiboCatch):
         flipped (range): Readings of the view cone that are the wrong way round
         icon (str): 'always', 'riding' or '' for its figure on the minimap
         way_up (bool): If there is a way to the level it is on
+        low (int): Px the view is too low by, after an aim
+        hidden (int): Looks at the minimap until her place is found again
     """
 
-    def __init__(self, kibo, camera=321., flipped=(), icon='', way_up=True, there=True):
+    def __init__(self, kibo, camera=321., flipped=(), icon='', way_up=True, there=True, low=0, hidden=0):
         super().__init__(Config('template'), device=SimpleNamespace(
             image=np.zeros((720, 1280, 3), np.uint8), screenshot=lambda: None))
         self.kibo, self.view, self.flipped, self.icon, self.way_up = kibo, camera, flipped, icon, way_up
-        self.there = there
+        self.there, self.low, self.hidden = there, low, hidden
         self.at, self.up, self.riding, self.cones = (100., 100.), 0., False, 0
         self.map_camera = camera
         self.__dict__['minimap'] = SimpleNamespace(plane=101000, position=self.at, update=self.cone)
+        if hidden:
+            self.minimap.position = None
         self.__dict__['joystick'] = SimpleNamespace(camera_turn=self.turn, camera_rest=lambda: None)
         self.walks, self.reports = [], []
 
     def cone(self, image, **kwargs):
         self.cones += 1
-        self.minimap.position = self.at
-        return SimpleNamespace(position=self.at, camera=(self.view + 180 * (self.cones in self.flipped)) % 360)
+        self.minimap.position = self.at if self.cones > self.hidden else None
+        return SimpleNamespace(position=self.minimap.position,
+                               camera=(self.view + 180 * (self.cones in self.flipped)) % 360)
 
     def turn(self, degree):
         self.view = (self.view + degree) % 360
@@ -55,7 +60,7 @@ class Place(SpecialKiboCatch):
             return None
         off = angle_diff(bearing(self.at, self.kibo[:2]), self.view)
         flat = max(distance(self.at, self.kibo[:2]), .1)
-        y = 300 - FOCAL * (self.kibo[2] - self.up) / flat
+        y = 300 - FOCAL * (self.kibo[2] - self.up) / flat - self.low
         metres = max(round(self.metres()), 1)
         if abs(off) < 38 and 128 < y < 590:
             return SpecialMarker((640 + FOCAL * math.tan(math.radians(off)), y), metres)
@@ -121,6 +126,9 @@ class Place(SpecialKiboCatch):
     def special_report(self, status, kind, action, plane=None):
         self.reports.append((status, action[0]))
 
+    def special_lift_view(self):
+        self.low = max(self.low - 200, 0)
+
     def special_around(self):
         return None
 
@@ -171,6 +179,37 @@ def test_on_level_ground(on_the_minimap, degrees, icon):
     main = on_the_minimap.place = Place(around(degrees, 30), icon=icon)
     assert main.special_approach() is not None
     assert main.metres() <= CATCH_METRES + 1 and len(main.walks) <= 2
+
+
+def test_the_view_is_low(on_the_minimap):
+    """Live JP 12-23: after a throw the marker was above the picture, 14 m off on level ground"""
+    main = on_the_minimap.place = Place(around(30, 14), camera=30., low=350)
+    assert main.special_approach() is not None
+    assert main.low < 350 and main.metres() <= CATCH_METRES + 1 and len(main.walks) == 1
+
+
+def test_no_height_by_a_lifted_view(on_the_minimap):
+    """Above her, but below the crosshair once the view is lifted"""
+    main = on_the_minimap.place = Place(around(30, 14, 10), camera=30., icon='always')
+    main._special_at = main.kibo[:2]
+    main.special_on_minimap()
+    marker = SpecialMarker((640, 460), 17)
+    main.special_locate(marker)
+    assert main._special_height < 0
+    main._special_lifted = True
+    main.special_locate(marker)
+    assert main._special_height == 0
+    # Still above the crosshair: above her
+    main.special_locate(SpecialMarker((640, 200), 17))
+    assert main._special_height > 0
+
+
+@pytest.mark.parametrize('icon, metres', [('', 14), ('riding', 80)])
+def test_her_place_is_not_known_yet(on_the_minimap, icon, metres):
+    """Live JP 12-23: "no way closer" at 14 m after star-link mode, and left with its figure on the minimap"""
+    main = on_the_minimap.place = Place(around(30, metres), camera=30., icon=icon, hidden=1)
+    assert main.special_approach() is not None
+    assert main.metres() <= CATCH_METRES + 1
 
 
 @pytest.mark.parametrize('height', [14, 22, -18])
@@ -400,3 +439,14 @@ def test_what_is_written_before_a_throw(monkeypatch, hidden, limit):
     name, text = lines[0]
     assert name == 'SpecialThrow' and text.startswith('fight' if hidden else 'calm')
     assert 'HP 64%, own kibo unread, 8 m' in text and ('of 900' in text) == limit
+
+
+@pytest.mark.parametrize('states, put_away_at', [(['away'], 1), (['', '', 'out'], 3), ([''] * 9, 9)])
+def test_the_button_of_the_own_kibo_is_read_for_a_while(states, put_away_at):
+    main = Place(around(90, 8))
+    left, looks = list(states), []
+    main.loop = lambda **kwargs: range(9)
+    main.follower_state = lambda: looks.append(1) or (left.pop(0) if left else '')
+    main.kibo_follower_away = lambda: looks.append('away')
+    main.special_follower_away()
+    assert looks == [1] * put_away_at + ['away']

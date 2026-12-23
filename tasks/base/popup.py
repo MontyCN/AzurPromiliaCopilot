@@ -435,7 +435,8 @@ class PopupHandler(ModuleBase):
             return False
         self.click_blank_timer.reset()
         img = self.device.image
-        if img is not None and getattr(img, 'ndim', 0) == 3 and int(img.max()) < 40:
+        # Black while loading, but for the latency and the UID at the bottom left, which stay bright
+        if img is not None and getattr(img, 'ndim', 0) == 3 and int(img[:, 270:].max(initial=0)) < 40:
             return False
         text = OCR_CLICK_BLANK.ocr_single_line(img).replace(' ', '')
         if any(tok in text for tok in CLICK_BLANK_TOKENS):

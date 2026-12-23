@@ -5,6 +5,7 @@ from pathlib import Path
 
 import cv2
 
+from module.base.imread import imread
 from module.base.lang import game_lang
 from tasks.explore.minigames.data import minigame_spec
 
@@ -34,7 +35,7 @@ def _outer_face(scale):
     # The same full-face template and 10° rotation as bowling.barrel_centres.
     # Both far faces fall between its .5 and .6 scale levels.
     path = Path(__file__).resolve().parents[3] / 'assets' / 'explore' / 'MG_BOWLING_BARREL.webp'
-    face = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+    face = imread(str(path), cv2.IMREAD_GRAYSCALE)
     if face is None or face.shape != (60, 68):
         return None
     rotation = cv2.getRotationMatrix2D((34, 30), 10, 1)

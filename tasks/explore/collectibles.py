@@ -34,6 +34,7 @@ from alasio.logger import logger
 
 from assets.base.page.asset import MENU_CLOSE
 from module.base.button import ClickButton
+from module.base.imread import imread
 from module.base.words import has_any_word, has_word, row_word
 from module.exception import SCHEDULER_ERRORS
 from module.ocr.ocr import Ocr
@@ -550,7 +551,7 @@ def _load_petelem_templates():
         path = os.path.join(tpl_dir, f'{slug}.webp')
         if not os.path.isfile(path):
             continue
-        bgra = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+        bgra = imread(path, cv2.IMREAD_UNCHANGED)
         if bgra is None or bgra.ndim != 3 or bgra.shape[2] < 4:
             continue
         rgba = cv2.cvtColor(bgra, cv2.COLOR_BGRA2RGBA)

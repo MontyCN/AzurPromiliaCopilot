@@ -25,6 +25,7 @@ import numpy as np
 from alasio.ext import env
 from alasio.logger import logger
 
+from module.base.imread import imread
 from module.ocr.ocr import Digit
 from tasks.chest.indicator import CAMERA_FOV, SCREEN_CENTRE_X
 from tasks.map.resource.const import MINIMAP_CENTER, MINIMAP_CENTER_OFFSET, MINIMAP_RADIUS
@@ -127,7 +128,7 @@ def marker_template(scale, icon=MARKER_ICON):
     Returns:
         tuple[np.ndarray, np.ndarray]: The figure in RGB at a scale of the texture, and its opaque pixels (float mask)
     """
-    icon = cv2.imread(os.path.join(str(env.PROJECT_ROOT), icon), cv2.IMREAD_UNCHANGED)
+    icon = imread(os.path.join(str(env.PROJECT_ROOT), icon), cv2.IMREAD_UNCHANGED)
     icon = cv2.cvtColor(icon, cv2.COLOR_BGRA2RGBA)
     alpha = icon[..., 3:4].astype(np.float32) / 255
     colour = cv2.resize(icon[..., :3] * alpha, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)

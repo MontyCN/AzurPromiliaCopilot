@@ -206,3 +206,6 @@ def test_screenshots_are_saved_masked(tmp_path):
     (tmp_path / 'module').mkdir()
     errors = check_saved_screenshots(tmp_path)
     assert sorted(int(e.split(':')[1]) for e in errors) == [1, 8, 9, 10, 13, 14, 15]
+    # A sheet of masked cut-outs is written by save_sheet() alone
+    (folder / 'demo.py').write_text('image_save(file, masked_sheet(sheet))\n', encoding='utf-8')
+    assert len(check_saved_screenshots(tmp_path)) == 1

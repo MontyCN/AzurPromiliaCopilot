@@ -10,6 +10,7 @@ import re
 from functools import lru_cache
 
 import cv2
+import numpy as np
 from alasio.base.image.color import rgb2luma
 from alasio.base.image.imfile import crop
 
@@ -156,6 +157,62 @@ def privacy_mask(image, plates=False, banner=False, *, playing=False):
         x1, y1, x2, y2 = area
         image[y1:y2, x1:x2] = 0
     return image
+
+
+class PrivateSheet:
+    """
+    Small cut-outs of screenshots side by side, each masked as a part of its screenshot before it is kept
+    """
+    SIZE = (200, 90)
+    LABEL = 14
+    COLUMNS = 8
+
+    def __init__(self, limit=60):
+        """
+        Args:
+            limit (int): Cut-outs it keeps, the first and the last ones, those between are only counted
+        """
+        self.limit = limit
+        self.cells = []
+        self.left_out = 0
+
+    def add(self, image, points, labels):
+        """
+        Args:
+            image (np.ndarray): Screenshot
+            points (list[tuple[int, int]]): Middles of the cut-outs
+            labels (list[str]): Lines below them, ASCII
+        """
+        if not points:
+            return
+        masked = privacy_mask(image)
+        width, height = self.SIZE
+        for (x, y), label in zip(points, labels):
+            left, top = int(x) - width // 2, int(y) - height // 2
+            cell = np.zeros((height + self.LABEL, width, 3), np.uint8)
+            part = masked[max(top, 0):max(top + height, 0), max(left, 0):max(left + width, 0)]
+            row, column = max(-top, 0), max(-left, 0)
+            cell[row:row + part.shape[0], column:column + part.shape[1]] = part
+            cv2.putText(cell, label, (2, height + self.LABEL - 4), cv2.FONT_HERSHEY_SIMPLEX, .36, (255, 255, 255), 1,
+                        cv2.LINE_AA)
+            self.cells.append(cell)
+        while len(self.cells) > self.limit:
+            del self.cells[self.limit // 2]
+            self.left_out += 1
+
+
+def masked_sheet(sheet):
+    """
+    Args:
+        sheet (PrivateSheet): With one cut-out at least
+
+    Returns:
+        np.ndarray: Its cut-outs in one picture
+    """
+    cells = sheet.cells
+    columns = min(sheet.COLUMNS, len(cells))
+    cells = cells + [np.zeros_like(cells[0])] * (-len(cells) % columns)
+    return np.vstack([np.hstack(cells[i:i + columns]) for i in range(0, len(cells), columns)])
 
 
 def learn_name(text):

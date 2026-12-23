@@ -392,6 +392,12 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
         """
         return self.appear(COMBAT_APPROACH)
 
+    def approach_fell(self):
+        """
+        The way back takes its time too: combat_stall counts from here
+        """
+        self._progress_time = time.time()
+
     def combat_exit_button(self):
         """
         Returns:

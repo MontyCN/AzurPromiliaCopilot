@@ -28,6 +28,7 @@ import numpy as np
 from alasio.ext import env
 from alasio.logger import logger
 
+from module.base.imread import imread
 from tasks.map.minimap.utils import (
     circle_mask,
     circular_window_mean,
@@ -485,7 +486,7 @@ class MinimapTracker:
             list[tuple[np.ndarray, np.ndarray]]: (RGB float32, mask uint8) per degree
         """
         if self._arrow_templates is None:
-            icon = cv2.imread(os.path.join(str(env.PROJECT_ROOT), ARROW_ICON), cv2.IMREAD_UNCHANGED)
+            icon = imread(os.path.join(str(env.PROJECT_ROOT), ARROW_ICON), cv2.IMREAD_UNCHANGED)
             icon = cv2.cvtColor(icon, cv2.COLOR_BGRA2RGBA)
             templates = []
             for angle in range(360):

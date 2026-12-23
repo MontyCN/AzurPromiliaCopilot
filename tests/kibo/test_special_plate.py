@@ -183,6 +183,51 @@ class TestAim:
         assert main.starlink_aim(sweep=None)
         assert main.hold.log[0][0] < -100
 
+    def test_its_marker_above_the_picture(self):
+        # Live JP 12-23: she looked at the ground before her feet, its marker 13 m off at the top
+        frames = [load('kibo/jp_lock_low'), load('kibo/jp_lock_plate')]
+        main = Aimer([(None, False)])
+        main.__dict__['minimap'] = SimpleNamespace(position=None)
+        main.map_camera = 90.
+        main.special_target = lambda near=None: SpecialKiboCatch.special_target(main, near)
+
+        def loop(**kwargs):
+            for _ in range(10):
+                main.device.image = frames[main.hold.offset[1] < 0]
+                yield
+
+        main.loop = loop
+        assert special_markers(frames[0])[0].side == 'up'
+        main.starlink_aim()
+        # Up first, then to its plate, left of the crosshair
+        (first, up), (then, _) = main.hold.log[:2]
+        assert up == special_catch.AIM_RISE and then < first - 10
+
+    def test_the_camera_after_an_aim_without_a_throw(self):
+        # It is remembered where she looks: the next walk went the wrong way
+        main = Aimer([(None, True)] * 2 + [(None, False)])
+        main.map_camera = 90.
+        main.sign_markers = lambda: [SpecialMarker((1030, 420), 11, 'right')]
+        assert not main.starlink_aim()
+        turned = main.hold.offset[0] / special_catch.AIM_DEGREE
+        assert turned > 100 and main.map_camera == pytest.approx((90 + turned) % 360)
+
+    def test_no_drag_down_after_a_throw(self, monkeypatch):
+        drags = []
+        monkeypatch.setattr(KiboCatchUI, '_level_camera_pitch', lambda ui: drags.append(1))
+        main = Aimer([(HERE, True)])
+        main.is_in_starlink = lambda: False
+        main.is_in_main = lambda: True
+        main._level_camera_pitch()
+        assert not drags
+        # A bright sky hides the HUD
+        main.is_in_main = lambda: False
+        main._level_camera_pitch()
+        assert len(drags) == 1
+        main._special_only = False
+        main._level_camera_pitch()
+        assert len(drags) == 2
+
     def test_waits_on_the_lock(self):
         # Leaves hide the sign in turns: the finger stays where it is
         main = Aimer([(HERE, False)] + [(None, True)] * 5 + [(HERE, True)])
@@ -225,6 +270,9 @@ class Walker(SpecialKiboCatch):
 
     def special_frame(self, what):
         return ''
+
+    def special_follower_away(self):
+        pass
 
     def ensure_on_foot(self):
         return True

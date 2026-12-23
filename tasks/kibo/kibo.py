@@ -71,6 +71,8 @@ KIBO_FAR_Y = 250
 FOCAL_PX = 623.5
 # Hours before the next try when the run's time is up or the kibo near the teleports ran out
 RETRY_HOURS = 4
+# FarmSpecies as it comes, see module/config/kibo/kibo.args.yaml
+FARM_SPECIES_DEFAULT = 'KiboSpecies_500185'
 # A spot of a species the codex lacks weighs this many kibo in the order of the legs
 MISSING_WEIGHT = 2
 # Seconds between two looks for kibo plates on the frames of a walk (the navigator screenshots every ~0.3 s)
@@ -766,6 +768,11 @@ class KiboCatch(
         # A map a crashed run left at a level of its own
         self.map_level_restore()
         mode = getattr(self.config.KiboCatch, 'Mode', 'codex')
+        logger.attr('KiboMode', mode)
+        if mode == 'codex' and self.config.KiboCatch.FarmSpecies != FARM_SPECIES_DEFAULT:
+            # A player chose 小黑小白 and wondered why it teleported all over the map (12-23)
+            logger.warning('刷种目标奇波 is set, but 运行模式 is 图鉴补漏: it catches what the codex lacks, '
+                           'all over the map. Choose 定点刷种 to farm one species')
 
         if mode == 'planner':
             queue = load_planner_catch_queue(self.config)

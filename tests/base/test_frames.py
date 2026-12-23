@@ -8,6 +8,7 @@ from alasio.ext import env
 from alasio.ext.path import PathStr
 
 from module.base import frames
+from module.base.private import PrivateSheet
 from module.base.frames import KEEP_DAYS, prune_records, remove_stray_frames, save_frame
 from module.base.private import PRIVACY_AREAS, TEAM_AREA
 from tasks.explore.minigames.runner import WorldMinigames
@@ -131,3 +132,23 @@ def test_only_a_running_minigame_keeps_the_strip_of_the_team_names(monkeypatch, 
             assert np.array_equal(saved[y1:y2, x1:x2], image[y1:y2, x1:x2])
         else:
             assert saved[y1:y2, x1:x2].max() == 0
+
+
+def test_a_sheet_of_cut_outs(tmp_path, monkeypatch):
+    """Each cut-out is masked at its place on the screen, not on the sheet, and the folder keeps the newest ones"""
+    monkeypatch.setattr(env, 'PROJECT_ROOT', PathStr(tmp_path))
+    image = np.full((720, 1280, 3), 200, np.uint8)
+    sheet = PrivateSheet(limit=9)
+    # Next to the UID, and over the corner of the screen
+    sheet.add(image, [(244, 690), (1279, 0)], ['12:00:00 500518', '12:00:00 ? icon'])
+    sheet.add(image, [(640, 360)] * 8, ['12:00:01 ? text'] * 8)
+    # The first and the last ones stay
+    assert len(sheet.cells) == 9 and sheet.left_out == 1 and not sheet.cells[1][:44, :100].any()
+    files = [frames.save_sheet(sheet, 'plates', f'{i}', keep=2) for i in range(3)]
+    assert len(list((tmp_path / 'log' / 'plates').iterdir())) == 2
+    picture = image_load(files[-1])
+    assert picture.shape == (2 * 104, 8 * 200, 3)
+    # The cut-out from (144, 645): the UID (98, 690, 244, 720), the plate of the duel (30, 655, 270, 697)
+    assert not picture[45:75, :100].any() and not picture[10:52, :126].any()
+    assert (picture[:10, :200] == 200).all() and (picture[:75, 126:200] == 200).all()
+    assert (picture[45:89, 200:300] == 200).all() and not picture[:44, 200:400].any()

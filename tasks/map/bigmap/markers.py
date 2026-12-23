@@ -24,6 +24,7 @@ import numpy as np
 
 from alasio.ext import env
 
+from module.base.imread import imread
 from module.ocr.keyword import normalize
 from module.ocr.ocr import Ocr
 from tasks.map.bigmap.view import FOG_THRESHOLD, BigmapTexture, find_player, map_mask
@@ -88,7 +89,7 @@ class MarkerIcon:
     _cache = {}
 
     def __init__(self, file):
-        data = cv2.imread(os.path.join(str(env.PROJECT_ROOT), file), cv2.IMREAD_UNCHANGED)
+        data = imread(os.path.join(str(env.PROJECT_ROOT), file), cv2.IMREAD_UNCHANGED)
         if data is None:
             raise FileNotFoundError(file)
         self.file = file

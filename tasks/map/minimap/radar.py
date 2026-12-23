@@ -30,6 +30,7 @@ import numpy as np
 
 from alasio.ext import env
 
+from module.base.imread import imread
 from tasks.map.keywords import (
     MapMarkerType_22,
     MapMarkerType_23,
@@ -70,7 +71,7 @@ ICON_TINT = 0.94
 @lru_cache(maxsize=8)
 def _load_radar_template(icon_rel_path: str, scale: float, pad: int = 2) -> Tuple[np.ndarray, np.ndarray]:
     full = f'{env.PROJECT_ROOT}/{icon_rel_path}'
-    raw = cv2.imread(full, cv2.IMREAD_UNCHANGED)
+    raw = imread(full, cv2.IMREAD_UNCHANGED)
     if raw is None or raw.ndim != 3 or raw.shape[2] < 4:
         raise FileNotFoundError(full)
     rgba = cv2.cvtColor(raw, cv2.COLOR_BGRA2RGBA)

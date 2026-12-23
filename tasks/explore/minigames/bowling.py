@@ -13,6 +13,7 @@ from alasio.logger import logger
 
 from assets.base.popup.asset import POPUP_CANCEL, POPUP_CONFIRM
 from assets.explore.asset import MG_BOWLING_LEAVE, MG_BOWLING_LEAVE_CHECK, MG_BOWLING_ROLL, MG_EXIT
+from module.base.imread import imread
 from module.base.lang import game_lang
 from module.base.words import variants
 from module.ocr.ocr import DigitCounter, Ocr
@@ -116,7 +117,7 @@ def _faces(lang):
     ):
         if lang != 'cn' and name in ('DUSK_RIM', 'GRASS_RIM'):
             continue
-        face = cv2.imread(str(root / f'MG_BOWLING_{name}.webp'), cv2.IMREAD_GRAYSCALE)
+        face = imread(str(root / f'MG_BOWLING_{name}.webp'), cv2.IMREAD_GRAYSCALE)
         if face is None:
             continue
         h, w = face.shape
@@ -180,7 +181,7 @@ def _night_rim(board):
     """Keep the two metal edges visible above the fence or tall grass."""
     root = Path(__file__).resolve().parents[3] / 'assets' / 'explore'
     name = 'FENCED_RIM' if board == 20095 else 'GRASS_RIM'
-    face = cv2.imread(str(root / f'MG_BOWLING_{name}.webp'), cv2.IMREAD_GRAYSCALE)
+    face = imread(str(root / f'MG_BOWLING_{name}.webp'), cv2.IMREAD_GRAYSCALE)
     if face is None:
         return None
     if board == 20095:

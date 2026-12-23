@@ -697,6 +697,8 @@ IMAGE_WRITERS = {'image_save', 'imwrite'}
 # The one exception of the mask, `playing=`: passed on by save_frame(), said by a look at the HUD of the minigame
 PLAYING_PASSED_ON = 'module/base/frames.py'
 PLAYING_CHECK = '_mg_is_challenge_hud'
+# A PrivateSheet masks each cut-out as it takes it, save_sheet() alone writes one
+SHEET_WRITER = 'module/base/frames.py'
 
 
 def check_saved_screenshots(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
@@ -735,7 +737,8 @@ def check_saved_screenshots(root: pathlib.Path = PROJECT_ROOT) -> List[str]:
                     errors.append(f'{rel}:{node.lineno}: `fromarray` can save a screenshot unmasked; {hint}')
                 elif name in IMAGE_WRITERS:
                     picture = node.args[1] if len(node.args) > 1 else None
-                    if not (isinstance(picture, ast.Call) and _called(picture) == 'privacy_mask'):
+                    masked = ('privacy_mask', 'masked_sheet') if rel == SHEET_WRITER else ('privacy_mask',)
+                    if not (isinstance(picture, ast.Call) and _called(picture) in masked):
                         errors.append(f'{rel}:{node.lineno}: `{name}` of a picture without `privacy_mask`; {hint}')
     return errors
 

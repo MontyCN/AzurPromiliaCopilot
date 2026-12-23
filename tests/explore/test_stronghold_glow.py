@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from tasks.combat.enemy import EnemyBar
+from tasks.kibo.plate import KiboPlate
 from tasks.explore.minigames import stronghold
 from tasks.explore.minigames import stronghold_glow as glow
 from tasks.map.world.world import FAILED, SKIP
@@ -139,7 +140,7 @@ def test_main_loop_cannot_act_while_waiting_for_real_green(monkeypatch, pid, eve
                 if event == 'boss':
                     monkeypatch.setattr(glow, 'boss_hp_ratio', lambda _: .1)
                 if event == 'wild':
-                    ui.field_kibo_plates.return_value = [1]
+                    ui.field_kibo_plates.return_value = [KiboPlate((700, 200), .8)]
                 if event == 'special':
                     ui.field_special_kibo.return_value = 'rare'
                 if event == 'close':

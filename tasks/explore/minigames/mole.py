@@ -29,6 +29,7 @@ from assets.explore.mole.asset import (
     MG_MOLE_UNLOCKED,
 )
 from module.base.button import ClickButton, get_button
+from module.base.imread import imread
 from module.base.lang import game_lang
 from module.config.config_file import ConfigFile
 from module.ocr.ocr import DigitCounter, Ocr
@@ -929,7 +930,7 @@ def _faces():
     for kit in CharacterKit.instances.values():
         if not kit.portraits:
             continue
-        icon = cv2.imread(kit.portraits[0][1], cv2.IMREAD_UNCHANGED)
+        icon = imread(kit.portraits[0][1], cv2.IMREAD_UNCHANGED)
         if icon is None or icon.shape[2] != 4:
             continue
         # The head and shoulders, as the HUD shows them

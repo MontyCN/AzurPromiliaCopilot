@@ -166,10 +166,11 @@ def guide_arrow(image):
     return max((f for f in found if f is not None), default=(0, None))[1]
 
 
-def guide_stars(image):
+def guide_stars(image, similarity=GUIDE_SPOT_SIMILARITY):
     """
     Args:
         image (np.ndarray):
+        similarity (float):
 
     Returns:
         list[tuple[int, int, int, int]]: Areas that look like the star of a bubble, the best first
@@ -178,7 +179,7 @@ def guide_stars(image):
     half = _half(luma)
     found = [
         _find(luma, half, np.ascontiguousarray(np.rot90(template.image_luma, turns)),
-              GUIDE_SPOT_FLOOR, GUIDE_SPOT_SIMILARITY)
+              GUIDE_SPOT_FLOOR, similarity)
         for template in get_button(GUIDE_SPOT).templates for turns in range(4)]
     return [area for _, area in sorted((f for f in found if f is not None), reverse=True)]
 
@@ -230,7 +231,8 @@ def guide_spot(image, star):
     count, _, stats, _ = cv2.connectedComponentsWithStats(white, connectivity=4)
     best = None
     for x1, y1, width, height, size in stats[1:count].tolist():
-        if width < 120 or not 45 <= height <= 200 or size < width * height * 0.6:
+        # The portrait of a talk covers a part, 0.57 is the least seen
+        if width < 120 or not 45 <= height <= 200 or size < width * height * 0.5:
             continue
         area = (left + x1, top + y1, left + x1 + width, top + y1 + height)
         # Distance of the star to the four sides, and where the button is from there
@@ -269,10 +271,11 @@ def is_dimmed(image):
     return int((fields >= 20).sum()) <= GUIDE_SPOT_BRIGHT_FIELDS
 
 
-def read_guide(image):
+def read_guide(image, similarity=GUIDE_SPOT_SIMILARITY):
     """
     Args:
         image (np.ndarray):
+        similarity (float): Of the star. Lower for a task that knows every text a guide can have on its pages
 
     Returns:
         tuple[str, tuple] | None: What the bubble of a forced guide says without punctuation, and the area to touch
@@ -280,7 +283,7 @@ def read_guide(image):
     # Only a dark screen is worth the search
     if image is None or image.shape[:2] != (720, 1280) or float(image[::16, ::16].mean()) > GUIDE_SPOT_DIMMED:
         return None
-    for star in guide_stars(image):
+    for star in guide_stars(image, similarity):
         spot = guide_spot(image, star)
         if spot is None:
             continue

@@ -164,6 +164,13 @@ LEVEL_PRE = .56
 LEVEL_STEP = 1.15
 # From the middle of the 「Lv.」 to that of the icon, on a far plate
 LEVEL_ICON = (24, -2)
+# How far the icon may be from there, plate_icon()
+ICON_NEAR = 3
+# Similarity of an icon that is somewhat off the size of its plate, how much brighter its ring has to be than what is
+# inside and outside, and on what share of its way: .75-.97 on most plates with the icon, up to .69 on those without
+ICON_OFF_SIZE = .55
+RING_EDGE = 12
+RING_SHARE = .75
 # The tracker of the quests names levels too (「Lv.77呼姆猴」)
 TRACKER_AREA = (40, 150, 300, 300)
 # The HP bar of an enemy from the middle of its 「Lv.」, on a far one
@@ -241,6 +248,74 @@ def kibo_level_plates(image, area=PLATE_AREA, similarity=None):
         if all(not _same_plate(plate, p) for p in plates):
             plates.append(plate)
     return plates
+
+
+def plate_icon(image, plate):
+    """
+    If a plate surely has the icon. The size of a plate found by its 「Lv.」 is known in steps, and its icon, somewhat
+    off that size, looks less like the template than a far one does: then its ring has to be there too. A white dot is
+    as much like the template (up to .66), but has no ring.
+
+    Args:
+        image: Screenshot, RGB
+        plate (KiboPlate):
+
+    Returns:
+        bool:
+    """
+    if not plate.level:
+        return True
+    templates = get_button(KIBO_PLATE_ICON).templates
+    size = templates[0].image_luma.shape[0] + 2 * ICON_NEAR
+    x, y = plate.icon
+    best = -1.
+    for step in (1 / LEVEL_STEP, 1., LEVEL_STEP):
+        half = size / 2 * plate.scale * step
+        x1, y1, x2, y2 = (int(round(value)) for value in (x - half, y - half, x + half, y + half))
+        if x1 < 0 or y1 < 0 or x2 > image.shape[1] or y2 > image.shape[0]:
+            continue
+        luma = cv2.resize(rgb2luma(np.ascontiguousarray(image[y1:y2, x1:x2])), (size, size),
+                          interpolation=cv2.INTER_AREA if x2 - x1 > size else cv2.INTER_LINEAR)
+        best = max(best, *(cv2.matchTemplate(luma, template.image_luma, cv2.TM_CCOEFF_NORMED).max()
+                           for template in templates))
+    return bool(best >= templates[0].similarity or best >= ICON_OFF_SIZE and _icon_ring(image, plate))
+
+
+def plate_scale(image, plate):
+    """
+    Returns:
+        float: Size of a plate found by its icon, which is looked for in the size of a far one only: that of its
+            「Lv.」, 0 if that is not found
+    """
+    if plate.level:
+        return plate.scale
+    x, y = plate.icon
+    area = (max(x - 90, 0), max(y - 24, 0), min(x + 10, image.shape[1]), min(y + 24, image.shape[0]))
+    sizes = [level.scale for level in kibo_level_plates(image, area=area)
+             if math.dist(level.icon, plate.icon) <= 6 * level.scale]
+    return sizes[0] if sizes else 0.
+
+
+def _icon_ring(image, plate):
+    """
+    Returns:
+        bool: If there is a thin ring, brighter than what is inside and outside of it, where that of the icon is
+    """
+    x, y = plate.icon
+    half = int(round(18 * plate.scale))
+    if x < half or y < half or x + half >= image.shape[1] or y + half >= image.shape[0]:
+        return False
+    # The ring is cyan, blue tells it best
+    blue = np.ascontiguousarray(image[y - half:y + half + 1, x - half:x + half + 1, 2])
+    lit = 0.
+    for dx in (-1.5, 0, 1.5):
+        for dy in (-1.5, 0, 1.5):
+            # A row per angle, a column per px of a plate of normal size
+            around = cv2.warpPolar(blue, (15, 32), (half + dx * plate.scale, half + dy * plate.scale), 15 * plate.scale,
+                                   cv2.INTER_LINEAR | cv2.WARP_POLAR_LINEAR).astype(int)
+            ring = around[:, 6:10].max(axis=1) - RING_EDGE
+            lit = max(lit, ((ring > around[:, 4:7].min(axis=1)) & (ring > around[:, 10:13].min(axis=1))).mean())
+    return lit >= RING_SHARE
 
 
 def _zoomed(luma, zoom):

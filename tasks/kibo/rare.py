@@ -24,6 +24,7 @@ from alasio.ext import env
 from alasio.logger import logger
 
 from assets.map.bigmap.asset import BIGMAP_RARE_CARD
+from module.base.imread import imread
 from module.turns import TurnLimit, time_up, turn_delay
 from tasks.kibo.farm import WALK_TRIES
 from tasks.kibo.hunt import usable_landings
@@ -55,7 +56,7 @@ def _mark_halves():
     Returns:
         list[tuple]: (RGB, mask, (dx, dy) from its corner to the centre of the icon) of the halves of the mark
     """
-    icon = cv2.imread(os.path.join(str(env.PROJECT_ROOT), RARE_ICON), cv2.IMREAD_UNCHANGED)
+    icon = imread(os.path.join(str(env.PROJECT_ROOT), RARE_ICON), cv2.IMREAD_UNCHANGED)
     icon = cv2.cvtColor(icon, cv2.COLOR_BGRA2RGBA)
     out = []
     for scale in MARK_SCALES:

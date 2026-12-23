@@ -327,7 +327,7 @@
     "FarmSpecies": {
       "zh-CN": {
         "name": "刷种目标奇波",
-        "help": "选择或搜索定点刷种的目标奇波（支持按中文名或编号搜索，如 森彩灵蝶、小浮蝶、500185）",
+        "help": "只在「运行模式」选「定点刷种」时生效。选择或搜索定点刷种的目标奇波（支持按中文名或编号搜索，如 森彩灵蝶、小浮蝶、500185）",
         "option_i18n": {
           "KiboSpecies_500537": "柯瑞夏",
           "KiboSpecies_500364": "阿玛尔蒂亚",
@@ -500,7 +500,7 @@
       },
       "en-US": {
         "name": "Farm Target Species",
-        "help": "Select or search the target species for continuous farming (searchable by name or ID, e.g. 森彩灵蝶, 500185)",
+        "help": "Only used when Catch Mode is Farm. Select or search the target species for continuous farming (searchable by name or ID, e.g. 森彩灵蝶, 500185)",
         "option_i18n": {
           "KiboSpecies_500537": "柯瑞夏",
           "KiboSpecies_500364": "阿玛尔蒂亚",
@@ -1347,7 +1347,7 @@
     "Unproven": {
       "zh-CN": {
         "name": "认不准的敌人",
-        "help": "闪光奇波很可能显示普通名字，只看名字分不出来。照常战斗 = 名字、名牌、地图标记都没有异常就打，每只奇波恰好是这种闪光的概率：04:00 刷新的约 0.06%~0.09%，之后重生的约 0.01%~0.02%。严格保护 = 只打两种敌人：游戏数据标明不会刷出特殊奇波的；或者开打前先在旁边骑上坐骑看过、没有出现特殊奇波图标的（能大大降低风险，但不是绝对保证）。其余由 APC 一律不出手，被打就跑开。首领不看图标，只看游戏数据。代价：「野外头目」整天跳过，「锄大地刷元素微粒」每个营地多花约 20 秒，主线剧情遇到野外战斗就停下，有敌人守着的宝箱、解谜和小游戏跳过，不打 24 个野外首领；甩不掉敌人时会多几次重启游戏。跳过时日志会写明是这个设置。还管不到的：离开途中游戏自带的自动战斗可能会打到身边的敌人。要出手的小游戏（苏亚净化、守卫宝箱、奇波救援、奇波群落、阻止捣乱的地息灵等）到了地方先这样看一遍再开始，看到就不打。「星结奇波」定点刷种的野外点位和营地不看这个设置，始终只用星结卡；路线上的首领要先打残才能抓，按这个设置来",
+        "help": "闪光奇波很可能显示普通名字，只看名字分不出来。照常战斗 = 名字、名牌、地图标记都没有异常就打，每只奇波恰好是这种闪光的概率：04:00 刷新的约 0.06%~0.09%，之后重生的约 0.01%~0.02%。严格保护 = 只打两种敌人：游戏数据标明不会刷出特殊奇波的；或者开打前先在旁边骑上坐骑看过、没有出现特殊奇波图标的（能大大降低风险，但不是绝对保证）。其余由 APC 一律不出手，被打就跑开。首领不看图标，只看游戏数据。代价：「野外头目」整天跳过，「锄大地刷元素微粒」每个营地多花约 20 秒，主线剧情遇到野外战斗就停下，有敌人守着的宝箱、解谜和小游戏跳过，不打 24 个野外首领；甩不掉敌人时会多几次重启游戏。跳过时日志会写明是这个设置。「锄大地刷元素微粒」的营地旁边站着别的种类的普通奇波时：照常战斗在看清画面里每一只的名字、准星最近的是营地自己的奇波后开打，严格保护不开打。还管不到的：离开途中游戏自带的自动战斗可能会打到身边的敌人。要出手的小游戏（苏亚净化、守卫宝箱、奇波救援、奇波群落、阻止捣乱的地息灵等）到了地方先这样看一遍再开始，看到就不打。「星结奇波」定点刷种的野外点位和营地不看这个设置，始终只用星结卡；路线上的首领要先打残才能抓，按这个设置来",
         "option_i18n": {
           "usual": "照常战斗（有极小风险）",
           "strict": "严格保护（会跳过很多战斗）"
@@ -1355,7 +1355,7 @@
       },
       "en-US": {
         "name": "Enemies that cannot be told apart",
-        "help": "A flash kibo most likely shows its plain name, so the name alone does not tell. Fight as usual = attack when name, plate and map marker show nothing special; the chance that a kibo is such a flash one is about 0.06-0.09% on the 04:00 spawn and 0.01-0.02% on a respawn. Strict = APC attacks only two sorts of enemies: those the game data says can never be special, and those next to which it got on the mount and looked first without the special kibo icon showing (this lowers the risk a lot, it is no guarantee). Everything else is left and run away from. Bosses go by the game data only. The price: Field Elites are skipped for the day, the element particle sweep takes about 20 s more per camp, the main story stops at a fight in the open world, chests, puzzles and minigames guarded by enemies are skipped, 24 world bosses are not fought, and enemies that keep chasing cost a few more game restarts. The log names this setting whenever something is skipped. Not covered: while leaving, the game's own auto battle may hit what is next to you. Minigames that need strikes (purification, guarded chests, rescue, kibo strongholds, moles) are begun only after such a look at the place, and left if the icon shows. The wild and camp spots of the Kibo Catching farm do not look at this setting, they always use star-link cards only; the boss of a route has to be weakened before it can be caught and follows this setting",
+        "help": "A flash kibo most likely shows its plain name, so the name alone does not tell. Fight as usual = attack when name, plate and map marker show nothing special; the chance that a kibo is such a flash one is about 0.06-0.09% on the 04:00 spawn and 0.01-0.02% on a respawn. Strict = APC attacks only two sorts of enemies: those the game data says can never be special, and those next to which it got on the mount and looked first without the special kibo icon showing (this lowers the risk a lot, it is no guarantee). Everything else is left and run away from. Bosses go by the game data only. The price: Field Elites are skipped for the day, the element particle sweep takes about 20 s more per camp, the main story stops at a fight in the open world, chests, puzzles and minigames guarded by enemies are skipped, 24 world bosses are not fought, and enemies that keep chasing cost a few more game restarts. The log names this setting whenever something is skipped. With an ordinary kibo of another species standing near a camp of the element particle sweep, Fight as usual starts once the name of every kibo in view is read and the one nearest to the crosshair is the camp's own; Strict does not start. Not covered: while leaving, the game's own auto battle may hit what is next to you. Minigames that need strikes (purification, guarded chests, rescue, kibo strongholds, moles) are begun only after such a look at the place, and left if the icon shows. The wild and camp spots of the Kibo Catching farm do not look at this setting, they always use star-link cards only; the boss of a route has to be weakened before it can be caught and follows this setting",
         "option_i18n": {
           "usual": "Fight as usual (tiny risk)",
           "strict": "Strict (skips many fights)"

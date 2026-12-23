@@ -571,6 +571,23 @@ class TestProvoke:
         # Lock-on alone on the first look
         assert kinds[0] == 'tap' and ('attack' in kinds) == own
 
+    @pytest.mark.parametrize('comes_at', [0, 1])
+    def test_a_special_kibo_on_the_last_look(self, clock, comes_at):
+        # It was not there while the names were read: before lock-on, and before the first attack
+        main = field(clock, no_kibo())
+        looks = []
+
+        def plates():
+            main._field_own = True
+            return []
+
+        main.field_kibo_plates = plates
+        main.field_special_now = lambda: looks.append(1) or len(looks) > comes_at
+        main.field_fight(timeout=3, provoke=True)
+        kinds = [kind for kind, *_ in main.inputs]
+        # Then nothing for KIBO_QUIET, but the lock is taken off
+        assert looks and 'attack' not in kinds and (comes_at or 'tap' not in kinds)
+
     def test_every_look_before_a_boss_is_met(self, clock, monkeypatch):
         # The guard of a boss fight is off, not that of its start
         import tasks.combat.field as field_module

@@ -19,6 +19,8 @@ import numpy as np
 from alasio.ext import env
 from alasio.ext.cache import cached_property
 
+from module.base.imread import imread
+
 MAP_FOLDER = 'assets/map'
 
 
@@ -51,14 +53,14 @@ def known_planes():
 
 
 def _load_rgb(file):
-    image = cv2.imread(file, cv2.IMREAD_COLOR)
+    image = imread(file, cv2.IMREAD_COLOR)
     if image is None:
         raise FileNotFoundError(file)
     return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
 
 def _load_gray(file):
-    image = cv2.imread(file, cv2.IMREAD_GRAYSCALE)
+    image = imread(file, cv2.IMREAD_GRAYSCALE)
     if image is None:
         raise FileNotFoundError(file)
     return image

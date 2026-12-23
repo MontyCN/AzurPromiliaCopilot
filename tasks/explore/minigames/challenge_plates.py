@@ -21,10 +21,14 @@ from contextlib import contextmanager
 from alasio.logger import logger
 
 from tasks.explore.minigames.camp_labels import NEAR_TAG, name_of, read_labels, species_names
+from tasks.kibo.keywords import KiboSpecies
+from tasks.kibo.shiny import plate_reading
+from tasks.kibo.special_plate import special_plates
 
 CLEAR, PAUSE, STOP = 'clear', 'pause', 'stop'
 # Consecutive screenshots of the objective HUD that start the challenge
 CONFIRM_FRAMES = 2
+SCREEN_CENTER = (640, 360)
 # A tag belongs to a plate icon within these heights of the tag: kibo plates carry the icon right of `Lv.N`
 # (PL10311: +2.9 heights), monster bars left of it
 TAG_DX = (-3., 4.5)
@@ -67,21 +71,32 @@ class PlateGate:
             species (iterable[int]): The species instead, for a fight outside a challenge (a ParticleFarm camp)
             label (str): Name of the fight in the log, the challenge's by default
         """
-        every = species_names()
+        # As the CN and the JP client write them
+        every = {**{kibo.jp: kibo.id for kibo in KiboSpecies.instances.values() if kibo.jp}, **species_names()}
         self.spec = spec
         self.every = every
         wanted = set(group_species(spec) if species is None else species)
-        self.names = {name: kibo for name, kibo in every.items() if kibo in wanted}
+        self.names = {name: kibo.id for kibo in KiboSpecies.instances.values() if kibo.id in wanted
+                      for name in (kibo.jp, kibo.cn) if name}
+        # Two species may share a name
+        every.update(self.names)
         self.label = label or f'T{spec.type:02d} pl={spec.id}'
         self.frames = 0
         self.confirmed = False
         # callable(plate) -> bool, where a plate without a readable tag may stand (camp_defeat.in_corridor); None
         # lets such plates through, as inside T03 / T29
         self.corridor = None
-        # If the last filter() saw plates and read the whole name of one of its own on every one of them
+        # If the last filter() saw plates, all of them surely ordinary kibo, the one next to the crosshair its own, and
+        # no other species unless `bystanders`
         self.own = False
+        # (name, px) of the plate next to the crosshair on the last filter(), '?' for one that is not surely ordinary
+        self.nearest = ('', 0.)
+        # If kibo of other species, surely ordinary ones, may stand by when a fight is started. They do not pause it
+        self.bystanders = False
         # (screenshot, named tags on it) of the last reading
         self._last = (None, [])
+        # (screenshot, {icon of a plate: plate_reading()}) of the last reading
+        self._readings = (None, {})
 
     def hud(self, seen):
         """
@@ -108,6 +123,40 @@ class PlateGate:
         return (any(name in group for group in self.names)
                 and not any(name in other for other in self.every if other not in self.names))
 
+    def species(self, image, plate):
+        """
+        Returns:
+            int: Species of a plate that surely names an ordinary kibo, 0 for any other
+        """
+        return self.reading(image, plate)[0]
+
+    def reading(self, image, plate):
+        """
+        Returns:
+            tuple[int, str, str]: plate_reading(), once per screenshot. No plate is sure while one with the word SPECIAL
+                is on screen
+        """
+        if self._readings[0] is not image:
+            self._readings = (image, None if special_plates(image) else {})
+        read = self._readings[1]
+        if read is None:
+            return 0, '', 'special'
+        if plate.icon not in read:
+            read[plate.icon] = plate_reading(image, plate, self.every)
+        return read[plate.icon]
+
+    def is_own(self, image, plate):
+        return self.species(image, plate) in self.names.values()
+
+    def _tags(self, image, plate):
+        """
+        Returns:
+            list[Label]: Named tags at a plate
+        """
+        return [label for label in self._labels(image)
+                if TAG_DX[0] * label.h <= plate.icon[0] - label.x <= TAG_DX[1] * label.h
+                and TAG_DY[0] * label.h <= plate.icon[1] - label.y <= TAG_DY[1] * label.h]
+
     def _labels(self, image):
         # OCR runs once per screenshot, field_kibo_plates() is asked several times on one
         if self._last[0] is not image:
@@ -132,36 +181,41 @@ class PlateGate:
         plates = ui.field_kibo_plates()
         if ui.field_special_kibo() is not None or not plates or _close_ring(image):
             return False
-        named = self._labels(image)
         for plate in plates:
-            tags = [label for label in named
-                    if TAG_DX[0] * label.h <= plate.icon[0] - label.x <= TAG_DX[1] * label.h
-                    and TAG_DY[0] * label.h <= plate.icon[1] - label.y <= TAG_DY[1] * label.h]
+            if self.is_own(image, plate):
+                continue
+            tags = self._tags(image, plate)
             if not tags or not all(self.resolves(label.name) for label in tags):
                 return False
         return True
 
     def _read(self, image, plates, close):
-        named = self._labels(image)
         others = []
-        self.own = bool(plates)
-        for plate in plates:
-            tags = [label for label in named
-                    if TAG_DX[0] * label.h <= plate.icon[0] - label.x <= TAG_DX[1] * label.h
-                    and TAG_DY[0] * label.h <= plate.icon[1] - label.y <= TAG_DY[1] * label.h]
+        species = [self.species(image, plate) for plate in plates]
+        own = [plate for plate, kibo in zip(plates, species) if kibo in self.names.values()]
+        for plate, kibo in zip(plates, species):
+            if plate in own:
+                continue
+            if kibo and self.bystanders:
+                continue
+            tags = self._tags(image, plate)
             if any(not self.resolves(label.name) for label in tags):
                 others.append(plate)
             elif not tags and self.corridor is not None and not self.corridor(plate):
                 # T12 bouts: a plate without a readable tag must lie in the camp's spawn corridor
                 others.append(plate)
-            if not tags or any(name_of(label.name, self.names, self.every) is None for label in tags):
-                # Not surely one of its own, whatever lets it through above
-                self.own = False
+        # Whatever is let through above, only plates that were read are surely no special kibo
+        names = {kibo: name for name, kibo in self.every.items()}
+        if plates:
+            off, kibo = min((plate.distance(SCREEN_CENTER), kibo) for plate, kibo in zip(plates, species))
+            self.nearest = (names.get(kibo, '?'), off)
+            self.own = all(species) and kibo in self.names.values() and (self.bystanders or len(own) == len(plates))
         # A close plate has no position: any readable name that is not of the group keeps it
-        mismatch = bool(others) or (close and any(not self.resolves(label.name)
-                                                  for label in named))
+        mismatch = bool(others) or (close and any(not self.resolves(label.name) for label in self._labels(image)))
         verdict = PAUSE if mismatch else CLEAR
-        logger.info(f'{self.label}: plates {plates} close={close}, {len(named)} named tags, {verdict}')
+        read = [names.get(kibo) or '?{1} ({2})'.format(*self.reading(image, plate))
+                for plate, kibo in zip(plates, species)]
+        logger.info(f'{self.label}: plates {plates} close={close}, read {read}, {verdict}')
         return verdict, others
 
     def verdict(self, ui, plates=None, close=None):
@@ -189,7 +243,7 @@ class PlateGate:
 
     def filter(self, ui, plates):
         """The plates of other kibo among `plates`, all of them before the objective is confirmed."""
-        self.own = False
+        self.own, self.nearest = False, ('', 0.)
         if not plates or not self.confirmed:
             return plates
         return self._read(ui.device.image, plates, False)[1]

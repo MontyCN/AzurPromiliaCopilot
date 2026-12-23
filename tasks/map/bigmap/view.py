@@ -23,6 +23,7 @@ import numpy as np
 from alasio.ext import env
 from alasio.logger import logger
 
+from module.base.imread import imread
 from module.ocr.keyword import normalize
 from tasks.map.keywords import MapLabel, MapRegion
 
@@ -224,7 +225,7 @@ class BigmapTexture:
 
     def __init__(self, plane):
         file = os.path.join(str(env.PROJECT_ROOT), TEXTURE_FOLDER, f'{plane.id}.webp')
-        image = cv2.imread(file, cv2.IMREAD_GRAYSCALE)
+        image = imread(file, cv2.IMREAD_GRAYSCALE)
         if image is None:
             raise FileNotFoundError(file)
         self.plane = plane
@@ -705,7 +706,7 @@ class NodeIcon:
     _cache = {}
 
     def __init__(self, file):
-        data = cv2.imread(os.path.join(str(env.PROJECT_ROOT), file), cv2.IMREAD_UNCHANGED)
+        data = imread(os.path.join(str(env.PROJECT_ROOT), file), cv2.IMREAD_UNCHANGED)
         if data is None:
             raise FileNotFoundError(file)
         rgb = cv2.cvtColor(data[:, :, :3], cv2.COLOR_BGR2RGB)

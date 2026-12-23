@@ -26,6 +26,8 @@ import sys
 import cv2
 import numpy as np
 
+from module.base.imread import imread, imwrite
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 OUTPUT = os.path.join(ROOT, 'assets', 'map', 'bigmap', 'texture')
 # Image px per declared map px (world_area.mapSize)
@@ -104,7 +106,7 @@ def static_markers(folder, planes):
 
 
 def load_rgb(file):
-    image = cv2.imread(file, cv2.IMREAD_UNCHANGED)
+    image = imread(file, cv2.IMREAD_UNCHANGED)
     if image is None:
         raise FileNotFoundError(file)
     if image.ndim == 2:
@@ -147,7 +149,7 @@ def generate(plane, textures):
     grey = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
     os.makedirs(OUTPUT, exist_ok=True)
     output = os.path.join(OUTPUT, f'{plane.id}.webp')
-    cv2.imwrite(output, grey, [cv2.IMWRITE_WEBP_QUALITY, WEBP_QUALITY])
+    imwrite(output, grey, [cv2.IMWRITE_WEBP_QUALITY, WEBP_QUALITY])
     print(f'{plane} {plane.cn}: {len(textures)} texture(s) -> {output} {grey.shape[1]}x{grey.shape[0]}')
     return {
         'plane': plane.id,

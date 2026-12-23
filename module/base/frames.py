@@ -10,7 +10,7 @@ from pathlib import Path
 
 from alasio.logger import logger
 
-from module.base.private import privacy_mask
+from module.base.private import masked_sheet, privacy_mask
 
 # Frames only a developer needs (every failed minigame, ...) are kept with this environment variable set to 1
 DEBUG_FRAMES = 'APC_DEBUG_FRAMES'
@@ -18,7 +18,7 @@ DEBUG_FRAMES = 'APC_DEBUG_FRAMES'
 KEEP_FILES = 200
 KEEP_DAYS = 30
 # Folders below log/ with one file per fight, plan or problem. log/error is handled by Alasio
-RECORD_FOLDERS = ('bug', 'combat', 'minigames', 'particle', 'rescue', 'story', 'stroll', 'team')
+RECORD_FOLDERS = ('bug', 'combat', 'minigames', 'particle', 'plates', 'rescue', 'story', 'stroll', 'team')
 RECORD_SUFFIXES = ('.csv', '.png', '.webp')
 # v0.4.7 - v0.4.11 wrote the frames of failed minigames here on every machine, unmasked:
 # <day>/T<type>_pl<id>_<tag>_<time>.png
@@ -87,6 +87,31 @@ def save_frame(image, folder, name, keep=KEEP_FILES, *, playing=False):
         image_save(str(path), privacy_mask(image, playing=playing))
     except OSError as e:
         logger.warning(f'Frame not kept: {e}')
+        return ''
+    _remove(file for _, file in _files(path.parent, suffixes=('.png', '.webp'))[keep:])
+    return str(path)
+
+
+def save_sheet(sheet, folder, name, keep):
+    """
+    Keep a sheet of cut-outs, log/<folder>/<time>_<name>.webp, and the newest `keep` images of the folder
+
+    Args:
+        sheet (PrivateSheet): With one cut-out at least
+        folder (str): Folder below log/
+        name (str):
+        keep (int):
+
+    Returns:
+        str: The file, '' if it could not be written
+    """
+    from alasio.base.image.imfile import image_save
+    path = log_folder(folder) / f'{time.strftime("%Y%m%d_%H%M%S")}_{name}.webp'
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        image_save(str(path), masked_sheet(sheet))
+    except OSError as e:
+        logger.warning(f'Sheet not kept: {e}')
         return ''
     _remove(file for _, file in _files(path.parent, suffixes=('.png', '.webp'))[keep:])
     return str(path)

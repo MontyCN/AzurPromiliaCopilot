@@ -50,6 +50,13 @@ from tasks.event.sim.page import (
 from tasks.event.sim.policy import RunState, SimPolicy
 from tasks.event.sim.shop import HUNT_LABELS, SIM_SHOP, SIM_VOUCHER, SimShop
 
+# Seconds until 离开 of a card or a shop is tapped again if the page is still there, 3.7 were seen on CN
+SIM_LEFT = 6
+# Seconds after a tap on the text in which its last button is left alone. The panel was gone 1.8 s after a tap at most
+# (13 events, CN 12-23), the button tapped then was 结束游历 of the map
+SIM_TEXT_TAPPED = 2
+# The star of a guide, over a shop of the run it was 0.935. The text has to be one of the data anyway
+SIM_GUIDE_SIMILARITY = 0.9
 # Seconds on a page nobody knows before the task counts as stuck, the way to the ending is the longest with 50
 SIM_UNKNOWN = 120
 # Seconds in which such a page is tapped once a second, then now and then: the game may be gone
@@ -101,6 +108,10 @@ class SimRun(SimShop, EventPage):
         self.sim_options_seen = False
         # A card that closes looks like a text without its button for a moment, and a tap there hits 游历结束
         self.sim_card_closing = Timer(2, count=2)
+        # What a button left closes slowly on a busy game, and the map behind has 结束游历 in the same place
+        self.sim_left = Timer(SIM_LEFT, count=4)
+        # 下一步 of a text and its last button share their place: the tap on the one may have taken the other
+        self.sim_text_tapped = Timer(SIM_TEXT_TAPPED, count=3)
         # The score counts up, then the stars of its goals come in
         self.sim_result_timer = Timer(4, count=6)
         self.sim_trial_timer = Timer(4, count=6)
@@ -392,12 +403,17 @@ class SimRun(SimShop, EventPage):
                                       for i, p in enumerate(known)})
 
     def sim_on_card(self):
-        event = self.sim_read_event()
         pin = self.sim_pin
+        leaving = not self.sim_left.reached()
+        if leaving and (pin is None or pin.event is not None):
+            return
+        event = self.sim_read_event()
         if pin is not None and event is not None and pin.event != event:
             # A new card was read, the next pin starts over
             pin.event = event
             self.device.click_record_clear()
+        if leaving:
+            return
         if pin is not None and pin is self.sim_goal_pin and event is not None:
             best = max(self.policy.event_worth(self.state, p.event) for p in self.sim_pins
                        if p.event not in (None, UNKNOWN))
@@ -411,6 +427,7 @@ class SimRun(SimShop, EventPage):
                 return
         if self.appear_then_click(SIM_CARD_LEAVE, interval=2):
             self.sim_card_closing.reset()
+            self.sim_left.reset()
 
     def sim_on_text(self):
         """
@@ -423,7 +440,8 @@ class SimRun(SimShop, EventPage):
                 return
         elif not self.sim_text_timer.reached():
             # The text is still written, a tap below it shows all of it and does nothing to the options
-            self.click_interval(SIM_TEXT_NEXT, interval=0.6)
+            if self.click_interval(SIM_TEXT_NEXT, interval=0.6):
+                self.sim_text_tapped.reset()
             return
         options = self.sim_read_options()
         if not options:
@@ -459,7 +477,8 @@ class SimRun(SimShop, EventPage):
         if not self.sim_shopped:
             self.sim_shop_visit()
             self.sim_shopped = True
-        self.appear_then_click(SIM_SHOP_LEAVE, interval=2)
+        if self.sim_left.reached() and self.appear_then_click(SIM_SHOP_LEAVE, interval=2):
+            self.sim_left.reset()
 
     def sim_on_trial(self):
         self.sim_plan, self.sim_read, self.sim_views = None, False, {}
@@ -577,7 +596,14 @@ class SimRun(SimShop, EventPage):
             return False
         if self.handle_guide_bubble():
             return True
-        found = read_guide(self.device.image)
+        if page == 'card' or page.startswith('text'):
+            # An event only costs what the run has, and nothing else on its panel reacts
+            lit = self.sim_lit_button()
+            if lit is not None:
+                if self.click_interval(ClickButton(lit, name='SIM_GUIDE_LIT'), interval=2.5):
+                    logger.info(f'Guide of the sim on {page}: the button it lights')
+                return True
+        found = read_guide(self.device.image, similarity=SIM_GUIDE_SIMILARITY)
         if found is None or not found[0]:
             # It takes as long to look for one as everything else on a page together
             self.sim_guide_timer.reset()
@@ -762,6 +788,8 @@ class SimRun(SimShop, EventPage):
                 if page == 'guild':
                     self.sim_guild_timer.reset()
                     self.sim_guild_close = 0
+                if page in ('outing', 'run'):
+                    self.sim_left.clear()
                 if page in ('result', 'ending', 'end'):
                     self.sim_result_timer.reset()
                 if page not in ('outing', ''):
@@ -792,10 +820,12 @@ class SimRun(SimShop, EventPage):
                 # Many in a row are a long talk
                 if self.click_interval(SIM_TEXT_NEXT, interval=0.6):
                     self.device.click_record_remove(SIM_TEXT_NEXT)
+                    self.sim_text_tapped.reset()
                 unknown.reset()
                 continue
             if page == 'text_button':
-                self.appear_then_click(SIM_TEXT_BUTTON, interval=1.5)
+                if self.sim_text_tapped.reached():
+                    self.appear_then_click(SIM_TEXT_BUTTON, interval=1.5)
                 unknown.reset()
                 continue
             if self.sim_fighting:
