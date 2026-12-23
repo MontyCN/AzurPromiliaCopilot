@@ -136,7 +136,8 @@ class TestSlow:
     def rows(self, monkeypatch):
         self.lines = []
         monkeypatch.setattr('module.ui.draggable_list.logger.info', self.lines.append)
-        return DragList('LIST', area=VIEW)
+        # Rows of SimList are plain and 80 px high: two views share an edge of one, or the way cannot be measured
+        return DragList('LIST', area=VIEW, drag_vector=(0.65, 0.75))
 
     def said(self):
         return sum('took a slow one' in str(line) for line in self.lines)

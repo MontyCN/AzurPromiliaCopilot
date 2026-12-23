@@ -133,7 +133,7 @@ class DragList:
         # Where the view is, in px from where the caller set it to 0 (the start of the list, when its page opens): every
         # drag is measured from then on. None if it is not known, a list whose place nobody asks for is not measured
         self.offset = None
-        # Moves since the script started after which the views shared nothing: for a scan that has to prove it saw all
+        # Moves since the script started after which the views shared nothing
         self.unseen = 0
 
     @property
@@ -263,6 +263,7 @@ class DragList:
             return None
         main.device.click_record_remove(name)
         if shift is None:
+            # No proof the other way round: cards of one height look alike, 闪亮奇珍 a row further still has a distance
             self.unseen += 1
             logger.warning(f'{self} moved, but the views share nothing: what is between them was not seen')
         if self.offset is None:
