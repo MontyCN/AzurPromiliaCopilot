@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
+from tasks.combat import field
 from tasks.combat.field import FieldCombat, FieldWorldGuard
 from tasks.explore.minigames import camp_roster, challenge_plates
 from tasks.explore.minigames.camp_labels import Label
@@ -111,6 +112,7 @@ def test_a_frame_of_what_was_locked(monkeypatch):
     ui.field_special_now = lambda: False
     ui.field_tap = ui.field_attack = lambda *args: None
     ui.is_field_locked_on = lambda: False
+    ui.loop = lambda timeout: ()
     with ui.particle_gate(CAMP):
         for look, locked in enumerate((False, True, True)):
             ui.device.image[:] = look
@@ -122,6 +124,40 @@ def test_a_frame_of_what_was_locked(monkeypatch):
     assert first == 1 and name.endswith('_locked')
     ui.particle_sheet_keep(CAMP)
     assert len(frames) == 1
+
+
+@pytest.mark.parametrize('read', [0., 7.])
+@pytest.mark.parametrize('turned_to', ['own', 'other', 'special'])
+def test_what_is_judged_after_a_lock_on_is_a_picture_of_after_the_turn(monkeypatch, turned_to, read):
+    """Live 12-23 20:41: the picture came .8 s after the tap, its plates were read 7 s after it"""
+    now, done = [100.], []
+    ui = _ui(monkeypatch)
+    turned = SimpleNamespace(at=0.)
+
+    def screenshot():
+        now[0] += .3
+        turned.at = now[0]
+
+    def loop(timeout):
+        end = now[0] + timeout.limit
+        while now[0] < end:
+            screenshot()
+            yield
+
+    monkeypatch.setattr(field, 'time', SimpleNamespace(time=lambda: now[0]))
+    ui.loop, ui.is_field_locked_on = loop, lambda: False
+    ui.field_special_now = lambda: turned_to == 'special' and turned.at > 101.
+    ui.field_tap = lambda *args: done.append(('lock', now[0]))
+    ui.field_attack = lambda *args: done.append(('attack', turned.at))
+    locked = False
+    for _ in range(2):
+        # A look of field_fight(): the picture, then its plates
+        screenshot()
+        ui._field_own = turned.at < 101. or turned_to != 'other'
+        now[0] += read
+        locked = ui.field_start([], locked)
+    assert [name for name, _ in done] == ['lock'] + ['attack'] * (turned_to == 'own')
+    assert turned.at - done[0][1] >= field.LOCK_SECONDS
 
 
 def test_no_gate_outside_camps(monkeypatch):
@@ -180,7 +216,7 @@ def test_a_plate_without_a_tag_in_a_challenge(monkeypatch):
 
 
 def test_a_sheet_of_the_plates_before_the_fight(monkeypatch):
-    """12-23: 5 of 12 camps ended with nothing to fight, and one last frame does not say which plate kept it so"""
+    """12-23: 7 of 12 camps ended with nothing to fight, and one last frame does not say which plate kept it so"""
     ui = _ui(monkeypatch, [], [OWN[1], UNTAGGED], species={OWN[1].icon: 500156})
     kept, lines = [], []
     monkeypatch.setattr(farm, 'save_sheet', lambda sheet, folder, name, keep: kept.append((sheet, name, keep)) or name)

@@ -27,7 +27,8 @@ from tasks.map.control.joystick import Joystick
 from tasks.map.control.lockon import FIGHT_LOCKON, is_lockon_active
 from tasks.map.control.snack import MountSnackMixin
 from tasks.map.control.state import MOUNT_BUTTON, NavState
-from tasks.map.control.waypoint import DeadReckoning, FlyMotion, GotoController, MotionModel, Waypoint, ensure_waypoints
+from tasks.map.control.waypoint import (
+    DeadReckoning, FlyMotion, FlyRideMotion, GotoController, MotionModel, Waypoint, ensure_waypoints)
 from tasks.map.keywords import MapRegion, WorldGate, closed_gates
 from tasks.map.minimap.minimap import MinimapTracker, annulus_corr
 from tasks.map.resource.resource import angle_diff, bearing, distance, plane_id
@@ -2769,7 +2770,7 @@ class MapControl(MountSnackMixin, NavState):
         logger.hr('Goto', level=2)
         logger.info(f'Goto {waypoint}, end={end}')
         if self.nav_flying:
-            motion = FlyMotion
+            motion = FlyRideMotion
         elif self.nav_riding:
             motion = MountMotion
         self._nav_sync_speed_max(motion)

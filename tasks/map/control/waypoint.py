@@ -155,6 +155,15 @@ class FlyMotion(MotionModel):
     ADAPTIVE_SPEED = True
 
 
+class FlyRideMotion(FlyMotion):
+    """
+    A flyer ridden along the points of a way on the ground. It cannot turn onto a point inside its turning circle, as
+    little as a ground mount: production of 12-23 19:30 to 22:06 rode round such points 25 times, 393 s in all
+    """
+    # Two and a half rounds of 12-23 22:04: 8.3 m/s on a circle of 6.7 m
+    TURN_RATE = 70.
+
+
 class DeadReckoning:
     """
     Where the character is while the minimap can not tell (fog of war: unexplored ground is drawn black):

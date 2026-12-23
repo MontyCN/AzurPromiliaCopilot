@@ -48,6 +48,7 @@ from tasks.kibo.special import (
     FIGHT_HIDES, KIND_CN, RARE, RARE_SPECIES, is_rare_name, special_kind, special_reaction, special_where,
     species_cut)
 from tasks.kibo.special_plate import read_special, special_fight_plates, special_plates
+from tasks.map.control.camera_drag import TURN_SECONDS
 from tasks.map.control.waypoint import Waypoint
 from tasks.map.resource.resource import angle_diff, distance
 from tasks.story.marker import star_world
@@ -520,6 +521,9 @@ class SpecialKiboCatch(KiboCatch):
         for step in (1, 2, 3, 4):
             builder.move(640, 260 + LIFT_VIEW - LIFT_VIEW * step // 4).commit().wait(20)
         builder.wait(60).up().commit().send()
+        # Looked at while it still turns, the marker would be above the picture once more
+        for _ in self.loop(timeout=TURN_SECONDS):
+            pass
 
     def special_camera(self, camera):
         """

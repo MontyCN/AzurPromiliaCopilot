@@ -8,7 +8,8 @@ import numpy as np
 import pytest
 
 from tasks.map.control.control import MountMotion
-from tasks.map.control.waypoint import Command, DeadReckoning, GotoController, MotionModel, Waypoint, ensure_waypoints
+from tasks.map.control.waypoint import (
+    Command, DeadReckoning, FlyRideMotion, GotoController, MotionModel, Waypoint, ensure_waypoints)
 from tasks.map.resource.resource import angle_diff, distance
 
 
@@ -490,14 +491,14 @@ class Mount:
             self.p = self.p + self.speed * 0.01 * np.array([np.sin(rad), np.cos(rad)])
 
 
-def ride(target, heading, interval, seed, threshold=None, age=0.25):
+def ride(target, heading, interval, seed, threshold=None, age=0.25, motion=MountMotion):
     """
     Returns:
         str: How the walk of a running mount to a via point ends, one frame every `interval` seconds
     """
     rng = np.random.default_rng(seed)
     mount = Mount(heading, rng.uniform(55, 85))
-    controller = GotoController(Waypoint(target, threshold=threshold), end=False, camera=0., motion=MountMotion)
+    controller = GotoController(Waypoint(target, threshold=threshold), end=False, camera=0., motion=motion)
     t = 0.
     while t < 60:
         controller.camera_hint(3.)
@@ -513,15 +514,17 @@ def ride(target, heading, interval, seed, threshold=None, age=0.25):
     return 'running'
 
 
+@pytest.mark.parametrize('motion', [MountMotion, FlyRideMotion])
 @pytest.mark.parametrize('interval', [0.3, 0.6, 0.85, 1.1])
-def test_a_mount_does_not_circle_a_via_point(interval):
+def test_a_mount_does_not_circle_a_via_point(interval, motion):
     # 12-22 13:01, 13:17 and 13:22: 7 m from the via point, round and round at 8 m/s until the time was up. With
     # these frames 9 of 40 ended like that at 1.1 s, and as many were given up in a turn at any frame time
     results = []
     for seed in range(40):
         rng = np.random.default_rng(1000 + seed)
         way, metres = rng.uniform(0, 2 * np.pi), rng.uniform(4, 22)
-        results.append(ride((metres * np.sin(way), metres * np.cos(way)), rng.uniform(0, 360), interval, seed))
+        results.append(ride((metres * np.sin(way), metres * np.cos(way)), rng.uniform(0, 360), interval, seed,
+                            motion=motion))
     assert results.count('arrive') >= 38, results
 
 

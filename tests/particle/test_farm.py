@@ -1,3 +1,7 @@
+import time
+from dataclasses import replace
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 from alasio.base.timer import Timer
@@ -8,7 +12,9 @@ from module.config.config_file import ConfigFile
 from tasks.combat.field import FieldCombat
 from tasks.map.keywords import MapPlane
 from tasks.map.route.record import RouteRecord
+from tasks.map.route.target import select_targets
 from tasks.map.world.world import DONE, FAILED, SKIP, RouteRun
+from tasks.particle import farm
 from tasks.particle.farm import ParticleFarm, ParticleFarmOver
 from tasks.particle.plan import ParticleGain, target_camp
 from tasks.stroll.census import Census
@@ -144,6 +150,92 @@ class TestStop:
         stub.minimap.position = (x + 60., z)
         assert stub.handle_walk_combat()
         assert stub.particle_stop(stops[1]) == SKIP
+
+
+class TestNeighbours:
+    @pytest.fixture
+    def pair(self, stub, tmp_path, monkeypatch):
+        """The camp won and the one 19 m next to it, 12-23 20:49"""
+        targets = {t.object_id: t for t in select_targets(101000, categories=['enemy_fixed'])}
+        won, other = targets[4500046], targets[4500044]
+        stub.particle_record = RouteRecord(ConfigFile('apc', 'route', folder=str(tmp_path)))
+        stub.particle_leg_targets = (won, other)
+        stub.here = won.position
+        stub.turned, stub.plates = [], []
+        stub.height, stub.drift = other.height, 0.
+
+        def update(image):
+            place = stub.here and (stub.here[0] + stub.drift, stub.here[1])
+            stub.drift *= -1
+            stub.minimap.position = place
+            return SimpleNamespace(position=place)
+
+        stub.minimap.update = update
+        stub.nav_height_here = lambda here: stub.height
+        stub.camera_set = lambda bearing, threshold: stub.turned.append(bearing) or True
+        stub.field_kibo_plates = lambda: stub.plates
+        monkeypatch.setattr(stub.device, 'screenshot', lambda: stub.device.image)
+        monkeypatch.setattr(farm, 'NEIGHBOUR_SECONDS', 0)
+        monkeypatch.setattr(farm, 'PLACE_SECONDS', 0)
+        monkeypatch.setattr(farm, 'NEIGHBOUR_SKIP', True)
+        return stub, won, other
+
+    def test_nothing_there_is_skipped_until_it_respawns(self, pair):
+        stub, won, other = pair
+        stub.particle_neighbours(won)
+        # South of her, the view is turned once
+        assert len(stub.turned) == 1 and abs(abs(stub.turned[0]) - 180) < 10
+        assert not stub.particle_record.available(other)
+        assert stub.particle_record.available(other, now=time.time() + 601)
+        assert not stub._field_starting
+
+    def test_a_plate_there_is_gone_to(self, pair):
+        stub, won, other = pair
+        stub.plates = [object()]
+        stub.particle_neighbours(won)
+        assert stub.turned and stub.particle_record.available(other)
+
+    @pytest.mark.parametrize('here,up,drift,turns', [
+        # No place, around her, too far off, on a ledge, her height not known, two places in turn, the view stays
+        (None, 0, 0, True), ((0, 4), 0, 0, True), ((0, 25), 0, 0, True), ((0, 15), 6, 0, True),
+        ((0, 15), None, 0, True), ((0, 15), 0, 3, True), ((0, 15), 0, 0, False)])
+    def test_a_look_that_does_not_tell_skips_nothing(self, pair, here, up, drift, turns):
+        stub, won, other = pair
+        stub.here = here and (other.position[0] + here[0], other.position[1] + here[1])
+        stub.height, stub.drift = up if up is None else other.height - up, drift
+        stub.camera_set = lambda bearing, threshold: turns
+        stub.particle_neighbours(won)
+        assert stub.particle_record.available(other)
+
+    def test_she_is_elsewhere_after_the_turn(self, pair):
+        stub, won, other = pair
+
+        def camera_set(bearing, threshold):
+            stub.minimap.position = (stub.here[0] + 6, stub.here[1])
+            return True
+
+        stub.camera_set = camera_set
+        stub.particle_neighbours(won)
+        assert stub.particle_record.available(other)
+
+    def test_a_camp_without_a_respawn_time_is_left_alone(self, pair):
+        stub, won, other = pair
+        stub.particle_leg_targets = (won, replace(other, reborn=''))
+        stub.particle_neighbours(won)
+        assert not stub.turned
+
+    def test_the_look_is_only_compared_at_first(self, pair, monkeypatch):
+        stub, won, other = pair
+        lines = {}
+        monkeypatch.setattr(farm, 'NEIGHBOUR_SKIP', False)
+        monkeypatch.setattr(farm.logger, 'attr', lambda name, text: lines.update({name: str(text)}))
+        monkeypatch.setattr(stub, 'particle_capture', lambda name: '')
+        stub.particle_neighbours(won)
+        assert stub.particle_record.available(other) and lines['ParticleNeighbour'].endswith('would skip')
+        stub.particle_gain = ParticleGain()
+        stub.results = ['none']
+        stub.particle_stop(SimpleNamespace(target=other))
+        assert lines['ParticleNeighbourCheck'] == 'the look said would skip, the visit none, plates {}'
 
 
 class TestRun:
