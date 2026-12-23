@@ -833,7 +833,7 @@
     "Targets": {
       "zh-CN": {
         "name": "采集物",
-        "help": "要采集的东西，选一个分类就是这一类的全部。“订单所需”是家园订单生产还缺的原料，“野外的奇波蛋”会去捡地图上的奇波蛋。顺序不影响路线。",
+        "help": "要采集的东西，选一个分类就是这一类的全部。“订单所需”是家园订单生产还缺的原料，“野外的奇波蛋”会去捡地图上的奇波蛋。顺序只在“采集顺序”选了“按采集物列表的顺序”时有用。",
         "option_i18n": {
           "GatherNeeds": "订单所需",
           "GatherEgg": "野外的奇波蛋",
@@ -894,7 +894,7 @@
       },
       "en-US": {
         "name": "Items",
-        "help": "What to gather; a category means all of its items. \"What the orders need\" is the raw material home production is short of for the orders, \"Wild kibo eggs\" picks up the eggs on the map. The order does not change the route.",
+        "help": "What to gather; a category means all of its items. \"What the orders need\" is the raw material home production is short of for the orders, \"Wild kibo eggs\" picks up the eggs on the map. The order counts only with \"Gathering order\" set to \"In the order of my list\".",
         "option_i18n": {
           "GatherNeeds": "What the orders need",
           "GatherEgg": "Wild kibo eggs",
@@ -951,6 +951,24 @@
           "GatherItem_5018": "空铁矿 - Building materials",
           "GatherItem_5023": "硬木 - Building materials",
           "GatherItem_5025": "坚岩 - Building materials"
+        }
+      }
+    },
+    "Order": {
+      "zh-CN": {
+        "name": "采集顺序",
+        "help": "“路程优先”先走每分钟收获最多的路线。“按采集物列表的顺序”先把排在前面的采完，再采下一个，会多走一些路。",
+        "option_i18n": {
+          "efficient": "路程优先",
+          "listed": "按采集物列表的顺序"
+        }
+      },
+      "en-US": {
+        "name": "Gathering order",
+        "help": "\"Best route first\" starts with the routes that yield the most per minute. \"In the order of my list\" finishes one entry of the list before the next, with more travel.",
+        "option_i18n": {
+          "efficient": "Best route first",
+          "listed": "In the order of my list"
         }
       }
     },

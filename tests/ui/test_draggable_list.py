@@ -1,3 +1,5 @@
+import collections
+
 import numpy as np
 import pytest
 
@@ -5,6 +7,8 @@ from alasio.base.image.imfile import image_load
 
 from module.base.base import ModuleBase
 from module.config.config import Config
+from module.device.control import drag_wait, insert_swipe
+from module.device.device import StuckAndClickMixin
 from module.ui.draggable_list import DragList, view_shift
 from tests.sim import SimDevice, SimList
 
@@ -99,7 +103,7 @@ class TestInsight:
 
         assert rows.insight(main, find=find) is None
         assert device.offset == device.max_offset
-        # Stops after 2 consecutive non-moving drags and never re-runs find() on an unmoved view
+        # Stops after a drag and its slow repeat did nothing, and never re-runs find() on an unmoved view
         moving = len(device.drags) - 2
         assert moving >= 3
         assert len(device.records_removed) == moving
@@ -115,6 +119,217 @@ class TestInsight:
         assert device.row_in_view(1, margin=10)
         rows.drag_to_start(main)
         assert device.offset == 0
+
+
+class DeafList(SimList):
+    """A game on a busy host: it takes only slow drags, or misses those of the numbers `lost`"""
+    lost = None
+
+    def on_drag(self, p1, p2):
+        if not self.slow if self.lost is None else len(self.drags) - 1 in self.lost:
+            return
+        super().on_drag(p1, p2)
+
+
+class TestSlow:
+    @pytest.fixture
+    def rows(self, monkeypatch):
+        self.lines = []
+        monkeypatch.setattr('module.ui.draggable_list.logger.info', self.lines.append)
+        # Rows of SimList are plain and 80 px high: two views share an edge of one, or the way cannot be measured
+        return DragList('LIST', area=VIEW, drag_vector=(0.65, 0.75))
+
+    def said(self):
+        return sum('took a slow one' in str(line) for line in self.lines)
+
+    def test_middle(self, clock, rows):
+        device = DeafList(clock, view=VIEW)
+        device.offset = 400
+        main = module(device)
+        main.device.screenshot()
+        assert rows.drag(main)
+        assert len(device.drags) == 2 and rows.is_slow()
+        # The finger starts somewhere else the second time
+        assert device.drags[0] != device.drags[1]
+        # Slow ones from here on, and one line about it
+        at = device.offset
+        assert rows.drag(main)
+        assert len(device.drags) == 3 and device.offset > at
+        # In other lists too, and there an end takes one more
+        other = DragList('OTHER', area=VIEW)
+        device.offset = device.max_offset
+        main.device.screenshot()
+        device.drags.clear()
+        assert not other.drag(main)
+        assert len(device.drags) == 3 and device.slow
+        assert self.said() == 1
+
+    def test_normal_again(self, clock, rows):
+        device = DeafList(clock, view=VIEW)
+        main = module(device)
+        assert rows.drag(main) and rows.is_slow()
+        clock.sleep(1700)
+        assert rows.is_slow()
+        # A loss of a slow drag counts from there on
+        device.lost = (len(device.drags),)
+        assert rows.drag(main)
+        clock.sleep(1700)
+        assert rows.is_slow()
+        clock.sleep(110)
+        device.offset = 0
+        device.drags.clear()
+        main.device.screenshot()
+        assert rows.drag(main)
+        assert len(device.drags) == 1 and not device.slow
+        assert self.said() == 1 and sum('normal drags again' in str(line) for line in self.lines) == 1
+
+    def test_picture_changed(self, clock, rows):
+        """A list at its end whose picture was loaded anew: a move for the caller, no sign of a slow device"""
+        device = LivelyList(clock, view=VIEW)
+        main = module(device)
+        main.device.screenshot()
+
+        def on_drag(p1, p2):
+            if len(device.drags) == 2:
+                device.content = np.random.default_rng(9).integers(0, 200, size=device.content.shape, dtype=np.uint8)
+
+        device.on_drag = on_drag
+        assert rows.drag(main)
+        assert len(device.drags) == 2 and rows.unseen == 1
+        assert not rows.is_slow() and self.said() == 0
+
+    def test_two_slow_ones_lost(self, clock, rows):
+        device = DeafList(clock, view=VIEW)
+        main = module(device)
+        DragList.slow.reset()
+        device.lost = (0, 1)
+        assert rows.drag(main)
+        assert len(device.drags) == 3 and device.offset > 0
+        assert rows.unseen == 0
+
+    def test_normal_drags_come_first(self, clock, rows):
+        device = SimList(clock, view=VIEW)
+        main = module(device)
+        assert rows.drag(main)
+        assert len(device.drags) == 1 and not device.slow and not rows.is_slow()
+        assert self.said() == 0
+
+    @pytest.mark.parametrize('forward', [True, False])
+    def test_ends(self, clock, rows, forward):
+        device = DeafList(clock, view=VIEW)
+        device.offset = device.max_offset if forward else 0
+        main = module(device)
+        main.device.screenshot()
+        # One normal, one slow, that is its end: nothing is known of the device yet
+        assert not rows.drag(main, forward=forward)
+        assert len(device.drags) == 2 and not rows.is_slow()
+        # There and back over the whole list
+        assert rows.insight(main, find=lambda: None, forward=not forward) is None
+        assert device.offset == (0 if forward else device.max_offset)
+        assert self.said() == 1 and rows.is_slow()
+
+    @pytest.mark.parametrize('lost', range(12))
+    def test_one_lost_anywhere(self, clock, rows, lost):
+        device = DeafList(clock, view=VIEW, rows=40)
+        device.lost = (lost,)
+        main = module(device)
+        rows.drag_to_start(main)
+        assert rows.insight(main, find=lambda: None) is None
+        assert device.offset == device.max_offset
+
+    @pytest.mark.parametrize('deaf', [True, False])
+    def test_one_page(self, clock, rows, deaf):
+        device = (DeafList if deaf else SimList)(clock, view=VIEW, rows=6, pitch=74)
+        device.length = 440
+        device.content = device.content[:440]
+        main = module(device)
+        main.device.screenshot()
+        looks = []
+        assert rows.insight(main, find=lambda: looks.append(1)) is None
+        assert len(device.drags) == 2 and len(looks) == 1 and not rows.is_slow()
+
+    @pytest.mark.parametrize('known', [False, True])
+    @pytest.mark.parametrize('lost', [(), (0,)])
+    @pytest.mark.parametrize('cost', [0.1, 0.3, 0.7, 1.0])
+    def test_late_picture(self, clock, rows, cost, lost, known):
+        """The drag was taken, the picture shows it three looks later: one more would skip a view"""
+        class LateList(DeafList):
+            screenshot_cost = cost
+            looks = ()
+
+            def render(self):
+                if not self.looks:
+                    return super().render()
+                shown, self.looks = self.looks[0], self.looks[1:]
+                there, self.offset = self.offset, shown
+                image = super().render()
+                self.offset = there
+                return image
+
+            def on_drag(self, p1, p2):
+                self.looks = (self.offset,) * 3
+                super().on_drag(p1, p2)
+
+        device = LateList(clock, view=VIEW)
+        device.lost = lost
+        if known:
+            DragList.slow.reset()
+        main = module(device)
+        assert rows.drag(main)
+        assert len(device.drags) == len(lost) + 1 and 0 < device.offset < 440
+
+    def test_skipped_view(self, clock, rows, monkeypatch):
+        # Two drags in one: nothing of the view before is left, the log tells
+        warnings = []
+        monkeypatch.setattr('module.ui.draggable_list.logger.warning', warnings.append)
+        device = LivelyList(clock, view=VIEW)
+        main = module(device)
+        main.device.screenshot()
+        assert rows.drag(main) and not warnings
+        on_drag = device.on_drag
+        device.on_drag = lambda p1, p2: (on_drag(p1, p2), on_drag(p1, p2))
+        device.offset = 0
+        main.device.screenshot()
+        assert rows.drag(main)
+        assert len(warnings) == 1 and rows.unseen == 1
+
+    def test_move(self, clock, rows):
+        device = DeafList(clock, view=VIEW, slop=0)
+        main = module(device)
+        rows.offset = 0
+        assert rows.move(main, 700)
+        assert rows.offset == device.offset and abs(rows.offset - 700) <= 40
+        assert rows.move(main, 5000)
+        assert rows.offset == device.offset == device.max_offset
+
+    def test_record(self, clock, rows):
+        # An end is one click in the record, whatever the number of its drags
+        class Device(StuckAndClickMixin, SimList):
+            click_record_remove = StuckAndClickMixin.click_record_remove
+            click_record_pop = StuckAndClickMixin.click_record_pop
+
+            def on_drag(self, p1, p2):
+                self.click_record.append('LIST_DRAG')
+                super().on_drag(p1, p2)
+
+        device = Device(clock, view=VIEW)
+        device.click_record = collections.deque(maxlen=30)
+        device.click_record.append('TAB')
+        main = module(device)
+        for _ in range(3):
+            assert not rows.drag(main, forward=False)
+        assert list(device.click_record) == ['TAB'] + ['LIST_DRAG'] * 3
+        assert rows.drag(main)
+        assert list(device.click_record) == ['TAB']
+
+    @pytest.mark.parametrize('px', [100, 370, 1000])
+    def test_seconds(self, px):
+        def seconds(slow):
+            points = insert_swipe((100, 100), (100 + px, 100), speed=20)
+            return (len(points) * drag_wait(points, slow=slow) + 280) / 1000
+
+        assert seconds(False) < 0.85 and 0.8 < seconds(True) < 1.4
+        assert seconds(True) > seconds(False) + 0.2
 
 
 class LivelyList(SimList):
@@ -202,8 +417,8 @@ class TestStill:
         device.offset = 0
         main.device.screenshot()
         assert not rows.drag(main, forward=False)
-        # The spring back is waited for, it is no move
-        assert clock.now - began < 1.3
+        # The spring back is waited for, it is no move, neither after the slow drag
+        assert clock.now - began < 3
 
     def test_never_still(self, clock):
         device = LivelyList(clock, view=VIEW)
@@ -255,6 +470,44 @@ class TestWholeRows:
         device.offset = 0
         main.device.screenshot()
         assert dl._drag(main, (600, area[1] + 20), (600, area[1] + 20 + pitch)) is None
+
+
+# Cards of one width beside each other: frame, x of the first one, how many whole ones
+TASK_CARDS = [('battle_pass/task_weekly_progress', 382, 1), ('battle_pass/task_weekly_mid', 472, 1),
+              ('battle_pass/task_weekly_claimed', 369, 1)]
+HERO_CARDS = [('training/hero_tab', 700, 6)]
+HERO_CARDS_JP = [('training/jp_tab_hero', 700, 6)]
+
+
+class TestWholeCards:
+    @pytest.mark.parametrize('area, frames, pitch', [
+        ((320, 440, 740, 560), TASK_CARDS, 179), ((700, 70, 1270, 540), HERO_CARDS, 92),
+        ((700, 70, 1270, 540), HERO_CARDS_JP, 92)], ids=['task_row', 'heroes', 'jp_heroes'])
+    @pytest.mark.parametrize('cards', [1, 2, 3])
+    def test_moved(self, clock, area, frames, pitch, cards):
+        """A row that went on by whole cards was taken for unmoved (游记, live 12-04): a second drag would skip some"""
+        x1, y1, x2, y2 = area
+        strips = []
+        for file, left, count in frames:
+            strips.append(image_load(f'collection/{file}.webp')[y1:y2, left:left + count * pitch])
+        device = SimList(clock, view=area, slop=0, vertical=False)
+        device.content = np.concatenate(strips * 4, axis=1).transpose(1, 0, 2)
+        device.length = len(device.content)
+        main = module(device)
+        dl = DragList('LIST', area, direction='right')
+        for shift in (cards * pitch - 4, cards * pitch, cards * pitch + 5):
+            if shift > (x2 - x1) * 0.88:
+                continue
+            for start in (0, 37):
+                device.offset = start
+                main.device.screenshot()
+                dl.offset = 0
+                assert dl._drag(main, (x1 + 20 + shift, 500), (x1 + 20, 500)) == shift, (shift, start)
+        # At its start it does not move
+        device.offset = 0
+        main.device.screenshot()
+        moved = dl._drag(main, (x1 + 20, 500), (x1 + 20 + pitch, 500))
+        assert moved is None
 
 
 class TestMove:

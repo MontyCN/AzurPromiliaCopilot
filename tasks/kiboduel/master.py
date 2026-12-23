@@ -2,7 +2,10 @@
 强者对决: the side quests that open a region level (DuelArea.quest): talk to a master, win a duel against him, talk to
 him again. All of it happens at one place with rows of the quest's own, so the row the master shows tells the step.
 
-The quest log tells if the quest is there at all: its NPC is not placed before (忒拉拉, 12-23), and he has no row after.
+The quest log tells if the quest is there at all. The visit tracks it and puts the player's quest back
+(tasks/story/side_journal.py): 忒拉拉 was not at her place while it was not tracked (12-23), and by the data tracking is
+what places her. Her step has the action (1400) that all steps with characters of their own have, the entry of
+群星的试炼·二 among them that showed only while tracked, and none of the time of day.
 Nothing is spent or claimed. The dialogues a row of the quest opens (Master.first, Master.last) are skipped with their
 answers, which are two ways to say a line (story_text) and are recorded nowhere. In any other dialogue a choice that is
 open ends the visit, as a page that is not known does.
@@ -10,7 +13,6 @@ open ends the visit, as a page that is not known does.
     master = master_of(gate)            # Master or None: a quest of another shape is the player's (弗利斯 Ⅸ)
     self.duel_master(master, record)    # KiboDuel
 """
-import difflib
 import re
 from dataclasses import dataclass
 from typing import Tuple
@@ -22,16 +24,21 @@ from assets.base.popup.asset import GET_REWARD, GUIDE_CARD_CHECK
 from assets.kiboduel.asset import DUEL_EDIT, DUEL_EXIT, DUEL_VICTORY_EXIT
 from assets.story.asset import STORY_AUTO, STORY_HIDE, STORY_OPTION, STORY_SKIP, STORY_SKIP_QUESTION
 from module.base.button import ClickButton
-from module.base.words import has_any_word, variants
+from module.base.words import variants
 from module.ocr.keyword import normalize
-from module.ocr.ocr import Ocr
-from tasks.base.page import page_quest
+from module.ocr.ocr import Digit, Ocr
 from tasks.kiboduel.duel import KiboDuelUI
+from tasks.kiboduel.plan import gate_final
 from tasks.map.interact import INTERACT_AREA
 from tasks.map.world.world import World
-from tasks.story.journal import JOURNAL_EMPTY, OCR_JOURNAL_EMPTY, QUEST_TAB
+from tasks.story.side_journal import SideJournal
 
 OCR_MASTER_ROWS = Ocr(INTERACT_AREA, name='OCR_MASTER_ROWS')
+# The row of a duel by the name of its duelist (world_interact 34). 忒拉拉 showed it instead of the text of the step,
+# 与忒拉拉进行奇波对决 (live 12-23)
+MASTER_NAME_ROW = ('奇波对决·{}', 'キボファイト・{}')
+# 推荐等级 on the prep page
+OCR_MASTER_LEVEL = Digit((722, 630, 772, 654), name='OCR_MASTER_LEVEL')
 # Condition of an objective that a won duel meets: '50002|<kibo_duel id>'
 DUEL_CONDITION = '50002|'
 # Seconds on the world HUD without a row of the quest until the master has nothing (more) to say, and after a won duel,
@@ -52,13 +59,6 @@ MASTER_TALK_TIMEOUT = 90
 # Rows played at most in one visit: a talk, the duel, a talk. Taps on one of them until it is given up
 MASTER_ROWS = 4
 MASTER_TAPS = 4
-# The list of side quests in the quest log, and the screens of it read at most
-OCR_JOURNAL_LIST = Ocr((85, 84, 380, 572), name='OCR_JOURNAL_LIST')
-JOURNAL_SCREENS = 12
-# A swipe on it, from y to y: 4 of its 8 rows, a glide of 3 more leaves a row on both screens
-JOURNAL_LOW = (470, 230)
-# Ratio from which a line of the list is the name of a quest: a character misread is no other quest
-JOURNAL_SIMILAR = 0.8
 
 
 @dataclass(frozen=True)
@@ -74,6 +74,10 @@ class Master:
     # Texts of the rows that talk, and of the row that opens the duel
     talk: Tuple[str, ...]
     duel: Tuple[str, ...]
+    # The row of the duel by his name, and recommended levels of his other duels with the same row (村长: two
+    # commissions and one of another side quest)
+    named: Tuple[str, ...] = ()
+    levels: Tuple[int, ...] = ()
     # Names of the quest in the log without its number (one of a region is open at a time), and of the quests of others
     # that have a row of the same text (忒拉拉 has 了解奇波对决 in 奇波对决地区等级, too)
     names: Tuple[str, ...] = ()
@@ -110,43 +114,6 @@ def quest_names(quest):
     return tuple(re.split('[·・]', name)[0] for name in (quest.cn, quest.jp) if name)
 
 
-def quests_listed(texts, quests):
-    """
-    Args:
-        texts (list[str]): Lines of the quest log
-        quests (tuple[str, ...]): quest_names()
-
-    Returns:
-        bool: If one of them is one of the quests
-    """
-    return any(name_in(normalize(name), normalize(text)) for text in texts for name in quests)
-
-
-def name_in(name, text):
-    """
-    Returns:
-        bool: If the name is in the text, a character of it may be misread
-    """
-    if name in text:
-        return True
-    parts = [text[i:i + len(name)] for i in range(max(len(text) - len(name), 0) + 1)]
-    return any(difflib.SequenceMatcher(None, name, part, autojunk=False).ratio() >= JOURNAL_SIMILAR for part in parts)
-
-
-def screens_joined(last, texts):
-    """
-    Args:
-        last (list[str]): Lines of the list on a screen
-        texts (list[str]): Lines after a swipe
-
-    Returns:
-        bool: If a row is on both, so none between them was missed: two lines, its name and its map. A map alone is
-            on many rows
-    """
-    pairs = set(zip(last, last[1:]))
-    return any(pair in pairs for pair in zip(texts, texts[1:]))
-
-
 def step_stories(quest):
     """
     Args:
@@ -175,7 +142,7 @@ def master_of(gate):
         Master | None: None if the quest is not a talk, one duel and a talk at one place outdoors
     """
     from tasks.map.route.walk import load_walk
-    from tasks.kiboduel.keywords import DuelArea, DuelStage
+    from tasks.kiboduel.keywords import DuelArea, DuelQuestStage, DuelStage
     from tasks.story.keywords import Quest, QuestTarget
     from tasks.story.objective import form_name, step_objectives
     quest = Quest.find(gate.quest)
@@ -206,19 +173,23 @@ def master_of(gate):
     gates = {area.quest for area in DuelArea.instances.values()}
     others = {t.quest for t in QuestTarget.instances.values()
               if t.quest not in gates and any(normalize(t.button) == normalize(text) for text in talk + duel)}
-    return Master(quest=quest.id, cn=quest.cn, stage=stages.pop(), plane=plane, position=(x, z), height=y,
+    stage = DuelQuestStage.find(stages.pop())
+    return Master(quest=quest.id, cn=quest.cn, stage=stage.id, plane=plane, position=(x, z), height=y,
                   talk=tuple(dict.fromkeys(talk)), duel=tuple(dict.fromkeys(duel)), names=quest_names(quest),
                   others=tuple(name for other in sorted(others) for name in quest_names(Quest.find(other))),
+                  named=tuple(row.format(name) for row, name in zip(MASTER_NAME_ROW, (stage.cn, stage.jp)) if name),
+                  levels=tuple(s.recommend_level for cls in (DuelStage, DuelQuestStage) for s in cls.instances.values()
+                               if s.cn == stage.cn and s is not stage),
                   first=first, last=last,
-                  final=not any(s.kind == 'region' and (s.area, s.tier) == (gate.area, gate.level + 1)
-                                for s in DuelStage.instances.values()))
+                  final=gate_final(gate))
 
 
-def master_row(rows, master):
+def master_row(rows, master, won=False):
     """
     Args:
         rows (list[tuple[str, tuple]]): (text, box) of the rows on the HUD
         master (Master):
+        won (bool): If the duel is won: the row by his name may stay, the talk comes
 
     Returns:
         tuple[str, tuple] | None: ('talk' or 'duel', box) of the row of his quest, None for any other row he has
@@ -227,12 +198,18 @@ def master_row(rows, master):
         for text, box in rows:
             if any(normalize(t) in normalize(text) for t in texts):
                 return kind, box
+    # After the texts of the quest, which tell the step
+    for text, box in () if won else rows:
+        if any(normalize(text).endswith(normalize(t)) for t in master.named):
+            return 'duel', box
     return None
 
 
-class DuelMaster(KiboDuelUI, World):
+class DuelMaster(SideJournal, KiboDuelUI, World):
     # Why a visit ended on a page that is left alone: 'choice' (an answer of the player's) or 'unknown'
     master_left = ''
+    # If the duel of the visit is won
+    master_won = False
     # If a dialogue was skipped since master_skip_take()
     master_skipped = False
     # Runs while answers of a dialogue of the quest are open
@@ -261,66 +238,6 @@ class DuelMaster(KiboDuelUI, World):
         ids = ' or '.join(', '.join(str(story) for story in talk) for talk in talks)
         logger.info(f'{master.cn}: skipped dialogue {ids or "that is not of the quest"}')
 
-    def master_journal_screen(self):
-        """
-        Returns:
-            list[str] | None: Lines of the list of side quests once it stands still, [] if the tab says it is empty,
-                None if neither was read
-
-        Pages:
-            in: page_quest, tab side
-        """
-        before = None
-        for _ in self.loop(timeout=8):
-            texts = [row.ocr_text for row in OCR_JOURNAL_LIST.detect_and_ocr(self.device.image)]
-            if texts and texts == before:
-                return texts
-            if not texts and has_any_word(OCR_JOURNAL_EMPTY.ocr_single_line(self.device.image), *JOURNAL_EMPTY):
-                return []
-            before = texts
-        return None
-
-    def master_journal(self):
-        """
-        Read the names of the side quests in the quest log from the top to the end of the list, nothing is tracked or
-        selected. No answer if a row may have been missed: "not in the log" is a word to the player.
-
-        Returns:
-            list[str] | None: Every line of the list, None if it was not read as a whole
-
-        Pages:
-            in: Any
-            out: page_quest
-        """
-        self.ui_ensure(page_quest)
-        QUEST_TAB.set('side', main=self)
-        texts = self.master_journal_screen()
-        if texts == []:
-            return []
-        lines = texts
-        for way, (start, end) in (('top', (JOURNAL_LOW[1], JOURNAL_LOW[0])), ('end', JOURNAL_LOW)):
-            # Twice the same screen: one swipe may not have taken
-            same = 0
-            lines = texts
-            for _ in range(JOURNAL_SCREENS):
-                if not texts or same >= 2:
-                    break
-                self.device.swipe((220, start), (220, end), duration=(0.3, 0.4), name='JOURNAL_LIST')
-                last, texts = texts, self.master_journal_screen()
-                if texts == last:
-                    same += 1
-                    continue
-                same = 0
-                if way == 'end' and texts:
-                    if not screens_joined(last, texts):
-                        logger.warning('Quest log: the list went on by more than a screen')
-                        return None
-                    lines = lines + texts
-            if same < 2:
-                logger.warning(f'Quest log: the {way} of the list was not reached')
-                return None
-        return lines
-
     def master_row_read(self, master):
         """
         Returns:
@@ -330,11 +247,21 @@ class DuelMaster(KiboDuelUI, World):
             in: page_main
         """
         rows = [(r.ocr_text, r.box) for r in OCR_MASTER_ROWS.detect_and_ocr(self.device.image)]
-        found = master_row(rows, master)
+        found = master_row(rows, master, won=self.master_won)
         if found is None:
             return None
         kind, box = found
         return kind, ClickButton(box, name=f'DUEL_MASTER_{kind.upper()}')
+
+    def master_other_stage(self, master):
+        """
+        Returns:
+            bool: If the duel that opened is another one of his, by its recommended level
+
+        Pages:
+            in: page_duel_prep
+        """
+        return bool(master.levels) and OCR_MASTER_LEVEL.ocr_single_line(self.device.image) in master.levels
 
     def master_page(self, unknown, own=False):
         """

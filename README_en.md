@@ -53,7 +53,7 @@ APC starts the game, restarts it after the 04:00 reset to claim the monthly card
 - **Kibo farm**: farms one kibo and its evolution line round its spots (e.g. the butterflies), sweeps them right after 04:00, and catches a shiny one with 星结 cards only (off by default).
 - **Kibo Duel**: challenges duellists you have not beaten yet, claims level rewards and does the daily and weekly participation tasks.
 - **Kibo skill survey**: casts kibo skills in a daily commission that costs no stamina, for the codex cast tasks and their 尤尼 (off by default).
-- **Kibo planner and growth**: works out what your battle kibo need to evolve and grow, and can do it for you (spends currency, off by default); never releases a kibo by default, only if you switch releasing on under Kibo Box, and then only plain duplicates by the rules you chose.
+- **Kibo planner and growth**: works out what your battle kibo need to evolve and grow, and can do it for you (spends currency, off by default); never releases a kibo.
 
 **Open world**
 

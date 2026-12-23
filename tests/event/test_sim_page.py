@@ -246,13 +246,15 @@ class TestRun:
     @frame('leave')
     def test_leave(self, main: EventSim):
         assert main.appear(POPUP_CONFIRM)
-        assert '保存' in main.sim_question()
+        main.sim_load(60002)
+        assert main.sim_is_leave(main.sim_question())
 
     @frame('giveup')
     def test_give_up(self, main: EventSim):
         # Throws the run away, never confirmed
         assert main.appear(POPUP_CONFIRM)
-        assert '保存' not in main.sim_question()
+        main.sim_load(60002)
+        assert not main.sim_is_leave(main.sim_question())
 
     @pytest.mark.parametrize('leaving, text, button', [
         (True, '本日的行动力尚未用尽，退出后将无法继续游历，是否继续？', POPUP_CONFIRM),

@@ -118,7 +118,7 @@ class HeroRow:
         self.drags, self.lost = 0, ()
         monkeypatch.setattr(main, 'training_hero_cards', self.cards)
         monkeypatch.setattr(main, 'training_cards', self.battle)
-        monkeypatch.setattr(training.HERO_CARD_LIST, 'drag', self.drag)
+        monkeypatch.setattr(training.HERO_CARD_LIST, '_drag', self.drag)
         monkeypatch.setattr(main, 'loop', lambda skip_first=True, timeout=None: range(40))
         monkeypatch.setattr(main, 'training_tab_set', self.pages.append)
         monkeypatch.setattr(main, 'training_chest', lambda: 0)
@@ -128,6 +128,7 @@ class HeroRow:
         monkeypatch.setattr(main.config, 'task_delay', lambda **kwargs: None)
         monkeypatch.setattr(main.device, 'screenshot', lambda: main.device.image)
         monkeypatch.setattr(main.device, 'click_record_clear', lambda: None, raising=False)
+        monkeypatch.setattr(main.device, 'click_record_pop', lambda button: None, raising=False)
 
     def cards(self):
         self.reads += 1
@@ -146,13 +147,13 @@ class HeroRow:
             card.cleared = lesson.cn != '闪避反制'
         return out
 
-    def drag(self, main, forward=True):
+    def drag(self, main, p1, p2, slow=False):
         at = self.at
         self.drags += 1
         if self.drags - 1 in self.lost:
-            return False
-        self.at = min(max(at + (1 if forward else -1), 0), len(self.VIEWS) - 1)
-        return self.at != at
+            return None
+        self.at = min(max(at + (1 if p1[0] > p2[0] else -1), 0), len(self.VIEWS) - 1)
+        return 0 if self.at != at else None
 
 
 def lesson_id(cn):

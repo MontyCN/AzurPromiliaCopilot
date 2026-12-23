@@ -147,6 +147,18 @@ class Stats:
         return f'HP {self.hp} / ATK {self.atk} / DEF {self.defence}'
 
 
+def given_uni(given):
+    """
+    Args:
+        given (dict[ExpItem, int]): 星脉结晶 given to a character or a 灵子
+
+    Returns:
+        int: 尤尼 that costs. Not from the 尤尼 read before and after: from 1,000,000 on those are '1m', a difference of
+            nothing or of a million
+    """
+    return int(sum(item.exp * n for item, n in given.items()) * UNI_PER_EXP)
+
+
 @dataclass
 class Spending:
     """What a run of Grow spent, for the log"""
@@ -645,7 +657,7 @@ class GrowCharacter(UI):
             self.device.screenshot()
             last = panel
             panel = self.level_panel_read()
-            self.spending.add(f'{what}', last.level, panel.level, given, last.uni - panel.uni)
+            self.spending.add(f'{what}', last.level, panel.level, given, given_uni(given))
         self.level_panel_close()
         logger.attr('CharacterLevel', f'{before} -> {panel.level}')
         return before, panel.level

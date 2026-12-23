@@ -9,8 +9,16 @@ map with a walk grid is left out. A level opens with the wins over every duelist
 are what holds the region up, blocked_duelists() names them for the player. After some levels the next one also takes
 a side quest (强者对决, a duel against a master), gate_quests() names it.
 """
+import math
+
 from module.ocr.keyword import normalize
 from tasks.kiboduel.keywords import DuelArea, DuelStage
+
+# Metres a second of a duelist who walks from point to point, and the seconds he stands at each at most
+WALKER_SPEED = 1.
+WALKER_STAND = 25
+# A way this many times the distance goes round a ledge or a wall
+WALKER_DETOUR = 1.25
 
 
 def stage_of(name, tier):
@@ -91,6 +99,15 @@ def gate_quests(looked):
     return out
 
 
+def gate_final(gate):
+    """
+    Returns:
+        bool: If no duelists are at the level the quest of a gate opens (Ⅹ): the duel map does not tell if it is done
+    """
+    return not any(s.kind == 'region' and (s.area, s.tier) == (gate.area, gate.level + 1)
+                   for s in DuelStage.instances.values())
+
+
 def gates_opened(looked):
     """
     Args:
@@ -102,6 +119,47 @@ def gates_opened(looked):
     levels = [level_of([name for name, _ in rows]) for _, rows in looked if rows]
     return [gate for gate in DuelArea.instances.values()
             if gate.quest and any(area == gate.area and level > gate.level for area, level in levels)]
+
+
+def walker_round(stage):
+    """
+    Args:
+        stage (DuelStage): One who walks from point to point
+
+    Returns:
+        int: Seconds until he has been at each of his points once
+    """
+    points = stage.positions
+    way = sum(math.dist(a, b) for a, b in zip(points, points[1:] + points[:1]))
+    return math.ceil(way / WALKER_SPEED + len(points) * WALKER_STAND)
+
+
+def walker_points(stage, walk):
+    """
+    Args:
+        stage (DuelStage): One who walks from point to point
+        walk (WalkGrid | None): Walk grid of his plane
+
+    Returns:
+        list[tuple[tuple[float, float], float]]: (position, height) of his points, the ones to wait at first: on the
+            same ground as another of them, not cut off by a ledge, and with one level only
+    """
+    points = list(zip(stage.positions, stage.heights))
+    if walk is None:
+        return points
+
+    def rank(point):
+        (position, height), ways = point, []
+        for other, y in points:
+            if other != position:
+                way = [position, *walk.plan(position, other, heights=(height, y)).points]
+                length = sum(math.dist(a, b) for a, b in zip(way, way[1:]))
+                ways.append(length / math.dist(position, other) if len(way) > 1 else math.inf)
+        mesh = walk.mesh
+        levels = {round(float(mesh.height(tri, position))) for tri in mesh.candidates(position)
+                  if mesh.contains(tri, position)} if mesh is not None else ()
+        return min(ways, default=1.) > WALKER_DETOUR, len(levels) > 1
+    return sorted(points, key=rank)
 
 
 def on_plane(names, plane):

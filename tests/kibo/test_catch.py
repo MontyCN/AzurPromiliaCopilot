@@ -2,8 +2,11 @@ from alasio.testing.screenshot import image
 import numpy as np
 import pytest
 
-from assets.kibo.catch.asset import STARLINK_SUCCESS
+from assets.kibo.catch.asset import STARLINK_ENTER, STARLINK_EXIT, STARLINK_SUCCESS
 
+from module.base.button import get_button
+from module.device.device import StuckAndClickMixin
+from module.exception import GameTooManyClickError
 from tasks.base.page import page_get_pet, page_main, page_starlink
 from tasks.kibo.catch import CardSlot, KiboCatchUI, boss_aim_sweep, card_family
 from tasks.kibo.keywords import KiboSpecies
@@ -373,6 +376,8 @@ class _StubCatchUI(KiboCatchUI):
         self._last_slot_cards = {2: 1000083}
         self._stock = _StubStock({1000083: self.card_counts[0]})
         self.aim_offsets = []
+        self.device = StuckAndClickMixin()
+        self.device.click_record_clear()
 
     def loop(self, skip_first=True):
         for i in range(60):
@@ -437,6 +442,56 @@ class _StubCatchUI(KiboCatchUI):
 
     def kibo_codex_add(self, species):
         self.codex_added = species
+
+
+class _SlowCatchUI(_StubCatchUI):
+    """On a slow host: the star-link button and its X take two taps each. `opens` False: star-link stays closed"""
+    opens = True
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.in_starlink = False
+        self.taps = 0
+
+    def tap(self, button, opened):
+        self.device.handle_control_check(get_button(button))
+        self.taps += 1
+        if self.taps % 2 == 0:
+            self.in_starlink = opened
+        return True
+
+    def handle_starlink_enter(self):
+        return self.tap(STARLINK_ENTER, self.opens)
+
+    def handle_starlink_exit(self):
+        return self.tap(STARLINK_EXIT, False)
+
+    def is_kibo_box_full_toast(self):
+        return False
+
+    def starlink_aim(self, **kwargs):
+        # No kibo under the crosshair
+        self.aim_low_rate = self.aim_full = False
+        return False
+
+
+class TestClickRecord:
+    @pytest.fixture(autouse=True)
+    def timers(self, monkeypatch):
+        monkeypatch.setattr('tasks.kibo.catch.Timer', _StubTimer)
+
+    def test_many_catches_at_one_place(self):
+        ui = _SlowCatchUI()
+        for _ in range(15):
+            assert ui.catch(card='blue', reserve=5, throws=3) == 'none'
+        assert ui.taps == 60 and not ui.device.click_record
+
+    def test_starlink_that_does_not_open(self):
+        ui = _SlowCatchUI()
+        ui.opens = False
+        with pytest.raises(GameTooManyClickError):
+            for _ in range(15):
+                assert ui.catch(card='blue', reserve=5, throws=3) == 'refused'
 
 
 class TestCatchCardConsumption:
@@ -988,7 +1043,8 @@ class TestStarlinkCardScrollAndBoxFull:
             def __init__(self):
                 super().__init__(aim_rate=100.0, card_counts=(172, 171))
                 self.cur_slot = 0
-                self.device = SimpleNamespace(image=np.zeros((720, 1280, 3), dtype=np.uint8))
+                self.device = SimpleNamespace(image=np.zeros((720, 1280, 3), dtype=np.uint8),
+                                              click_record_remove=lambda button: None)
 
             def appear(self, button, *args, **kwargs):
                 return button is catch_mod.LOCK_BONUS

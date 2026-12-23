@@ -44,6 +44,8 @@ PANEL_RECIPES = DragList('PANEL_RECIPES', (345, 175, 825, 640))
 OCR_PANEL_NAME = Ocr((866, 146, 1001, 169), name='OCR_PANEL_NAME')
 OCR_PANEL_STOCK = Digit((865, 171, 977, 193), name='OCR_PANEL_STOCK')
 OCR_PANEL_MATERIALS = Ocr((845, 255, 1060, 385), name='OCR_PANEL_MATERIALS')
+# The fourth and last place of the path, only some dishes fill it
+OCR_PANEL_MATERIAL_FOURTH = Ocr((1056, 335, 1150, 385), name='OCR_PANEL_MATERIAL_FOURTH')
 OCR_PANEL_QUALITY = Ocr((835, 365, 1165, 465), name='OCR_PANEL_QUALITY')
 REGEX_MATERIAL = re.compile(AMOUNT + r'/(\d+)')
 REGEX_MATERIAL_SLASH_LOST = re.compile(AMOUNT.replace(']?', ']') + r'[17](\d+)')
@@ -169,8 +171,8 @@ class ProductionPanel(HomeUI):
         The panel of a building came up: wait for its queue, its list is at the start.
 
         Args:
-            building (HomeBuilding): Its recipes stand where the visits before found them, None for a list that is
-                sorted anew (the dishes)
+            building (HomeBuilding): Its recipes stand where the visits before found them, None if it is not known
+                which one is open
 
         Pages:
             in: page_home_produce or page_home_cook
@@ -620,8 +622,7 @@ class ProductionPanel(HomeUI):
             if len(visible) == len(targets):
                 break
             whole = whole and PANEL_RECIPES.offset is not None
-            # Its end, or a drag the game did not take
-            if not any(PANEL_RECIPES.drag(self, forward=True) for _ in range(2)):
+            if not PANEL_RECIPES.drag(self, forward=True):
                 if whole and self._panel_key is not None:
                     self.recipe_record().update(self._panel_key, self._panel_known, whole=True)
                 break
@@ -764,7 +765,10 @@ class ProductionPanel(HomeUI):
             list[tuple[int, int]]: (owned, needed) of each material of the card, along its path
         """
         out = []
-        for result in sorted(OCR_PANEL_MATERIALS.detect_and_ocr(self.device.image), key=lambda r: r.box[0]):
+        results = sorted(OCR_PANEL_MATERIALS.detect_and_ocr(self.device.image), key=lambda r: r.box[0])
+        if len(needs) >= 4:
+            results += OCR_PANEL_MATERIAL_FOURTH.detect_and_ocr(self.device.image)
+        for result in results:
             text = result.ocr_text
             if re.search(r'[万萬KkMm]', text) or not re.search(r'\d', text):
                 counter = parse_material(text, needs)

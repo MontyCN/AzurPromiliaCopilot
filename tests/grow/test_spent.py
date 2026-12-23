@@ -28,8 +28,11 @@ def spent_of(clock, monkeypatch, account, **screen):
     main, sim = grow_on(clock, monkeypatch, account)
     for key, value in screen.items():
         setattr(sim, key, value)
+    uni = account.uni
     grow_run(main)
     assert sim.wrong == []
+    # The log books every 尤尼 that left the account
+    assert main.spending.uni == uni - account.uni
     return {'spent': sim.spent, 'after': account.summary(), 'short': sorted(main.short)}, sim
 
 

@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
 
+from module.base.lang import game_lang
 from tasks.kibo.keywords import KiboDna, KiboSpecies
 
 try:
@@ -168,6 +169,15 @@ def _dna_grade(rarity: int, dna_type: int, grade_score: int) -> Tuple[str, bool,
 
 def _dotless(text: str) -> str:
     return _RE_DOT_SEP.sub('', text)
+
+
+# The forms the OCR model gives for the kanji of the JP factors: simplified (质素 for 質素, 锐敏 for 鋭敏) or old
+_JP_KANJI = str.maketrans(
+    '传傳优圆圓刚动胜势协执坚壯导强后应應恶惡爱战戰戏戲挚斷乐樂机气氣满滿热无纯粹义脫脑腦兴华冲视访譽诚调贯质轻輕辉进'
+    '运遗迈铁鐵锐銳钢炼鍊煉斗鬥鬪险險阳际电响顽头风鸣虛达制矿礦锻绩纺猎獵赖賴晳单單',
+    '伝伝優円円剛動勝勢協執堅壮導強後応応悪悪愛戦戦戯戯摯断楽楽機気気満満熱無純粋義脱脳脳興華衝視訪誉誠調貫質軽軽輝進'
+    '運遺邁鉄鉄鋭鋭鋼錬錬錬闘闘闘険険陽際電響頑頭風鳴虚達製鉱鉱鍛績紡猟猟頼頼晰単単',
+)
 
 
 def _clean_ocr_text(raw: str) -> str:
@@ -373,6 +383,9 @@ def _match_single_gene(raw: str, cat: _GeneCatalog) -> Optional[GeneEntry]:
         return cat.by_jp[cleaned].to_gene(raw_str)
     if compact in cat.by_jp:
         return cat.by_jp[compact].to_gene(raw_str)
+    japanese = compact.translate(_JP_KANJI)
+    if japanese in cat.by_jp:
+        return cat.by_jp[japanese].to_gene(raw_str)
 
     tier_hint = _extract_tier(compact)
 
@@ -385,8 +398,9 @@ def _match_single_gene(raw: str, cat: _GeneCatalog) -> Optional[GeneEntry]:
         if entry.dotless_key in compact:
             return entry.to_gene(raw_str)
 
-    # 4. Bounded edit-distance-1 fuzzy match for noisy OCR on >= 3-char keys (never crosses tiers)
-    if len(compact) >= 3 and _RE_CJK.search(compact):
+    # 4. Bounded edit-distance-1 fuzzy match for noisy OCR on >= 3-char keys (never crosses tiers). Not on the
+    # JP client: 锐敏 there is 鋭敏 (敏锐), one character away from the CN 机敏
+    if len(compact) >= 3 and _RE_CJK.search(compact) and game_lang() == 'cn':
         best_dist = 2
         best_entries: List[_CatalogEntry] = []
         for entry in cat.sorted_by_len:
@@ -408,6 +422,14 @@ def _match_single_gene(raw: str, cat: _GeneCatalog) -> Optional[GeneEntry]:
             unique_names = {e.name for e in best_entries}
             if len(unique_names) == 1:
                 return best_entries[0].to_gene(raw_str)
+
+    # 5. A JP name with one character misread, never one of the tier at its end
+    if len(compact) >= 4 and game_lang() == 'jp':
+        near = {entry.name: entry for jp, entry in cat.by_jp.items()
+                if len(jp) == len(japanese) and jp[-2:] == japanese[-2:]
+                and sum(a != b for a, b in zip(jp, japanese)) == 1}
+        if len(near) == 1:
+            return near.popitem()[1].to_gene(raw_str)
 
     return GeneEntry(
         dna_id=0,

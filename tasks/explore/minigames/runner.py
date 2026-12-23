@@ -2884,8 +2884,10 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
     MG_TEAM_LEAVE_SECONDS = 20.
 
     def _mg_combat_squad_enabled(self) -> bool:
-        cfg = getattr(getattr(self, 'config', None), 'WorldExplore', None)
-        return getattr(cfg, 'CombatSquad', False) is True
+        # Chest plays its guarded chests here too, config.WorldExplore has the defaults there
+        config = getattr(self, 'config', None)
+        return config is not None and bool(
+            config.cross_get('WorldExplore', 'WorldExplore', 'CombatSquad', default=True))
 
     def _mg_team_set(self):
         from tasks.tool.team import TeamSet
@@ -2975,14 +2977,12 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
 
     def mg_team_restore(self) -> None:
         """At the end of a sweep: the squad that was active before the combat squad, also one left from a cut run."""
-        switched, self._mg_team_combat = getattr(self, '_mg_team_combat', False), False
-        if not switched:
-            if not self._mg_combat_squad_enabled():
-                return
-            from tasks.tool.team import combat_pending
+        from tasks.tool.team import combat_pending
 
-            if not combat_pending(self.config.config_name):
-                return
+        self._mg_team_combat = False
+        # With CombatSquad turned off meanwhile as well: the player's squad comes back
+        if not hasattr(self, 'config') or not combat_pending(self.config.config_name):
+            return
         if getattr(self, '_mg_exit_unresolved', False) is True:
             logger.info('WorldMinigames: a challenge is still on, the combat squad stays until the next sweep')
             return
@@ -2993,7 +2993,7 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
             logger.info('WorldMinigames: a challenge is still on, the combat squad stays until the next sweep')
             return
         try:
-            ok = self._mg_team_set().team_combat(False)
+            ok = self._mg_team_ready() and self._mg_team_set().team_combat(False)
         except (GameTooManyClickError, GameStuckError) as e:
             logger.warning(f'WorldMinigames: {type(e).__name__} while switching the squad back')
             self.device.click_record_clear()

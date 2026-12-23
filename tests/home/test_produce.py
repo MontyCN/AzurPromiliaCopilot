@@ -137,6 +137,15 @@ class TestPanel:
         assert main.panel_selected(item_recipe(BRONZE).cn)
         assert main.panel_materials() == [(134, 2), (67, 1), (6421, 1)]
 
+    @image('home/produce_bronze_counters.webp')
+    def test_four_materials(self, main: Home):
+        # 金麦腿扒千层, live 12-22: the last counter is right of the others.
+        # Made up: the third one put on the free place
+        frame = main.device.image.copy()
+        frame[345:371, 1068:1128] = main.device.image[354:380, 990:1050]
+        main.device.image = frame
+        assert main.panel_materials([2, 1, 1, 1]) == [(134, 2), (67, 1), (6421, 1), (6421, 1)]
+
     @image('home/produce_furnace_charcoal.webp')
     def test_furnace_charcoal(self, main: Home):
         # 木炭 from 软木, shown in 万
@@ -192,6 +201,7 @@ class TestPanel:
         assert main.panel_selected('闪耀的星结卡')
         main.device.screenshot = lambda: main.device.image
         main.device.drag = lambda *args, **kwargs: None
+        main.device.click_record_pop = lambda button: None
         assert main.panel_card([15, 2, 2]) == (22, [(1611, 15), (0, 2), (0, 2)])
         names = ['普通的星结卡', '奇特的星结卡', '精美的星结卡', '珍贵的星结卡', '出众的星结卡', '闪耀的星结卡']
         assert main.panel_visible_recipes(names + ['无瑕的星结卡'], tab=1, tabs=3, grid=False) == set(names)

@@ -1,0 +1,46 @@
+Log at its newest line in Safari (APC issue #69, found by moonlight5426)
+
+scrollTop = Number.MAX_SAFE_INTEGER ends at the top in WebKit, which takes the offset as a 32-bit int: the log
+showed the empty space above its rows, and following it sent every scroll down back there. Applies on top of
+0022 to 0024.
+
+diff --git a/frontend/src/routes/(private)/config/[config_name]/overview/LogDisplay.svelte b/frontend/src/routes/(private)/config/[config_name]/overview/LogDisplay.svelte
+index 31b8ad4..2404608 100644
+--- a/frontend/src/routes/(private)/config/[config_name]/overview/LogDisplay.svelte
++++ b/frontend/src/routes/(private)/config/[config_name]/overview/LogDisplay.svelte
+@@ -126,7 +126,8 @@
+   const after = $derived((filteredLogs.length - start - rows.length) * pitch);
+ 
+   function scrollToEnd(view: HTMLDivElement) {
+-    view.scrollTop = Number.MAX_SAFE_INTEGER;
++    // Not a huge number: WebKit takes the offset as a 32-bit int, 2**53 - 1 ends at the top there
++    view.scrollTop = view.scrollHeight;
+     view.scrollLeft = 0;
+     followedTop = view.scrollTop;
+   }
+diff --git a/frontend/src/routes/(private)/config/[config_name]/overview/LogDisplay.svelte.test.ts b/frontend/src/routes/(private)/config/[config_name]/overview/LogDisplay.svelte.test.ts
+index 88305cc..dafe9c1 100644
+--- a/frontend/src/routes/(private)/config/[config_name]/overview/LogDisplay.svelte.test.ts
++++ b/frontend/src/routes/(private)/config/[config_name]/overview/LogDisplay.svelte.test.ts
+@@ -155,7 +155,11 @@ function fakeLayout(target: HTMLElement, layout: { height: number; lines: number
+     scrollTop: {
+       get: () => offset,
+       set: (value: number) => {
+-        offset = Math.max(0, Math.min(value, contentHeight() - viewportHeight()));
++        // As WebKit does: a 32-bit int, a larger number wraps around
++        offset = Math.max(
++          0,
++          Math.min(Math.trunc(value) === value ? value | 0 : value, contentHeight() - viewportHeight()),
++        );
+       },
+     },
+   });
+@@ -511,7 +515,7 @@ describe("TestLogWindow", () => {
+     await settle();
+     expect(content(target).textContent).toContain("line 230.0");
+     expect(content(target).textContent).not.toContain("new while reading");
+-    await scroll(target, Number.MAX_SAFE_INTEGER);
++    await scroll(target, viewport(target).scrollHeight);
+     await settle();
+     expect(content(target).textContent).toContain("new while reading");
+   });

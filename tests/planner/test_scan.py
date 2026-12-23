@@ -1,10 +1,11 @@
 import os
 from types import SimpleNamespace
 
+import numpy as np
 from alasio.base.image.imfile import image_load
 from alasio.testing.screenshot import image
 
-from module.base.button import ClickButton
+from module.base.button import ClickButton, get_button
 from module.config.config import Config
 from module.ocr.ocr import Digit, Ocr
 from tasks.grow.keywords import ExpItem, TalentRune
@@ -14,7 +15,7 @@ from tasks.planner import planner as planner_task
 from tasks.planner.model import AVATAR, UNI, CharacterState, Plan, StarState, Targets
 from tasks.planner.planner import PARTIAL_RETRY, Planner
 from tasks.planner.scan import (
-    OCR_CHAR_NAME, find_roster_ys, parse_gear_title, parse_roman, parse_star_state, star_key)
+    OCR_CHAR_NAME, find_roster_ys, parse_gear_title, parse_star_state, star_key)
 from tasks.planner import scan as planner_scan
 from tasks.planner import stock as planner_stock
 from tasks.planner.stock import (
@@ -79,19 +80,23 @@ class TestStarAndGear:
         assert all(TalentRune.find_ocr(name) is not None for _, name in runes)
         assert parse_star_state(rank, runes) == StarState(rank=5, slotted=(True, True, True, True, True))
 
-    def test_star_rank_by_its_shape(self, monkeypatch):
+    def test_star_rank_by_its_shape(self):
         # Live 12-23: OCR read II as I two times out of three
         main = Planner(Config('template'), device=SimDevice())
-        monkeypatch.setattr(planner_scan.OCR_STAR_RANK, 'ocr_single_line', lambda image: 'I')
         for name, rank in (('grow/star_rank_ready', 1), ('grow/star_rank_reward', 2), ('grow/star_tab', 3),
                            ('planner/star_tab_partial', 4), ('planner/jp_star_char2', 4), ('planner/star_tab_full', 5)):
             main.device.image = image_load(os.path.join(ROOT, 'collection', f'{name}.webp'))
             assert main.star_rank_read() == rank, name
-            # No numeral to see: text of a low rank is not believed, they have templates
+            # No numeral to see
             main.device.image[60:125, 860:960] = 90
             assert main.star_rank_read() == 0
-        monkeypatch.setattr(planner_scan.OCR_STAR_RANK, 'ocr_single_line', lambda image: 'VII')
-        assert main.star_rank_read() == 7
+        # The ranks shown by the arrow beside it, 12-23: each template is taken for itself only
+        for rank, asset in enumerate(planner_scan.STAR_RANKS_WHITE, start=1):
+            main.device.image = np.full((720, 1280, 3), 60, np.uint8)
+            x1, y1, x2, y2 = get_button(asset).area
+            main.device.image[y1:y2, x1:x2] = image_load(
+                os.path.join(ROOT, 'assets', 'grow', 'gear', f'STAR_RANK_{rank}.webp'))
+            assert main.star_rank_read() == rank
 
     def test_star_reads_each_name_once(self, monkeypatch):
         main = Planner(Config('template'), device=SimDevice())
@@ -137,7 +142,6 @@ class TestStarAndGear:
     def test_parse(self):
         assert parse_gear_title('卓行先锋之戒+12') == ('卓行先锋之戒', 12)
         assert parse_gear_title('无名') == ('无名', 0)
-        assert [parse_roman(t) for t in ('III', 'IV', 'Ⅳ', 'XII', 'lll', '|', '')] == [3, 4, 4, 12, 3, 1, 0]
 
     def test_star_peek_ignores_ocr_and_spark_noise(self, clock, monkeypatch):
         # Live 12-05: 瞭/燎/撩 and spark OCR 1/7/人/X on already-slotted circles used to reset stability for 12s
@@ -358,7 +362,7 @@ class TestBagStock:
         rune_c = Item.find(TalentRune.find(35).item)  # 垂光镇厄·辉
 
         page = [0]
-        drags = [True, False, True, False, False]
+        drags = [0, None, 0, None, None, None]
         seen_targets = []
 
         class BagScrollDevice(SimDevice):
@@ -374,14 +378,13 @@ class TestBagStock:
                 return {rune_b: 12}
             return {}
 
-        def fake_drag(_main):
-            moved = drags.pop(0) if drags else False
-            if moved:
-                page[0] += 1
+        def fake_drag(_main, p1, p2, slow=False):
+            moved = drags.pop(0)
+            page[0] += moved is not None
             return moved
 
         monkeypatch.setattr(main, 'bag_counts', fake_bag_counts)
-        monkeypatch.setattr(BAG_LIST, 'drag', fake_drag)
+        monkeypatch.setattr(BAG_LIST, '_drag', fake_drag)
 
         got = main.bag_scan([exp_a, rune_b, rune_c])
         assert got == ({exp_a: 192, rune_b: 12}, True)

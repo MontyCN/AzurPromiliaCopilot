@@ -85,6 +85,15 @@ class TestStep:
             main.ui_rescue()
         assert clicks == ['BACK'] * RESCUE_BACK_LIMIT
 
+    @image('base/world_day.webp')
+    @pytest.mark.parametrize('file', ['base/jp_loading_sky.webp', 'kibo/jp_loading_kibo.webp'])
+    def test_a_loading_screen_is_waited_for(self, main: UI, monkeypatch, file):
+        clicks = record(main, monkeypatch)
+        main.device.image = image_load(collection(file))
+        assert not step(main, back_wait=0) and not clicks
+        # and the time without a page starts anew
+        assert not main._rescue_wait.reached() and not main._rescue_back_wait.reached()
+
     @image('home/order_trade_error.webp')
     def test_steps_are_limited(self, main: UI, monkeypatch):
         clicks = record(main, monkeypatch)

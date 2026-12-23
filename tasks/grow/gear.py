@@ -57,12 +57,12 @@ GEAR_LINE = 3
 GEAR_RED = 8
 OCR_GEAR_COST = Digit((895, 610, 975, 636), name='OCR_GEAR_COST')
 # The confirm of 一键赐予: the cost bar (element particles of one or more elements, then 尤尼; its items move with
-# their number), the 尤尼 owned (top right, further right than on the other pages)
-OCR_STAR_COST = Ocr((270, 508, 1000, 533), name='OCR_STAR_COST')
+# their number, green, 尤尼 the last one), the 尤尼 owned (top right, further right than on the other pages)
+STAR_COST_LINE = (270, 508, 1000, 533)
+# An icon stands between two numbers of the line, some 40 px, the digits of one are 3 px apart at most
+STAR_COST_GAP = 15
 OCR_STAR_OWNED = OcrBagUni((1160, 24, 1252, 52), name='OCR_STAR_OWNED')
-# 尤尼 one 一键赐予 can cost at most: 5 runes of a rank, 2000 each (talent_rune equipRuneThroughCoin + the dialog)
-STAR_UNI_BOUND = 10000
-# From here on the pill of the 尤尼 owned is abbreviated, '1m'
+# From here on the pill of the 尤尼 owned is abbreviated and says only how many there are at least: '1m' for 1,254,560
 UNI_ABBREVIATED = 1_000_000
 # 临阶预览: the rank and the next one ("Lv.1 >> Lv.2"), the 尤尼 on its button, the 尤尼 owned
 OCR_RANK_UP_RANK = OcrRankUp((780, 305, 945, 333), name='OCR_RANK_UP_RANK')
@@ -90,6 +90,25 @@ def gear_slots_unseen(image):
         if (image[y1:y2, x1:x2].max(axis=2) < 60).mean() < GEAR_SLOT_FILLED:
             unseen.append(slot)
     return unseen
+
+
+def star_cost_uni(image):
+    """
+    Args:
+        image (np.ndarray): Screenshot of the confirm of 一键赐予
+
+    Returns:
+        int: 尤尼 it costs, the last number of the cost line, 0 if not read
+    """
+    x1, y1, x2, y2 = STAR_COST_LINE
+    line = image[y1:y2, x1:x2].astype(int)
+    green = (line[..., 1] - line[..., 0] > 25) & (line[..., 1] - line[..., 2] > 25)
+    columns = np.flatnonzero(green.sum(axis=0) >= 2)
+    if not columns.size:
+        return 0
+    start = columns[np.append(0, np.flatnonzero(np.diff(columns) > STAR_COST_GAP) + 1)[-1]]
+    area = (x1 + int(start) - 4, y1, x1 + int(columns[-1]) + 5, y2)
+    return Digit(area, name='OCR_STAR_COST').ocr_single_line(image)
 
 
 class GrowGear(GrowSoul):
@@ -507,7 +526,7 @@ class GrowGear(GrowSoul):
                     self.gear_items_short.add(UNI)
                 break
             self.device.click(GEAR_ENHANCE_CONFIRM)
-            highest = gear is not None and level + 1 >= gear.max_level
+            highest = level + 1 >= gear.max_level if gear is not None else None
             if not self.gear_level_bought(level, uni, cost, highest):
                 logger.warning('No 尤尼 spent on the tap, stop')
                 break
@@ -546,7 +565,7 @@ class GrowGear(GrowSoul):
             level (int): Level before the tap
             uni (int): 尤尼 owned before it
             cost (int): 尤尼 the level costs
-            highest (bool): If the level bought is the highest of the piece
+            highest (bool | None): If the level bought is the highest of the piece, None if that is not known
 
         Returns:
             bool: If the level was bought
@@ -561,15 +580,15 @@ class GrowGear(GrowSoul):
                 if OCR_UNI.ocr_single_line(self.device.image) == uni - cost:
                     return True
                 continue
-            if highest:
+            if highest is not False:
                 if self.appear(GEAR_ENHANCE_CONFIRM):
                     gone.clear()
-                    continue
-                if not gone.started():
+                elif not gone.started():
                     gone.start()
-                if gone.reached():
+                elif gone.reached():
                     return True
-                continue
+                if highest:
+                    continue
             if OCR_GEAR_LEVEL.ocr_single_line(self.device.image) > level:
                 return True
         return False
@@ -590,30 +609,29 @@ class GrowGear(GrowSoul):
 
     def handle_star_confirm(self, uni_reserve):
         """
-        The confirm of 一键赐予: 完成星赐将消耗以下道具，是否进行一键星赐, with the runes and the cost.
+        The confirm of 一键赐予: 完成星赐将消耗以下道具，是否进行一键星赐, with the runes it gives and their
+        cost.
 
         Returns:
-            int | None: 尤尼 owned once confirmed, None if the dialog is not there (or not read twice the same yet),
-                0 when cancelled because the 尤尼 are too close to the reserve.
+            int | None: 尤尼 it costs once confirmed, None if the dialog is not there (or not read twice the same yet),
+                0 when cancelled for the reserve.
         """
         if not self.appear(STAR_CONFIRM_CHECK):
             self.star_confirm_read = None
             return None
         # The dialog slides in, read until two frames agree
-        uni = OCR_STAR_OWNED.ocr_single_line(self.device.image)
-        if uni != self.star_confirm_read or not uni:
-            self.star_confirm_read = uni
+        read = OCR_STAR_OWNED.ocr_single_line(self.device.image), star_cost_uni(self.device.image)
+        if read != self.star_confirm_read or not all(read):
+            self.star_confirm_read = read
             return None
-        # The cost items one by one: particles of each element, then 尤尼
-        cost = [r.ocr_text for r in OCR_STAR_COST.detect_and_ocr(self.device.image)]
-        logger.attr('StarCost', f'{" + ".join(cost)} (尤尼 last, owned {uni})')
-        if uni - STAR_UNI_BOUND < uni_reserve:
-            logger.info(f'尤尼 {uni} too close to the reserve {uni_reserve}, cancel')
+        owned, cost = read
+        logger.attr('StarCost', f'{cost} 尤尼, owned {owned}{" or more" if owned >= UNI_ABBREVIATED else ""}')
+        if owned - cost < uni_reserve:
+            logger.info(f'尤尼 {owned} - {cost} below the reserve {uni_reserve}, cancel')
             self.appear_then_click(STAR_CANCEL, interval=3)
             return 0
         if self.appear_then_click(STAR_CONFIRM, interval=3):
-            self.star_owned = uni
-            return uni
+            return cost
         return None
 
     def star_tab_enter(self, row):
@@ -652,7 +670,7 @@ class GrowGear(GrowSoul):
         stats, for element particles and 尤尼), after its confirm with the cost.
 
         Returns:
-            bool: If runes were given
+            int | None: 尤尼 spent, 0 if no rune was given, None if it was refused for the reserve
 
         Pages:
             in: page_character, tab 星赐
@@ -660,17 +678,23 @@ class GrowGear(GrowSoul):
         """
         if not self.appear(STAR_ONE_KEY):
             logger.info('Nothing to give')
-            return False
+            return 0
         self.device.click(STAR_ONE_KEY)
-        confirmed = False
+        cost = 0
+        refused = given = False
         settle = Timer(3, count=6).start()
         for _ in self.loop(timeout=40):
-            owned = self.handle_star_confirm(uni_reserve)
-            if owned is not None:
-                confirmed |= owned > 0
+            paid = self.handle_star_confirm(uni_reserve)
+            if paid is not None:
+                cost = paid or cost
+                refused |= not paid
                 settle.reset()
                 continue
-            if self.handle_popup_confirm() or self.handle_star_result():
+            if self.handle_popup_confirm():
+                settle.reset()
+                continue
+            if self.handle_star_result():
+                given = True
                 settle.reset()
                 continue
             if not self.appear(STAR_TAB_ON):
@@ -678,10 +702,15 @@ class GrowGear(GrowSoul):
                 continue
             if settle.reached():
                 break
-        if confirmed:
-            # The cost is the StarCost line above, the tab shows no 尤尼 to count the difference
-            self.spending.add(f'星赐 one-key character row {row}', 0, 0, {})
-        return confirmed
+        else:
+            logger.warning('一键赐予 did not end, leave it')
+            self.appear_then_click(STAR_CANCEL)
+        if cost and given:
+            self.spending.add(f'星赐 one-key character row {row}', 0, 0, {}, cost)
+            return cost
+        if cost:
+            logger.warning(f'一键赐予 confirmed for {cost} 尤尼 but no LEVEL UP seen, not counted as spent')
+        return None if refused else 0
 
     def handle_star_rank_up(self, uni_reserve, rank, expected):
         """

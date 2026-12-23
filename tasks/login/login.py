@@ -428,6 +428,8 @@ class Login(UI):
 
             # End
             if self.is_in_main():
+                # No update goes on in the world, its read cost 2-5 s of the confirm
+                update_timer.reset()
                 if not main_timer.started():
                     main_timer.start()
                 if main_timer.reached():

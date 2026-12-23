@@ -19,6 +19,7 @@ of an item, not its quality.
 """
 import json
 import os
+from functools import lru_cache
 
 import cv2
 import numpy as np
@@ -70,6 +71,7 @@ class ItemIcon:
         self.name = item.name
         self._image = None
         self._templates = {}
+        self._pixels = {}
 
     def __str__(self):
         return f'ItemIcon({self.item.name}, {self.item.cn})'
@@ -114,6 +116,7 @@ class ItemIcon:
     def release(self):
         self._image = None
         self._templates = {}
+        self._pixels = {}
 
     @staticmethod
     def _match(image, rgb, mask):
@@ -204,6 +207,58 @@ class ItemIcon:
                     best = (float(sim), (x, y, x + width, y + height))
         return best
 
+    def _shown(self, scale):
+        """
+        Returns:
+            tuple[np.ndarray, np.ndarray, float]: Which pixels of the template are opaque, their colors less the mean
+                of each channel, and the norm of those
+        """
+        try:
+            return self._pixels[scale]
+        except KeyError:
+            pass
+        rgb, mask = self.template(scale)
+        shown = np.flatnonzero(mask[:, :, 0])
+        colors = rgb.reshape(-1, 3)[shown].astype(np.float32)
+        colors -= colors.mean(axis=0) if len(shown) else 0
+        self._pixels[scale] = shown, colors, float(np.sqrt((colors ** 2).sum()))
+        return self._pixels[scale]
+
+    def match_at(self, image, center, scale, shift=3):
+        """
+        match() at a known place, the same similarity as cv2.TM_CCOEFF_NORMED with a mask: that takes 20 ms however
+        small the image is.
+
+        Args:
+            image: Screenshot in RGB
+            center (tuple[int, int]): Where the center of the icon is, `shift` pixels more or less
+            scale (float): See SCALE_*
+            shift (int):
+
+        Returns:
+            tuple[float, tuple]: Best similarity (0 to 1) and where, (x1, y1, x2, y2) on the screenshot
+        """
+        best = (0., (*center, *center))
+        for step in SCALE_STEPS:
+            step = round(scale * step, 4)
+            height, width = self.template(step)[0].shape[:2]
+            shown, colors, norm = self._shown(step)
+            x1, y1 = center[0] - width // 2, center[1] - height // 2
+            for y in range(max(y1 - shift, 0), min(y1 + shift, image.shape[0] - height) + 1):
+                for x in range(max(x1 - shift, 0), min(x1 + shift, image.shape[1] - width) + 1):
+                    seen = image[y:y + height, x:x + width].reshape(-1, 3)[shown].astype(np.float32)
+                    seen -= seen.mean(axis=0)
+                    spread = float(np.sqrt((seen ** 2).sum()))
+                    sim = float((seen * colors).sum()) / (spread * norm) if spread * norm > 0 else 0.
+                    if sim > best[0]:
+                        best = (sim, (x, y, x + width, y + height))
+            if best[0] < CELL_CLOSE:
+                break
+            # Found: another scale moves it by a pixel at most
+            x1, y1, x2, y2 = best[1]
+            center, shift = ((x1 + x2) // 2, (y1 + y2) // 2), 1
+        return best
+
     def find(self, image, area, scale, similarity=DEFAULT_SIMILARITY):
         """
         Returns:
@@ -263,6 +318,146 @@ def item_find(image, items, area, scale, similarity=DEFAULT_SIMILARITY):
     out = {}
     taken = []
     for sim, icon, where in found:
+        x, y = (where[0] + where[2]) // 2, (where[1] + where[3]) // 2
+        if any(x1 <= x <= x2 and y1 <= y <= y2 for x1, y1, x2, y2 in taken):
+            continue
+        taken.append(where)
+        out[icon] = ClickButton(where, name=f'ICON_{icon.item.name}')
+    return out
+
+
+"""
+The grid of the bag: cells at a fixed pitch, a dark bar with the count under each icon. Searching the whole grid for
+64 icons took 30 s of CPU a view, looking into its cells takes 1 or 2.
+"""
+GRID_COLUMNS = tuple(156 + 99.4 * column for column in range(8))
+GRID_PITCH = 111
+# From the top of the bar to the center of the icon above it, and the height of the bar
+GRID_ICON_UP, GRID_BAR = 40, 18
+# The descriptor: a cell and an icon at a quarter of their size
+CELL_SIZE, CELL_SHRINK = 88, 4
+# Pixels an icon may be off the center of its cell: 3 sideways and 6 up or down were seen, match_at() looks 3 further
+CELL_SHIFTS = tuple((dx, dy) for dy in (-9, -6, -3, 0, 3, 6, 9) for dx in (-3, 0, 3))
+# Icons of a cell that get the full match: the best two of the descriptor. The right one was the first in every frame,
+# but not by a fixed similarity: a dark card has 0.72 where most icons have 0.9
+CELL_CANDIDATES, CELL_SIMILARITY = 2, 0.4
+# A close look at the scale itself below this is no match at another one of SCALE_STEPS
+CELL_CLOSE = 0.5
+
+
+@lru_cache(maxsize=512)
+def item_icon(item):
+    """
+    Returns:
+        ItemIcon: The same one each time, with its templates
+    """
+    return ItemIcon(item)
+
+
+@lru_cache(maxsize=512)
+def _icon_descriptor(icon, scale):
+    """
+    Returns:
+        tuple[np.ndarray, np.ndarray]: The icon in the middle of a cell and its opacity, at a quarter of the size
+    """
+    rgb, mask = icon.template(scale)
+    height, width = rgb.shape[:2]
+    canvas = np.zeros((CELL_SIZE, CELL_SIZE, 3), np.float32)
+    opaque = np.zeros((CELL_SIZE, CELL_SIZE), np.float32)
+    cut_y, cut_x = max(height - CELL_SIZE, 0) // 2, max(width - CELL_SIZE, 0) // 2
+    rgb, mask = rgb[cut_y:cut_y + CELL_SIZE, cut_x:cut_x + CELL_SIZE], mask[cut_y:cut_y + CELL_SIZE,
+                                                                            cut_x:cut_x + CELL_SIZE, 0]
+    y, x = (CELL_SIZE - rgb.shape[0]) // 2, (CELL_SIZE - rgb.shape[1]) // 2
+    canvas[y:y + rgb.shape[0], x:x + rgb.shape[1]] = rgb * mask[..., None]
+    opaque[y:y + rgb.shape[0], x:x + rgb.shape[1]] = mask
+    size = (CELL_SIZE // CELL_SHRINK,) * 2
+    weight = cv2.resize(opaque, size, interpolation=cv2.INTER_AREA)
+    small = cv2.resize(canvas, size, interpolation=cv2.INTER_AREA) / np.maximum(weight, 1e-6)[..., None]
+    return small, np.where(weight > 0.5, weight, 0.)
+
+
+def grid_cells(image, area):
+    """
+    Args:
+        image: Screenshot in RGB
+        area (tuple): (x1, y1, x2, y2) of the grid of the bag
+
+    Returns:
+        list[tuple[int, int]]: Center of the icon of each cell with a count under it, from top to bottom, left to
+            right. Empty if no grid is seen
+    """
+    x1, y1, x2, y2 = area
+    dark = image[y1:y2, x1:x2].max(axis=2) < 75
+    columns = np.array([dark[:, int(x - x1) - 36:int(x - x1) + 36].mean(axis=1) for x in GRID_COLUMNS])
+    total = np.concatenate([np.zeros((len(columns), 1)), np.cumsum(columns, axis=1)], axis=1)
+    # Darkness of a bar that starts at each y, and of the line of the quality right above it
+    bar = (total[:, GRID_BAR:] - total[:, :-GRID_BAR]) / GRID_BAR
+    is_bar = bar > 0.7
+    above = np.ones_like(bar)
+    above[:, 4:] = (total[:, 3:3 + bar.shape[1] - 4] - total[:, :bar.shape[1] - 4]) / 3
+    edge = is_bar & (above < 0.3)
+    score = [edge[:, start::GRID_PITCH].sum() for start in range(GRID_PITCH)]
+    start = int(np.argmax(score))
+    if not score[start]:
+        return []
+    out = []
+    for top in range(start, bar.shape[1], GRID_PITCH):
+        out += [(round(x), y1 + top - GRID_ICON_UP) for x, seen in zip(GRID_COLUMNS, is_bar[:, top]) if seen]
+    return out
+
+
+def item_find_grid(image, items, area, scale=SCALE_BAG, similarity=DEFAULT_SIMILARITY):
+    """
+    item_find() for the grid of the bag: finds the cells, compares each with a small picture of every icon and matches
+    only the best few of them in full size. The same icons as item_find() finds, for a hundredth of the search.
+
+    Args:
+        image: Screenshot in RGB
+        items (list[ItemIcon]): Candidates
+        area (tuple): (x1, y1, x2, y2)
+        scale (float): See SCALE_*
+        similarity (float):
+
+    Returns:
+        dict[ItemIcon, ClickButton]: Icons found and where, without those of the cells cut off at the top
+    """
+    half = CELL_SIZE // 2
+    margin = half + max(dx for dx, _ in CELL_SHIFTS)
+    cells = [(x, y) for x, y in grid_cells(image, area)
+             if margin <= x <= image.shape[1] - margin and margin <= y <= image.shape[0] - margin and y >= area[1] + 25]
+    if not items:
+        return {}
+    if not cells:
+        # No bar of a count to go by
+        return item_find(image, items, area, scale, similarity)
+    size = (CELL_SIZE // CELL_SHRINK,) * 2
+    seen = np.array([cv2.resize(image[y + dy - half:y + dy + half, x + dx - half:x + dx + half], size,
+                                interpolation=cv2.INTER_AREA)
+                     for x, y in cells for dx, dy in CELL_SHIFTS], np.float32).reshape(-1, size[0] * size[1], 3)
+    pictures = [_icon_descriptor(icon, scale) for icon in items]
+    icons = np.array([picture for picture, _ in pictures], np.float32).reshape(len(items), -1, 3)
+    weights = np.array([weight for _, weight in pictures], np.float32).reshape(len(items), -1)
+    weights /= np.maximum(weights.sum(axis=1, keepdims=True), 1e-6)
+    seen -= seen.mean(axis=(1, 2), keepdims=True)
+    icons = icons - (icons * weights[..., None]).sum(axis=1, keepdims=True)
+    # Masked correlation of every cell with every icon, the colors one by one like cv2.TM_CCOEFF_NORMED
+    product = sum(seen[..., c] @ (icons[..., c] * weights).T for c in range(3))
+    spread = sum(seen[..., c] ** 2 @ weights.T - (seen[..., c] @ weights.T) ** 2 for c in range(3))
+    norm = np.sqrt(np.maximum(spread, 1e-3) * np.maximum((icons ** 2 * weights[..., None]).sum(axis=(1, 2)), 1e-3))
+    alike = (product / norm).reshape(len(cells), len(CELL_SHIFTS), len(items))
+    shifts, alike = alike.argmax(axis=1), alike.max(axis=1)
+    found = {}
+    for (x, y), shift, row in zip(cells, shifts, alike):
+        for index in np.argsort(-row)[:CELL_CANDIDATES]:
+            if row[index] < CELL_SIMILARITY:
+                break
+            icon = items[index]
+            dx, dy = CELL_SHIFTS[shift[index]]
+            sim, where = icon.match_at(image, (x + dx, y + dy), scale)
+            if sim >= similarity and sim > found.get(icon, (0.,))[0]:
+                found[icon] = sim, where
+    out, taken = {}, []
+    for icon, (_, where) in sorted(found.items(), key=lambda row: row[1][0], reverse=True):
         x, y = (where[0] + where[2]) // 2, (where[1] + where[3]) // 2
         if any(x1 <= x <= x2 and y1 <= y <= y2 for x1, y1, x2, y2 in taken):
             continue

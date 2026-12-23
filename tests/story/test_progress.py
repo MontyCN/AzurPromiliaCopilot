@@ -145,11 +145,12 @@ class TestResolve:
 
 class TestRunEnd:
     @image('base/world_day.webp')
-    def test_left_indoors(self, main: StoryQuest):
+    def test_left_indoors(self, main: StoryQuest, monkeypatch):
         # A run blocked inside 弗利斯领主家 says where it left her: the next World task takes her out
         # (coordinator 12-04)
         import time
         from tasks.map.keywords import MapPlane
+        from tasks.story import story
         main.story_state = lambda: state(102015, 10201513)
 
         def step(st):
@@ -159,8 +160,11 @@ class TestRunEnd:
         main.story_step = step
         main.story_capture = lambda name: None
         main.world_locate = lambda timeout=None: None
+        main.story_yields = lambda: False
+        monkeypatch.setattr(story, 'parked_load', lambda config: None)
+        monkeypatch.setattr(story, 'parked_save', lambda config, parked: None)
         run = main.story_run(time.time() + 60)
-        assert run.end == 'blocked'
+        assert run.end == 'parked'
         assert run.indoors == '弗利斯领主家'
         assert 'indoors=弗利斯领主家' in str(run)
 

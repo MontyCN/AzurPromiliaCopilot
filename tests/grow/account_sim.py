@@ -507,6 +507,7 @@ def grow_on(clock, monkeypatch, account):
         return 99 if index < len(items) and sim.account.bag.get(items[index][0], 0) < items[index][1] else 0
 
     monkeypatch.setattr(gear, 'red_pixels', red_pixels)
+    monkeypatch.setattr(gear, 'star_cost_uni', lambda image: sim.who.runes)
     monkeypatch.setattr(character, 'roster_selected', lambda image: None if sim.no_ring else sim.row, raising=False)
     monkeypatch.setattr(grow, 'content_level', lambda config, player_level: 0)
     monkeypatch.setattr(character, 'player_level_save', lambda config, level: None)

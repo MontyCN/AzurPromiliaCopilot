@@ -12,7 +12,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 
 - APC never spends 秘虹晶 (premium currency), never pulls gacha and never buys stamina with premium currency.
 - It never attacks a kibo it has recognized as off-color, flash or star-color, it only throws star-link cards at one. It does not attack a rare kibo (珍迹) either, unless you choose "Weaken, then catch". For enemies it cannot tell apart, see [Special Kibo](#special-kibo).
-- It never releases a kibo, unless you switch releasing on under Kibo Box Organizer.
+- It never releases a kibo.
 - It never uses the 幻彩 star-link card.
 - APC blacks out your UID, your nickname and the phone number of the login in every screenshot it keeps, and removes phone numbers from the log. The names of the team stay readable in shots of a running minigame, your nickname may be among them: have a look before you share one.
 
@@ -212,6 +212,7 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 
 **Open-World Gathering** (off by default)
 - Gathers what you choose, by default building materials and wild kibo eggs. What your orders lack is a choice too.
+- The best route goes first; it can also follow the order of your list.
 
 **Activate Teleports** (off by default)
 - Walks to teleports that are not active yet and activates them.
@@ -262,8 +263,8 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 **Kibo Box Organizer** (off by default)
 - Looks through every box once a week and lists the 20 kibo most worth keeping in the log: why, and in which box, row and column.
 - Locks kibo worth keeping: special ones, crowns, gold factors, high grades in the recommended stats, and training partners for the kibo you use. It never unlocks any.
-- "Auto Release" is off by default. You can preview only, release when nearly full or release every run, and set the highest grade, how many of a species stay and the most per run. After a change of settings the first run only lists.
-- Kibo that are locked, special, valuable, in use, still planned or not read clearly are never released, whatever the settings.
+- "Auto Release" is not available yet, for now it only lists: the kibo that could go by your highest grade, how many of a species stay and the most per run.
+- Kibo that are locked, special, valuable, in use, still planned or not read clearly are never on that list.
 
 **Kibo Codex**
 - Reads the codex every week. Hatching, catching and the shops use it to fill gaps.
@@ -320,14 +321,17 @@ APC visits the homestead every few hours ("Run interval", 4 by default) and does
 ## Main Story
 
 **Main Story** (in development, off by default)
-- Advances the main story like a player: follows the quest, talks, fights, hands items in and skips the scenes.
-- Stops at a step it cannot do and tries again next time.
+- Advances the main story in idle time: only when no other task is due, and it gives way after the step at hand.
+- Follows the quest like a player, talks, fights and hands items in. Scenes are skipped by default, or played with the game's AUTO.
+- A step it cannot do (story dungeons, puzzles, lost fights, missing items) is left after a try or two. "Progress" names the step and what to do by hand, and you get a message.
+- Once you have done that step, or tick "Try Again", it goes on.
 - Does not change your team.
 
 **Side Quests** (in development, off by default)
 - Advances the 长路余音 side quests you have accepted, first those it can finish by itself, then by reward.
 - Hands in what a quest asks for when it is in the bag. Missing items and steps it cannot do (photos, kibo duels, story dungeons) leave a screenshot and are tried again the next day.
 - A quest without progress in 3 tries waits for the next day too.
+- Afterwards it tracks the side quest you had tracked before.
 - World Trials are handled by their own task.
 
 ## Tools

@@ -25,6 +25,15 @@ def activity_unread(monkeypatch):
     monkeypatch.setattr(DailyActivity, 'update', lambda self: None)
 
 
+@pytest.fixture(autouse=True)
+def drag_list_speed(monkeypatch):
+    """What a test taught DragList about its device is not for the next one"""
+    from alasio.base.timer import Timer
+
+    from module.ui.draggable_list import DragList
+    monkeypatch.setattr(DragList, 'slow', Timer(1800))
+
+
 class PlannerClock:
     """The clock of tasks/map/route/planner.py: stands still, or moves on by `step` with every look at it"""
 

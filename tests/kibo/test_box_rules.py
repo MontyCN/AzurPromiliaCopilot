@@ -3,6 +3,7 @@ Comprehensive unit tests for `tasks.kibo.box_rules` (KiboBox verification & safe
 """
 import pytest
 
+from module.base.lang import set_game_lang
 from tasks.kibo.box_rules import (
     BoxReleasePolicy,
     KeepDecision,
@@ -339,3 +340,18 @@ class TestNegativeCullingAndSoftRules:
         k_ss = _ordinary(stats={'hp': 'SS', 'atk': 'SS', 'def': 'SS', 'matk': 'A', 'mdef': 'A', 'spd': 'A'})
         dec_ss = evaluate_kibo(k_ss, BoxReleasePolicy(min_ss_plus_count=3), {500001: 5})
         assert dec_ss.keep is True and dec_ss.lock is False
+
+
+def test_jp_factors_in_the_forms_of_the_ocr_model():
+    def names(*texts):
+        return [g.name if g.matched else '' for g in parse_kibo_genes(texts)]
+
+    set_game_lang('jp')
+    try:
+        # 12-23, the JP box: 质素 in one read of four, and 锐敏 was taken for 机敏
+        assert names('质素·普通', '質素·普通', '锐敏·普通', '銳敏·优良', '機敏·普通') == [
+            '节俭·普通', '节俭·普通', '敏锐·普通', '敏锐·优良', '机敏·普通']
+        # one character misread, and one that leaves two names; the tier is never guessed
+        assert names('質索·普通', '説敏·普通', '質素·普逋') == ['节俭·普通', '', '']
+    finally:
+        set_game_lang('cn')

@@ -15,7 +15,7 @@ from module.ui.switch import Switch
 from tasks.base.page import page_bag
 from tasks.base.ui import UI
 from tasks.grow.keywords import ExpItem, RuneBox, RuneRecipe, TalentRune
-from tasks.item.icon import SCALE_BAG, ItemIcon, item_find
+from tasks.item.icon import SCALE_BAG, ItemIcon, item_find_grid, item_icon
 from tasks.item.keywords import Item
 from tasks.planner.model import EXP, FRUIT, UNI, item_key
 
@@ -183,8 +183,8 @@ class PlannerStock(UI):
         Pages:
             in: page_bag
         """
-        icons = [ItemIcon(item) for item in items if item.icon_file]
-        found = item_find(self.device.image, icons, tuple(BAG_GRID.area), SCALE_BAG)
+        icons = [item_icon(item) for item in items if item.icon_file]
+        found = item_find_grid(self.device.image, icons, tuple(BAG_GRID.area))
         counts = {}
         for icon, button in found.items():
             if not is_cell_visible(button):
@@ -212,16 +212,13 @@ class PlannerStock(UI):
         counts = {}
         if not targets:
             return counts, True
-        end = Timer(1.5, count=1).start()
         for _ in self.loop(timeout=Timer(0, count=BAG_VIEWS)):
             remaining = [item for item in targets if not counts.get(item)]
             for item, n in self.bag_counts(remaining).items():
                 counts[item] = max(counts.get(item, 0), n)
             if len(counts) >= len(targets):
                 break
-            if BAG_LIST.drag(self):
-                end.reset()
-            elif end.reached():
+            if not BAG_LIST.drag(self):
                 break
         else:
             logger.warning(f'The bag did not end within {BAG_VIEWS} views, items may be missing')

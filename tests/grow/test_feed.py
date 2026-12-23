@@ -52,7 +52,7 @@ class TestWanted:
         assert grow_wanted(config, {'crystal'}, now=T0)
 
     def test_replay_1222(self, config):
-        assert config.Grow.DungeonInterval == 3
+        assert config.cross_get('Grow', 'Grow', 'DungeonInterval') == 3
         # Grow after the server update, 04:53: the 灵子 short of crystals, gear short of materials
         grow_record(config, {'crystal', 'gear'}, now=T0)
         # 结晶萃取 at 05:38 and 06:50: the crystals wait for the next Grow
@@ -70,7 +70,8 @@ class TestWanted:
         assert not grow_wanted(config, {'crystal', 'gear', 'uni'}, now=T0 + 24 * HOUR)
 
     def test_interval_zero(self, config):
-        config.Grow.DungeonInterval = 0
+        # Dungeon runs, which has no group Grow: config.Grow is the default there
+        config.cross_set('Grow', 'Grow', 'DungeonInterval', 0)
         grow_record(config, {'crystal'}, now=T0)
         assert grow_wanted(config, {'crystal'}, now=T0 + 60)
         assert not grow_wanted(config, {'uni'}, now=T0 + 60)

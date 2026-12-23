@@ -406,6 +406,7 @@ class Training(TrainingFight):
         forward = True
         turns = 0
         still = 0
+        moved = True
         for _ in self.loop(skip_first=skip_first_screenshot, timeout=HERO_SCAN):
             cards = self.training_hero_cards()
             if not cards:
@@ -414,17 +415,17 @@ class Training(TrainingFight):
                 seen[lesson] = seen.get(lesson, False) or card.cleared
             if all(lesson in seen for lesson in wanted):
                 break
-            # An end of the row is where two drags in a row change nothing: one may get lost in the middle, and the
-            # lessons behind it would count as not on the page
+            # An end of the row is where the row does not move, or two drags in a row show nothing new: behind the cards
+            # the scene plays on
             still = still + 1 if set(cards) == before else 0
-            if still >= 2:
+            if still >= (2 if moved else 1):
                 turns += 1
                 if turns >= 2:
                     break
                 forward = not forward
                 still = 0
             before = set(cards)
-            HERO_CARD_LIST.drag(self, forward=forward)
+            moved = HERO_CARD_LIST.drag(self, forward=forward)
         self.device.click_record_clear()
         return seen, turns >= 2
 

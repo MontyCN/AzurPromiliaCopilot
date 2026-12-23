@@ -6,6 +6,7 @@ kibo_duel rows 1001-1100 are the region challenges of 新芽山谷 (areaType 1) 
 areaLevel. Rows 2001-2090 are the 挑战委托 chapters (kibo_duel_group, same ids). Where a duelist stands is told by his
 worldmap row (spawnerId) and by what he does there (places()); scenes without a map plane of their own are layers of
 the plane below (SCENE_PLANE).
+Rows 3001 and on are the duels of side quests, the 强者对决 that open a region level among them.
 kibo_duel_area_level: region exp to the next level, the level reward and the side quest that opens the next level.
 
     python -m dev_tools.kiboduel_extract --data /path/to/AzurPromiliaData
@@ -166,7 +167,7 @@ def generate(folder):
 
     duel = [r for r in stages if r['areaType'] in (1, 2) and 1001 <= r['id'] <= 2999]
     where = positions(folder, {r['worldSpawnerId'] for r in duel})
-    module = Module(OUTPUT, ['DuelArea', 'DuelStage'], version(folder))
+    module = Module(OUTPUT, ['DuelArea', 'DuelQuestStage', 'DuelStage'], version(folder))
     count = 0
     for r in sorted(levels, key=lambda r: r['Id']):
         reward = loot(r['reward'])
@@ -179,6 +180,12 @@ def generate(folder):
             reward=tuple((k[0], k[1], v) for k, v in reward.items()),
             quest=r['taskId'], quest_cn=quest_text.get(quest_names.get(r['taskId']), ''),
             quest_jp=quest_text_jp.get(quest_names.get(r['taskId']), ''),
+        ))
+    for r in sorted((r for r in stages if r['areaType'] in (1, 2) and r['id'] > 3000), key=lambda r: r['id']):
+        name_key = spawner_names.get(r['worldSpawnerId'], '')
+        module.add('DuelQuestStage', f'DuelQuestStage_{r["id"]}', **dict(
+            id=r['id'], name=f'DuelQuestStage_{r["id"]}', cn=spawner_text.get(name_key, ''), en='',
+            jp=spawner_text_jp.get(name_key, ''), recommend_level=r['recommendLevel'],
         ))
     for r in sorted(duel, key=lambda r: r['id']):
         name_key = spawner_names.get(r['worldSpawnerId'], '')

@@ -63,38 +63,17 @@ class MountSnackMixin:
 
     def _nav_mount_feed_config(self) -> tuple[bool, float, bool]:
         """
-        Read shared `MountFeed` settings (`Enable`, `SatietyThreshold` in [0.10, 0.80], `SkipIfOnlyRaw`),
-        working across `WorldExplore`, `Chest`, `Gather`, `Explore`, `KiboCatch`, `WorldFight`, and unit tests.
+        Read shared `MountFeed` settings (`Enable`, `SatietyThreshold` in [0.10, 0.80], `SkipIfOnlyRaw`).
         """
-        cfg = getattr(self, 'config', None)
-        enable = True
-        threshold_pct = 30
-        skip_raw = True
-
-        group = getattr(cfg, 'MountFeed', None) if cfg is not None else None
-        if group is not None:
-            enable = bool(getattr(group, 'Enable', True))
-            threshold_pct = getattr(group, 'SatietyThreshold', 30)
-            skip_raw = bool(getattr(group, 'SkipIfOnlyRaw', True))
-        elif cfg is not None and hasattr(cfg, 'cross_get'):
-            try:
-                val_en = cfg.cross_get('WorldExplore', 'MountFeed', 'Enable')
-                if val_en is not None:
-                    enable = bool(val_en)
-                val_th = cfg.cross_get('WorldExplore', 'MountFeed', 'SatietyThreshold')
-                if val_th is not None:
-                    threshold_pct = val_th
-                val_sr = cfg.cross_get('WorldExplore', 'MountFeed', 'SkipIfOnlyRaw')
-                if val_sr is not None:
-                    skip_raw = bool(val_sr)
-            except Exception:
-                pass
-
+        # One card for all the tasks that walk, stored in WorldExplore: config.MountFeed has the defaults in the others
+        enable, threshold_pct, skip_raw = (
+            self.config.cross_get('WorldExplore', 'MountFeed', arg, default=default)
+            for arg, default in (('Enable', True), ('SatietyThreshold', 30), ('SkipIfOnlyRaw', True)))
         try:
             ratio = min(max(float(threshold_pct) / 100.0, 0.05), 0.85)
         except (TypeError, ValueError):
             ratio = 0.30
-        return enable, ratio, skip_raw
+        return bool(enable), ratio, bool(skip_raw)
 
     def mount_can_dash(self) -> bool:
         """

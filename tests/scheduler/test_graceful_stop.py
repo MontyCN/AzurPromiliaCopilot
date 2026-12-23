@@ -223,16 +223,17 @@ def rare(work, monkeypatch, request):
 def story(work, monkeypatch, request):
     # quests_call() reads it
     request.getfixturevalue('activity_unread')
-    from tasks.story.story import StoryQuest
-    main = quiet(StoryQuest(Config('template', task='StoryQuest'), device=SimDevice()))
+    from tasks.story import story
+    from tasks.story.keywords import Quest
+    from tasks.story.tracker import QuestState
+    for name in ('parked_load', 'parked_save'):
+        monkeypatch.setattr(story, name, lambda *args: None)
+    main = quiet(story.StoryQuest(Config('template', task='StoryQuest'), device=SimDevice()))
     main.story_indoors = None
-
-    def state():
-        quest = SimpleNamespace(is_main=True, cn='', __ne__=None)
-        return SimpleNamespace(target=SimpleNamespace(id=work.pieces, cn='', name=''), text='', quest=quest,
-                               same=lambda other: False)
-
-    main.story_state = state
+    # Every other task of the template is due
+    main.story_yields = lambda: False
+    quest = Quest.find(102030)
+    main.story_state = lambda: QuestState(quest=quest, target=quest.target_keywords[work.pieces])
     main.story_step = work
     return main
 
@@ -241,8 +242,10 @@ def side(work, monkeypatch, request):
     """One side quest whose steps move on, each a new one"""
     from tasks.story import side_story
     main = side_story.SideQuest(Config('template'), device=SimpleNamespace())
-    main.journal_side_list = lambda: [SimpleNamespace(id=203004, cn='')]
+    main.journal_side_list = lambda: [SimpleNamespace(id=203004, cn='', jp='')]
     main.journal_side_track = lambda quest: True
+    main.track_player = lambda names: None
+    main.track_end = lambda later=False: None
     main.ui_goto_main = lambda: None
     monkeypatch.setattr(side_story, 'quests_call', lambda config: None)
     monkeypatch.setattr(side_story.SideQuestSkipStore, 'load', lambda self: None)

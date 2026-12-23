@@ -183,6 +183,39 @@ def _kibo_seen(config, kind, species, plane, position, result, now):
     return False, new, rows
 
 
+# Names of the directions, clockwise from the north
+DIRECTIONS = (('北', 'north'), ('东北', 'northeast'), ('东', 'east'), ('东南', 'southeast'),
+              ('南', 'south'), ('西南', 'southwest'), ('西', 'west'), ('西北', 'northwest'))
+
+
+def place_hint(lang, plane, position):
+    """
+    Where a position is as a player finds it on the map: coordinates alone say nothing in the game.
+
+    Args:
+        lang (str): Language of the message
+        plane (str): Name of the map
+        position (tuple[float, float]): World (x, z)
+
+    Returns:
+        str: The nearest teleport by its name in the game, how far and which way from it, '' if there is none
+    """
+    from module.base.lang import game_lang
+    from tasks.map.bigmap.bigmap import nearest_teleport
+    try:
+        teleport = nearest_teleport(plane, position)
+    except Exception as e:
+        logger.info(f'No place for {plane!r}: {type(e).__name__}')
+        return ''
+    if teleport is None:
+        return ''
+    x, z = position[0] - teleport.landing[0], position[1] - teleport.landing[1]
+    way = DIRECTIONS[round(math.degrees(math.atan2(x, z)) / 45) % 8]
+    name = teleport.text(game_lang())
+    metres = math.hypot(x, z)
+    return text(lang, f'「{name}」{way[0]}边约 {metres:.0f} 米', f'about {metres:.0f} m {way[1]} of {name}')
+
+
 def notify_special_kibo(config, *, kind, species='', plane='', position=None, action='', wait_until=None, result='',
                         screenshot='', name='', now=None):
     """
@@ -215,7 +248,10 @@ def notify_special_kibo(config, *, kind, species='', plane='', position=None, ac
         name = name or text(lang, f'{kind_text}{species or "奇波"}', f'{kind_text} {species or "kibo"}')
         place = plane or text(lang, '未知地图', 'unknown map')
         if position is not None:
+            hint = place_hint(lang, plane, position) if plane else ''
             place = f'{place} ({float(position[0]):.0f}, {float(position[1]):.0f})'
+            if hint:
+                place += text(lang, '，', ', ') + hint
         if result:
             head = text(lang, *KIBO_RESULT_TEXT.get(result, (result, result)))
             title = text(lang, f'{name}：{head}', f'{name}: {head}')

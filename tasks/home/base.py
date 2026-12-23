@@ -242,8 +242,16 @@ class HomeUI(UI):
         Returns:
             tuple[int, int]: (current, capacity), (0, 0) if unreadable
         """
-        current, _, total = OCR_HUB_SATIETY.ocr_single_line(self.device.image)
-        return current, total
+        # the counter is still coming in with the page, one read of seven lost digits of the capacity: 2656/307 for
+        # 2656/30700 (live 12-23 14:39: no food was cooked and none put on the table)
+        level = self.home_level()
+        least = level.table_food_max if level is not None else 1
+        for _ in self.loop(timeout=3):
+            current, _, total = OCR_HUB_SATIETY.ocr_single_line(self.device.image)
+            if total >= least and current <= total:
+                return current, total
+        logger.warning('The satiety of the table is not read on the hub')
+        return 0, 0
 
     def get_hub_chips(self):
         """

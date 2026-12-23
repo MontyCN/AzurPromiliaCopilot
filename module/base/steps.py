@@ -236,6 +236,7 @@ STEPS = {
     'Story enter {}': ('剧情：进入 {}', 'Story: enter {}'),
     'Story walk to the marker': ('剧情：走向标记', 'Story: walk to the marker'),
     'Story cook {} x{}': ('剧情：烹饪 {} ×{}', 'Story: cook {} x{}'),
+    'Story leave': ('剧情：离开剧情副本', 'Story: leave the story dungeon'),
     'Quest journal': ('查看任务日志', 'Read the quest journal'),
     'Side quest run': ('支线任务', 'Side quests'),
     'Side quest: {} ({})': ('支线：{}（{}）', 'Side quest: {} ({})'),

@@ -820,6 +820,10 @@
       "zh-CN": "剧情：烹饪 {} ×{}",
       "en-US": "Story: cook {} x{}"
     },
+    "Story leave": {
+      "zh-CN": "剧情：离开剧情副本",
+      "en-US": "Story: leave the story dungeon"
+    },
     "Quest journal": {
       "zh-CN": "查看任务日志",
       "en-US": "Read the quest journal"

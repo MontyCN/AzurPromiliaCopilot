@@ -448,6 +448,22 @@ class HomeBuildingList(HomeUI):
                     return result.box[1] + rows * LIST_ROW_PITCH
         return None
 
+    def building_row(self, slot):
+        """
+        Show the row of a slot in the middle of the view, or as near to it as the ends of the list let it.
+
+        Returns:
+            bool: If it is in view
+
+        Pages:
+            in: page_home_building
+            out: page_home_building
+        """
+        if BUILDING_LIST_DRAG.offset is None:
+            return False
+        y = LIST_LABEL[1] + LIST_ROW_PITCH * ((slot - 1) // LIST_COLUMNS) - BUILDING_LIST_DRAG.offset
+        return BUILDING_LIST_DRAG.move(self, y - sum(TILE_LABEL_Y) // 2)
+
     def building_goto(self, building):
         """
         Go straight to the place a building had when the list was read: the tiles are a lattice, the layout knows its
@@ -578,7 +594,7 @@ class HomeBuildingList(HomeUI):
 
         Pages:
             in: Any
-            out: page_home_building, the list at its top
+            out: page_home_building, the list anywhere
         """
         self.building_list_enter()
         # a bubble of finished goods hides the name of its building
@@ -605,7 +621,7 @@ class HomeBuildingList(HomeUI):
         if by_slot:
             known = {slot: ident for slot, ident in layout.slots.items() if HomeBuilding.find_or_none(ident)}
             end = max(by_slot)
-            if set(known) - set(by_slot):
+            if max(known, default=0) > end:
                 # a drag that did not take ends the scan early (12-22 04:08: 22 of 31 buildings, the last two mines
                 # missing). The list read to the same end twice is that short: buildings after it were taken down
                 logger.info(f'Buildings not in view, read again: {sorted(set(known) - set(by_slot))}')
@@ -619,6 +635,10 @@ class HomeBuildingList(HomeUI):
                 gone = first == again
             else:
                 gone = True
+                # Read past, a name was not: another look at their rows only, from the end back
+                for slot in sorted(set(known) - set(by_slot), reverse=True):
+                    if slot not in by_slot and self.building_row(slot):
+                        read()
             layout.mark_scanned({slot: b.id for slot, b in by_slot.items()}, max_seen=end if gone else 0)
             layout.save()
             by_slot.update({slot: HomeBuilding.find(ident) for slot, ident in layout.slots.items()
@@ -627,7 +647,6 @@ class HomeBuildingList(HomeUI):
         buildings = [by_slot[slot] for slot in sorted(by_slot)] + [
             b for bid, b in fallback.items() if bid not in slotted_ids
         ]
-        self.building_list_enter()
         self.building_idle = [HomeBuilding.find(ident) for ident, state in idle.items() if state]
         logger.attr('Buildings', [b.cn for b in buildings])
         return buildings
@@ -850,14 +869,12 @@ class HomeBuildingList(HomeUI):
             return found[0][1] if found else None
 
         def sweep(ocr_fallback):
-            # step down a drag at a time: the list hitches on a drag now and then (a drag that does not move it
-            # while the list is long, live 2026-12-17: 工作室 at NO.25, the last tile, was missed by a scan that
-            # stopped there)
+            # step down a drag at a time
             tile = find(ocr_fallback)
             for _ in range(20):
                 if tile is not None:
                     break
-                if not any(self.building_scroll(down=True) for _ in range(3)):
+                if not self.building_scroll(down=True):
                     break
                 tile = find(ocr_fallback)
             return tile
@@ -878,15 +895,3 @@ class HomeBuildingList(HomeUI):
         if tile is None:
             logger.info(f'No tile of {building.cn} in the building list')
         return tile
-
-    def building_scroll_down_to_next(self):
-        """
-        Drag down once, tolerating one brief unmoved hitch before concluding the bottom is reached.
-
-        Returns:
-            bool: True if the list moved down, False at bottom
-        """
-        for _ in range(2):
-            if self.building_scroll(down=True):
-                return True
-        return False

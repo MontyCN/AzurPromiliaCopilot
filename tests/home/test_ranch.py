@@ -2,6 +2,7 @@ import pytest
 from alasio.testing.screenshot import image
 
 from tasks.home.home import Home
+from tasks.home.labour import tile_center
 from tasks.home.ranch import (
     GUIDE_RANCH_SPECIES, RanchKibo, RanchRecord, kibo_value, mine_on_ranch, order_sizes, plan_guide, plan_ranch,
     protect_snapshot, protect_text, ranch_goods, ranch_policy, ranch_protected, ranch_removable, ranch_wants,
@@ -204,7 +205,8 @@ def ranch_home(ranch, candidates, used, total, guide=False, replace='auto', keep
     home.ui_ensure = lambda page: None
     home.wait_until_stable = lambda button: None
     home.ranch_pool = lambda: (state['used'], total)
-    home.ranch_scan = lambda useful: (list(ranch), [k for k in candidates if k.species in useful])
+    home.ranch_scan = lambda useful, on=True: (
+        list(ranch) if on else [], [k for k in candidates if k.species in useful])
     home.ranch_goto = lambda kibo, box: box
     home.ranch_card = lambda: KiboSpecies.find(home.taps[-1][0].species)
 
@@ -260,6 +262,9 @@ class TestRun:
         # auto in the guide: a full ranch is left alone, as before
         home = ranch_home([kibo('火花雀')], guide, used=1, total=1, guide=True)
         assert home.ranch() == 0 and home.taps == []
+        # a free place is filled without a look at who is there
+        home = ranch_home([kibo('火花雀')], guide, used=1, total=2, guide=True)
+        assert home.ranch() == 1 and home.taps == [(guide[0], 1)]
         home = ranch_home([kibo('火花雀')], guide, used=1, total=1, guide=True, replace='any')
         assert home.ranch() == 1
         assert [(k.name, c) for k, c in home.taps] == [('火花雀', -1), (guide[0].name, 1)]
@@ -278,6 +283,26 @@ class TestPage:
         assert ((359, 386), species('火花雀')) in free
         # the tagged ones (骑乘小队, 解谜小队, 派驻中) are never free
         assert all(tile[1] != 289 or tile[0] != 71 for tile, _ in free)
+
+    @image('home/ranch_manage.webp')
+    def test_tags_of_the_wanted_only(self, main: Home, monkeypatch):
+        asked = []
+        monkeypatch.setattr(main, 'ranch_tile_busy', lambda x, top: asked.append((x, top)))
+        main.ranch_wanted = {('common_item', 302020): 100}
+        on_ranch, free = main.ranch_tiles('top', [species('火花雀')], on=False)
+        assert on_ranch == [] and ((359, 386), species('火花雀')) in free
+        assert len(asked) == len(free) <= 3
+
+    @pytest.mark.parametrize('file', ['ranch_manage', 'jp_ranch_manage'])
+    def test_shortlist(self, monkeypatch, file):
+        # half the size first finds the same kibo as all 216 sprites at full size
+        from alasio.base.image.imfile import image_load
+        image = image_load(f'collection/home/{file}.webp')
+        tiles = [tile_center(row, column) for row in range(2) for column in range(4)]
+        short = [tile_species(image, x, top, species_products()) for x, top in tiles]
+        monkeypatch.setattr('tasks.home.ranch.SPRITE_SHORTLIST', 999)
+        assert short == [tile_species(image, x, top, species_products()) for x, top in tiles]
+        assert any(short)
 
     @image('home/ranch_card.webp')
     def test_card(self, main: Home):
@@ -319,9 +344,17 @@ def test_scan_goes_round_all_boxes(monkeypatch, boxes, readable, seen):
         state['turns'] += 1
 
     home.ranch_box_next = turn
-    home.ranch_tiles = lambda view, wanted: ([], [((0, 0), state['box'])] if view == 'top' else [])
+    home.ranch_tiles = lambda view, wanted, on=True: ([], [((0, 0), state['box'])] if view == 'top' else [])
     _, free = home.ranch_scan([])
     assert [k.box for k in free] == list(range(seen)) and state['box'] == 0
     state['turns'] = 0
     # backwards goes on round to the first box
     assert home.ranch_goto(free[3], 5) == 3 and state['turns'] == seen - 2
+
+
+def test_the_end_of_a_box_is_bounded(monkeypatch):
+    # A list that always says it moved must not hold the task
+    drags = []
+    monkeypatch.setattr('tasks.home.ranch.RANCH_GRID_DRAG.drag', lambda main: not drags.append(1))
+    Home.__new__(Home).ranch_box_end()
+    assert len(drags) <= 2

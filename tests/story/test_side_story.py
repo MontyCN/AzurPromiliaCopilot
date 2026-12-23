@@ -9,22 +9,32 @@ from alasio.testing.screenshot import image
 from module.base.lang import set_game_lang
 from module.config.config import Config
 from module.exception import GameStuckError, OtherDeviceError
-from tasks.story import side_story, story
+from tasks.story import side_journal, side_story, story
 from tasks.story.keywords import Quest, QuestTarget
 from tasks.story.marker import quest_marker
-from tasks.story.side_story import SIDE_QUEST_TRIES, SideQuest, SideQuestSkipStore, side_quest_state
+from tasks.story.parking import STEP_TRIES
+from tasks.story.side_story import (
+    SIDE_QUEST_SLICES,
+    SIDE_QUEST_TRIES,
+    SideQuest,
+    SideQuestSkipStore,
+    side_quest_state,
+)
 from tasks.story.story import StoryQuest, StoryScene
 from tasks.story.tracker import QuestState, TimeWindow, TrackerEntry
 from tests.sim import SimDevice
 
 ECHO, WAVES = Quest.find(203004), Quest.find(203008)
+# Tracked by the player before the run
+PLAYER = '米蒂的成人礼'
 
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    """config/template.side_story.json of a test"""
+    """config/template.*.json of a test"""
     from module.config.config_file import ConfigFile
-    monkeypatch.setattr(side_story, 'ConfigFile', lambda config, name: ConfigFile(config, name, folder=str(tmp_path)))
+    for module in (side_story, side_journal):
+        monkeypatch.setattr(module, 'ConfigFile', lambda config, name: ConfigFile(config, name, folder=str(tmp_path)))
 
 
 @pytest.fixture
@@ -49,7 +59,10 @@ class Runner(SideQuest):
     """A journal and quests of a test. `outcomes`: quest id -> outcomes of side_run_quest, an exception is raised"""
 
     def __init__(self, journal, outcomes):
-        super().__init__(Config('template'), device=SimpleNamespace())
+        super().__init__(Config('template'), device=SimpleNamespace(
+            stuck_record_clear=lambda: None, click_record_clear=lambda: None))
+        # The side quest tracked in the game
+        self.tracked = PLAYER
         self.journal, self.outcomes, self.begun = list(journal), outcomes, []
         self.delays, self.calls = [], []
         # Whether the world HUD shows, and whether the rescue brings it back
@@ -60,6 +73,13 @@ class Runner(SideQuest):
 
     def journal_side_list(self, skip_first_screenshot=True):
         return list(self.journal)
+
+    def journal_tracked(self):
+        return self.tracked
+
+    def track(self, names):
+        self.tracked = names if isinstance(names, str) else names[0]
+        return True
 
     def ui_goto_main(self):
         pass
@@ -74,6 +94,7 @@ class Runner(SideQuest):
 
     def side_run_quest(self, quest, deadline, skip_store, run):
         self.begun.append(quest.id)
+        self.tracked = quest.cn
         outcome = self.outcomes[quest.id]
         outcome = outcome.pop(0) if isinstance(outcome, list) else outcome
         if isinstance(outcome, Exception):
@@ -89,6 +110,10 @@ class Runner(SideQuest):
             run.steps += 1
             skip_store.clear_tries(quest)
             return 'retry'
+        if isinstance(outcome, float):
+            # Part of the time limit it is in this quest until the time is up
+            self.clock.sleep(self.config.SideQuest.TimeLimit * 60 * outcome)
+            return 'time'
         return outcome
 
 
@@ -107,6 +132,11 @@ class TestDay:
         main.run()
         assert main.delays == ['update']
         assert SideQuestSkipStore(main.config).tries == {}
+
+    def test_no_side_quest(self):
+        main = Runner([], {})
+        main.run()
+        assert main.delays == ['update'] and main.calls == []
 
     def test_unread_tracker_has_a_limit(self):
         main = Runner([ECHO], {ECHO.id: 'retry'})
@@ -150,6 +180,42 @@ class TestDay:
             main.run()
         assert len(main.begun) == SIDE_QUEST_TRIES + 2 and set(main.delays) == {'now'}
 
+    @pytest.fixture
+    def slices(self, clock):
+        """
+        Returns:
+            callable: (parts of the time limit the first quest of the order has in each run) -> the runner, the ids of
+                both quests in their order
+        """
+        def build(parts):
+            first, other = side_story.sort_side_candidates([ECHO, WAVES])
+            main = Runner([ECHO, WAVES], {first.id: parts, other.id: 'finished'})
+            main.clock = clock
+            return main, first.id, other.id
+        return build
+
+    def test_slow_quest_lets_the_others_go_first(self, slices):
+        main, slow, other = slices([1.] * 5)
+        for _ in range(5):
+            main.run()
+        assert main.begun == [slow] * SIDE_QUEST_SLICES + [other] + [slow] * 2
+        # It is not given up, the time was too short
+        assert set(main.delays) == {'now'} and not SideQuestSkipStore(main.config).is_skipped(slow)
+
+    def test_rest_of_a_run_is_not_counted(self, slices):
+        # Begun late, or a stop of the scheduler ended the run
+        main, slow, other = slices([.2] * 5)
+        for _ in range(5):
+            main.run()
+        assert main.begun == [slow] * 5 and SideQuestSkipStore(main.config).slow == {}
+
+    def test_two_slow_quests_take_turns(self, slices):
+        main, first, other = slices([1.] * 9)
+        main.outcomes[other] = [1.] * 9
+        for _ in range(9):
+            main.run()
+        assert main.begun == [first] * 3 + [other] * 3 + [first] * 3
+
     def test_scene_restarts_once(self):
         # PR #67: the HUD stays away after a skipped quest. The quest is off for today, the restart comes once
         main = Runner([ECHO], {ECHO.id: 'scene'})
@@ -161,6 +227,16 @@ class TestDay:
             main.run()
         assert main.begun == [ECHO.id] and main.calls == ['RestartGame'] and main.delays[1:] == ['update'] * 3
 
+    def test_decision_on_screen(self):
+        # A dialogue with 秘虹晶 in it raises in the rescue too
+        def rescue(timeout=15):
+            raise StoryScene('choice')
+
+        main = Runner([ECHO, WAVES], {ECHO.id: 'scene', WAVES.id: 'scene'})
+        main.ui_rescue_main = rescue
+        main.run()
+        assert len(main.begun) == 1 and main.calls == ['RestartGame'] and main.delays == [side_story.RETRY_MINUTES]
+
     def test_scene_left_without_restart(self):
         main = Runner([ECHO, WAVES], {ECHO.id: 'scene', WAVES.id: 'scene'})
         main.run()
@@ -170,24 +246,69 @@ class TestDay:
         config = Config('template')
         store = SideQuestSkipStore(config, day='2026-12-22')
         store.add_try(ECHO)
+        store.add_slow(ECHO)
         store.mark_skipped(WAVES, 20300807, 'items')
         again = SideQuestSkipStore(config, day='2026-12-22')
-        assert again.tries_of(ECHO) == 1 and again.is_skipped(WAVES.id)
+        assert again.tries_of(ECHO) == 1 and again.slow == {str(ECHO.id): 1} and again.is_skipped(WAVES.id)
         tomorrow = SideQuestSkipStore(config, day='2026-12-23')
-        assert tomorrow.tries_of(ECHO) == 0 and not tomorrow.is_skipped(WAVES.id)
+        assert tomorrow.tries_of(ECHO) == 0 and tomorrow.slow == {} and not tomorrow.is_skipped(WAVES.id)
 
     def test_file_of_the_first_version(self):
         config = Config('template')
         store = SideQuestSkipStore(config, day='2026-12-22')
         store.file.save({'day': '2026-12-22', 'skipped': {str(ECHO.id): {'reason': 'fight'}}})
         store = SideQuestSkipStore(config, day='2026-12-22')
-        assert store.is_skipped(ECHO.id) and store.tries == {}
+        assert store.is_skipped(ECHO.id) and store.tries == {} and store.slow == {}
 
     def test_claims_only_what_is_enabled(self, calls):
         # task_call() switched DailyQuest and BattlePass on for a player who has them off
         main = Runner([ECHO], {ECHO.id: ['advanced', 'finished']})
         main.run()
         assert calls == [main.config]
+
+
+@pytest.mark.usefixtures('project')
+class TestTracked:
+    """The side quest the player tracks is tracked again after a run"""
+
+    @pytest.mark.parametrize('outcome', ['finished', 'skipped', 'time', 'retry'])
+    def test_put_back(self, outcome):
+        main = Runner([ECHO, WAVES], {ECHO.id: outcome, WAVES.id: outcome})
+        main.run()
+        assert main.begun and main.tracked == PLAYER and main.track_note().name is None
+
+    @pytest.mark.parametrize('error', [GameStuckError('test'), OtherDeviceError('test')])
+    def test_error(self, error):
+        # The page is left for the scheduler, the next run puts it back
+        main = Runner([ECHO], {ECHO.id: [error, 'skipped']})
+        with pytest.raises(type(error)):
+            main.run()
+        assert main.tracked == ECHO.cn and main.track_note().name == PLAYER
+        main.run()
+        assert main.tracked == PLAYER and main.track_note().name is None
+
+    def test_after_the_restart(self):
+        # Nothing is tapped on a scene that did not end
+        main = Runner([ECHO], {ECHO.id: 'scene'})
+        main.rescued = False
+        main.run()
+        assert main.tracked == ECHO.cn and main.track_note().name == PLAYER
+        main.hud = True
+        main.run()
+        assert main.tracked == PLAYER and main.track_note().name is None
+
+    def test_not_read(self):
+        # Read again after the first quest it would be a quest of the run
+        main = Runner([ECHO, WAVES], {ECHO.id: 'skipped', WAVES.id: 'skipped'})
+        main.tracked = None
+        main.run()
+        assert len(main.begun) == 2 and main.track_note().name is None
+
+    def test_nothing_to_do(self):
+        main = Runner([], {})
+        main.journal_tracked = None
+        main.run()
+        assert main.tracked == PLAYER
 
 
 @pytest.mark.usefixtures('project')
@@ -234,10 +355,21 @@ class TestQuest:
         main, store, outcome, _ = self.quest(monkeypatch, step, deadline=deadline)
         assert outcome == 'time'
 
+    def test_a_step_starts_the_count_again(self, monkeypatch):
+        def step(main):
+            target = QuestTarget.find(20300407)
+            main.story_state = lambda: QuestState(quest=ECHO, target=target, text=target.cn)
+            deadline.up = True
+
+        deadline = Deadline()
+        SideQuestSkipStore(Config('template')).add_slow(ECHO)
+        main, store, outcome, run = self.quest(monkeypatch, step, deadline=deadline)
+        assert outcome == 'time' and run.steps == 1 and store.slow == {}
+
     def test_no_progress(self, monkeypatch):
         tries = []
         main, store, outcome, _ = self.quest(monkeypatch, tries.append)
-        assert outcome == 'skipped' and len(tries) == story.STORY_STEP_TRIES
+        assert outcome == 'skipped' and len(tries) == STEP_TRIES
 
     def test_stuck_on_the_way_back(self, monkeypatch):
         # An error of the way back to the world was swallowed and the next tap went to an unknown page

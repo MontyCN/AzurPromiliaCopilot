@@ -5,7 +5,7 @@ The trials ·一 … ·五 (quests 400201-400205; ·六 has no steps in this cli
 after the one before (Quest.level, Quest.condition). A trial is one step, 完成群星的试炼: a dungeon (DungeonClear in the
 quest graph, its place in the world: ·一 / ·二 in 新芽山谷, ·三 … ·五 in 弗利斯城邦) entered from the row 进入试炼 at
 it. The row of ·二 only showed while its quest was tracked (live 12-18), so the quest is tracked first (quest log,
-长路余音, 追踪目标).
+长路余音, 追踪目标), and the side quest the player had tracked is put back at the end (tasks/story/side_journal.py).
 
 Inside (live 12-18, ·一 Lv.50 wolves, ·二 Lv.60, the team of 源千代 74 / 兰香子 70 / 星临者 70 won both without anyone
 down in time for the 90 s goal): 前往调查 to the place, 击败敌人波次 0/3 (two waves came), then 使用传送阵，继续前进
@@ -38,6 +38,7 @@ from tasks.map.world.world import World
 from tasks.story.journal import QUEST_TAB
 from tasks.story.keywords import Quest, QuestStep
 from tasks.story.objective import objective_goal, step_objectives
+from tasks.story.side_journal import SideJournal
 from tasks.trial.level import MAP_LEVELS, NUMERALS, MapLevel, MapLevelRecord, level_name
 
 # The quests of 群星的试炼 in their order
@@ -134,7 +135,7 @@ class TrialFight(ObjectiveFight, Combat):
                 continue
 
 
-class WorldTrial(TrialFight, World, MapLevel, WorldInteract, GrowCharacter):
+class WorldTrial(TrialFight, SideJournal, World, MapLevel, WorldInteract, GrowCharacter):
     def combat_leftover(self, skip_first_screenshot=True):
         """
         A trial left on screen (a crash in it): fought to its end and left.
@@ -239,6 +240,7 @@ class WorldTrial(TrialFight, World, MapLevel, WorldInteract, GrowCharacter):
         if goal is None:
             logger.warning(f'{quest.cn}: no place in the data')
             return 'failed'
+        self.track_player((quest.cn, quest.jp))
         if not self.trial_track(quest):
             return 'absent'
         self.trial_levels_note()
@@ -274,10 +276,17 @@ class WorldTrial(TrialFight, World, MapLevel, WorldInteract, GrowCharacter):
             logger.info(f'Map {plane} goes to level {level_name(level)} after the trial')
             record.set(plane, level)
 
-    @alasio_task('WorldTrial')
-    def run(self):
-        self.combat_leftover()
-        self.map_level_restore()
+    def trial_run(self):
+        """
+        Play the trials that are open, one after the other.
+
+        Returns:
+            int: Trials done so far
+
+        Pages:
+            in: Any
+            out: page_main
+        """
         quests = trial_quests()
         done = self.config.WorldTrial.Done
         star = 0
@@ -297,5 +306,13 @@ class WorldTrial(TrialFight, World, MapLevel, WorldInteract, GrowCharacter):
                 self.config.WorldTrial.Done = done
                 continue
             break
+        return done
+
+    @alasio_task('WorldTrial')
+    def run(self):
+        self.combat_leftover()
+        self.map_level_restore()
+        with self.track_hold():
+            done = self.trial_run()
         logger.attr('WorldTrialDone', done)
         self.config.task_delay(server_update=True)

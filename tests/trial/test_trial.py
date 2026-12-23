@@ -1,7 +1,16 @@
+from contextlib import nullcontext
+from types import SimpleNamespace
+
+import pytest
+
 from alasio.testing.screenshot import image
 
 from assets.trial.asset import GUIDE_MAP_LEVEL, LEVEL_CURRENT, LEVEL_ENABLE
+from module.config.config import Config
+from module.config.config_file import ConfigFile
+from module.exception import GameStuckError
 from tasks.map.keywords import MapPlane
+from tasks.story import side_journal
 from tasks.trial.level import MAP_LEVELS, MapLevelRecord, level_name, map_level_species
 from tasks.trial.trial import WorldTrial, trial_goal, trial_quests
 
@@ -78,6 +87,68 @@ class TestMapLevel:
         # The guide of the first trial on the big map, the map at II
         assert main.appear(GUIDE_MAP_LEVEL)
         assert main.map_level_button() == 2
+
+
+class TestTracked:
+    """The side quest the player tracks is tracked again after the trials"""
+
+    def make(self, tmp_path, monkeypatch, results):
+        monkeypatch.setattr(side_journal, 'ConfigFile',
+                            lambda config, name: ConfigFile(config, name, folder=str(tmp_path)))
+        main = WorldTrial(Config('template', task='WorldTrial'), device=SimpleNamespace(
+            stuck_record_clear=lambda: None, click_record_clear=lambda: None))
+        main.config.override(WorldTrial_Done=0)
+        monkeypatch.setattr(type(main.config), 'task_delay', lambda self, **kwargs: None, raising=False)
+        main.tracked, main.played = '米蒂的成人礼', []
+        main.combat_leftover = main.map_level_restore = main.ui_goto_main = main.trial_levels_note = lambda: None
+        main.player_level_get = lambda: 60
+        main.journal_tracked = lambda: main.tracked
+        main.world_goto = lambda *args, **kwargs: True
+        main.trial_enter = lambda: True
+        main.trial_leave = main.combat_defeat_exit = lambda: None
+
+        def track(names):
+            main.tracked = names
+            return True
+
+        def trial_track(quest):
+            main.tracked = quest.cn
+            return True
+
+        def execute():
+            main.played.append(main.tracked)
+            result = results.pop(0)
+            if isinstance(result, Exception):
+                raise result
+            return result
+        main.track, main.trial_track, main.combat_execute = track, trial_track, execute
+        return main
+
+    @pytest.mark.parametrize('results', [[True, True, True], [True, False], [ValueError('own')]])
+    def test_put_back(self, tmp_path, monkeypatch, results):
+        error = isinstance(results[0], Exception)
+        count = len(results)
+        main = self.make(tmp_path, monkeypatch, results)
+        with pytest.raises(ValueError) if error else nullcontext():
+            main.run()
+        assert main.played == [quest.cn for quest in trial_quests()[:count]]
+        assert main.tracked == '米蒂的成人礼' and main.track_note().name is None
+
+    def test_left_by_a_stuck_game(self, tmp_path, monkeypatch):
+        main = self.make(tmp_path, monkeypatch, [GameStuckError('stuck'), False])
+        with pytest.raises(GameStuckError):
+            main.run()
+        assert main.track_note().name == '米蒂的成人礼'
+        main.run()
+        assert main.tracked == '米蒂的成人礼' and main.track_note().name is None
+
+    def test_all_done(self, tmp_path, monkeypatch):
+        # Every day after the last trial: the quest log is not opened for it
+        main = self.make(tmp_path, monkeypatch, [])
+        main.config.override(WorldTrial_Done=5)
+        main.journal_tracked = None
+        main.run()
+        assert main.played == []
 
 
 class TestTrialFight:

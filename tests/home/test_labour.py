@@ -53,8 +53,10 @@ class TestPage:
         tiles = main.labour_tiles()
         assert len(tiles) == 13
         # the best three of 元素 are in the pool already (冰灵偶 27 added by hand), the first free one is next
-        assert [(r, c) for r, c, pooled, busy in tiles if pooled] == [(0, 0), (0, 2), (0, 3)]
-        assert [(r, c) for r, c, pooled, busy in tiles if not pooled and not busy][0] == (0, 1)
+        assert [(r, c) for r, c, pooled in tiles if pooled] == [(0, 0), (0, 2), (0, 3)]
+        main.labour_equipped = lambda: set()
+        assert main.labour_free(4)[0] == (0, 1)
+        assert len(main.labour_free(4)) == 3
 
     @image('home/labour_element.webp')
     def test_scores(self, main: Home):
@@ -65,16 +67,16 @@ class TestPage:
     @image('home/labour_element.webp')
     def test_equipped_is_skipped(self, main: Home):
         main.labour_equipped = lambda: set()
-        assert (1, 1) in main.labour_free(4)
+        assert (1, 1) in main.labour_free(4, limit=99)
         main.labour_equipped = lambda: {'4:25'}
-        free = main.labour_free(4)
+        free = main.labour_free(4, limit=99)
         assert (1, 1) not in free and (1, 2) in free
 
     @image('home/labour_wood.webp')
     def test_tags(self, main: Home):
         tiles = main.labour_tiles()
-        busy = [(r, c) for r, c, pooled, b in tiles if b]
-        assert (0, 2) in busy, 'a kibo of a battle squad'
+        assert (0, 2) in [t[:2] for t in tiles]
+        assert main.labour_tile_busy(0, 2), 'a kibo of a battle squad'
 
     @image('home/labour_page.webp')
     def test_page(self, main: Home):
@@ -83,7 +85,7 @@ class TestPage:
         assert main.labour_pool() == (22, 29)
         assert main.labour_counts() == {1: 2, 2: 6, 3: 4, 4: 3, 5: 9, 6: 2, 7: 6, 9: 4, 11: 0}
         # 奇波小屋1号 unfiltered: a kibo of a riding squad and three on the ranch
-        assert [busy for r, c, pooled, busy in main.labour_tiles()] == [True, True, True, True]
+        assert [main.labour_tile_busy(r, c) for r, c, _ in main.labour_tiles()] == [True, True, True, True]
 
     @image('home/labour_filter_popup.webp')
     def test_filter_popup(self, main: Home):
@@ -103,20 +105,30 @@ class TestSwap:
     def test_swap(self):
         from tasks.home.labour import labour_swap
         # best first: a free kibo above the last pooled one swaps with it
-        tiles = [(0, 0, True, False), (0, 1, False, False), (0, 2, True, False), (0, 3, False, False)]
-        assert labour_swap(tiles) == ((0, 2), (0, 1))
+        asked = []
+
+        def busy(row, column):
+            asked.append(column)
+            return False
+
+        tiles = [(0, 0, True), (0, 1, False), (0, 2, True), (0, 3, False)]
+        assert labour_swap(tiles, busy) == ((0, 2), (0, 1))
+        # one tag read, not one a tile
+        assert asked == [1]
         # busy kibo (ranch, squads) never come in
-        tiles = [(0, 0, True, False), (0, 1, False, True), (0, 2, True, False)]
-        assert labour_swap(tiles) is None
+        tiles = [(0, 0, True), (0, 1, False), (0, 2, True)]
+        assert labour_swap(tiles, lambda row, column: True) is None
         # the pooled ones are the best already
-        assert labour_swap([(0, 0, True, False), (0, 1, True, False), (0, 2, False, False)]) is None
-        assert labour_swap([(0, 0, False, False)]) is None
+        asked.clear()
+        assert labour_swap([(0, 0, True), (0, 1, True), (0, 2, False)], busy) is None
+        assert labour_swap([(0, 0, False)], busy) is None
+        assert asked == []
 
     @image('home/labour_element.webp')
     def test_swap_element(self, main: Home):
         from tasks.home.labour import labour_swap
         # 元素: tiles 1 (29) and 3 ... the free 29 at (0, 1) ranks above the pooled (0, 2) and (0, 3)
-        assert labour_swap(main.labour_tiles()) == ((0, 3), (0, 1))
+        assert labour_swap(main.labour_tiles(), main.labour_tile_busy) == ((0, 3), (0, 1))
 
 
 class SimPool:
@@ -138,7 +150,8 @@ class SimPool:
         main.labour_filter_clear = lambda: setattr(self, 'shown', None)
         main.labour_counts = lambda: {
             t: sum(t in self.kibo[k] for k in self.pool) for t in (1, 2, 3, 4, 5, 6, 7, 9, 11)}
-        main.labour_tiles = lambda: [(i, 0, k in self.pool, False) for i, k in enumerate(self.view())]
+        main.labour_tiles = lambda: [(i, 0, k in self.pool) for i, k in enumerate(self.view())]
+        main.labour_tile_busy = lambda row, column: False
         main.labour_free = lambda labor: [(i, 0) for i, k in enumerate(self.view()) if k not in self.pool]
         main.labour_tile_tap = self.tap
         main.labour_pool = lambda: (len(self.pool), 32)
@@ -216,8 +229,8 @@ class TestDialog:
     def test_crowns_are_variants(self, main: Home):
         # a crown marks a 星彩 / 闪光 kibo (星彩浮云), not a squad: such kibo work like the others; a kibo of a squad
         # is refused by its confirm dialog, which is always cancelled
-        tiles = {(r, c): (pooled, busy) for r, c, pooled, busy in main.labour_tiles()}
-        assert tiles[(0, 0)] == (True, False)
+        assert main.labour_tiles()[0] == (0, 0, True)
+        assert not main.labour_tile_busy(0, 0)
 
     @image('home/labour_dialog_riding.webp')
     def test_squad_dialog(self, main: Home):

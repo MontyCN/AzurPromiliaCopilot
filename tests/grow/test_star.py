@@ -74,6 +74,9 @@ class StarSim(SimDevice):
         'grow/star_rank_reward.webp': 'STAR_REWARD_READY',
         'grow/star_rank_claimed.webp': 'GET_REWARD',
         'base/popup_confirm.webp': 'POPUP_CANCEL',
+        'grow/star_tab.webp': 'STAR_ONE_KEY',
+        'grow/star_confirm.webp': 'STAR_CONFIRM',
+        'grow/star_result.webp': 'POPUP_BLANK',
     }
 
     def __init__(self, clock, names, stuck=False, rank=1):
@@ -372,6 +375,72 @@ class TestState:
         assert main.star_state(LAN) is None
 
 
+GIVE, ASK, GIVEN = 'grow/star_tab.webp', 'grow/star_confirm.webp', 'grow/star_result.webp'
+
+
+def info_lines(monkeypatch):
+    lines = []
+    monkeypatch.setattr(star.logger, 'info', lines.append)
+    return lines
+
+
+class TestOneKey:
+    # 12-23, the three that stayed: the runes open before and after, the 尤尼 on the confirm
+    @pytest.mark.parametrize('name, rank, runes, uni', [
+        (YUAN, 4, 5, 13000), (YUAN, 5, 5, 15000), (YUAN, 6, 4, 14000), (LAN, 3, 4, 8000), ('星临者', 5, 4, 12000)])
+    def test_prices(self, name, rank, runes, uni):
+        given = StarState(rank=rank, slotted=(False,) * runes + (True,) * (5 - runes))
+        assert sum(rune.uni * n for rune, n in star.runes_open(name, given).items()) == uni
+
+    @pytest.mark.parametrize('names, spent', [
+        ([GIVE, ASK, GIVEN, FULL], 2000),
+        # Nothing to give: no confirm comes, or no button is there
+        ([GIVE], 0), ([FULL], 0),
+        # Confirmed, no LEVEL UP: not booked
+        ([GIVE, ASK, FULL], 0)])
+    def test_booked(self, clock, names, spent):
+        main = Grow(Config('template'), device=StarSim(clock, names))
+        main.device.screenshot()
+        assert main.star_one_key(1, 100000) == spent
+        assert main.spending.uni == spent and len(main.spending.changes) == bool(spent)
+
+    def test_refused(self, clock, monkeypatch):
+        monkeypatch.setitem(StarSim.LEAVE, ASK, 'STAR_CANCEL')
+        main = Grow(Config('template'), device=StarSim(clock, [GIVE, ASK, FULL]))
+        main.device.screenshot()
+        assert main.star_one_key(1, 879000) is None and main.spending.uni == 0
+
+    def test_rune_named(self, clock, monkeypatch):
+        # 兰香子 at III with 轰鸣雷霆·烁 not owned: the four others are given, one of them twice, then it is named
+        lines = info_lines(monkeypatch)
+        states = [StarState(rank=3, slotted=(False,) * 5), StarState(rank=3, slotted=(True,) * 4 + (False,))]
+        monkeypatch.setattr(Grow, 'star_state', lambda self, name: states.pop(0))
+        plan = planned({UNI: 900000}, (LAN, 3))
+        _, main, _ = raised(clock, monkeypatch, [GIVE, ASK, GIVEN, FULL], plan=plan, state=False)
+        assert lines[-1] == '兰香子 stays at 临阶度 3, short of: 轰鸣雷霆·烁 (not in the bag the Planner read)'
+        assert sorted(main.star_given.values()) == [1, 1, 2, 40, 40, 80]
+        assert main.star_stock(plan)[UNI] == 898000 and plan.stock[UNI] == 900000
+
+    def test_uni_named(self, clock, monkeypatch):
+        monkeypatch.setitem(StarSim.LEAVE, ASK, 'STAR_CANCEL')
+        lines = info_lines(monkeypatch)
+        monkeypatch.setattr(Grow, 'star_state', lambda self, name: StarState(rank=2, slotted=(True,) * 5))
+        raised(clock, monkeypatch, [GIVE, ASK, FULL], reserve=879000, state=False)
+        assert '尤尼 for its runes beside the reserve of 879000' in lines[-1]
+
+    def test_short(self):
+        state = StarState(rank=5, slotted=(True,) * 4 + (False,))
+        rune = next(iter(star.runes_open(LAN, state)))
+        item, earth = ('common_item', rune.item), ('currency', 700)
+        assert star.rank_short(LAN, state, 60, {item: 0, earth: 20}) == [
+            '铁鬃统御·辉 (0 owned of 1)', '地元素微粒 (20 owned of 40)', 'level 60 of 70']
+        # A particle count that was not read is not a short one
+        assert star.rank_short(LAN, state, 70, {item: 1}) == ['铁鬃统御·辉 (owned by the last reads, but not given)']
+        full = StarState(rank=5, slotted=(True,) * 5)
+        assert star.rank_short(LAN, full, 69, {}) == ['level 69 of 70'] and star.rank_short(LAN, full, 70, {}) == []
+        assert star.rank_short(LAN, StarState(rank=12, slotted=(True,) * 5), 100, {}) == ['no rank above 12']
+
+
 class TestMaterial:
     def test_costs(self):
         assert rank_uni(LAN, 1) == 4000 and rank_materials(LAN, 1) == {}
@@ -428,5 +497,5 @@ class TestMaterial:
         plan = planned({ECHO: 3, UNI: 900000}, (LAN, 6))
         main.star_rank_cost(LAN, plan.characters[0].star, 80, plan, uni_reserve=100000)
         assert lines['StarRankCost'] == (
-            '兰香子 at 6: 尤尼 20000 (owned 900000 beside the reserve of 100000, left 880000), '
+            '兰香子 at 6: 尤尼 20000 (owned 900000 or more beside the reserve of 100000, left 880000), '
             '狂潮的回声 1 (owned 3, left 2)')

@@ -1,5 +1,15 @@
 StoryQuest:
   args:
+    # Where the story stands, or the step the player has to do by hand; written by the task
+    Status:
+      dt: textarea
+      value: ""
+    # Try the parked step again on the next run, the task unticks it
+    TryAgain: false
+    # skip: SKIP on every scene; auto: the game's own AUTO plays them
+    Scenes:
+      value: skip
+      option: [ skip, auto ]
     TimeLimit:
       value: 30
       range: 5~240

@@ -905,7 +905,7 @@ class HomeProduce(ProductionPanel, HomeBuildingList, HomeOrder):
                 else:
                     if not remaining:
                         break
-                    if not self.building_scroll_down_to_next():
+                    if not self.building_scroll(down=True):
                         at_bottom = True
                         break
             if at_bottom:

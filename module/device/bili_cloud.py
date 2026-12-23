@@ -47,7 +47,7 @@ from module.device.browser import (
     write_session_meta,
 )
 from module.device.cloud_patch import mask_uid
-from module.device.control import TouchBuilder, ensure_int, ensure_time, insert_swipe, point2str
+from module.device.control import TouchBuilder, drag_wait, ensure_int, ensure_time, insert_swipe, point2str
 from module.device.device import StuckAndClickMixin
 from module.device.screenshot import SCREEN_SIZE, limit_in
 from module.exception import GameNotRunningError, NeedPlayerError, RequestHumanTakeover, session_terminated
@@ -2561,17 +2561,18 @@ class BilibiliCloudDevice(StuckAndClickMixin, DeviceBase):
         end_point = start_point + vector
         self.swipe(start_point, end_point, duration=duration, name=name, distance_check=distance_check)
 
-    def drag(self, p1, p2, point_random=(-10, -10, 10, 10), name='DRAG') -> None:
+    def drag(self, p1, p2, point_random=(-10, -10, 10, 10), name='DRAG', slow=False) -> None:
         self.handle_control_check(name)
         p1, p2 = ensure_int(*p1), ensure_int(*p2)
         logger.info('Drag %s -> %s' % (point2str(*p1), point2str(*p2)))
         p1_r = np.array(p1) - random_rectangle_point(point_random)
         p2_r = np.array(p2) - random_rectangle_point(point_random)
         points = insert_swipe(p0=p1_r, p3=p2_r, speed=20)
+        wait = drag_wait(points, slow=slow)
         builder = self.touch
-        builder.down(*points[0]).commit().wait(10)
+        builder.down(*points[0]).commit().wait(wait)
         for point in points[1:]:
-            builder.move(*point).commit().wait(10)
+            builder.move(*point).commit().wait(wait)
         builder.move(*p2_r).commit().wait(140)
         builder.move(*p2_r).commit().wait(140)
         builder.up().commit()

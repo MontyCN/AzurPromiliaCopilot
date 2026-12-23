@@ -419,7 +419,7 @@ def test_produce_single_pass_with_cards_and_orders(tmp_path, monkeypatch):
         enters.append(scroll_pos['page'])
         scroll_pos['page'] = 0
 
-    def scroll_down():
+    def scroll_down(down=True):
         if scroll_pos['page'] == 0:
             scroll_pos['page'] = 1
             return True
@@ -476,7 +476,7 @@ def test_produce_single_pass_with_cards_and_orders(tmp_path, monkeypatch):
     p.building_list_open = lambda: None
     p.building_goto = goto
     p.building_list_enter = list_enter
-    p.building_scroll_down_to_next = scroll_down
+    p.building_scroll = scroll_down
     p.building_find = building_find
     p.building_view_scan = view_scan
     p.produce_cards = produce_cards

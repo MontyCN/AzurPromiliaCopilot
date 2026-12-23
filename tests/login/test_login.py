@@ -1,11 +1,13 @@
 import os
 
+import numpy as np
 import pytest
 from alasio.base.image.imfile import image_load
 from alasio.testing.screenshot import image
 
 from assets.login.asset import LOGIN_START, LOGIN_UPDATE_CHECK, LOGIN_UPDATE_CONFIRM
 from module.base.base import ModuleBase
+from module.base.lang import set_game_lang
 from module.config.config import Config
 from module.config.server import is_system_question_package
 from module.device.app_control import AppControl
@@ -220,3 +222,103 @@ class TestLaunch:
         with pytest.raises(GameNotRunningError):
             launch([(0, 'com.android.launcher3')])
         assert 60 < clock.now - start < 90
+
+
+class WorldLaunch(Launch):
+    """
+    The world shows with `file`, for some seconds with the letter over it: the HUD dimmed, a bright sheet in the middle.
+    """
+
+    def __init__(self, clock, file, letter=0.):
+        super().__init__(clock, [(0, GAME)])
+        self.frames['world'] = image_load(os.path.join(ROOT, 'collection', file))
+        self.frames['letter'] = (self.frames['world'] * 0.4).astype(np.uint8)
+        self.frames['letter'][120:560, 300:980] = 235
+        self.letter = letter
+        # When the world showed, when the letter was closed
+        self.world_since = None
+
+    def render(self):
+        if self.screen == 'world':
+            if self.world_since is None:
+                self.world_since = self.clock.now
+            if self.letter and self.clock.now - self.world_since >= self.letter:
+                self.screen = 'letter'
+        return super().render()
+
+
+class TestWorldReached:
+    """12-23: the world HUD was there, 6 confirmations took 27 s, each with a text read of the login window"""
+
+    @pytest.fixture
+    def login(self, clock, monkeypatch):
+        def run(file, letter=0.):
+            device = WorldLaunch(clock, file, letter=letter)
+            login = Login(Config('template'), device=device)
+            reads = []
+
+            def sdk(rows=None):
+                # A text read under load
+                reads.append(device.screen)
+                clock.tick(4)
+                if device.screen == 'letter':
+                    device.letter, device.screen = 0, 'world'
+                    return True
+                return False
+
+            def progress():
+                reads.append(device.screen)
+                clock.tick(2)
+                return ''
+
+            monkeypatch.setattr(login, 'handle_channel_sdk_login', sdk)
+            monkeypatch.setattr(login, 'update_progress', progress)
+            monkeypatch.setattr(login, 'dialog_text', lambda: '')
+            for name in ('ui_additional', 'handle_dorm'):
+                monkeypatch.setattr(login, name, lambda *args, **kwargs: False)
+            monkeypatch.setattr(
+                'tasks.tool.game_settings.ensure_game_settings_calibrated_once', lambda *args, **kwargs: None)
+            login.handle_app_login()
+            return clock.now - device.world_since, reads
+        return run
+
+    @pytest.mark.parametrize('file, lang', [
+        ('base/world_day.webp', 'cn'),
+        ('base/world_night.webp', 'cn'),
+        ('kibo/plate_world_bright.webp', 'cn'),
+        ('kibo/plate_world_pink.webp', 'cn'),
+        # Bright enough for a login window
+        ('explore/stronghold/jp_hud_two_objectives.webp', 'jp'),
+        ('shop/jp_world_town_row.webp', 'jp'),
+    ])
+    def test_nothing_is_read_on_the_world(self, login, file, lang):
+        set_game_lang(lang)
+        try:
+            seconds, reads = login(file)
+        finally:
+            set_game_lang('cn')
+        # The title page is still read
+        assert 'title' in reads and 'world' not in reads
+        assert 3 <= seconds < 5
+
+    @pytest.mark.parametrize('file', ['base/world_day.webp', 'base/world_night.webp'])
+    @pytest.mark.parametrize('letter', [0.1, 2])
+    def test_the_letter_over_the_world_is_read(self, login, file, letter):
+        # 附加服务 has no template, its text closes it, also when it shows while the world is being confirmed
+        seconds, reads = login(file, letter=letter)
+        assert reads.count('letter') == 1 and 'world' not in reads
+        assert seconds < letter + 2.5 + 4 + 5
+
+    @pytest.mark.parametrize('file', [
+        'login/title.webp', 'login/title_2.webp', 'login/resource_update.webp', 'login/jp_resource_update.webp',
+        'login/jp_download_failed.webp', 'base/popup_get_reward.webp', 'base/popup_confirm.webp',
+        'base/guide_card_bright_training.webp'])
+    @pytest.mark.parametrize('lang', ['cn', 'jp'])
+    def test_no_window_is_taken_for_the_world(self, clock, file, lang):
+        device = SimDevice(clock)
+        device.set_image(image_load(os.path.join(ROOT, 'collection', file)))
+        set_game_lang(lang)
+        try:
+            assert not Login(Config('template'), device=device).is_in_main()
+        finally:
+            set_game_lang('cn')

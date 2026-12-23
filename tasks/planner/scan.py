@@ -10,7 +10,21 @@ from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
 from assets.grow.character.asset import CHARACTER_CHECK, EQUIP_TAB_ON
-from assets.grow.gear.asset import STAR_RANK_1, STAR_RANK_2, STAR_RANK_3, STAR_RANK_4, STAR_RANK_5, STAR_TAB_ON
+from assets.grow.gear.asset import (
+    STAR_RANK_1,
+    STAR_RANK_2,
+    STAR_RANK_3,
+    STAR_RANK_4,
+    STAR_RANK_5,
+    STAR_RANK_6,
+    STAR_RANK_7,
+    STAR_RANK_8,
+    STAR_RANK_9,
+    STAR_RANK_10,
+    STAR_RANK_11,
+    STAR_RANK_12,
+    STAR_TAB_ON,
+)
 from assets.grow.soul.asset import SOUL_REPLACE_CHECK
 from assets.planner.asset import (
     REPLACE_TAB_BOTTOM,
@@ -380,8 +394,7 @@ class PlannerScan(GrowGear):
 
     def star_rank_read(self):
         """
-        The numerals I to V by their shape: read as text, II was I two times out of three. The later ones have no
-        template yet.
+        The numeral by its shape: read as text, II was I two times out of three.
 
         Returns:
             int: 临阶度, 0 if unreadable
@@ -393,11 +406,10 @@ class PlannerScan(GrowGear):
         found = [(get_button(asset).match_template_white(image, search=STAR_RANK_SEARCH).similarity, rank)
                  for rank, asset in enumerate(STAR_RANKS_WHITE, start=1)]
         similarity, rank = max(found)
-        if similarity >= STAR_RANK_SIMILARITY:
-            logger.attr('StarRank', rank)
-            return rank
-        rank = parse_roman(OCR_STAR_RANK.ocr_single_line(image))
-        return rank if rank > len(STAR_RANKS_WHITE) else 0
+        if similarity < STAR_RANK_SIMILARITY:
+            return 0
+        logger.attr('StarRank', rank)
+        return rank
 
     def star_rune_read(self, index):
         """
@@ -563,11 +575,11 @@ REPLACE_TAB_ASSETS = (
 )
 REPLACE_TAB_Y = 177
 REPLACE_TAB_PITCH = 87.2
-# The tab 星赐: the current 临阶度 over the runes, "III". The right numeral has 0.93 and more, the next best one 0.6
-STAR_RANKS_WHITE = (STAR_RANK_1, STAR_RANK_2, STAR_RANK_3, STAR_RANK_4, STAR_RANK_5)
-STAR_RANK_SEARCH = (868, 71, 952, 117)
+# The tab 星赐: the current 临阶度 over the runes, "III". The right numeral has 0.9 and more, the next best one 0.83
+STAR_RANKS_WHITE = (STAR_RANK_1, STAR_RANK_2, STAR_RANK_3, STAR_RANK_4, STAR_RANK_5, STAR_RANK_6, STAR_RANK_7,
+                    STAR_RANK_8, STAR_RANK_9, STAR_RANK_10, STAR_RANK_11, STAR_RANK_12)
+STAR_RANK_SEARCH = (856, 71, 964, 117)
 STAR_RANK_SIMILARITY = 0.85
-OCR_STAR_RANK = Ocr((860, 70, 965, 128), name='OCR_STAR_RANK')
 # The five runes of the rank: (state "可赐予" / "未赐予", name "狼神之影·烁", center of the icon), the same places on
 # every rank
 STAR_RUNES = (
@@ -584,7 +596,6 @@ STAR_RUNE_SIMILARITY = 0.55
 STAR_RUNE_GIVEN = 0.65
 # Screen slot index i -> TalentRank.runes index (verified across 涂山小玉 V, 末音 IV, 星临者 III/IV)
 STAR_TABLE_ORDER = (0, 2, 1, 4, 3)
-ROMAN_VALUES = {'I': 1, 'V': 5, 'X': 10}
 
 
 def replace_tab_button(index):
@@ -649,23 +660,3 @@ def parse_gear_title(text):
         return text.strip(), 0
     digits = ''.join(c for c in level if c.isdigit())
     return name, int(digits) if digits else 0
-
-
-def parse_roman(text):
-    """
-    Args:
-        text (str): 'III', 'IV', 'XII', the full-width Ⅳ too
-
-    Returns:
-        int: The number, 0 if it is none
-    """
-    import unicodedata
-    text = unicodedata.normalize('NFKC', text).upper().replace('L', 'I').replace('1', 'I').replace('|', 'I')
-    letters = [ROMAN_VALUES[c] for c in text if c in ROMAN_VALUES]
-    total = 0
-    for index, value in enumerate(letters):
-        if index + 1 < len(letters) and value < letters[index + 1]:
-            total -= value
-        else:
-            total += value
-    return max(total, 0)

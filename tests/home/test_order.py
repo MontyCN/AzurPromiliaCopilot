@@ -1,3 +1,5 @@
+from itertools import chain, repeat
+
 from alasio.testing.screenshot import image
 
 from assets.home.order.asset import ORDER_SUBMIT
@@ -5,6 +7,7 @@ from module.base.button import ClickButton
 from module.config.config import Config
 from tasks.home.home import Home
 from tasks.home.ocr import NeedCounter
+from tasks.home.order import OCR_ORDER_COIN, OCR_ORDER_COUNT
 from tests.sim import SimDevice
 
 
@@ -215,19 +218,21 @@ class SimBoard(SimDevice):
         return super().screenshot()
 
 
-class BoardHome(Home):
+class ReadHome(Home):
+    def on_page(self, page):
+        return True
+
+    def is_order_submit_at(self, button):
+        return self.device.clicked is None or self.device.clicked < self.device.fade
+
+
+class BoardHome(ReadHome):
     # the coins of the board read as 1 (live 2026-12-18 to 12-21), the count still reads
     def get_order_coin(self, record=True):
         return 1
 
     def order_count(self):
         return self.device.count
-
-    def on_page(self, page):
-        return True
-
-    def is_order_submit_at(self, button):
-        return self.device.clicked is None or self.device.clicked < self.device.fade
 
 
 class TestOrderSubmit:
@@ -236,6 +241,27 @@ class TestOrderSubmit:
         main = BoardHome(Config('template'), device=device)
         assert main.order_submit_one(ClickButton((1108, 569, 1170, 589), name='SUBMIT'))
         assert device.count == 8
+
+    def test_last_order(self, clock, monkeypatch):
+        # live 2026-12-23 13:15:47: the board went from 1/15 to 0/15 while the coins stayed at 1m, the order was taken
+        # for not submitted after 12 s
+        device = SimBoard(clock, count=1)
+        monkeypatch.setattr(OCR_ORDER_COIN, 'ocr_single_line', lambda _: 1000000)
+        monkeypatch.setattr(OCR_ORDER_COUNT, 'ocr_single_line', lambda _: (device.count, 15 - device.count, 15))
+        main = ReadHome(Config('template'), device=device)
+        start = clock.perf_counter()
+        assert main.order_submit_one(ClickButton((503, 382, 565, 402), name='SUBMIT'))
+        assert device.count == 0
+        assert clock.perf_counter() - start < 5
+
+    def test_count_unread(self, clock, monkeypatch):
+        # a counter that is not read is no board without orders
+        device = SimBoard(clock, fade=999)
+        counts = chain([(1, 14, 15)], repeat((0, 0, 0)))
+        monkeypatch.setattr(OCR_ORDER_COIN, 'ocr_single_line', lambda _: 1000000)
+        monkeypatch.setattr(OCR_ORDER_COUNT, 'ocr_single_line', lambda _: next(counts))
+        main = ReadHome(Config('template'), device=device)
+        assert not main.order_submit_one(ClickButton((503, 382, 565, 402), name='SUBMIT'))
 
     def test_nothing_left(self, clock):
         # a button fading out with its card: the board keeps its count, no order counted

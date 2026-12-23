@@ -10,7 +10,7 @@ from module.base.words import has_any_word
 from module.ocr.ocr import DigitCounter, Ocr
 from tasks.base.page import SOUL_PICKER_CLOSE, page_character
 from tasks.grow.cells import SOUL_CELLS
-from tasks.grow.character import OCR_UNI, GrowCharacter, Panel, leading_number
+from tasks.grow.character import OCR_UNI, GrowCharacter, Panel, given_uni, leading_number
 from tasks.grow.keywords import Soul
 
 # Tab 装备 of 角色 and the 灵子 of the character, the big circle above its equipment
@@ -360,7 +360,7 @@ class GrowSoul(GrowCharacter):
             self.device.screenshot()
             last = panel
             panel, cap = self.soul_read()
-            self.spending.add(f'灵子 of character row {row}', last.level, panel.level, given, last.uni - panel.uni)
+            self.spending.add(f'灵子 of character row {row}', last.level, panel.level, given, given_uni(given))
             if panel.level <= last.level:
                 break
             after = panel.level

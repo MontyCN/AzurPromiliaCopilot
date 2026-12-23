@@ -174,6 +174,10 @@ def fruit_items():
     return out
 
 
+# Coins enough for every seed: what is left to buy without a look at the balance
+COINS_ANY = 10 ** 9
+
+
 def plan_fruit_buys(on_sale, coins, reserve, fields, level=999, block=False):
     """
     Seeds to buy now.
@@ -1039,7 +1043,8 @@ class HomeFruitTree(FruitShop, HomeBuild, WorldInteract):
 
     def fruit_trees(self):
         """
-        Buy the fruit-tree seeds and plant them, once a game day while something is left to buy or to plant.
+        Buy the fruit-tree seeds and plant them, once a game day while something is left to buy or to plant. A seed no
+        field took waits for the next day too: 7 trips of 4 to 14 min for the same one on 12-22.
 
         Returns:
             int: Trees planted
@@ -1053,7 +1058,12 @@ class HomeFruitTree(FruitShop, HomeBuild, WorldInteract):
         if record.complete(level):
             return 0
         today = server_day()
-        if record.day == today and not record.held():
+        if record.day == today:
+            return 0
+        unsold = [f for f in fruit_goods() if f.goods.id not in record.sold]
+        if not record.held() and not plan_fruit_buys(unsold, COINS_ANY, 0, self.fruit_room(record), level=level):
+            # The walk to the shop takes 2 min
+            logger.info('No room for any fruit tree still on sale')
             return 0
         logger.hr('Fruit trees', level=1)
         lock = self.seed_shop_acquire()

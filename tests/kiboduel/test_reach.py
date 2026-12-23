@@ -6,7 +6,9 @@ import pytest
 from dev_tools.kiboduel_extract import places
 from tasks.kiboduel.duel import CHASE_WAIT, ROW_OPEN
 from tasks.kiboduel.keywords import DuelStage
-from tasks.kiboduel.kiboduel import KiboDuel, ROUND_LOOKS, SEARCH_SECONDS, TALK_THRESHOLD
+from tasks.kiboduel.kiboduel import KiboDuel, SEARCH_SECONDS, TALK_THRESHOLD
+from tasks.kiboduel.plan import walker_points, walker_round
+from tasks.map.route.walk import load_walk
 
 LELAI = DuelStage.find(1068)
 ANA = DuelStage.find(1010)
@@ -50,20 +52,44 @@ class Seeker(KiboDuel):
         return result == 'open'
 
 
+class Ground:
+    """Points 0 and 1 are on the same ground, 2 is behind a wall; there is a second level under point 1"""
+    mesh = SimpleNamespace(candidates=lambda p: [0, 1], contains=lambda t, p: t == 0 or p == (10., 0.),
+                           height=lambda t, p: 5. - 3 * t)
+
+    def plan(self, a, b, heights=None):
+        return SimpleNamespace(points=[(50., 50.), b] if (0., 20.) in (a, b) else [b])
+
+
+class TestWalker:
+    def test_round(self):
+        # 51 m and three stops
+        assert walker_round(LELAI) == 126
+
+    def test_points(self):
+        stage = SimpleNamespace(positions=((0., 20.), (10., 0.), (0., 0.)), heights=(5., 5., 5.))
+        assert [p for p, _ in walker_points(stage, Ground())] == [(0., 0.), (10., 0.), (0., 20.)]
+        assert [p for p, _ in walker_points(stage, None)] == list(stage.positions)
+
+    def test_lelai(self):
+        # Her first point is cut off from the others by a ledge, the second has a level under it (live 12-23)
+        points = [p for p, _ in walker_points(LELAI, load_walk(LELAI.plane))]
+        assert points == [LELAI.positions[2], LELAI.positions[1], LELAI.positions[0]]
+
+
 class TestReach:
-    def test_walker_met_at_her_points(self):
-        main = Seeker(talks=['', '', '', '', 'open'])
+    def test_walker_waited_for(self):
+        # Not where the map shows her: at one of her points for a whole round, then at the next
+        main = Seeker(talks=['', 'open'])
         assert main.duel_reach(LELAI, located=(43.3, 814.1))
-        # Not where the map shows her: from point to point, a longer look in the second round
-        assert [p for p, _ in main.walks] == [*LELAI.positions, *LELAI.positions[:2]]
-        assert main.looks == [(ROUND_LOOKS[0], 'walk')] * 3 + [(ROUND_LOOKS[1], 'walk')] * 2
+        assert [p for p, _ in main.walks] == list(LELAI.positions[:2])
+        assert main.looks == [(walker_round(LELAI), 'walk')] * 2
 
     def test_walker_ran_past(self):
         # The row ended the walk but is gone once she stands: back to where it was, a longer look
         main = Seeker(rows=[True], talks=['', 'open'])
         assert main.duel_reach(LELAI)
         assert main.walks == [(LELAI.positions[0], TALK_THRESHOLD), ((9., 9.), 1.)]
-        assert main.looks[1][0] > main.looks[0][0]
         # How high she was there is not known
         assert main.heights == [LELAI.heights[0], None]
 

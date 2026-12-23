@@ -148,6 +148,33 @@ STAR_RANK_1 = Asset(
         ),
     )
 )
+STAR_RANK_10 = Asset(
+    path=_path_, name='STAR_RANK_10',
+    template=lambda: (
+        Template(
+            area=(864, 77, 956, 105), color=(197, 171, 147)
+            # source='~star_rank_preview_10.webp'
+        ),
+    )
+)
+STAR_RANK_11 = Asset(
+    path=_path_, name='STAR_RANK_11',
+    template=lambda: (
+        Template(
+            area=(864, 77, 956, 105), color=(200, 175, 154)
+            # source='~star_rank_preview_11.webp'
+        ),
+    )
+)
+STAR_RANK_12 = Asset(
+    path=_path_, name='STAR_RANK_12',
+    template=lambda: (
+        Template(
+            area=(864, 77, 956, 105), color=(203, 180, 160)
+            # source='~star_rank_preview_12.webp'
+        ),
+    )
+)
 STAR_RANK_2 = Asset(
     path=_path_, name='STAR_RANK_2',
     template=lambda: (
@@ -181,6 +208,42 @@ STAR_RANK_5 = Asset(
         Template(
             area=(878, 77, 942, 105), color=(102, 146, 214)
             # source='~star_tab_full.webp'
+        ),
+    )
+)
+STAR_RANK_6 = Asset(
+    path=_path_, name='STAR_RANK_6',
+    template=lambda: (
+        Template(
+            area=(864, 77, 956, 105), color=(200, 177, 155)
+            # source='~star_rank_preview_6.webp'
+        ),
+    )
+)
+STAR_RANK_7 = Asset(
+    path=_path_, name='STAR_RANK_7',
+    template=lambda: (
+        Template(
+            area=(864, 77, 956, 105), color=(204, 182, 162)
+            # source='~star_rank_preview_7.webp'
+        ),
+    )
+)
+STAR_RANK_8 = Asset(
+    path=_path_, name='STAR_RANK_8',
+    template=lambda: (
+        Template(
+            area=(864, 77, 956, 105), color=(205, 184, 166)
+            # source='~star_rank_preview_8.webp'
+        ),
+    )
+)
+STAR_RANK_9 = Asset(
+    path=_path_, name='STAR_RANK_9',
+    template=lambda: (
+        Template(
+            area=(864, 77, 956, 105), color=(200, 175, 154)
+            # source='~star_rank_preview_9.webp'
         ),
     )
 )

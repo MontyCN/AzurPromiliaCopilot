@@ -119,9 +119,9 @@ def stub(monkeypatch):
 @pytest.mark.parametrize('enabled,left', [(False, 3), (True, 0), (True, 1), (True, 3)])
 def test_dungeon_reserves_one_weekly_stage_after_monday_reset(difficulty, enabled, left):
     remaining = SimpleNamespace(Value=left, update=Mock())
-    weekly = SimpleNamespace(Boss='WeeklyBoss_1', Difficulty=difficulty)
+    weekly = {'Boss': 'WeeklyBoss_1', 'Difficulty': difficulty}
     cfg = SimpleNamespace(is_task_enabled=lambda name: enabled and name == 'Weekly',
-                          WeeklyRemnant=remaining, Weekly=weekly)
+                          WeeklyRemnant=remaining, cross_get=lambda task, group, arg, default: weekly[arg])
     assert Dungeon.dungeon_weekly_reserve(SimpleNamespace(config=cfg)) == (40 if enabled and left else 0)
     assert remaining.update.call_count == int(enabled)
 
@@ -133,7 +133,8 @@ def test_weekly_reserve_counts_only_stamina_up_to_the_requested_difficulty(monke
     monkeypatch.setattr(WeeklyBoss, 'find', lambda name: SimpleNamespace(stages=stages))
     cfg = SimpleNamespace(is_task_enabled=lambda name: True,
                           WeeklyRemnant=SimpleNamespace(Value=3, update=Mock()),
-                          Weekly=SimpleNamespace(Boss='WeeklyBoss_1', Difficulty=difficulty))
+                          cross_get=lambda task, group, arg, default: {
+                              'Boss': 'WeeklyBoss_1', 'Difficulty': difficulty}[arg])
     assert Dungeon.dungeon_weekly_reserve(SimpleNamespace(config=cfg)) == reserve
 
 

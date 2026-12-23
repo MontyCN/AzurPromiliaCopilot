@@ -402,10 +402,10 @@ class HomeOrder(HomeUI):
     def order_count(self):
         """
         Returns:
-            int: Orders on the board, 订单上限 N/15, 0 if unread
+            int | None: Orders on the board, 订单上限 N/15, None if unread: 0/15 is a board that is done
         """
         current, _, total = OCR_ORDER_COUNT.ocr_single_line(self.device.image)
-        return current if total > 0 else 0
+        return current if total > 0 else None
 
     def order_submit_one(self, button):
         """
@@ -446,7 +446,7 @@ class HomeOrder(HomeUI):
                     self.config.HomeCoin.set(new)
                     changed = True
                 now = self.order_count()
-                if 0 < now < count:
+                if None not in (now, count) and now < count:
                     logger.info(f'Orders on the board {count} -> {now}')
                     changed = True
             # the card fades out after the coins change

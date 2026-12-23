@@ -380,18 +380,17 @@ def ensure_game_settings_calibrated_once(ui_task: UI) -> bool:
     # Never run during offline unit-test mocks
     if not hasattr(dev, 'stuck_record_add') or not hasattr(dev, 'swipe'):
         return False
-    cfg_grp = getattr(cfg, 'GameSettings', None)
-    if cfg_grp is not None and not getattr(cfg_grp, 'AutoCalibrate', True):
+    # The login runs in other tasks, config.GameSettings has the defaults there
+    if not cfg.cross_get('GameSettings', 'GameSettings', 'AutoCalibrate', default=True):
         return False
 
     try:
         fp = device_settings_fingerprint(cfg, dev)
         data = settings_state_file(cfg.config_name).load()
-        options = calibration_options(
-            bool(getattr(cfg_grp, 'HideDamageNumbers', False)),
-            bool(getattr(cfg_grp, 'DisableBossIntro', True)),
-            bool(getattr(cfg_grp, 'LockMinimapDirection', True)),
-        )
+        hide_damage, disable_boss_intro, lock_minimap = (
+            bool(cfg.cross_get('GameSettings', 'GameSettings', arg, default=default)) for arg, default in (
+                ('HideDamageNumbers', False), ('DisableBossIntro', True), ('LockMinimapDirection', True)))
+        options = calibration_options(hide_damage, disable_boss_intro, lock_minimap)
         done = (data.get('calibrated') or {}).get(fp)
         # Done before the options were written down: taken as done with the present ones
         if done is not None and 'options' not in done:
@@ -405,9 +404,9 @@ def ensure_game_settings_calibrated_once(ui_task: UI) -> bool:
 
         gs = GameSettings(config=cfg, device=dev)
         res = gs.calibrate_in_game_settings(
-            hide_damage=bool(getattr(cfg_grp, 'HideDamageNumbers', False)),
-            disable_boss_intro=bool(getattr(cfg_grp, 'DisableBossIntro', True)),
-            lock_minimap=bool(getattr(cfg_grp, 'LockMinimapDirection', True)),
+            hide_damage=hide_damage,
+            disable_boss_intro=disable_boss_intro,
+            lock_minimap=lock_minimap,
             return_to_main=True,
         )
         return bool(res)
