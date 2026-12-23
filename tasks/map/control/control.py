@@ -82,6 +82,8 @@ class MountMotion(MotionModel):
 
 
 class MapControl(MountSnackMixin, NavState):
+    # Seconds from one look to the next, as the last walk found it
+    nav_interval = None
     # Seconds between two screenshots while walking, the loop is about 0.3 s with ADB screenshots
     GOTO_SCREENSHOT_INTERVAL = 0.1
     # Ride when the walk left is at least this long, get off this far from the end. On foot with the dash a walk
@@ -2692,7 +2694,8 @@ class MapControl(MountSnackMixin, NavState):
         elif self.nav_riding:
             motion = MountMotion
         self._nav_sync_speed_max(motion)
-        controller = GotoController(waypoint, end=end, camera=self.map_camera, motion=motion)
+        controller = GotoController(waypoint, end=end, camera=self.map_camera, motion=motion,
+                                    interval=self.nav_interval)
         joystick = self.joystick
         if waypoint.precise and end and joystick.is_down:
             # A via point leaves the stick down. The new controller otherwise treats a first
@@ -2824,12 +2827,14 @@ class MapControl(MountSnackMixin, NavState):
                         reckon = DeadReckoning(fixed, time.time())
                         reckon_relocate = self.RECKON_RELOCATE
                         controller.last_position, controller.last_time = fixed, time.time()
-                    controller = GotoController(waypoint, end=end, camera=controller.camera, motion=motion)
+                    controller = GotoController(waypoint, end=end, camera=controller.camera, motion=motion,
+                                                interval=self.nav_interval)
                     controller.last_position, controller.last_time = reckon.position, time.time()
                     continue
             controller.camera_hint(result.camera)
             cloud_lag = 0.18 if self._nav_is_cloud() else 0.0
             command = controller.step(position, now, age=time.time() - now + cloud_lag, local=local)
+            self.nav_interval = controller.interval
             reckoned = f' reckoned ({position[0]:.1f}, {position[1]:.1f})' if reckon is not None else ''
             logger.info(f'{result}{reckoned} -> {command.action} {command.bearing:.0f} run={command.run} '
                         f'camera={command.camera:.0f}')
@@ -2861,6 +2866,11 @@ class MapControl(MountSnackMixin, NavState):
                 continue
             if command.action == 'steer':
                 joystick.camera = command.camera
+                if command.hold:
+                    logger.info(f'Slow frames ({controller.interval:.1f}s): push for {command.hold:.2f}s')
+                    self._nav_count('timed_push')
+                    joystick.push(command.bearing, command.hold, run=command.run)
+                    continue
                 joystick.steer(command.bearing, run=command.run)
                 if self._nav_dash_due(waypoint, position, command.run, reckon is not None, now - dashed):
                     joystick.dash()
@@ -2899,7 +2909,8 @@ class MapControl(MountSnackMixin, NavState):
                         self._nav_count('relocate')
                         self.minimap.reckon(fixed, self.RECKON_RADIUS)
                         reckon = DeadReckoning(fixed, time.time())
-                        controller = GotoController(waypoint, end=end, camera=controller.camera, motion=motion)
+                        controller = GotoController(waypoint, end=end, camera=controller.camera, motion=motion,
+                                                    interval=self.nav_interval)
                         controller.last_position, controller.last_time = fixed, time.time()
                         continue
                 if controller.camera is not None:

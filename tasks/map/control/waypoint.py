@@ -100,6 +100,8 @@ class Command:
     run: bool = False
     # Camera to steer with, `screen angle = bearing - camera`
     camera: float = 0.
+    # Seconds until the finger goes up by itself, 0 to keep it down: 'steer' while the frames are slow
+    hold: float = 0.
 
     @property
     def is_end(self):
@@ -248,8 +250,18 @@ class GotoController:
     RETOUCH_TIME = 1.5
     RETOUCH_DISTANCE = 0.5
     RETOUCH_MAX = 1
+    # A longer gap between two fixes is not one frame: a page or a fight was in between
+    FRAME_MAX = 3.
+    # Slower frames than this (a busy host): a mount runs 9 m from one look to the next. The last push to a point is
+    # timed then, the finger goes up by itself before the next look
+    SLOW_FRAME = 1.
+    # Shortest timed push, what it falls short of a longer one from standing, and pushes in a row without progress that
+    # count as a stall
+    PUSH_LEAST = 0.15
+    PUSH_START = 0.15
+    PUSH_STALL = 2
 
-    def __init__(self, waypoint: Waypoint, end=True, camera=None, motion=MotionModel):
+    def __init__(self, waypoint: Waypoint, end=True, camera=None, motion=MotionModel, interval=None):
         self.waypoint = waypoint
         self.end = end
         self.threshold = waypoint.get_threshold(end)
@@ -301,8 +313,11 @@ class GotoController:
         # Position when the finger went down, and the number of times it was put down again
         self.down_position = None
         self.retouches = 0
-        # Seconds between two frames, learnt
-        self.interval = 0.4
+        # Seconds between two frames, learnt, on a slow host from the walk before (`interval`): a short walk is over
+        # before it is known. The gap after a timed push has the push in it
+        self.interval = interval if interval is not None and interval > self.SLOW_FRAME else 0.4
+        self.pushed = False
+        self.pushes = 0
         self.results = []
 
     """
@@ -555,13 +570,18 @@ class GotoController:
             dt = now - self.last_time
             step = distance(self.last_position, position)
             moved = step >= self.STILL_DISTANCE
-            if 0 < dt <= 1.5:
+            if 0 < dt <= self.FRAME_MAX:
                 self.speed = step / dt
-                self.interval = 0.7 * self.interval + 0.3 * dt
-                if self.down and not self.settling and 0.8 <= self.speed <= speed_max:
+                if not self.pushed:
+                    weight = 0.6 if dt > self.SLOW_FRAME else 0.3
+                    self.interval = (1 - weight) * self.interval + weight * dt
+                # Not of a slow frame in which she only started to run
+                running = dt <= self.SLOW_FRAME or self.last_time - self.down_time >= self.LEARN_HOLD
+                if self.down and running and not self.settling and 0.8 <= self.speed <= speed_max:
                     self.speed_est = self.speed if self.speed_est is None else 0.65 * self.speed_est + 0.35 * self.speed
             else:
                 self.speed = 0.
+        self.pushed = False
         self.last_position, self.last_time = position, now
         self.fix_history.append((now, position))
         del self.fix_history[:-6]
@@ -628,18 +648,23 @@ class GotoController:
 
         # Stall
         stall_time = getattr(self.motion, 'STALL_TIME', self.STALL_TIME)
+        if self.interval > self.SLOW_FRAME:
+            # More than one look
+            stall_time = max(stall_time, 2.2 * self.interval)
         precision_step = self.end and self.waypoint.precise and remain <= self.PRECISION_RADIUS
         progress = self.STILL_DISTANCE if precision_step else self.STALL_PROGRESS
         if self.best is None or remain < self.best - progress:
             self.best, self.best_time = remain, now
             self.predictive_stops = 0
+            self.pushes = 0
             if remain > 3.0:
                 self.approach_bearing = None
                 self.overshot = False
             if self.jump_best is not None and remain < self.jump_best - self.JUMP_RESET_PROGRESS:
                 self.jumps = 0
                 self.jump_best = None
-        elif self.down and now - self.best_time > stall_time and now - self.down_time > stall_time:
+        elif self.pushes >= self.PUSH_STALL \
+                or self.down and now - self.best_time > stall_time and now - self.down_time > stall_time:
             if not self.waypoint.precise and remain <= self.waypoint.blocked_threshold:
                 logger.info(f'Goto {self.waypoint}: blocked at {remain:.1f}m, close enough')
                 self.down = False
@@ -650,8 +675,14 @@ class GotoController:
             self.jumps += 1
             self.jump_best = self.best
             self.best_time = now
+            self.pushes = 0
             logger.info(f'No progress, jump ({self.jumps}/{self.JUMP_MAX})')
             return Command('jump', bearing=target_bearing, run=self.run, camera=self.steer_camera or 0.)
+
+        if self.interval > self.SLOW_FRAME:
+            command = self._push(remain, target_bearing, now, age)
+            if command is not None:
+                return command
 
         # Predictive stop at the end point. Released now, the character goes on for the age of the fix and the
         # input lag, then coasts; not released, it goes on for another frame interval at least.
@@ -709,6 +740,42 @@ class GotoController:
             if sharp_steer or tangential_orbit:
                 run = False
         return self._steer(target_bearing, run, now, age=age)
+
+    def _push(self, remain, target_bearing, now, age):
+        """
+        The last push to a point with slow frames: as long as the way takes, not until the next look.
+
+        Returns:
+            Command | None: None while the next look comes early enough to stop
+        """
+        motion, run = self.motion, self.waypoint.speed == 'run'
+        speed, coast = (motion.RUN_SPEED, motion.COAST_RUN) if run else (motion.WALK_SPEED, motion.COAST_WALK)
+        if getattr(motion, 'ADAPTIVE_SPEED', False) and self.speed_est is not None:
+            speed = self.speed_est
+            coast = max(coast, 0.28 * speed)
+        if not self.end and speed * self.interval <= 2 * self.threshold:
+            # Goes by a via point without stopping, and is seen there
+            return None
+        if self.down:
+            # She goes on until the command is there
+            seconds = (remain - coast) / speed - age - motion.INPUT_LAG
+        else:
+            seconds = remain / speed + self.PUSH_START
+        if seconds > self.interval + self.PUSH_LEAST:
+            return None
+        self.settling = True
+        self.settle_remain = remain
+        self.approach_bearing = target_bearing
+        if seconds < self.PUSH_LEAST:
+            return self._release(age=age)
+        command = self._steer(target_bearing, run, now, age=age)
+        command.hold = seconds
+        self._history(self.steer_effect + seconds, None)
+        self.down = False
+        self.steer_bearing = None
+        self.pushed = True
+        self.pushes += 1
+        return command
 
     def walk_distance(self):
         """

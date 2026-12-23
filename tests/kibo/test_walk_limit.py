@@ -185,3 +185,17 @@ def test_what_is_met_on_the_way_has_no_limit(monkeypatch):
     task = Walk(monkeypatch, meets=True)
     assert task.kibo_goto(101000, (100., 0.)) is False
     assert task.met == 'arrive' and task.walk_given_up
+
+
+def test_short_ways_are_walked(monkeypatch):
+    """Under 40 m of ground no flight, but one where no way leads. Other walks decide as ever"""
+    from tasks.map.control.control import MapControl
+    monkeypatch.setattr(MapControl, '_should_fly_shortcut', lambda self, *args, **kwargs: True)
+    main = KiboCatch.__new__(KiboCatch)
+    near, far = [(15., 0., 'point'), (15., 20.)], [(0., 30.), (15., 30.), (15., 20.)]
+    main._walk_limit = WalkLimit([(15., 20.)], ON_FOOT)
+    assert not main._should_fly_shortcut((0., 0.), (15., 20.), near, height=3.)
+    assert main._should_fly_shortcut((0., 0.), (15., 20.), far)
+    assert main._should_fly_shortcut((0., 0.), (15., 20.), None)
+    main._walk_limit = None
+    assert main._should_fly_shortcut((0., 0.), (15., 20.), near)

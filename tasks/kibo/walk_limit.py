@@ -19,6 +19,9 @@ PROGRESS_SECONDS = 15.
 # So is one that takes this many times the planned seconds, short ones have LEAST_SECONDS
 OVERTIME = 1.5
 LEAST_SECONDS = 25.
+# Ways on the ground shorter than this are walked: takeoff and landing take longer, and she lands beside the kibo she
+# came for, which is awake then
+WALK_METRES = 40.
 # Seconds a frame counts for at most without getting nearer: a slow host has frames of 2 s and more, and one or two of
 # them say nothing. The planned seconds are on the clock, a longer gap than HANDLED_SECONDS was a fight or a page
 FRAME_SECONDS = 1.
@@ -224,6 +227,13 @@ class WalkLimitMixin:
             return super().route_walk(via, stop, threshold=threshold, height=height)
         finally:
             self._walk_limit = outer
+
+    def _should_fly_shortcut(self, here, target, path, **kwargs):
+        if self._walk_limit is not None and path:
+            points = [here, *(point[:2] for point in path)]
+            if sum(math.dist(a, b) for a, b in zip(points, points[1:])) < WALK_METRES:
+                return False
+        return super()._should_fly_shortcut(here, target, path, **kwargs)
 
     def nav_interrupts(self):
         checks = super().nav_interrupts()

@@ -3,8 +3,12 @@ The goto decision on a simulated character: a point that moves along `joystick a
 speed after a short acceleration, observed at about 3 frames per second with noise and latency.
 """
 import numpy as np
+import pytest
 
-from tasks.map.control.waypoint import Command, DeadReckoning, GotoController, MotionModel, Waypoint, ensure_waypoints
+from tasks.map.control.control import MountMotion
+from tasks.map.control.waypoint import (
+    Command, DeadReckoning, FlyMotion, GotoController, MotionModel, Waypoint, ensure_waypoints,
+)
 from tasks.map.resource.resource import angle_diff, distance
 
 
@@ -117,6 +121,11 @@ def simulate(controller, character, seconds=40., interval=0.33, age=0.15, noise=
         character.apply(command)
         if command.is_end:
             return command.action, log
+        if command.hold:
+            # The next frame is taken once the finger is up again
+            character.advance(command.hold)
+            character.apply(Command('release'))
+            t += command.hold
         gap = interval * rng.uniform(0.8, 1.2)
         character.advance(gap - age)
         t += gap
@@ -153,6 +162,42 @@ class TestGoto:
         action, _ = simulate(GotoController(waypoint), character, interval=0.5, age=0.25)
         assert action == 'arrive'
         assert distance(character.p, waypoint.position) <= waypoint.endpoint_threshold + 0.3
+
+    @pytest.mark.parametrize('motion', [MotionModel, MountMotion, FlyMotion])
+    @pytest.mark.parametrize('interval', [1.2, 1.5, 1.8])
+    def test_busy_host(self, motion, interval):
+        """
+        12-23: 1.6 s from one look to the next, 9.7 m on a mount. She ran past the point and back again until the walk
+        was given up
+        """
+        pushes = 0
+        for seed in range(6):
+            waypoint = Waypoint((25., 30.), threshold=5.)
+            character = Character((0., 0.), camera=40. * seed, motion=motion)
+            controller = GotoController(waypoint, camera=40. * seed, motion=motion)
+            action, log = simulate(controller, character, interval=interval, age=interval * 0.6, seed=seed)
+            assert action == 'arrive' and log[-1][0] < 30
+            ways = [distance(p, waypoint.position) for _, p, _ in log]
+            nearest = ways.index(min(ways))
+            assert max(ways[nearest:]) - ways[nearest] < 5.
+            pushes += sum(command.hold > 0 for _, _, command in log)
+        assert pushes
+
+    @pytest.mark.parametrize('interval', [0.35, 0.8])
+    def test_no_timed_push_with_fast_frames(self, interval):
+        controller = GotoController(Waypoint((25., 30.)), motion=MountMotion)
+        _, log = simulate(controller, Character((0., 0.), camera=0., motion=MountMotion), interval=interval)
+        assert not any(command.hold for _, _, command in log)
+
+    def test_busy_host_wall(self):
+        # Timed pushes against a wall are a stall too
+        for motion in (MotionModel, MountMotion):
+            character = Character((0., 0.), camera=0., walls=[Wall((10., -50.), (10., 50.), jumpable=False)],
+                                  motion=motion)
+            controller = GotoController(Waypoint((13., 0.)), camera=0., motion=motion)
+            action, log = simulate(controller, character, interval=1.5, age=0.9)
+            assert action in ('stuck', 'timeout') and log[-1][0] < 25
+            assert sum(command.hold > 0 for _, _, command in log) >= 2
 
     def test_deadman_release(self):
         controller = GotoController(Waypoint((60., 0.)))
