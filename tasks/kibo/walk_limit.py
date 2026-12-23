@@ -20,7 +20,7 @@ PROGRESS_SECONDS = 15.
 OVERTIME = 1.5
 LEAST_SECONDS = 25.
 # Ways on the ground shorter than this are walked: takeoff and landing take longer, and she lands beside the kibo she
-# came for, which is awake then
+# came for, which is awake then. Not those through water
 WALK_METRES = 40.
 # Seconds a frame counts for at most without getting nearer: a slow host has frames of 2 s and more, and one or two of
 # them say nothing. The planned seconds are on the clock, a longer gap than HANDLED_SECONDS was a fight or a page
@@ -231,7 +231,10 @@ class WalkLimitMixin:
     def _should_fly_shortcut(self, here, target, path, **kwargs):
         if self._walk_limit is not None and path:
             points = [here, *(point[:2] for point in path)]
-            if sum(math.dist(a, b) for a, b in zip(points, points[1:])) < WALK_METRES:
+            legs = list(zip(points, points[1:]))
+            walk = kwargs.get('walk')
+            water = sum(walk.line(a, b).water for a, b in legs) if walk is not None else 0.
+            if sum(math.dist(a, b) for a, b in legs) < WALK_METRES and water < self.FLY_WATER_MIN:
                 return False
         return super()._should_fly_shortcut(here, target, path, **kwargs)
 

@@ -57,8 +57,6 @@ KNOCK_OUTS = 3
 # Screenshots a press is tried from while the page of the browser client does not see the throw button in the video, or
 # gets no new frame (1.5 s each)
 AIM_PRESSES = 3
-# Times a kibo that walked out of the crosshair before the release is looked for again in one aim, the first one too
-AIM_LOCKS = 2
 # px of scene the camera turns per px the finger moves while the throw button is held, across and up / down
 AIM_GAIN = 4.1
 AIM_GAIN_Y = 4.0
@@ -1192,20 +1190,21 @@ class KiboCatchUI(UI):
         self.aim_screenshot()
         return self.is_target_locked()
 
-    def aim_lock(self, hold, sweep, centre, offset, use_plates, move_wait, still):
+    def aim_lock(self, hold, sweep, centre, offset, use_plates, move_wait, still, again=False):
         """
         Find a kibo and put the crosshair on it. By its plate before the small moves for the aim assist: twelve looks,
         10 s on a slow host, and it had walked on (12-18..23: no plate left in 20 of 21 aims that came to it).
 
         Args:
             still (bool): A lock found on the way has to hold on a still camera; False if the caller looks again
+            again (bool): It walked out of the crosshair just now and is not far: from where the camera is, no sweep
             Others as starlink_aim()
 
         Returns:
             str: How it was found, '' if there is none
         """
         retry_offset = (offset[0] // 2, offset[1] // 2) if offset != (0, 0) else None
-        if retry_offset and self.aim_probe(hold, retry_offset):
+        if retry_offset and not again and self.aim_probe(hold, retry_offset):
             return 'ahead+offset'
         if self.aim_lock_still(hold):
             return 'ahead'
@@ -1213,7 +1212,7 @@ class KiboCatchUI(UI):
             return 'plate'
         if self.aim_nudge(hold) and self.aim_locked(hold, still):
             return 'assist'
-        if not self.aim_find(hold, sweep, **({'move_wait': move_wait} if move_wait else {})):
+        if again or not self.aim_find(hold, sweep, **({'move_wait': move_wait} if move_wait else {})):
             return ''
         found_offset = hold.offset
         if not use_plates or offset == (0, 0):
@@ -1282,9 +1281,9 @@ class KiboCatchUI(UI):
         if hold is None:
             return False
         try:
-            for _ in range(AIM_LOCKS):
+            for again in (False, True):
                 self.aim_how = self.aim_lock(hold, sweep=sweep, centre=centre, offset=offset, use_plates=use_plates,
-                                             move_wait=move_wait, still=not adsorb)
+                                             move_wait=move_wait, still=not adsorb, again=again)
                 if not self.aim_how:
                     break
                 if adsorb:
@@ -1300,8 +1299,6 @@ class KiboCatchUI(UI):
                     )
                     self.aim_how = ''
                     if use_plates:
-                        # A kibo that walked out of the crosshair meanwhile is not far: no second sweep
-                        sweep = ()
                         continue
                     break
                 self.aim_progress = self.starlink_progress()

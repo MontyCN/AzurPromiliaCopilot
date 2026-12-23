@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from tasks.kibo import catch
-from tasks.kibo.catch import AIM_LOCKS, CROSSHAIR, KiboCatchUI
+from tasks.kibo.catch import CROSSHAIR, KiboCatchUI
 from tasks.kibo.plate import KiboPlate
 
 
@@ -72,7 +72,7 @@ class Aim(KiboCatchUI):
         return self.ask('assist')
 
     def aim_find(self, hold, sweep=None, **kwargs):
-        return sweep != () and self.ask('sweep')
+        return self.ask('sweep')
 
     def starlink_rate(self):
         rate = self.rates.pop(0)
@@ -124,16 +124,26 @@ def test_walked_out_before_the_release():
 
 
 def test_walked_out_each_time():
-    aim = Aim(['plate'], rates=[0.] * AIM_LOCKS)
+    aim = Aim(['plate'], rates=[0., 0.])
     assert not aim.starlink_aim(adsorb=True)
-    assert aim.asked.count('plate') == AIM_LOCKS
+    assert aim.asked.count('plate') == 2
     assert aim.hold.ended == 'cancel' and aim.aim_how == ''
 
 
 def test_no_second_sweep():
-    aim = Aim(['sweep'], rates=[0.] * AIM_LOCKS)
+    aim = Aim(['sweep'], rates=[0.])
     assert not aim.starlink_aim()
     assert aim.asked.count('sweep') == 1
+
+
+def test_second_look_from_where_the_camera_is():
+    """The first place of a throw after a miss is an absolute one, back there the kibo is out of the picture"""
+    aim = Aim(['plate'], rates=[0., 80.])
+    probes = []
+    aim.aim_probe = lambda hold, offset, settle=None: probes.append(offset) or False
+    assert aim.starlink_aim(offset=(0, 28))
+    assert probes == [(0, 14)]
+    assert aim.asked[-3:] == ['lost', 'ahead', 'plate']
 
 
 class Plates(KiboCatchUI):

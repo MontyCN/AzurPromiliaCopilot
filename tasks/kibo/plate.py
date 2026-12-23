@@ -166,6 +166,8 @@ LEVEL_STEP = 1.15
 LEVEL_ICON = (24, -2)
 # The tracker of the quests names levels too (「Lv.77呼姆猴」)
 TRACKER_AREA = (40, 150, 300, 300)
+# So does the bar of an elite or a boss at the top, left of the bar (old frames: at (429..431, 48) every time)
+BOSS_AREA = (420, 42, 440, 54)
 # The HP bar of an enemy from the middle of its 「Lv.」, on a far one
 BAR_X = ((-18, 45), (-32, 31))
 BAR_Y = (7, 19)
@@ -236,7 +238,7 @@ def kibo_level_plates(image, area=PLATE_AREA, similarity=None):
     plates = []
     for plate in sorted(found, key=lambda p: -p.similarity):
         x, y = plate.icon
-        if TRACKER_AREA[0] <= x <= TRACKER_AREA[2] and TRACKER_AREA[1] <= y <= TRACKER_AREA[3]:
+        if any(x1 <= x <= x2 and y1 <= y <= y2 for x1, y1, x2, y2 in (TRACKER_AREA, BOSS_AREA)):
             continue
         if all(not _same_plate(plate, p) for p in plates):
             plates.append(plate)

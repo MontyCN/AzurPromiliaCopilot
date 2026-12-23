@@ -165,3 +165,9 @@ class TestBar:
         # The bar of another enemy, not under it
         assert not has_bar(screen, plate, [EnemyBar(550, 360, 40, 4)])
         assert not has_bar(screen, plate, [EnemyBar(640, 316, 60, 4)])
+
+
+@pytest.mark.parametrize('name', ['field_elite', 'windup_fire_fur', 'windup_fire_fur2', 'windup_fire_burst'])
+def test_no_plate_on_the_bar_of_an_elite(name):
+    """「Lv.40」 beside the bar at the top of the screen"""
+    assert not [plate for plate in kibo_level_plates(load(name)) if plate.icon[1] < 75]

@@ -197,5 +197,9 @@ def test_short_ways_are_walked(monkeypatch):
     assert not main._should_fly_shortcut((0., 0.), (15., 20.), near, height=3.)
     assert main._should_fly_shortcut((0., 0.), (15., 20.), far)
     assert main._should_fly_shortcut((0., 0.), (15., 20.), None)
+    # Through a lake it flies
+    for water, flies in ((5., False), (10., True)):
+        walk = SimpleNamespace(line=lambda a, b, water=water: SimpleNamespace(water=water))
+        assert main._should_fly_shortcut((0., 0.), (15., 20.), near, walk=walk) is flies
     main._walk_limit = None
     assert main._should_fly_shortcut((0., 0.), (15., 20.), near)
