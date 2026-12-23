@@ -444,6 +444,8 @@ APC_RUNTIME_JS = r"""
       const kind = op[0];
       const contact = op[1];
       if (kind === 'd') lifted.delete(contact);
+      // The watch was for the touch of guardedDown() only, this finger is something else from now on
+      if (kind !== 'm' && watched && watched.contact === contact) watched = null;
       // The watch took this finger up: its moves would drag nothing
       if (kind === 'm' && lifted.has(contact)) continue;
       if (kind === 'd') {
@@ -466,6 +468,7 @@ APC_RUNTIME_JS = r"""
     activeContacts.clear();
     primaryContact = null;
     lifted.clear();
+    watched = null;
   }
 
   // A touch that depends on what the video shows at that moment, see CloudWebDevice.touch_down_on(). A mark is
@@ -474,15 +477,16 @@ APC_RUNTIME_JS = r"""
   const lifted = new Set();
   let patchCanvas = null;
 
-  // The next frame of the video, or whatever it shows after `ms`. Returns when it was shown, null if none came
+  // Waits for the next frame of the video. `fresh` false if none came within `ms`: the stream stands still. A player
+  // that does not tell of its frames (a canvas) is taken as it is after 50 ms, `shown` is null then
   function nextFrame(video, ms) {
     return new Promise((resolve) => {
       const told = typeof video.requestVideoFrameCallback === 'function';
-      const timer = setTimeout(() => resolve(null), told ? ms : 50);
+      const timer = setTimeout(() => resolve({ shown: null, fresh: !told }), told ? ms : 50);
       if (!told) return;
       video.requestVideoFrameCallback((now, meta) => {
         clearTimeout(timer);
-        resolve((meta && meta.presentationTime) || now);
+        resolve({ shown: (meta && meta.presentationTime) || now, fresh: true });
       });
     });
   }
@@ -581,13 +585,14 @@ APC_RUNTIME_JS = r"""
     return { seen: similarity >= mark.similarity, similarity, blocks };
   }
 
-  // The finger goes up by itself on the second frame in a row that shows the mark
+  // The finger goes up by itself on the second new frame in a row that shows the mark
   async function watchDown(contact, video, off) {
-    const mine = {};
+    const mine = { contact };
     watched = mine;
     let hits = 0;
     while (watched === mine && activeContacts.has(contact)) {
-      await nextFrame(video, 300);
+      const { fresh } = await nextFrame(video, 300);
+      if (!fresh) continue;
       const { seen, blocks } = await markSeen(video, off);
       if (watched !== mine || !activeContacts.has(contact)) return;
       hits = seen ? hits + 1 : 0;
@@ -601,14 +606,18 @@ APC_RUNTIME_JS = r"""
     }
   }
 
+  // Down once a new frame shows `on`. Nothing is sent on a picture that is not new
   async function guardedDown(contact, x, y, on, off) {
     const video = findVideoEl();
-    if (!video) return { down: false, similarity: -1, gap: null };
+    if (!video) return { down: false, similarity: -1, gap: null, fresh: 0 };
     prepareMark(on);
     if (off) prepareMark(off);
     let last = -1;
+    let frames = 0;
     for (let look = 0; look < 3; look++) {
-      const shown = await nextFrame(video, 500);
+      const { shown, fresh } = await nextFrame(video, 500);
+      if (!fresh) continue;
+      frames++;
       const { seen, similarity } = await markSeen(video, on);
       last = similarity;
       if (!seen) continue;
@@ -616,9 +625,9 @@ APC_RUNTIME_JS = r"""
       const down = dispatchPointer('pointerdown', contact, x, y);
       const gap = shown === null ? null : performance.now() - shown;
       if (down && off) watchDown(contact, video, off);
-      return { down, similarity, gap };
+      return { down, similarity, gap, fresh: frames };
     }
-    return { down: false, similarity: last, gap: null };
+    return { down: false, similarity: last, gap: null, fresh: frames };
   }
 
   const MIN_VIDEO_W = 320;

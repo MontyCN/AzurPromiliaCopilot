@@ -54,6 +54,9 @@ THROW_POINT = (1057, 527)
 AIM_DOWN_SECONDS = 25
 # Knocked out of star-link mode this many times in a row by one kibo: it is left alone, the next try ends the same way
 KNOCK_OUTS = 3
+# Screenshots a press is tried from while the page of the browser client does not see the throw button in the video, or
+# gets no new frame (1.5 s each)
+AIM_PRESSES = 3
 # px of scene the camera turns per px the finger moves while the throw button is held, across and up / down
 AIM_GAIN = 4.1
 AIM_GAIN_Y = 4.0
@@ -894,27 +897,30 @@ class KiboCatchUI(UI):
         """
         self._aim_down_timer = None
         self.aim_knocked = False
-        # Before the screenshot: the picture is at most this old
-        shot = time.time()
-        self.device.screenshot()
-        if not self.is_starlink_open():
+        for _ in range(AIM_PRESSES):
+            # Before the screenshot: the picture is at most this old
             shot = time.time()
-            hud = self.aim_hud()
-            if hud != 'starlink':
-                self.aim_knocked = hud == 'world'
-                logger.warning('Star-link mode is closed, no press')
-                return None
-        # The throw button of the last match, it moves when riding a mount
-        origin = THROW_POINT
-        if self.appear(STARLINK_CHECK):
-            x1, y1, x2, y2 = get_button(STARLINK_CHECK).button
-            origin = ((x1 + x2) // 2, (y1 + y2) // 2)
-        hold = AimHold(self.device, origin)
-        logger.info(f'Star-link aim from {origin}, at most {(time.time() - shot) * 1000:.0f} ms after the frame')
-        if not hold.down(on=STARLINK_CHECK, off=MAIN_GOTO_MENU):
+            self.device.screenshot()
+            if not self.is_starlink_open():
+                shot = time.time()
+                hud = self.aim_hud()
+                if hud != 'starlink':
+                    self.aim_knocked = hud == 'world'
+                    logger.warning('Star-link mode is closed, no press')
+                    return None
+            # The throw button of the last match, it moves when riding a mount
+            origin = THROW_POINT
+            if self.appear(STARLINK_CHECK):
+                x1, y1, x2, y2 = get_button(STARLINK_CHECK).button
+                origin = ((x1 + x2) // 2, (y1 + y2) // 2)
+            hold = AimHold(self.device, origin)
+            logger.info(f'Star-link aim from {origin}, at most {(time.time() - shot) * 1000:.0f} ms after the frame')
+            if hold.down(on=STARLINK_CHECK, off=MAIN_GOTO_MENU):
+                break
+            logger.warning('The video does not show the throw button, no press')
+        else:
             self.device.screenshot()
             self.aim_knocked = self.aim_hud() == 'world'
-            logger.warning('The throw button is gone from the video, no press')
             return None
         self._aim_down_timer = Timer(AIM_DOWN_SECONDS).start()
         self._aim_locked = False

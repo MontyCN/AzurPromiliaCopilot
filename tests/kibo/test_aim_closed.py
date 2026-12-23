@@ -116,6 +116,29 @@ class TestClosed:
         assert len(asked) == 1 and not main.device.touches
         assert main.aim_knocked
 
+    def test_pressed_once_the_page_sees_it(self, cls, before):
+        # No new frame, or an effect over it: looked at again
+        main = player(cls, [before])
+        answers = [False, True]
+        signs = []
+
+        def touch_down_on(x, y, button, off=None, contact=0):
+            signs.append((button, off))
+            return answers.pop(0)
+
+        main.device.touch_down_on = touch_down_on
+        assert main.aim_hold() is not None
+        assert signs == [(catch.STARLINK_CHECK, catch.MAIN_GOTO_MENU)] * 2
+        assert main.device.log[:2] == ['frame', 'frame'] and not main.aim_knocked
+
+    def test_the_page_never_sees_it(self, cls, before):
+        main = player(cls, [before])
+        asked = []
+        main.device.touch_down_on = lambda *args, **kwargs: asked.append(args)
+        assert main.aim_hold() is None
+        # Star-link mode shows on the screenshots: not knocked out
+        assert len(asked) == catch.AIM_PRESSES and not main.device.touches and not main.aim_knocked
+
     def test_no_press_on_any_other_screen(self, cls):
         main = player(cls, [np.zeros((720, 1280, 3), np.uint8)])
         assert not main.starlink_aim()

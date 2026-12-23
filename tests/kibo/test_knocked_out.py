@@ -10,6 +10,7 @@ import tasks.kibo.catch as catch
 from module.config.config import Config
 from tasks.kibo.catch import KNOCK_OUTS, KiboCatchUI
 from tasks.kibo.kibo import KiboCatch
+from tasks.kibo.special_catch import CALM_SECONDS, SpecialKiboCatch
 from tests.kibo.test_farm import StubFarmKibo
 from tests.kibo.test_special import MARKER, Catcher
 
@@ -143,21 +144,85 @@ def test_the_hunt_goes_on():
     assert main.opened == KNOCK_OUTS
 
 
+class Special(Catcher):
+    """Knocks her out every time"""
+    calm = True
+
+    def __init__(self, name):
+        super().__init__(Config('template'), name, ['none'] * 50)
+        self.actions = []
+
+    def special_throw(self, **kwargs):
+        self.knocked_out += 1
+        return super().special_throw(**kwargs)
+
+    def special_escape(self):
+        self.log.append('escape')
+
+    def special_calm(self):
+        self.log.append('calm')
+        return self.calm
+
+    def rare_calmed(self):
+        self.log.append('back')
+
+    def rare_count(self, plane):
+        pass
+
+    def special_report(self, status, kind, action, plane=None):
+        self.actions.append(action[0])
+
+
 def test_a_special_kibo_is_left():
-    main = Catcher(Config('template'), '异色小浮蝶', ['none'] * 50)
+    main = Special('异色小浮蝶')
     main.config.SpecialKibo.OffColor = 'catch'
-    throw = main.special_throw
-
-    def knocked(**kwargs):
-        main.knocked_out += 1
-        return throw(**kwargs)
-
-    main.special_throw = knocked
-    main.special_escape = lambda: main.log.append('escape')
     assert main.special_run(None) == 'left' and main.marker is MARKER
+    assert '打断' in main.actions[-1]
     # Nor did she walk round it, nothing was in between
     assert main.log == ['throw0'] * KNOCK_OUTS + ['escape']
     assert not any(main.around)
+
+
+@pytest.mark.parametrize('calm, log', [
+    (True, ['throw60'] * KNOCK_OUTS + ['escape', 'calm', 'back'] + ['throw60'] * KNOCK_OUTS + ['escape']),
+    (False, ['throw60'] * KNOCK_OUTS + ['escape', 'calm']),
+])
+def test_a_rare_kibo_gets_a_second_round(calm, log):
+    main = Special('云伊欧')
+    main.config.SpecialKibo.Rare = 'weaken'
+    main.config.SpecialKibo.RareRate = 60
+    main.calm = calm
+    assert main.rare_run((0., 0.)) == 'left'
+    assert main.log == log and '打断' in main.actions[-1]
+
+
+def test_calm(clock):
+    # The fight goes on for some looks, then nothing tells of one for CALM_SECONDS
+    now = [0.]
+
+    class Waiter(SpecialKiboCatch):
+        fights = 10.
+
+        def __init__(self):
+            pass
+
+        def loop(self, timeout=0, **kwargs):
+            end = now[0] + timeout
+            while now[0] < end:
+                yield
+                now[0] += 1
+                clock.tick(1)
+
+        def is_in_main(self):
+            return True
+
+        def is_special_hidden(self):
+            return now[0] < self.fights
+
+    main = Waiter()
+    assert main.special_calm() and 10 + CALM_SECONDS <= now[0] <= 12 + CALM_SECONDS
+    main.fights = 1e9
+    assert not main.special_calm()
 
 
 def test_the_farm_leaves_the_spot(tmp_path):

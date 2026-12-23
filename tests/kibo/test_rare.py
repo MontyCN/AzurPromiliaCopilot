@@ -337,6 +337,24 @@ class TestFrames:
         main.device.image = load('rare_plate')
         assert main.rare_level() == 45
 
+    @pytest.mark.parametrize('tagged', [False, True])
+    @pytest.mark.parametrize('zoom', [1.2, 1.5, 2.])
+    def test_any_size(self, main, zoom, tagged):
+        """
+        Close by its plate is bigger: the frame blown up round it, the label of another marker on its left taken out,
+        two more letters in front of the name for a tag
+        """
+        image = load('rare_plate')
+        image[240:290, 219:277] = image[295, 277]
+        if tagged:
+            image[269:286, 274:291] = image[269:286, 291:308]
+        w, h = int(1280 / zoom), int(720 / zoom)
+        x, y = max(329 - w // 2, 0), max(265 - h // 2, 0)
+        main.device.image = cv2.resize(image[y:y + h, x:x + w], (1280, 720), interpolation=cv2.INTER_CUBIC)
+        sign, = rare_plates(main.device.image)
+        assert sign.scale > 1.1 and sign.is_plain is not tagged
+        assert main.rare_level() == (0 if tagged else 45)
+
     def test_neighbour(self, main):
         """The 火岩灵 has a plate without the icon of a kibo: nothing is hit with it in sight"""
         main.device.image = load('rare_marker')
@@ -384,7 +402,8 @@ class TestGuard:
     def seen(self, monkeypatch):
         """Plates (name, icon) and bars on screen, the level above the bars"""
         seen = SimpleNamespace(plates=[], bars=[], level='Lv.45', markers=[], labels=[], width=0)
-        plate = lambda name, icon: SimpleNamespace(name=name, icon=icon, body=(icon[0], icon[1] + 60))  # noqa: E731
+        plate = lambda name, icon: SimpleNamespace(  # noqa: E731
+            name=name, icon=icon, body=(icon[0], icon[1] + 60), scale=1.)
         monkeypatch.setattr(special_catch, 'guard_plates', lambda image: [plate(*row) for row in seen.plates])
         monkeypatch.setattr(special_catch, 'has_label', lambda image, plate: True)
         monkeypatch.setattr(special_catch, 'plate_name', lambda image, plate: plate.name)

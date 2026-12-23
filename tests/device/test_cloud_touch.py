@@ -21,13 +21,16 @@ from module.device.cloud_web import CloudWebDevice
 FRAMES = Path(__file__).parents[2] / 'collection' / 'kibo'
 PAGE = r"""
 const fs = require('fs');
-const [dir, order, path] = process.argv.slice(2);
+const [dir, order, path, then] = process.argv.slice(2);
 const W = 1280, H = 720;
 const read = (name) => fs.readFileSync(`${dir}/${name}.luma`);
 const shows = { b: read('before'), a: read('after') };
 let shown = 0;
 const log = [];
-const now = () => shows[order[Math.min(shown, order.length - 1)]];
+// A dash at the end: the stream stands still from there on
+const frozen = order.endsWith('-');
+const last = order.length - (frozen ? 2 : 1);
+const now = () => shows[order[Math.min(shown, last)]];
 const el = () => ({ style: {}, appendChild() {}, addEventListener() {}, click() {} });
 const video = Object.assign(el(), {
   tagName: 'VIDEO', videoWidth: W, videoHeight: H, srcObject: {}, readyState: 4,
@@ -36,6 +39,7 @@ const video = Object.assign(el(), {
 });
 video.ownerDocument = { defaultView: { getComputedStyle: () => ({ objectFit: 'fill' }) } };
 video.requestVideoFrameCallback = (cb) => setTimeout(() => {
+  if (frozen && shown >= last) return;
   shown++;
   cb(performance.now(), { presentationTime: performance.now() });
 }, 5);
@@ -92,6 +96,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const { on, off } = JSON.parse(fs.readFileSync(`${dir}/marks.json`, 'utf8'));
   const bridge = window.__apcBridge;
   const res = await bridge.guardedDown(3, 1057, 527, on, off);
+  if (then === 'attack') {
+    // Up, and the finger holds the attack button before the watch has had its next look
+    bridge.dispatchBatch([['u', 3]]);
+    bridge.dispatchBatch([['d', 3, 1050, 530]]);
+  }
   await sleep(path === 'frame' ? 200 : 900);
   // What a sweep of the aim sends without knowing of the page's own release
   bridge.dispatchBatch([['m', 3, 1000, 500]]);
@@ -120,8 +129,8 @@ def page(tmp_path_factory):
     (folder / 'runtime.js').write_text(APC_RUNTIME_JS)
     (folder / 'page.js').write_text(PAGE)
 
-    def run(order, path):
-        out = subprocess.run(['node', str(folder / 'page.js'), str(folder), order, path],
+    def run(order, path, then=''):
+        out = subprocess.run(['node', str(folder / 'page.js'), str(folder), order, path, then],
                              capture_output=True, text=True, timeout=60)
         assert out.returncode == 0 and out.stdout, out.stderr
         return json.loads(out.stdout.splitlines()[-1])
@@ -151,3 +160,14 @@ class TestTouchInThePage:
         # On the second frame of the world HUD, no move of the sweep after it
         assert up[3] - 3 <= 3
         assert [e[:3] for e in out['log']][2:] == self.NEXT
+
+    def test_nothing_sent_on_an_old_picture(self, page, path):
+        out = page('b-', path)
+        assert not out['res']['down'] and out['res']['fresh'] == 0
+        assert 'pointerdown' not in [e[0] for e in out['log'] if e[1:3] == [1057, 527]]
+
+    def test_the_next_touch_of_the_finger_is_not_lifted(self, page, path):
+        out = page('bba', path, then='attack')
+        assert [e[:3] for e in out['log']] == [
+            ['pointerdown', 1057, 527], ['pointerup', 1057, 527], ['pointerdown', 1050, 530],
+            ['pointermove', 1000, 500], ['pointerup', 1000, 500]] + self.NEXT

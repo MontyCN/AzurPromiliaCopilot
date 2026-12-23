@@ -167,7 +167,7 @@ LEVEL_ICON = (24, -2)
 # The tracker of the quests names levels too (「Lv.77呼姆猴」)
 TRACKER_AREA = (40, 150, 300, 300)
 # The HP bar of an enemy from the middle of its 「Lv.」, on a far one
-BAR_X = (-18, 45)
+BAR_X = ((-18, 45), (-32, 31))
 BAR_Y = (7, 19)
 # It begins under the emblems of the elements, up to two of them
 BAR_LEFT = -50
@@ -269,7 +269,11 @@ def has_bar(image, plate, bars=()):
     if any(BAR_Y[0] * scale <= bar.y - y <= BAR_Y[1] * scale
            and x + BAR_LEFT * scale <= bar.x <= x + 20 * scale and bar.x + bar.w >= x for bar in bars):
         return True
-    x1, x2 = int(x + BAR_X[0] * scale), int(x + BAR_X[1] * scale)
+    return any(_has_line(image, (int(x + left * scale), int(x + right * scale)), y, scale) for left, right in BAR_X)
+
+
+def _has_line(image, columns, y, scale):
+    x1, x2 = columns
     y1, y2 = int(y + BAR_Y[0] * scale) - 2, int(y + BAR_Y[1] * scale) + 5
     if x1 < 0 or y1 < 0 or x2 > image.shape[1] or y2 > image.shape[0]:
         return False
@@ -292,7 +296,7 @@ def guard_plates(image, area=PLATE_AREA):
     Returns:
         list[KiboPlate]:
     """
-    plates = kibo_plates(image, area=area)
+    plates = kibo_plates_fast(image, area=area)
     levels = [level for level in kibo_level_plates(image, area=area)
               if not any(_same_plate(level, p) for p in plates)]
     bars = enemy_bars(image) if levels else []

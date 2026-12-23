@@ -174,9 +174,17 @@ def _clean(text):
     return re.sub(r'[^぀-ヿ一-鿿]', '', text or '')
 
 
+def plate_width(width, plate):
+    """
+    Width on a plate as it would be on one of normal size, for PLATE_GLYPH_PX. The size of a plate found by its 「Lv.」
+    is known in steps of 1.15: as wide as it may be, so that a big plate with a tag does not pass for a plain one.
+    """
+    return int(round(width / plate.scale * 1.07)) if plate.level else width
+
+
 def plate_name_width(image, plate):
     """
-    Width in px of the white glyphs of the name line of a plate, 0 if none.
+    Width of the white glyphs of the name line of a plate, px of a plate of normal size, 0 if none.
     """
     x, y = plate.icon
     dx1, dy1, dx2, dy2 = (int(round(d * plate.scale)) for d in PLATE_NAME_OFFSET)
@@ -187,7 +195,7 @@ def plate_name_width(image, plate):
     cols = np.where((luma >= PLATE_NAME_WHITE).sum(axis=0) >= 2)[0]
     if not len(cols):
         return 0
-    return int(cols[-1] - cols[0] + 1)
+    return plate_width(int(cols[-1] - cols[0] + 1), plate)
 
 
 def name_is_plain(text, width, names):

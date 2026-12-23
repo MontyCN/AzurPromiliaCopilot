@@ -911,7 +911,7 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
         Put a finger down only if the page sees `button` in the video right then. Live 12-23, six touches: sent 95 to
         255 ms after the frame, 402 to 871 ms after the screenshot was begun; the way of the picture and of the touch
         through the stream comes on top. Less, not nothing: what changes in between is not seen. Only here, a touch
-        over ADB or the native cloud client has no such look.
+        over ADB or the native cloud client has no such look. A stream that stands still gets no touch.
 
         Args:
             x, y: Where
@@ -928,8 +928,9 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
                          await_promise=True, timeout=8.0) or {}
         gap = res.get('gap')
         logger.info(f'Touch on {button} in the video: {"down" if res.get("down") else "not sent"}, '
-                    f'similarity {res.get("similarity") or 0:.2f}, '
-                    + (f'{gap:.0f} ms after the frame' if gap is not None else 'no new frame'))
+                    f'similarity {res.get("similarity") or 0:.2f}'
+                    + (f', {gap:.0f} ms after the frame' if gap is not None else '')
+                    + ('' if res.get('fresh') else ', no new frame'))
         return bool(res.get('down'))
 
     def maatouch_send(self, builder: TouchBuilder) -> None:
