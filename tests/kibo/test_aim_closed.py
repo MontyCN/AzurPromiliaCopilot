@@ -102,6 +102,20 @@ class TestClosed:
         assert not main.starlink_aim()
         assert main.device.log == ['frame']
 
+    def test_the_page_does_not_see_the_button(self, cls, before, after):
+        # The browser client: it was there on the screenshot and is gone from the video right before the touch
+        main = player(cls, [before, after])
+        asked = []
+
+        def touch_down_on(x, y, button, off=None, contact=0):
+            asked.append((x, y, contact))
+            return False
+
+        main.device.touch_down_on = touch_down_on
+        assert not main.starlink_aim()
+        assert len(asked) == 1 and not main.device.touches
+        assert main.aim_knocked
+
     def test_no_press_on_any_other_screen(self, cls):
         main = player(cls, [np.zeros((720, 1280, 3), np.uint8)])
         assert not main.starlink_aim()
