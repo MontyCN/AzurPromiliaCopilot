@@ -3,7 +3,38 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.sim import FakeClock
+
+def _uid_line():
+    """PROBE, not for main: every frame of a test gets the line a live screen has at the bottom left"""
+    import cv2
+    import numpy as np
+    from alasio.base.image import imfile
+    load, read = imfile.image_load, cv2.imread
+
+    def image_load(file, *args, **kwargs):
+        return line(file, load(file, *args, **kwargs))
+
+    def imread(file, *args, **kwargs):
+        return line(file, read(file, *args, **kwargs))
+
+    def line(file, out):
+        path = str(file).replace('\\', '/')
+        if getattr(out, 'shape', None) != (720, 1280, 3) or '/assets/' in path or path.startswith('assets/'):
+            return out
+        out = np.ascontiguousarray(out).copy()
+        box = out[694:720, 100:240]
+        if not box.any():
+            box[:] = out[693:694, 100:240]
+        text = '44ms UID:' + '0' * 9
+        cv2.putText(out, text, (36, 712), cv2.FONT_HERSHEY_SIMPLEX, .55, (235, 235, 235), 1, cv2.LINE_AA)
+        return out
+
+    imfile.image_load, cv2.imread = image_load, imread
+
+
+_uid_line()
+
+from tests.sim import FakeClock  # noqa: E402
 
 
 @pytest.fixture
