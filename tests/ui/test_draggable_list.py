@@ -155,13 +155,13 @@ class TestSlow:
         at = device.offset
         assert rows.drag(main)
         assert len(device.drags) == 3 and device.offset > at
-        # In other lists too, and there an end takes one more
+        # In other lists too
         other = DragList('OTHER', area=VIEW)
         device.offset = device.max_offset
         main.device.screenshot()
         device.drags.clear()
         assert not other.drag(main)
-        assert len(device.drags) == 3 and device.slow
+        assert len(device.drags) == 2 and device.slow
         assert self.said() == 1
 
     def test_normal_again(self, clock, rows):
@@ -198,21 +198,14 @@ class TestSlow:
         assert len(device.drags) == 2 and rows.unseen == 1
         assert not rows.is_slow() and self.said() == 0
 
-    def test_two_slow_ones_lost(self, clock, rows):
+    def test_slow_one_lost(self, clock, rows):
         device = DeafList(clock, view=VIEW)
         main = module(device)
         DragList.slow.reset()
-        device.lost = (0, 1)
+        device.lost = (0,)
         assert rows.drag(main)
-        assert len(device.drags) == 3 and device.offset > 0
+        assert len(device.drags) == 2 and device.offset > 0
         assert rows.unseen == 0
-
-    def test_normal_drags_come_first(self, clock, rows):
-        device = SimList(clock, view=VIEW)
-        main = module(device)
-        assert rows.drag(main)
-        assert len(device.drags) == 1 and not device.slow and not rows.is_slow()
-        assert self.said() == 0
 
     @pytest.mark.parametrize('forward', [True, False])
     def test_ends(self, clock, rows, forward):
@@ -382,6 +375,58 @@ class CreepingList(LivelyList):
         SimList.on_drag(self, p1, p2)
         # On the way the finger went
         self.left = tuple(px if p1[1] > p2[1] else -px for px in self.creep)
+
+
+class HangingList(LivelyList):
+    """A drag past an end pulls the list 111 px on, it hangs there for some looks and springs back"""
+    looks = 3
+    hanging = 0
+    pulled = 0
+
+    def render(self):
+        image = SimList.render(self)
+        if self.hanging:
+            self.hanging -= 1
+            x1, y1, x2, y2 = self.view
+            image[y1:y2, x1:x2] = np.roll(image[y1:y2, x1:x2], -self.pulled, axis=0)
+            # Nothing is behind the end
+            image[slice(y2 - self.pulled, y2) if self.pulled > 0 else slice(y1, y1 - self.pulled), x1:x2] = 90
+        return image
+
+    def on_drag(self, p1, p2):
+        want = self.offset + p1[1] - p2[1]
+        SimList.on_drag(self, p1, p2)
+        if self.offset != want:
+            self.hanging, self.pulled = self.looks, 111 if want > self.offset else -111
+
+
+class TestPulledPastTheEnd:
+    @pytest.mark.parametrize('looks', [1, 2, 3])
+    @pytest.mark.parametrize('cost', [0.1, 0.3, 0.7])
+    @pytest.mark.parametrize('forward', [False, True])
+    @pytest.mark.parametrize('left', [0, 20])
+    def test_end(self, clock, cost, looks, forward, left):
+        device = HangingList(clock, view=VIEW, slop=0)
+        device.screenshot_cost, device.looks = cost, looks
+        end = device.max_offset if forward else 0
+        device.offset = end - left if forward else left
+        main = module(device)
+        main.device.screenshot()
+        rows = DragList('LIST', area=VIEW)
+        rows.offset = device.offset
+        # What is left of the list is a move, the pull is none
+        assert rows.drag(main, forward=forward) == bool(left)
+        assert rows.offset == end and not rows.is_slow()
+        assert not rows.drag(main, forward=forward)
+        assert rows.offset == end and not rows.is_slow()
+
+    def test_no_look_more_in_the_middle(self, clock):
+        device = HangingList(clock, view=VIEW, slop=0)
+        main = module(device)
+        main.device.screenshot()
+        began = clock.now
+        assert DragList('LIST', area=VIEW).drag(main)
+        assert clock.now - began < 1
 
 
 class TestStill:

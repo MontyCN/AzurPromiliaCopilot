@@ -183,9 +183,8 @@ class DragList:
         A drag that moved the list leaves the click record: it was no click repeated on a stuck screen,
         and a long list takes more drags than GameTooManyClickError allows. One that did not move stays in it.
 
-        A drag that did nothing is repeated slowly before it counts as the end, twice on a device known as slow: a game
-        that draws few frames misses normal ones (the bag 12-05, 建筑管理 12-17: a scan stopped in the middle and the
-        rest was "not there").
+        A drag that did nothing is repeated slowly before it counts as the end: a game that draws few frames
+        misses normal ones (the bag 12-05, 建筑管理 12-17: a scan stopped in the middle and the rest was "not there").
         So callers need no repeat of their own.
 
         Args:
@@ -223,19 +222,17 @@ class DragList:
         """
         slow = self.is_slow()
         moved = self._drag(main, *points(), slow=slow)
-        # Slow drags get lost too where normal ones do, 1 in 44: one more there
-        for _ in range(2 if slow else 1):
-            if moved is not None:
-                break
-            # One end of the list is one click in the record
-            main.device.click_record_pop(f'{self.name}_DRAG')
-            unseen = self.unseen
-            moved = self._drag(main, *points(), slow=True)
-            # A picture that only changed is no move, it tells nothing of the device
-            if moved is not None and self.unseen == unseen:
-                if not slow:
-                    logger.info(f'{self} missed a drag and took a slow one, slow drags in all lists for 30 min')
-                DragList.slow.reset()
+        if moved is not None:
+            return moved
+        # One end of the list is one click in the record
+        main.device.click_record_pop(f'{self.name}_DRAG')
+        unseen = self.unseen
+        moved = self._drag(main, *points(), slow=True)
+        # A picture that only changed is no move, it tells nothing of the device
+        if moved is not None and self.unseen == unseen:
+            if not slow:
+                logger.info(f'{self} missed a drag and took a slow one, slow drags in all lists for 30 min')
+            DragList.slow.reset()
         return moved
 
     def _drag(self, main, p1, p2, slow=False):
@@ -258,6 +255,12 @@ class DragList:
         reach = int(abs(finger) * 1.3) + VIEW_STILL_PX
         distances = range(-VIEW_STILL_PX, reach) if finger > 0 else range(VIEW_STILL_PX, -reach, -1)
         shift = view_shift(before, after, distances, vertical=self.vertical, finger=finger)
+        if shift is not None and VIEW_STILL_PX < abs(shift) < abs(finger) / 2:
+            # So little is the end of the list, maybe pulled past it: on a busy host it hangs there for two looks before
+            # it springs back (JP, 2026-12-23: 111 px)
+            self.wait_until_still(main, after, late=Timer(0.4, count=2))
+            after = main.image_crop(self.area)
+            shift = view_shift(before, after, distances, vertical=self.vertical, finger=finger)
         if shift is not None and abs(shift) <= VIEW_STILL_PX:
             logger.attr(self.name, 'not moved')
             return None
