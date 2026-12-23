@@ -30,6 +30,8 @@ from tasks.home.totem import HomeTotem
 
 # With an empty table the first batch is collected early, at most this many times in the pace of the Home task
 HUNGRY_RUNS = 4
+# Hours of food left on the table when the next batch is fetched: the device may be busy with other tasks for a while
+FOOD_MARGIN = 2
 # A batch ends a little later than its timer
 CHORE_MARGIN = timedelta(minutes=2)
 
@@ -56,7 +58,7 @@ def chore_wait(finish, hours):
     return min(max(half, pace // 2), max(pace, rows[0]))
 
 
-def chore_delay(config, finish, *, collect_early=False):
+def chore_delay(config, finish, *, food_hours=None):
     """
     Delay a chore to when half of its batches are done, see chore_wait(); if none works, to the pace of the Home task
     (Home.RunInterval).
@@ -64,13 +66,13 @@ def chore_delay(config, finish, *, collect_early=False):
     Args:
         config (Config):
         finish (list[int]): Seconds until each working row is done
-        collect_early (bool): Collect the first available batch when the feeding table needs food. Only the Home task
-            fills the table and a cook without materials never does: not after every batch of a minute or two
+        food_hours (float | None): Hours until the feeding table is empty: the first batch is collected FOOD_MARGIN
+            before, but not after every batch of a minute or two, a cook without materials never fills the table
     """
     hours = home_hours(config)
     wait = chore_wait(finish, hours)
-    if collect_early and finish:
-        wait = min(wait, max(min(finish), int(hours * 3600) // HUNGRY_RUNS))
+    if food_hours is not None and finish:
+        wait = min(wait, max(min(finish), int(hours * 3600) // HUNGRY_RUNS, int((food_hours - FOOD_MARGIN) * 3600)))
     target = getnow() + timedelta(seconds=wait) + CHORE_MARGIN
     logger.info(f'Next run: {target.astimezone()} ({len(finish)} rows working)')
     config.task_delay(target=target, server_update=True)
@@ -121,10 +123,12 @@ class Home(HomeLoopNotes, HomeCollect, HomeExpand, HomeFarm, HomeFeed, HomeLabou
             self.fruit_trees()
         if self.config.HomeFarm.Enable:
             self.farm()
-        if self.config.HomeFeed.Enable and self.feed() > 0:
-            quest = True
-            # the stock of food went down, the pot cooks what the next feeds need
-            self.config.task_call('HomeCook', force_call=False)
+        if self.config.HomeFeed.Enable:
+            fed = self.feed() > 0
+            quest |= fed
+            if fed or self.table_low():
+                # the stock of food went down or is gone, the pot cooks what the next feeds need
+                self.config.task_call('HomeCook', force_call=False)
         if self.config.HomeForge.Enable:
             quest |= self.forge() > 0
         if self.config.HomeOrder.Enable and self.config.HomeOrder.MaxSubmit > 0 and self.order_submit_all() > 0:
@@ -154,7 +158,8 @@ class HomeCookTask(HomeLoopNotes, HomeCook):
     @alasio_task('HomeCook')
     def run(self):
         """
-        Take the cooked food, cook what two feeds of the table need; back when the batch is done.
+        Take the cooked food, cook what two feeds of the table need, put the food on the table if it holds less than
+        one; back when the batch is done or the table needs it.
         """
         self.loop_begin()
         self.ui_ensure(page_home)
@@ -166,14 +171,15 @@ class HomeCookTask(HomeLoopNotes, HomeCook):
             self.device.screenshot()
             in_cook = self.ui_page_appear(page_home_cook) or self.ui_page_appear(page_home_produce)
             finish = self.panel_finish_times() if in_cook else []
-        if started > 0:
-            # a cooking counts for the daily quests
+        # the food just taken goes to an empty table now, Home may be hours away (live 12-23: 74 biscuits lay in the bag
+        # from 11:07 to 13:52, the table at 0)
+        feeding = home_arg(self.config, 'HomeFeed', 'Enable', True)
+        fed = self.feed() if feeding and self.table_low() else 0
+        if started > 0 or fed > 0:
+            # a cooking and a feeding count for the daily quests
             quests_call(self.config)
         self.loop_end('HomeCook')
-        current, capacity = self.hub_satiety
-        hungry = (home_arg(self.config, 'HomeFeed', 'Enable', True) and capacity > 0
-                  and current < min(self.feed_target(), capacity))
-        chore_delay(self.config, finish, collect_early=hungry)
+        chore_delay(self.config, finish, food_hours=self.table_hours() if feeding else None)
 
 
 class HomeMillTask(HomeLoopNotes, HomeMill):

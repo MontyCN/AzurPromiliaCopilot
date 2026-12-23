@@ -9,13 +9,20 @@ import ast
 import importlib
 import inspect
 import textwrap
+import uuid
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
 
+import msgspec
 import pytest
+from alasio.config.table.config import AlasioConfigTable, ConfigRow
 
+from module import notify
 from module.config._index import task_entry
 from module.config._index.config_generated import ConfigGenerated
 from module.config.config import Config
+from tasks.map.control.snack import MountSnackMixin
+from tasks.tool import game_settings
 
 ROOT = Path(__file__).resolve().parents[2]
 GROUPS = {name for name in ConfigGenerated.__annotations__ if name[0].isupper()}
@@ -23,6 +30,14 @@ GROUPS = {name for name in ConfigGenerated.__annotations__ if name[0].isupper()}
 NOT_REACHED = {
     # Only within kibo_hunt() of KiboCatch, which switches kibo_on_way on
     ('kibo_try_here', 'KiboCatch'), ('_kibo_catch_plateless', 'KiboCatch'),
+    # Reads cross_get() first, config.Notify is for a config of a test
+    ('_setting', 'Notify'),
+    # Only for a config without WorldExplore
+    ('_run_options', 'Explore'),
+    # Chest gives sweep_minigame_types() its own regions, and comes to no puzzle of the kibo grid
+    ('_region_options', 'WorldExplore'), ('_puzzle_grid_mode', 'WorldExplore'), ('_puzzle_grid_order', 'WorldExplore'),
+    # Chest plays all of its guarded chests, ChallengeOnly is for the minigames of WorldExplore
+    ('_challenges_only', 'WorldExplore'),
 }
 
 
@@ -30,9 +45,16 @@ def is_ours(obj):
     return (getattr(obj, '__module__', '') or '').startswith(('tasks.', 'module.'))
 
 
-def is_config(node):
+def is_getattr(node, name=None):
+    """If it is getattr() of `name`, of any constant name if None"""
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr' \
+        and isinstance(node.args[1], ast.Constant) and name in (None, node.args[1].value)
+
+
+def is_config(node, names=('config', 'cfg')):
     return isinstance(node, ast.Attribute) and node.attr == 'config' \
-        or isinstance(node, ast.Name) and node.id in ('config', 'cfg')
+        or isinstance(node, ast.Name) and node.id in names \
+        or is_getattr(node, 'config')
 
 
 def functions(attr):
@@ -56,17 +78,27 @@ class Source:
         self.name = func.__name__
         self.groups, self.own, self.others, self.calls = set(), set(), {'__init__'}, []
         self.is_super = 'super()' in ast.unparse(tree)
+        # conf = self.config
+        configs = {'config', 'cfg'} | {
+            node.targets[0].id for node in ast.walk(tree)
+            if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and is_config(node.value)}
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom) and (node.module or '').startswith(('tasks.', 'module.')):
                 imported = importlib.import_module(node.module)
                 names.update({a.asname or a.name: getattr(imported, a.name, None) for a in node.names})
+            elif is_getattr(node) and is_config(node.args[0], configs) and node.args[1].value in GROUPS:
+                self.groups.add(node.args[1].value)
             elif isinstance(node, ast.Attribute):
-                if is_config(node.value) and node.attr in GROUPS:
+                if is_config(node.value, configs) and node.attr in GROUPS:
                     self.groups.add(node.attr)
                 own = isinstance(node.value, ast.Name) and node.value.id == 'self'
                 (self.own if own else self.others).add(node.attr)
         for node in ast.walk(tree):
             obj = names.get(node.id) if isinstance(node, ast.Name) else None
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) \
+                    and isinstance(names.get(node.value.id), ModuleType):
+                # camp_catch.catch_camp_guards()
+                obj = getattr(names[node.value.id], node.attr, None)
             if (inspect.isfunction(obj) or inspect.isclass(obj)) and is_ours(obj):
                 self.calls.append(inspect.unwrap(obj))
 
@@ -143,6 +175,20 @@ def test_no_task_reads_the_defaults_of_another_card():
     assert not wrong, '\n'.join(sorted(wrong))
 
 
+def reads_all_ways(ui, config):
+    conf = ui.config
+    here = getattr(ui, 'config', None)
+    return (ui.config.Grow, config.Dungeon, conf.Chest, here.Gather, getattr(ui.config, 'KiboCatch', None),
+            getattr(getattr(ui, 'config', None), 'Stroll', None), ui.config.cross_get('Crisis', 'Crisis', 'Runs'),
+            notify.send)
+
+
+def test_the_ways_to_read_a_group():
+    source = Source.of(reads_all_ways)
+    assert source.groups == {'Grow', 'Dungeon', 'Chest', 'Gather', 'KiboCatch', 'Stroll'}
+    assert source.calls == [notify.send]
+
+
 def test_every_setting_that_is_read_exists():
     """config.<Group>.<arg> is an error in the middle of a run when the arg was renamed"""
     models = {}
@@ -162,10 +208,54 @@ def test_every_setting_that_is_read_exists():
     assert not wrong, '\n'.join(wrong)
 
 
+@pytest.fixture
+def saved():
+    """
+    Yields:
+        callable: (rows) -> the name of a config with these settings, rows are (task, group, values)
+    """
+    name = f'ut_bound_{uuid.uuid4().hex[:10]}'
+
+    def save(*rows):
+        AlasioConfigTable(name).insert_row([
+            ConfigRow(task=task, group=group, value=msgspec.msgpack.encode(values)) for task, group, values in rows])
+        return name
+
+    yield save
+    Config._redirected.discard(name)
+    for suffix in ('', '-wal', '-shm'):
+        (ROOT / 'config' / f'{name}.db{suffix}').unlink(missing_ok=True)
+
+
 @pytest.mark.parametrize('group, arg', [('Grow', 'DungeonInterval'), ('KiboCatch', 'CardReserve')])
-def test_a_group_of_another_task_is_the_default(group, arg):
+def test_a_group_of_another_task_is_the_default(saved, group, arg):
     """The reason of the tests above. If this fails, the config answers with the settings and they may go"""
-    config = Config('template', task='Dungeon')
-    config.cross_set(group, group, arg, 7)
+    name = saved((group, group, {arg: 7}))
+    assert getattr(getattr(Config(name, task=group), group), arg) == 7
+    config = Config(name, task='Dungeon')
     assert config.cross_get(group, group, arg) == 7
     assert getattr(getattr(config, group), arg) != 7
+
+
+@pytest.mark.parametrize('task', ['WorldExplore', 'Chest', 'KiboCatch', 'ParticleFarm', 'StoryQuest'])
+def test_no_task_feeds_the_mount_if_that_is_off(saved, task):
+    main = MountSnackMixin()
+    main.config = Config(saved(('WorldExplore', 'MountFeed', {'Enable': False, 'SatietyThreshold': 50})), task=task)
+    assert main._nav_mount_feed_config() == (False, 0.5, True)
+
+
+@pytest.mark.parametrize('settings, calls', [
+    ({'AutoCalibrate': False}, []),
+    # A new device: with the options of the player
+    ({'LockMinimapDirection': False}, [{'hide_damage': False, 'disable_boss_intro': True, 'lock_minimap': False}]),
+])
+def test_the_login_calibrates_as_the_player_set_it(saved, monkeypatch, tmp_path, settings, calls):
+    state = game_settings.settings_state_file
+    monkeypatch.setattr(game_settings, 'settings_state_file', lambda name: state(name, folder=str(tmp_path)))
+    done = []
+    monkeypatch.setattr(game_settings.GameSettings, 'calibrate_in_game_settings',
+                        lambda self, return_to_main, **options: done.append(options) or {'a': True})
+    device = SimpleNamespace(is_cloud_web=False, serial='s', package='p', stuck_record_add=None, swipe=None)
+    config = Config(saved(('GameSettings', 'GameSettings', settings)), task='RestartGame')
+    game_settings.ensure_game_settings_calibrated_once(SimpleNamespace(config=config, device=device))
+    assert done == calls

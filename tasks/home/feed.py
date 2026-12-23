@@ -111,7 +111,7 @@ class HomeFeed(HomeStrip):
             list[HomeFood]: Foods the user allows, in the order they are used
         """
         options = food_options()
-        foods = [HomeFood.find(name) for name in self.config.HomeFeed.Foods]
+        foods = [HomeFood.find(name) for name in home_arg(self.config, 'HomeFeed', 'Foods', ())]
         return [food for food in foods if food in options]
 
     def get_food_satiety(self):
@@ -280,7 +280,22 @@ class HomeFeed(HomeStrip):
             satiety = current
             wait.reset()
         self.record_satiety(current, total)
+        self.hub_satiety = current, total
         return fed
+
+    def feed_workers(self):
+        level = self.home_level()
+        return level.worker_max - self.hub_chips.get('workers', 0) if level is not None else 0
+
+    def feed_rate(self):
+        """
+        The kibo working the production rows eat per piece made, far more than the jobs of the model: the rate measured
+        between two reads of the hub counts.
+
+        Returns:
+            float: Satiety the working kibo eat an hour
+        """
+        return max(self.feed_workers() * KIBO_SATIETY_PER_HOUR, self.satiety_rate())
 
     def feed_target(self):
         """
@@ -290,17 +305,33 @@ class HomeFeed(HomeStrip):
         Returns:
             int:
         """
-        level = self.home_level()
-        workers = level.worker_max - self.hub_chips.get('workers', 0) if level is not None else 0
-        # until the next feed of the Home task; HomeCook reads it too. The kibo working the production rows eat per
-        # piece made, far more than the jobs of the model: the rate measured between two reads of the hub counts
-        rate = max(workers * KIBO_SATIETY_PER_HOUR, self.satiety_rate())
+        workers = self.feed_workers()
+        # until the next feed of the Home task; HomeCook reads it too
+        rate = self.feed_rate()
         need = int(rate * home_hours(self.config) * FEED_MARGIN)
         if workers > 0 and not home_coin_guide(self.config):
             need += PRODUCTION_SATIETY_BUFFER
         target = max(home_arg(self.config, 'HomeFeed', 'TargetSatiety', 1000), need)
         logger.attr('FeedTarget', f'{target} ({workers} workers, {rate:.0f}/h)')
         return target
+
+    def table_low(self):
+        """
+        Returns:
+            bool: If the table holds less than the feed target, as the hub or the food page read it last. True if it
+                is not read: feed() looks at the table itself
+        """
+        current, total = self.hub_satiety
+        return total <= 0 or current < min(self.feed_target(), total)
+
+    def table_hours(self):
+        """
+        Returns:
+            float | None: Hours until the table is empty, None if it is not read or nobody eats
+        """
+        current, total = self.hub_satiety
+        rate = self.feed_rate()
+        return current / rate if total > 0 and rate > 0 else None
 
     def feed(self):
         """
@@ -315,7 +346,7 @@ class HomeFeed(HomeStrip):
             return 0
         target = self.feed_target()
         self.ui_ensure(page_home)
-        current, total = self.get_hub_satiety()
+        current, total = self.hub_satiety = self.get_hub_satiety()
         self.record_satiety(current, total)
         if total > 0:
             target = min(target, total)

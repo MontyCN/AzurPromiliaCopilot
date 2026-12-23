@@ -171,8 +171,8 @@ class ProductionPanel(HomeUI):
         The panel of a building came up: wait for its queue, its list is at the start.
 
         Args:
-            building (HomeBuilding): Its recipes stand where the visits before found them, None for a list that is
-                sorted anew (the dishes)
+            building (HomeBuilding): Its recipes stand where the visits before found them, None if it is not known
+                which one is open
 
         Pages:
             in: page_home_produce or page_home_cook

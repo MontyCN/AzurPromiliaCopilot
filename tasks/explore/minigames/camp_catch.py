@@ -212,7 +212,7 @@ def _catch_guards(ui, spec, roster, reward, guard, deadline):
     from tasks.explore.minigames.camps import _position
     from tasks.kibo.catch import wild_fly_sweep
 
-    reserve = int(ui.config.KiboCatch.CardReserve)
+    reserve = int(ui.config.cross_get('KiboCatch', 'KiboCatch', 'CardReserve', default=5))
     extra = {'sweep': wild_fly_sweep, 'use_plates': False} if roster.plateless else {}
     reader = CampLabels(roster)
     if not reader.names:

@@ -332,6 +332,23 @@ class TestBuildingList:
         assert len(inv) == 10
         assert bld._building_layout.slots_of(13013) == []
 
+        # 12-23 04:14: read to its end, five names on the way not: a look at their rows, not at the whole list again
+        cut = [r for r in frame2 if r.ocr_text not in ('NO.8', '孵化桩', 'NO.9')]
+        ends = iter([[frame1[:6], cut]])
+        rows = []
+
+        def row(slot):
+            rows.append(slot)
+            frames[:] = [frame2]
+            idx['i'] = 0
+            return True
+
+        bld.building_row = row
+        inv = bld.building_inventory()
+        assert Counter(b.cn for b in inv) == counts
+        # NO.9 is told by its place beside NO.7
+        assert rows == [8]
+
 
 class TestForge1221:
     # live 2026-12-21: the 锻造铺 sprite scores 0.62 (threshold 0.65) since the 12-17 update, its name reads fine

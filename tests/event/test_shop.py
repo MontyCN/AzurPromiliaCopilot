@@ -480,3 +480,13 @@ def test_scan_that_ended_early(monkeypatch):
     # The last section was seen: one scan
     scans[:] = [{last: two}]
     assert main.shop_scan(mod.EVENT_SHOP_GRID, GOODS) == {last: two}
+
+
+@pytest.mark.parametrize('forward', [True, False])
+def test_a_drag_never_ends_on_the_buy_button(forward):
+    """A game on a busy host took a drag for a tap (闪亮奇珍, JP, 12-23): over an open dialog it would buy"""
+    x1, y1, x2, y2 = mod.EVENT_SHOP_DIALOG.confirm.button
+    for _ in range(500):
+        for x, y in mod.EVENT_SHOP_GRID.drag.drag_points(forward=forward):
+            # The device adds up to 10 px at random
+            assert not (x1 - 10 <= x <= x2 + 10 and y1 - 10 <= y <= y2 + 10)

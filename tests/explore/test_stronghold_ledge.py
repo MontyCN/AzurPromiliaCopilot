@@ -81,7 +81,7 @@ def test_11020_first_route_uses_mount_profile_before_first_teleport(ledge_setup,
     ui, spec = ledge_setup
     ui.nav_fly_has_stamina = live
     ui._nav_fly_plane_confirmed = set()
-    ui.config = SimpleNamespace(config_name='test')
+    ui.config = SimpleNamespace(config_name='test', cross_get=lambda task, group, arg, default: False)
     ui._mg_stats = MinigameStats()
     ui._region_options = lambda: ('auto', None, False)
     ui.bigmap_plane_set = Mock(return_value=False)

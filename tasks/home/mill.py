@@ -320,7 +320,7 @@ class HomeMill(ProductionPanel, HomeBuildingList, HomeFeed):
         else:
             logger.warning('The panel of the mill did not open')
             return False
-        self.panel_opened()
+        self.panel_opened(HomeBuilding.find(MILL_ID))
         self.panel_collect()
         return True
 
