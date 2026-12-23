@@ -265,6 +265,15 @@ class TestRun:
         (True, '是否消耗秘虹晶恢复行动力？', POPUP_CANCEL),
         (True, '是否放弃当前修习进度，重新开始「花会缘结之约」？', POPUP_CANCEL),
         (True, '', POPUP_CANCEL),
+        # As read on JP 12-23, the circle to tick is a C
+        (False, 'このストーリーは閲覧済みです。スキップしますか?Cチェックを入れると、今回のログイン中、'
+                'ステージ内の既読の物語が自動的にスキップされます。', POPUP_CONFIRM),
+        (False, 'このストーリーは閲覧済みです。スキップしますか?', POPUP_CONFIRM),
+        (False, '您已观看过该段剧情，是否直接跳过？', POPUP_CONFIRM),
+        (False, '您已观看过该段剧情，是否直接跳过？消耗10秘虹晶', POPUP_CANCEL),
+        (False, '您已观看过该段剧情，是否直接跳过？剧情奖励将消耗体力', POPUP_CANCEL),
+        (False, '您已观看过该段剧情，是否直接跳过？是否放弃当前进度', POPUP_CANCEL),
+        (False, 'ストーリーを開始しますか?', POPUP_CANCEL),
     ])
     @frame('giveup')
     def test_question(self, main: EventSim, monkeypatch, leaving, text, button):
