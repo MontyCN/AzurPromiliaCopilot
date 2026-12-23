@@ -123,6 +123,137 @@ class TestPagesJp:
         assert main.ui_get_current_page() == page_event_road
 
 
+class TestSelect:
+    """The list of the stages takes seconds to read (12-23: 199 s for 23 reads), one name does not"""
+
+    @staticmethod
+    def page(monkeypatch, titles, frame='stages_top'):
+        """
+        Args:
+            titles (list[int]): Index of the stage the title shows after so many clicks, the last one stays
+        """
+        main = Dungeon(Config('template'), device=ScreenshotDevice(
+            image_load(os.path.join(ROOT, f'collection/event/{frame}.webp'))))
+        made = {'lists': 0, 'clicks': [], 'drags': []}
+        read = main.event_stages_shown
+
+        def shown(event):
+            made['lists'] += 1
+            return read(event)
+
+        def title(self, image):
+            return STAGES[titles[min(len(made['clicks']), len(titles) - 1)]].cn
+        monkeypatch.setattr(main, 'event_stages_shown', shown)
+        monkeypatch.setattr(type(mod.OCR_EVENT_STAGE_TITLE), 'ocr_single_line',
+                            lambda self, image, *args, read=mod.Ocr.ocr_single_line, **kwargs: title(self, image)
+                            if self is mod.OCR_EVENT_STAGE_TITLE else read(self, image, *args, **kwargs))
+        monkeypatch.setattr(main.device, 'screenshot', lambda: main.device.image)
+        monkeypatch.setattr(main.device, 'click', lambda button, *args, **kwargs: made['clicks'].append(button.name))
+        monkeypatch.setattr(mod.EVENT_STAGE_LIST, 'drag',
+                            lambda main, forward=True: made['drags'].append(forward) or bool(made['drags'][1:]))
+        return main, made
+
+    @pytest.mark.parametrize('titles, clicks', [
+        # The page opens with another stage, a click later it is the one
+        ([6, 7], 1),
+        # The first click is lost (12-23, VII)
+        ([6, 6, 7], 2),
+        ([7], 0)])
+    def test_one_read(self, monkeypatch, titles, clicks):
+        main, made = self.page(monkeypatch, titles)
+        assert main.event_stage_top(EVENT) == 7
+        assert main.event_stage_select(EVENT, 7) == STAGES[7]
+        assert made == {'lists': 1, 'clicks': ['EVENT_STAGE_7'] * clicks, 'drags': []}
+        # The view belongs to the selection right after it only
+        assert main._event_stages_view is None
+
+    def test_list_moved(self, monkeypatch):
+        # VII is no longer where top() saw it: nothing is clicked there, the list is read again
+        main, made = self.page(monkeypatch, [6, 7])
+        assert main.event_stage_top(EVENT) == 7
+        main._event_stages_view = {7: (mod.ClickButton((600, 300, 660, 330), name='OLD'), True)}
+        assert main.event_stage_select(EVENT, 7) == STAGES[7]
+        assert made['lists'] == 2 and made['clicks'] == ['EVENT_STAGE_7']
+
+    def test_name_misread(self, monkeypatch):
+        # One name never read alone (12-23, IX as 品扬之章): the list just read is good enough for the click
+        main, made = self.page(monkeypatch, [6, 7])
+        monkeypatch.setattr(main, 'event_stage_banner', lambda banner, stage: False)
+        assert main.event_stage_top(EVENT) == 7
+        assert main.event_stage_select(EVENT, 7) == STAGES[7]
+        assert made['lists'] == 2 and made['clicks'] == ['EVENT_STAGE_7']
+
+    def test_drag(self, monkeypatch):
+        # XII is not in view: every drag needs a new read
+        main, made = self.page(monkeypatch, [6, 12])
+        read = main.event_stages_shown
+        banner = (mod.ClickButton((400, 300, 460, 330), name='EVENT_STAGE_12'), True)
+        monkeypatch.setattr(main, 'event_stages_shown', lambda event: {
+            **read(event), **({12: banner} if len(made['drags']) == 2 else {})})
+        assert main.event_stage_select(EVENT, 12) == STAGES[12]
+        assert made == {'lists': 3, 'clicks': ['EVENT_STAGE_12'], 'drags': [True, True]}
+
+    @pytest.mark.parametrize('frame', ['stages_new', 'stages_top'])
+    def test_name(self, frame):
+        self.names(frame)
+
+    @pytest.mark.usefixtures(jp.__name__)
+    @pytest.mark.parametrize('frame', ['jp_event_stages', 'jp_event_stages_top'])
+    def test_name_jp(self, frame):
+        self.names(frame)
+
+    @staticmethod
+    def names(frame):
+        main = Dungeon(Config('template'), device=ScreenshotDevice(
+            image_load(os.path.join(ROOT, f'collection/event/{frame}.webp'))))
+        shown = main.event_stages_shown(EVENT)
+        assert len(shown) >= 5
+        for index, (banner, _) in shown.items():
+            assert [i for i, stage in STAGES.items() if main.event_stage_banner(banner, stage)] == [index]
+
+
+class TestDamageRow:
+    """The HUD of these stages has no damage row, the COMBO counter alone tells that the fight goes on"""
+
+    @staticmethod
+    def fight(monkeypatch, frame):
+        import tasks.combat.state as state
+        now = [0.]
+        main = Dungeon(Config('template'), device=ScreenshotDevice(
+            image_load(os.path.join(ROOT, f'collection/combat/{frame}.webp'))))
+        main.event_stage_running = True
+        monkeypatch.setattr(state.time, 'time', lambda: now[0])
+        main.combat_progress_reset()
+        return main, now
+
+    def test_not_read(self, monkeypatch):
+        # A fight of an event stage (JP 12-22, hits land)
+        main, now = self.fight(monkeypatch, 'jp_auto_combo')
+        monkeypatch.setattr(main, 'combat_damage', lambda: pytest.fail('there is no damage row'))
+        for t in range(0, 300, 3):
+            now[0] = float(t)
+            assert main.combat_progress_update() == 0.
+
+    def test_stall(self, monkeypatch):
+        # No hits: digits read from the scenery cannot hide it, the limit is the same
+        from tasks.combat.combat import FIGHT_STALL
+        main, now = self.fight(monkeypatch, 'hud_auto_off')
+        assert not main.is_combo()
+        monkeypatch.setattr(main, 'combat_damage', lambda: int(now[0]) * 10)
+        for t in range(0, FIGHT_STALL + 6, 3):
+            now[0] = float(t)
+            assert main.combat_progress_update() == t
+        assert main.combat_progress_update() > main.combat_stall == FIGHT_STALL
+
+    def test_other_stages_read_it(self, monkeypatch):
+        main, now = self.fight(monkeypatch, 'stall_28404')
+        main.event_stage_running = False
+        for t in (0, 4):
+            now[0] = float(t)
+            main.combat_progress_update()
+        assert main._progress_damage == 28404
+
+
 @pytest.mark.parametrize('frame', (1, 2, 3, 4))
 def test_guide_lies_over_the_page(frame, monkeypatch):
     monkeypatch.setattr(ScreenshotDevice, 'click_record_remove', lambda self, button: 0, raising=False)
