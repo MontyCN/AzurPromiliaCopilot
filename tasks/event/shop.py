@@ -3,9 +3,11 @@
 a row. It closes with the event, and a player gets about half of what all of it costs: the purchase plan
 (tasks/shop/planner.py) buys the goods of ShopEvent.First, then goes down the classes of ShopEvent.Filter, gacha tickets
 first, and saves for the next goods it cannot pay yet. In the last days it spends what is left on what it can pay.
+The first visit buys the goods of ShopEvent.First only, the player chose them, and lists the rest.
 Goods that are locked (青华幼狐的回响: 花会缘结之约4种结局) are not saved for, unless ShopEvent.First names them.
 """
 import re
+import time
 from datetime import timedelta
 
 from alasio.base.timer import getnow
@@ -22,12 +24,14 @@ from tasks.event.record import event_record_set, event_records, event_window
 from tasks.shop.clerk import (
     ShopClerk, ShopDialog, ShopReceipt, limit_read, plan_decided, plan_text, plan_unlocked, shop_hold)
 from tasks.shop.keywords import Shop
-from tasks.shop.memory import ShopMemory
+from tasks.shop.memory import ShopMemory, game_days
 from tasks.shop.planner import ShopFilter, filter_wanted, plan_purchase
 from tasks.shop.ui import CardGrid, PriceBarOcr, PriceOcr, ShopCard, shop_offers
 
 # Nothing is saved for later goods this long before the end
 SPEND_ALL = timedelta(days=2)
+# Game days a reading of the shop counts: points spent by hand and earned again do not show in the balance
+READING_DAYS = 3
 # Four columns of cards; a drag starts in the gap between the second and the third
 EVENT_SHOP_GRID = CardGrid(
     'EVENT_SHOP_GRID', area=(548, 76, 1226, 656),
@@ -196,7 +200,8 @@ class EventShop(ShopClerk, EventPage):
 
     def event_shop_memory(self, event, conf):
         """
-        The last reading of the shop: {"points": 1035, "goods": {"1001513": [2, false]}}, purchases left and if locked.
+        The last reading of the shop: {"time": 1798000000, "points": 1035, "goods": {"1001513": [2, false]}}, purchases
+        left and if locked. `points` are those of the last visit, `time` is when the goods were read.
         `goods` is empty after a purchase.
 
         Returns:
@@ -213,7 +218,8 @@ class EventShop(ShopClerk, EventPage):
             balance (int):
         """
         read = {g: card for g, card in cards.items() if not card.others and limit_read(card, cards)}
-        memory.save(points=balance, goods={str(g.id): [card.left, card.locked] for g, card in read.items()})
+        memory.save(time=int(time.time()), points=balance,
+                    goods={str(g.id): [card.left, card.locked] for g, card in read.items()})
 
     def event_shop_waits(self, memory, goods, balance, conf):
         """
@@ -235,6 +241,9 @@ class EventShop(ShopClerk, EventPage):
         if balance < memory.data.get('points', 0):
             logger.info('Points were spent since the event shop was read last')
             return False
+        if game_days(memory.data.get('time', 0)) >= READING_DAYS:
+            logger.info(f'The event shop was read last {READING_DAYS} days ago or more')
+            return False
         left = memory.data['goods']
         cards = {g: ShopCard(goods=g, button=None, left=left[str(g.id)][0], price=g.price, locked=left[str(g.id)][1])
                  for g in goods if str(g.id) in left}
@@ -250,10 +259,38 @@ class EventShop(ShopClerk, EventPage):
                 return False
         return True
 
+    def event_shop_first(self, goods, balance, conf):
+        """
+        The first visit buys what the player named, that choice is made. The normal purchase, narrowed to those goods.
+
+        Args:
+            goods (list[ShopGoods]): All of the shop
+            balance (int):
+            conf: The config group ShopEvent
+
+        Returns:
+            tuple[list[tuple[ShopGoods, int]], int]: Bought, and the points left
+
+        Pages:
+            in: page_event_shop
+            out: page_event_shop
+        """
+        named = self.event_shop_named(goods, conf)
+        if not named:
+            return [], balance
+        bought = self.shop_trade(EVENT_SHOP_GRID, EVENT_SHOP_DIALOG, goods, balance, buyable=named,
+                                 filter_text=self.event_shop_order(conf), record=self.shop_codex,
+                                 labour=self.shop_labour, save=True, hold=named, early=True)
+        if bought or self.shop_untold:
+            after = self.shop_balance(self.event_points)
+            logger.attr('Balance', f'{balance} -> {after}, spent {self.shop_spent}')
+            balance = after if after >= 0 else balance - self.shop_spent
+        return bought, balance
+
     def event_shop_preview(self, event, goods, balance, conf):
         """
-        The points of an event come once. Its first visit only says what will be bought, the next daily run buys: the
-        player can still change the order.
+        The points of an event come once. Its first visit only says what will be bought next to the goods of
+        ShopEvent.First, the next daily run buys: the player can still change the order.
 
         Pages:
             in: page_event_shop
@@ -272,8 +309,8 @@ class EventShop(ShopClerk, EventPage):
         self.event_shop_learn(self.event_shop_memory(event, conf), cards, balance)
         plan = plan_unlocked(plan_purchase(offers, balance, save=True, **plan_kwargs), cards)
         everything = plan_purchase(offers, sum(o.goods.price * max(o.left, 0) for o in offers), **plan_kwargs)
-        logger.info(f'First visit to this shop, nothing is bought today. The next run will buy for {balance} points: '
-                    f'{plan_text(plan)}')
+        logger.info(f'First visit to this shop, today only ShopEvent.First is bought. The next run will buy for '
+                    f'{balance} points: {plan_text(plan)}')
         logger.info(f'The whole order, change it in the settings: {plan_text(everything)}')
         event_record_set(self.config, event.id, shop_seen=server_day(),
                          shop_plan=[[g.id, n] for g, n in (
@@ -281,7 +318,8 @@ class EventShop(ShopClerk, EventPage):
 
     def event_shop_trade(self, conf):
         """
-        Buy what the plan asks for, from the second day this shop is visited on, at once in its last days.
+        Buy what the plan asks for, from the second day this shop is visited on, at once in its last days. The goods of
+        ShopEvent.First are bought on the first day too.
 
         Args:
             conf: The config group ShopEvent
@@ -311,9 +349,11 @@ class EventShop(ShopClerk, EventPage):
         goods = [g for shop in self.event_shops(event) for g in shop.goods]
         seen = event_records(self.config).get(str(event.id), {}).get('shop_seen')
         if save and seen in (None, server_day()):
+            bought = []
             if seen is None:
+                bought, balance = self.event_shop_first(goods, balance, conf)
                 self.event_shop_preview(event, goods, balance, conf)
-            return []
+            return bought
         # In the last days nothing is kept, not for locked goods either
         named = self.event_shop_named(goods, conf) if save else []
         memory = self.event_shop_memory(event, conf)

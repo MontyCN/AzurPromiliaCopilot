@@ -84,6 +84,17 @@ def is_refreshed(goods, since):
     return False
 
 
+def game_days(since):
+    """
+    Args:
+        since (float): Unix time
+
+    Returns:
+        int: Game days since then, 0 on the same one
+    """
+    return (server_date() - server_date(since)).days
+
+
 class ShopMemory:
     # Files of the shop, see fingerprint()
     code = ()

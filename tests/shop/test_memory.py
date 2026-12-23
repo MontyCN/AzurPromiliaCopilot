@@ -31,6 +31,7 @@ def day(monkeypatch, tmp_path):
     now = SimpleNamespace(time=WEDNESDAY, level=45, code='a', file={})
     at = SimpleNamespace(time=lambda: now.time.timestamp())
     monkeypatch.setattr(mod, 'time', at)
+    monkeypatch.setattr(event, 'time', at)
     monkeypatch.setattr(mod, 'server_date', lambda t=None, f=mod.server_date: f(at.time() if t is None else t))
     monkeypatch.setattr(mod, 'server_week', lambda t=None, f=mod.server_week: f(at.time() if t is None else t))
     monkeypatch.setattr(mod, 'fingerprint', lambda code=(), templates=(), lang=None: now.code)
@@ -406,6 +407,48 @@ class TestEvent:
         main.left[goods.id] = 1
         main.reads = 0
         assert main.event_shop_trade(self.CONF) == [(goods, 1)] and main.reads >= self.full()
+
+    def test_reading_gets_old(self, main, day):
+        self.waiting(main)
+        reads = []
+        for date in range(24, 30):
+            day.time = day.time.replace(day=date)
+            main.balance += 10
+            reads.append(main.reads_of(main.event_shop_trade, self.CONF))
+        # read again on the third day, the skips before do not make it younger
+        assert [n > 0 for n in reads] == [False, False, True, False, False, True]
+
+    @pytest.mark.parametrize('first, balance, locked, bought, rest', [
+        ((ECHO,), 1035, False, 2, 235), ((ECHO,), 1035, True, 0, 1035), ((ECHO,), 300, False, 0, 300),
+        ((), 1035, False, 0, 1035)])
+    def test_first_visit(self, main, monkeypatch, first, balance, locked, bought, rest):
+        echoes = [g for g in GOODS if g.cn == ECHO]
+        main.left[echoes[0].id] = 0
+        main.balance, main.locked = balance, {echoes[1].id} if locked else set()
+        del self.records['10001']
+        monkeypatch.setattr(event, 'event_record_set', lambda config, ident, **values: self.records.setdefault(
+            str(ident), {}).update(values))
+        conf = SimpleNamespace(First=first, Filter=self.CONF.Filter)
+        assert main.event_shop_trade(conf) == ([(echoes[1], bought)] if bought else [])
+        # nothing but the goods named, and the rest is listed with the points left
+        assert main.bought == ({echoes[1].id: bought} if bought else {}) and main.balance == rest
+        record = self.records['10001']
+        assert record['shop_seen'] == event.server_day() and record['shop_plan']
+        assert record['shop_locked'] == ([echoes[1].id] if locked else [])
+        # called again on that day: nothing
+        assert main.reads_of(main.event_shop_trade, conf) == 0
+        record['shop_seen'] = '2026-12-01'
+        main.event_shop_trade(conf)
+        others = set(main.bought) - {echoes[1].id}
+        assert bool(others) is (not first or balance - 400 * echoes[1].limit >= 0)
+
+    def test_first_visit_cut_off(self, main, cut):
+        # The run before ended in the middle of the purchase, the shop was not listed yet
+        echo = [g for g in GOODS if g.cn == ECHO][1]
+        del self.records['10001']
+        cut('shop_100101', echo, echo.limit)
+        main.left[echo.id], main.balance = echo.limit - 1, 300
+        assert main.event_shop_trade(self.CONF) == [(echo, 1)] and not main.bought
 
     def test_points_spent_by_hand(self, main):
         self.waiting(main)

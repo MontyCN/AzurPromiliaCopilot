@@ -291,11 +291,11 @@
     "_info": {
       "zh-CN": {
         "name": "活动商店（流光棱片）",
-        "help": "祖灵战歌的星光商店，用活动关卡得到的流光棱片兑换，活动结束时关闭。活动给的棱片大约只够买下一半商品，所以按下面的顺序买。第一次进店只列出要买什么，第二天才开始买；活动只剩两天时直接买"
+        "help": "祖灵战歌的星光商店，用活动关卡得到的流光棱片兑换，活动结束时关闭。活动给的棱片大约只够买下一半商品，所以按下面的顺序买。第一次进店只买「最先购买的商品」，其余只列出要买什么，第二天才开始买；活动只剩两天时直接买"
       },
       "en-US": {
         "name": "Event Shop (流光棱片)",
-        "help": "星光商店 of 祖灵战歌, for the 流光棱片 its stages give; it closes with the event. An event gives about half of what everything costs, so the order below decides. The first visit only lists what it will buy and the next day buys, unless the event ends within two days"
+        "help": "星光商店 of 祖灵战歌, for the 流光棱片 its stages give; it closes with the event. An event gives about half of what everything costs, so the order below decides. The first visit buys only the \"Goods to buy first\" and lists the rest, which it buys from the next day on, unless the event ends within two days"
       }
     },
     "Enable": {
@@ -305,7 +305,7 @@
     "First": {
       "zh-CN": {
         "name": "最先购买的商品",
-        "help": "想先换到手的商品，按顺序排在最前，比抽卡券和下面的类别都早。买不起或还没解锁时会一直攒着，不买排在后面的，结束前两天不再攒。括号里是单价。留空则只按下面的类别买",
+        "help": "想先换到手的商品，按顺序排在最前，比抽卡券和下面的类别都早，第一次进店当天就买。买不起或还没解锁时会一直攒着，不买排在后面的，结束前两天不再攒。括号里是单价。留空则只按下面的类别买",
         "option_i18n": {
           "纯粹忆痕": "纯粹忆痕 (120)",
           "琉璃卷云": "琉璃卷云 (200)",
@@ -356,7 +356,7 @@
       },
       "en-US": {
         "name": "Goods to buy first",
-        "help": "Goods you want before anything else, in order, ahead of the gacha tickets and of the classes below. It saves for them, locked ones too, and buys nothing that comes later meanwhile, until the last two days. The price of one is in brackets. Leave it empty to go by the classes only",
+        "help": "Goods you want before anything else, in order, ahead of the gacha tickets and of the classes below, already on the first visit. It saves for them, locked ones too, and buys nothing that comes later meanwhile, until the last two days. The price of one is in brackets. Leave it empty to go by the classes only",
         "option_i18n": {
           "纯粹忆痕": "纯粹忆痕 (120)",
           "琉璃卷云": "琉璃卷云 (200)",
