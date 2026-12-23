@@ -88,7 +88,7 @@ class PagedShop(Shop):
     def shiny_goto(self):
         pass
 
-    def shop_buy(self, grid, dialog, card, count, candidates):
+    def shop_buy(self, grid, dialog, card, count, candidates, **kwargs):
         self.left[card.goods.id] = card.left - count
         self.balance -= count * card.goods.price
         self.bought[card.goods.id] = self.bought.get(card.goods.id, 0) + count
