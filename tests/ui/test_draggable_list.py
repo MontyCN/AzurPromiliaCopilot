@@ -10,15 +10,16 @@ from alasio.base.image.imfile import image_load
 
 from assets.freebies.asset import SHOP_DIALOG_CLOSE
 from module.base.base import ModuleBase
+from module.base.button import get_button
 from module.config.config import Config
 from module.device import control
 from module.device.control import drag_wait, insert_swipe
 from module.device.device import StuckAndClickMixin
 from module.exception import GameStuckError
 from module.ui.draggable_list import DragList, view_shift
-from tasks.event.shop import EVENT_SHOP_GRID
-from tasks.shop.mall import MALL_GRID
-from tasks.shop.shiny import SHINY_GRID
+from tasks.event.shop import EVENT_SHOP_DIALOG, EVENT_SHOP_GRID
+from tasks.shop.mall import MALL_DIALOG, MALL_GRID
+from tasks.shop.shiny import SHINY_DIALOG, SHINY_GRID
 from tests.sim import SimDevice, SimList
 
 VIEW = (600, 120, 1000, 560)
@@ -411,6 +412,8 @@ class CardList(SimList):
     late = 0
     looks = 0
     opened = False
+    # On the last picture anyone took
+    shown = False
     closes = True
 
     def __init__(self, *args, **kwargs):
@@ -421,11 +424,16 @@ class CardList(SimList):
         if self.opened and self.looks:
             self.looks -= 1
         elif self.opened:
+            self.shown = True
             return self.dialog
+        self.shown = False
         return super().render()
 
     def on_drag(self, p1, p2):
-        assert not self.opened or self.looks, 'a drag over an open card'
+        assert not self.shown, 'a drag over an open card'
+        if self.opened and not self.looks:
+            # It opened after the last picture, nobody can know: the dialog takes the finger
+            return
         if len(self.drags) - 1 in self.taps:
             self.opened, self.looks = True, self.late
         else:
@@ -467,21 +475,41 @@ class TestTap:
         assert rows.insight(main, find=lambda: None) is None
         assert device.offset == device.max_offset and not device.opened
 
-    def test_card_comes_after_the_wait(self, clock):
+    @pytest.mark.parametrize('late', [4, 5, 6])
+    @pytest.mark.parametrize('offset', [0, 1160])
+    def test_card_comes_after_the_wait(self, clock, late, offset):
+        """on_drag() of the list fails on a finger over a card that was on screen: every drag looks first"""
+        device, main, rows = self.list(clock, (0,), late=late, offset=offset)
+        assert rows.drag(main) == (offset == 0)
+        assert not device.opened and len(device.clicks) == 1
+
+    def test_card_comes_after_the_end(self, clock):
         device, main, rows = self.list(clock, (1,), late=9, offset=1160)
         assert not rows.drag(main)
+        # Nobody took a screenshot since it opened
+        device.looks = 0
         assert device.opened
-        main.device.screenshot()
-        # Closed before the next drag
-        for _ in main.loop(timeout=3):
-            pass
         assert not rows.drag(main) and not device.opened
+
+    def test_other_start_after_a_tap(self, clock):
+        device, main, rows = self.list(clock, (0, 1))
+        assert rows.drag(main)
+        assert len({p1 for p1, _ in device.drags}) == 3
 
     def test_does_not_close(self, clock):
         device, main, rows = self.list(clock, (0,))
         device.closes = False
         with pytest.raises(GameStuckError):
             rows.drag(main)
+
+    @pytest.mark.parametrize('grid, buy', [
+        (SHINY_GRID, SHINY_DIALOG.confirm), (MALL_GRID, MALL_DIALOG.confirm),
+        (EVENT_SHOP_GRID, EVENT_SHOP_DIALOG.confirm)], ids=['shiny', 'mall', 'event'])
+    def test_finger_never_on_the_buy_button(self, grid, buy):
+        x1, y1, x2, y2 = grid.drag.drag_area
+        a1, b1, a2, b2 = get_button(buy).button
+        # An end can be anywhere in drag_area, 10 px are the margin
+        assert x2 < a1 - 10 or x1 > a2 + 10 or y2 < b1 - 10 or y1 > b2 + 10
 
     def test_lists_of_the_shops(self):
         for grid in (SHINY_GRID, MALL_GRID, EVENT_SHOP_GRID):

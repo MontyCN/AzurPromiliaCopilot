@@ -136,6 +136,8 @@ class DragList:
             self.drag_vector = drag_vector
         self.drag_area = tuple(drag_area) if drag_area is not None else area
         self.close = close
+        # The last drag opened a card
+        self.tapped = False
         # Both ends of a drag stay in drag_area: beside a gap of 13 px is a card, a lost drag that ends there taps it
         # (闪亮奇珍 on JP, 2026-12-23: the purchase card of a recipe opened)
         x, y = (int(np.clip((self.drag_area[i + 2] - self.drag_area[i]) // 2 - 3, 0, 10)) for i in (0, 1))
@@ -263,17 +265,31 @@ class DragList:
         Returns:
             int | None: As _drag()
         """
-        slow = self.is_slow()
-        moved = self._drag(main, *points(), slow=slow)
+        moved = self._drag_no_tap(main, points, slow=self.is_slow())
         if moved is not None:
             return moved
         # One end of the list is one click in the record
         main.device.click_record_pop(f'{self.name}_DRAG')
         unseen = self.unseen
-        moved = self._drag(main, *points(), slow=True)
+        moved = self._drag_no_tap(main, points, slow=True)
         # A picture that only changed is no move, it tells nothing of the device
         if moved is not None and self.unseen == unseen:
             self.learn_slow()
+        return moved
+
+    def _drag_no_tap(self, main, points, slow=False):
+        """
+        One that opened a card says nothing of the list, another one from somewhere else does.
+
+        Returns:
+            int | None: As _drag()
+        """
+        for _ in range(DRAG_TAPS):
+            self.tapped = False
+            moved = self._drag(main, *points(), slow=slow)
+            if not self.tapped:
+                break
+            slow = True
         return moved
 
     def _drag(self, main, p1, p2, slow=False):
@@ -283,18 +299,19 @@ class DragList:
                 not move
         """
         name = f'{self.name}_DRAG'
-        # One the last drag opened, come late
-        self.close_card(main)
+        if self.close is not None:
+            # A card the last drag opened may come late: no finger on a dialog that sells something
+            main.device.screenshot()
+            self.close_card(main)
         before = main.image_crop(self.area)
-        for _ in range(DRAG_TAPS):
-            main.device.drag(p1, p2, point_random=self.point_random, name=name, slow=slow)
-            # Nothing moved yet: the picture may lag behind the finger, up to 2 s on a busy host and more than two looks
-            # (JP and CN cloud, 2026-12-23). A drag on top of one that is only late would skip a view
-            self.wait_until_still(main, before, late=Timer(0.8, count=3))
-            if not self.close_card(main):
-                break
+        main.device.drag(p1, p2, point_random=self.point_random, name=name, slow=slow)
+        # Nothing moved yet: the picture may lag behind the finger, up to 2 s on a busy host and more than two looks (JP
+        # and CN cloud, 2026-12-23). A drag on top of one that is only late would skip a view
+        self.wait_until_still(main, before, late=Timer(0.8, count=3))
+        self.tapped = self.close_card(main)
+        if self.tapped:
             self.learn_slow()
-            slow = True
+            return None
         after = main.image_crop(self.area)
         # Moved by whole rows of one height a list looks much like it did: 0.61 in 神奇动物商店, 0.69 in 祖灵战歌, and
         # 0.75 is what buildings at work leave of a list at rest. So it did not move only if no distance the finger can
