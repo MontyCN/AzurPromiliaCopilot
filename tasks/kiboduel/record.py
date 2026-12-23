@@ -9,7 +9,8 @@ A duelist who was not reached is not a lost duel: he is looked for again on the 
 ABSENT_TRIES times, and at once with an APC that walks to duelists better (WALK_VERSION).
 
 The side quest that opens a region level may be the player's to go on with (KiboDuel.duel_master): not in the quest log
-yet, behind another quest, a choice in its dialogue. That is no absence of its master, `left` keeps it with the reason.
+yet, behind another quest, a choice in its dialogue, another duel in his row. That is no absence of its master, `left`
+keeps it with the reason.
 
 A duel lesson that was started LESSON_TRIES times and not cleared is tried again after a week, then after two, four and
 eight, and at once with an APC that plays lessons better (LESSON_VERSION).
@@ -36,12 +37,14 @@ ABSENT_SECONDS = 20 * 3600
 # Seconds until a side quest left to the player is looked at again: whether it is there costs a look at the quest log.
 # A page not known may have been a notice of the network, the first time it waits a day only
 # 'over': nothing the player has to do, its level is the last one with duelists (Master.final)
-LEFT_SECONDS = {'unstarted': ABSENT_SECONDS, 'other': ABSENT_SECONDS, 'choice': PARK_SECONDS, 'unknown': PARK_SECONDS,
+LEFT_SECONDS = {'unstarted': ABSENT_SECONDS, 'other': ABSENT_SECONDS, 'stage': ABSENT_SECONDS,
+                'choice': PARK_SECONDS, 'unknown': PARK_SECONDS,
                 'over': PARK_SECONDS}
 # Raise it when the way to the duelists changes (KiboDuel.duel_reach, World.world_goto): everyone is looked for again.
 # 1: the height of a duelist is kept to (赫露娅 on her bridge)
 # 2: 赫露娅 is walked to over the middle of the ramp of her bridge
-WALK_VERSION = 2
+# 3: one who walks is waited for at one place (莱拉伊), the quest of a master is tracked for the visit (忒拉拉)
+WALK_VERSION = 3
 # Starts of a duel lesson before it waits, and the days it waits then, twice as long after each further start
 LESSON_TRIES = 2
 LESSON_DAYS = 7
@@ -63,8 +66,8 @@ class DuelRecord:
         self.losses = {int(k): list(v) for k, v in data.get('losses', {}).items() if v[1] < ABSENT_POWER}
         # Stage id -> [runs in a row he was not reached, unix time of the last one, WALK_VERSION of it]
         self.absences = {int(k): list(v) for k, v in data.get('absences', {}).items()}
-        # kibo_duel id of a side quest -> [unix time, reason of LEFT_SECONDS, times in a row] it was left to
-        # the player
+        # kibo_duel id of a side quest, or the quest's id if no visit to a master plays it -> [unix time, reason of
+        # LEFT_SECONDS, times in a row] it was left to the player
         self.left = {int(k): list(v) for k, v in data.get('left', {}).items()}
         # Names of the duelists that held the region level up at the last look, for the player
         self.blocked = [str(name) for name in data.get('blocked', [])]

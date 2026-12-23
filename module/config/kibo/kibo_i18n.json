@@ -941,11 +941,11 @@
     "_info": {
       "zh-CN": {
         "name": "奇波小屋整理",
-        "help": "每天清点全部奇波小屋（20 个，每个 30 格），每周把每个小屋盘点一遍：读出每只奇波的六维评级和因子，在日志里列出最值得留的 20 只、理由和位置（几号小屋几排几列），并给它们加锁。评分没变的奇波不重复读，只有第一轮比较慢。星结奇波遇到「奇波小屋已满」时会自动开启本任务。放生默认关闭。"
+        "help": "每天清点全部奇波小屋（20 个，每个 30 格），每周把每个小屋盘点一遍：读出每只奇波的六维评级和因子，在日志里列出最值得留的 20 只、理由和位置（几号小屋几排几列），并给它们加锁。评分没变的奇波不重复读，只有第一轮比较慢。星结奇波遇到「奇波小屋已满」时会自动开启本任务。放生功能还没有开放，只能列出名单。"
       },
       "en-US": {
         "name": "Kibo Box Organizer",
-        "help": "Counts every kibo box (20 boxes of 30 slots) each day and looks through each box once a week: reads the six grades and factors of every kibo, lists the 20 most worth keeping in the log with the reason and the place (box, row, column), and locks them. Kibo whose score did not change are not read again, only the first round is slow. Kibo Catching switches this task on when it meets \"kibo box full\". Releasing is off by default."
+        "help": "Counts every kibo box (20 boxes of 30 slots) each day and looks through each box once a week: reads the six grades and factors of every kibo, lists the 20 most worth keeping in the log with the reason and the place (box, row, column), and locks them. Kibo whose score did not change are not read again, only the first round is slow. Kibo Catching switches this task on when it meets \"kibo box full\". Releasing is not available yet, only a list of what could go."
       }
     },
     "BoxPages": {
@@ -972,9 +972,9 @@
       "zh-CN": {
         "name": "自动放生",
         "help": [
-          "默认不放生。「只预览」只在日志里列出会放生哪些、其他的为什么留下，不放生。打开放生或改动下面任何一项后，第一次运行也只列名单，下一次才放生。",
-          "无论怎么设置都不会放生：上锁的，异色 / 闪光 / 星彩 / 珍迹，带金色或彩色皇冠或金色因子的，盘点认为有价值的，角色带着、编队中或在家园工作的，20 级以上的，奇波规划和编队设置还要用的种类（整条进化线），名字、评级或因子没看全的，两次读数不一致的。",
-          "放生会得到奇波徽记，投入源脉的材料会退回一部分；每只给多少游戏数据里没有写，以游戏显示为准。放生的奇波找不回来，每一只都会写进日志。"
+          "放生功能还没有开放：选哪一项 APC 都不会放生任何奇波。「只预览」只在日志里列出会放生哪些、其他的为什么留下。「快满时放生」和「每次都放生」第一次运行（或改动下面任何一项后）也只列名单，之后会在游戏里选中名单上的奇波，核对放生确认页，然后取消，结果写进日志。",
+          "名单里永远不会有：上锁的，异色 / 闪光 / 星彩 / 珍迹，带金色或彩色皇冠或金色因子的，盘点认为有价值的，角色带着、编队中或在家园工作的，20 级以上的，奇波规划和编队设置还要用的种类（整条进化线），名字、评级或因子没看全的，两次读数不一致的。",
+          "自己在游戏里放生会得到奇波徽记，投入源脉的材料会退回一部分；每只给多少游戏数据里没有写，以游戏显示为准。放生的奇波找不回来。"
         ],
         "option_i18n": {
           "off": "不放生",
@@ -986,9 +986,9 @@
       "en-US": {
         "name": "Auto Release",
         "help": [
-          "Off by default. \"Preview only\" lists in the log what would go and why the others stay, and releases nothing. After switching releasing on, or changing any setting below, the first run only lists too; the run after it releases.",
-          "Whatever the settings, these never go: locked; shiny, starlight or rare; a gold or rainbow crown or a gold factor; anything the check finds valuable; carried by a character, in a team or working in the homestead; level 20 and up; species that Kibo Planner and Team Setup still need (the whole evolution line); name, grades or factors not fully read; two reads that differ.",
-          "A release gives 奇波徽记 and part of the materials put into 源脉 back; the game data does not say how much a kibo gives, the game shows it. A released kibo cannot be brought back; each one is written to the log."
+          "Releasing is not available yet: whatever you choose, APC releases no kibo. \"Preview only\" lists in the log what would go and why the others stay. \"When nearly full\" and \"Every run\" only list too on the first run and after a change of any setting below; later runs select the listed kibo in the game, compare the release page with the list, cancel, and write the result to the log.",
+          "These are never on the list: locked; shiny, starlight or rare; a gold or rainbow crown or a gold factor; anything the check finds valuable; carried by a character, in a team or working in the homestead; level 20 and up; species that Kibo Planner and Team Setup still need (the whole evolution line); name, grades or factors not fully read; two reads that differ.",
+          "Releasing by hand in the game gives 奇波徽记 and part of the materials put into 源脉 back; the game data does not say how much a kibo gives, the game shows it. A released kibo cannot be brought back."
         ],
         "option_i18n": {
           "off": "Off",
@@ -1085,11 +1085,11 @@
     "Challenge": {
       "zh-CN": {
         "name": "挑战对决者",
-        "help": "开启后先挑战还没打赢的地区对决者，再用放弃对决补足每日/每周次数；开放下一地区等级的强者对决支线也会去打，支线里的对话会直接跳过，包括其中的回答；关闭则只放弃对决拿参与次数"
+        "help": "开启后先挑战还没打赢的地区对决者，再用放弃对决补足每日/每周次数；开放下一地区等级的强者对决支线也会去打：过程中会临时追踪该支线，结束后换回你原来追踪的支线；支线里的对话会直接跳过，包括其中的回答。关闭则只放弃对决拿参与次数"
       },
       "en-US": {
         "name": "Challenge duelists",
-        "help": "On: first duels the region duelists not beaten yet to win, then gives duels up for the daily / weekly counts. The side quests that open the next region level are played, too: the duel quests' dialogues are skipped, their answers included. Off: only gives duels up for the counts"
+        "help": "On: first duels the region duelists not beaten yet to win, then gives duels up for the daily / weekly counts. The side quests that open the next region level are played, too: such a quest is tracked for the visit and the side quest you had tracked is put back after it; the duel quests' dialogues are skipped, their answers included. Off: only gives duels up for the counts"
       }
     },
     "Area": {

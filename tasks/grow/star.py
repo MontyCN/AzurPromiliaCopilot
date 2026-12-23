@@ -8,10 +8,14 @@ planned before this one needs is left for it.
 Every check has to have read something: with the name, the level, the rank, the cost or the stock not read, or two
 reads against each other, 临阶 is not pressed, the log says why and the next run tries again.
 """
+from collections import Counter
+
+from alasio.ext.cache import cached_property
 from alasio.logger import logger
 
 from assets.grow.gear.asset import STAR_RANK_UP
 from tasks.combat.keywords import CharacterKit
+from tasks.grow.gear import UNI_ABBREVIATED
 from tasks.grow.keywords import TalentRank
 from tasks.planner.model import (
     AVATAR, UNI, CharacterState, StarState, Targets, bill_star, item_key, item_text, level_cap, plan_load, plan_save)
@@ -127,7 +131,84 @@ def rank_blocked(plan, name, rank):
     return ''
 
 
+def runes_open(name, state):
+    """
+    Returns:
+        Counter[TalentRune]: The runes of the rank not given yet
+    """
+    step = rank_step(name, state.rank)
+    return Counter(rune for rune, given in zip(step.rune_keywords, state.slotted) if not given) if step else Counter()
+
+
+def rank_short(name, state, level, stock):
+    """
+    What keeps the 临阶 out of a rank away, by name, once 一键赐予 gave all it could.
+
+    Args:
+        name (str): CharacterKit cn
+        state (StarState): As the tab shows it now
+        level (int): Level of the character
+        stock (dict[tuple, int]): What is owned, see star_stock()
+
+    Returns:
+        list[str]: '轰鸣雷霆·烁 (not in the bag the Planner read)', '雷元素微粒 (20 owned of 40)', 'level 60 of 70';
+            [] if nothing is
+    """
+    short = []
+    for rune, n in runes_open(name, state).items():
+        needs = {('common_item', rune.item): n, **{item_key(ref): ref[2] * n for ref in rune.cost}}
+        lacks = [f'{item_text(item)} ({stock[item]} owned of {amount})' for item, amount in needs.items()
+                 if stock.get(item, amount) < amount]
+        if ('common_item', rune.item) not in stock:
+            lacks.insert(0, f'{rune.cn} (not in the bag the Planner read)')
+        short += lacks or [f'{rune.cn} (owned by the last reads, but not given)']
+    above = rank_step(name, state.rank + 1)
+    if above is None:
+        short.append(f'no rank above {state.rank}')
+    elif above.level > level:
+        short.append(f'level {level} of {above.level}')
+    return short
+
+
 class GrowStar(PlannerScan):
+    @cached_property
+    def star_given(self):
+        """
+        Counter[tuple]: Runes and particles this run gave, the stocks the plan and the 元素石炉 saved are older
+        """
+        return Counter()
+
+    def star_stock(self, plan):
+        """
+        Returns:
+            dict[tuple, int]: What the Planner and the 元素石炉 read last, without what this run spent since
+        """
+        stock = dict(plan.stock) if plan is not None else {}
+        for currency, amount in (particle_amounts(self.config) or {}).items():
+            stock['currency', currency] = amount
+        for item, amount in [*self.star_given.items(), (UNI, self.spending.uni)]:
+            if item in stock:
+                stock[item] = max(stock[item] - amount, 0)
+        return stock
+
+    def star_take(self, name, before, after, cost):
+        """
+        Args:
+            name (str): CharacterKit cn
+            before (StarState): The runes before 一键赐予
+            after (StarState): and after it
+            cost (int): 尤尼 its confirm said
+        """
+        given = runes_open(name, before) - runes_open(name, after)
+        for rune, n in given.items():
+            self.star_given['common_item', rune.item] += n
+            for ref in rune.cost:
+                self.star_given[item_key(ref)] += ref[2] * n
+        uni = sum(rune.uni * n for rune, n in given.items())
+        logger.attr('StarGiven', f'{", ".join(rune.cn for rune in given.elements()) or "nothing"}: {uni} 尤尼')
+        if uni != cost:
+            logger.warning(f'The runes given to {name} cost {uni} 尤尼 by the game data, {cost} on the page')
+
     def star_name(self, row, plan):
         """
         Who stands at a row, for a step that cannot be undone. A name of no character is the avatar only where the plan
@@ -200,13 +281,14 @@ class GrowStar(PlannerScan):
             uni_reserve (int): 尤尼 kept
         """
         bill = dict(bill_star(CharacterState(name=name, level=level, exp=0, star=state), level, one_rank=True))
-        stock = dict(plan.stock) if plan is not None else {}
-        for currency, amount in (particle_amounts(self.config) or {}).items():
-            stock['currency', currency] = amount
+        stock = self.star_stock(plan)
         parts = []
         for item, amount in bill.items():
             have = stock.get(item)
-            above = f' beside the reserve of {uni_reserve}' if item == UNI and uni_reserve else ''
+            above = ''
+            if item == UNI and have is not None:
+                above = ' or more' if plan.stock[UNI] + uni_reserve >= UNI_ABBREVIATED else ''
+                above += f' beside the reserve of {uni_reserve}' if uni_reserve else ''
             parts.append(f'{item_text(item)} {amount}' + (
                 f' (owned {have}{above}, left {have - amount})' if have is not None else ' (owned: not known)'))
         logger.attr('StarRankCost', f'{name} at {state.rank}: ' + (', '.join(parts) or 'nothing'))
@@ -250,9 +332,22 @@ class GrowStar(PlannerScan):
                 break
             self.star_plan_sync(plan, name, state.rank)
             self.star_rank_cost(name, state, level, plan, uni_reserve)
-            self.star_one_key(row, uni_reserve)
-            if not self.appear(STAR_RANK_UP):
-                logger.info(f'{name} stays at 临阶度 {state.rank}: a rune, its level or 尤尼 is short')
+            spent = self.star_one_key(row, uni_reserve)
+            ready = self.appear(STAR_RANK_UP)
+            if spent:
+                # 临阶 takes the place of 一键赐予 only with all five given
+                after = StarState(rank=state.rank, slotted=(True,) * 5) if ready else self.star_state(name)
+                if after is None or after.rank != state.rank:
+                    logger.warning(f'星赐 of {name} not read after 一键赐予')
+                    break
+                self.star_take(name, state, after, spent)
+                state = after
+            if not ready:
+                short = rank_short(name, state, level, self.star_stock(plan))
+                if spent is None:
+                    short.insert(0, f'尤尼 for its runes beside the reserve of {uni_reserve}')
+                logger.info(f'{name} stays at 临阶度 {state.rank}, short of: ' + (
+                    ', '.join(short) or 'nothing known, its 临阶 is not on the page'))
                 break
             blocked = rank_blocked(plan, name, state.rank)
             if not blocked and not boss and rank_materials(name, state.rank):

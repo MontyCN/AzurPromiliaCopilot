@@ -1,3 +1,4 @@
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -8,12 +9,14 @@ from alasio.base.timer import Timer
 from alasio.testing.screenshot import image
 
 from assets.story.asset import STORY_OPTION
-from tasks.kiboduel.keywords import DuelArea, DuelStage
+from module.exception import GameStuckError, NeedPlayerError
+from module.ui.draggable_list import DragList
+from tasks.kiboduel.keywords import DuelArea, DuelQuestStage, DuelStage
 from tasks.kiboduel.kiboduel import KiboDuel
-from tasks.kiboduel.master import MASTER_AFTER_DUEL, OCR_JOURNAL_LIST, master_of, master_row, quest_names, \
-    quests_listed
+from tasks.kiboduel.master import MASTER_AFTER_DUEL, MASTER_NAME_ROW, master_of, master_row, quest_names
 from tasks.kiboduel.record import DuelRecord
 from tasks.story.keywords import Quest
+from tasks.story.side_journal import JOURNAL_AREA, OCR_JOURNAL_LIST, TrackedNote, quests_listed, rows_moved
 
 TERARA = master_of(DuelArea.find(103))
 BOX = (850, 340, 1000, 365)
@@ -36,6 +39,9 @@ LEVEL_9 = [(s.cn, True) for s in DuelStage.instances.values() if s.kind == 'regi
 class FakeFile:
     def __init__(self):
         self.data = {}
+
+    def exists(self):
+        return bool(self.data)
 
     def load(self):
         return self.data
@@ -75,21 +81,71 @@ class TestRow:
         assert master_row([*others, ('强者对决', (1, 2, 3, 4))], TERARA) == ('talk', (1, 2, 3, 4))
 
 
+    def test_row_by_name(self):
+        # Live 12-23: 奇波对决·忒拉拉 and 乌尔 after the first talk
+        assert master_row([('奇波对决·忒拉拉', BOX), ('乌尔', BOX)], TERARA) == ('duel', BOX)
+        assert master_row([('キボファイト・テララ', BOX)], TERARA) == ('duel', BOX)
+        # The text of a step tells more, wherever it stands
+        rows = [('奇波对决·忒拉拉', BOX), ('强者对决', (1, 2, 3, 4))]
+        assert master_row(rows, TERARA) == ('talk', (1, 2, 3, 4))
+        assert master_row(rows, TERARA, won=True) == ('talk', (1, 2, 3, 4))
+        assert master_row(rows[:1], TERARA, won=True) is None
+
+    def test_row_of_everyone(self):
+        # No duelist of the world and no other master has the row of a master, but 村长 with three duels of his own
+        masters = [m for m in (master_of(a) for a in DuelArea.instances.values() if a.quest) if m]
+        assert len(masters) == 9 and all(len(m.named) == 2 for m in masters)
+        names = {(s.cn, s.jp) for cls in (DuelStage, DuelQuestStage) for s in cls.instances.values()}
+        for master in masters:
+            for row in (0, 1):
+                texts = [MASTER_NAME_ROW[row].format(pair[row]) for pair in names]
+                assert [t for t in texts if master_row([(t, BOX)], master)] == [master.named[row]]
+        assert {m.named[0]: m.levels for m in masters if m.levels} == {'奇波对决·村长': (40, 50, 70)}
+        # The level tells his own duel from them
+        assert all(DuelQuestStage.find(m.stage).recommend_level not in m.levels for m in masters)
+
+    @image('kiboduel/prep_ready.webp')
+    def test_level(self, main: KiboDuel):
+        # A trial of 20
+        assert main.master_other_stage(replace(TERARA, levels=(20, 50)))
+        assert not main.master_other_stage(replace(TERARA, levels=(40, 50))) and not main.master_other_stage(TERARA)
+
+
 class Visit(KiboDuel):
     """
     A visit to the master without a device: the rows he shows one after the other, the results of the duels, the quest
     log at each look
     """
-    config = device = None
+    config = None
+    other_stage = False
+    device = SimpleNamespace(stuck_record_clear=lambda: None, click_record_clear=lambda: None)
 
-    def __init__(self, rows, results=(), reached=True, pages=(), log=(LISTED, GONE), left=None, over=()):
+    def __init__(self, rows, results=(), reached=True, pages=(), log=(LISTED, GONE), left=None, over=(),
+                 tracked='米蒂的成人礼', listed=True):
         self.over, self.skips = over, []
+        self.tracked, self.tracks, self.listed = tracked, [], listed
+        self.note_file = FakeFile()
         self.rows, self.results, self.is_reached = list(rows), list(results), reached
         self.pages, self.log, self.left = dict(pages), list(log), dict(left or {})
         self.calls, self.walks, self.waits = [], [], []
 
-    def master_journal(self):
+    def journal_read(self, find=()):
         return self.log.pop(0)
+
+    def journal_tracked(self):
+        return self.tracked
+
+    def track_note(self):
+        return TrackedNote(self.note_file)
+
+    def track(self, names):
+        # `listed`: what becomes of it, an error is raised
+        self.tracks.append(names)
+        if isinstance(self.listed, Exception):
+            raise self.listed
+        if self.listed:
+            self.tracked = names if isinstance(names, str) else names[0]
+        return self.listed
 
     def world_goto(self, plane, position, threshold=1, height=None):
         self.walks.append(position)
@@ -112,6 +168,9 @@ class Visit(KiboDuel):
             self.rows.pop(0)
         return page
 
+    def master_other_stage(self, master):
+        return self.other_stage
+
     def duel_start(self):
         return True
 
@@ -127,10 +186,17 @@ class Visit(KiboDuel):
 
 
 class TestVisit:
+    def test_another_duel_in_his_row(self):
+        main, record = Visit(['duel', 'talk']), DuelRecord(FakeFile())
+        main.other_stage = True
+        assert main.duel_master(TERARA, record) == (False, 0)
+        assert record.left[TERARA.stage][1] == 'stage' and record.away(TERARA.stage)
+        assert TERARA.stage not in main.calls and main.tracked == '米蒂的成人礼'
+
     def test_whole_quest(self):
         main = Visit(['talk', 'duel', 'talk'], ['victory'])
         assert main.duel_master(TERARA, DuelRecord(FakeFile())) == (True, 1)
-        assert main.calls == ['talk', 'duel', 3001, 'talk', 'main']
+        assert main.calls == ['talk', 'duel', 3001, 'talk', 'main', 'main']
         # A talk has to follow the won duel: a longer look for its row
         assert main.waits == [5, 5, MASTER_AFTER_DUEL, 5]
 
@@ -159,12 +225,12 @@ class TestVisit:
     def test_lost(self):
         main = Visit(['duel', 'talk'], ['defeat'])
         assert main.duel_master(TERARA, DuelRecord(FakeFile())) == (False, 1)
-        assert main.calls == ['duel', 3001, 'exit', 'main']
+        assert main.calls == ['duel', 3001, 'exit', 'main', 'main']
 
     def test_stuck_talk(self):
         main = Visit(['talk'], pages={'talk': ''})
         assert main.duel_master(TERARA, DuelRecord(FakeFile())) == (False, 0)
-        assert main.calls == ['talk', 'main']
+        assert main.calls == ['talk', 'main', 'main']
 
     @pytest.mark.parametrize('log, reason', [
         (['家园扩建·一', '家园'], 'unstarted'), ([], 'unstarted'), ([*LISTED, '奇波对决地区等级'], 'other')])
@@ -227,14 +293,90 @@ class TestVisit:
     @pytest.mark.parametrize('reason', ['choice', 'unknown'])
     def test_left_to_the_player(self, monkeypatch, look, reason):
         # The page is not touched on the way back to the world HUD: the game starts again
-        restarts = []
         monkeypatch.setattr('tasks.kiboduel.kiboduel.Login', lambda config, device: SimpleNamespace(
-            app_restart=lambda: restarts.append(1)))
+            app_restart=lambda: main.calls.append('restart')))
         record = DuelRecord(FakeFile())
         main = Visit(['talk', 'duel', 'talk'], ['victory'], left={look: reason})
         assert not main.duel_master(TERARA, record)[0]
-        assert restarts == [1] and 'main' not in main.calls
+        # The quest log is opened after it, for the quest tracked before
+        assert main.calls[-2:] == ['restart', 'main'] and main.calls.count('main') == 1
+        assert main.tracked == '米蒂的成人礼'
         assert record.left[3001][1] == reason and record.away(3001) and record.absences == {}
+
+
+class TestTracked:
+    QUEST = '米蒂的成人礼'
+
+    def test_put_back(self):
+        main = Visit(['talk', 'duel', 'talk'], ['victory'])
+        noted = []
+        main.duel_start = lambda: noted.append(main.track_note()) or True
+        assert main.duel_master(TERARA, DuelRecord(FakeFile())) == (True, 1)
+        # Noted in the file for as long as it is changed
+        assert [(note.name, note.ours) for note in noted] == [(self.QUEST, [TERARA.names])]
+        assert main.track_note().name is None
+        assert main.tracks == [TERARA.names, self.QUEST] and main.tracked == self.QUEST
+        assert main.calls[-1] == 'main'
+
+    @pytest.mark.parametrize('error', [ValueError('own'), GameStuckError('stuck'), NeedPlayerError('player'),
+                                       KeyboardInterrupt()])
+    def test_after_an_error(self, error):
+        main = Visit(['talk'])
+
+        def tap(master, kind):
+            raise error
+        main.master_tap = tap
+        with pytest.raises(type(error)):
+            main.duel_master(TERARA, DuelRecord(FakeFile()))
+        if isinstance(error, ValueError):
+            assert main.tracked == self.QUEST and main.track_note().name is None
+        else:
+            # The page is left for the scheduler: nothing tapped, noted for the next run
+            assert main.tracks == [TERARA.names] and main.calls == [] and main.track_note().name == self.QUEST
+
+    def test_first_error_is_raised(self):
+        main = Visit(['talk'])
+
+        def tap(master, kind):
+            main.listed = GameStuckError('gone')
+            raise ValueError('own')
+        main.master_tap = tap
+        with pytest.raises(ValueError, match='own'):
+            main.duel_master(TERARA, DuelRecord(FakeFile()))
+        assert main.track_note().name == self.QUEST
+
+    def test_open_note_is_kept(self):
+        # Not put back after the visit before: no visit, the quest noted is not replaced by ours
+        main = Visit(['talk'], tracked='新芽山谷强者对决·一', listed=False)
+        main.track_note().add(self.QUEST, TERARA.names)
+        assert main.duel_master(TERARA, DuelRecord(FakeFile())) == (False, 0)
+        assert main.track_note().name == self.QUEST and main.walks == [] and main.tracks == [self.QUEST]
+        assert not main.track_begin('新芽山谷强者对决·一', TERARA.names) and main.track_note().name == self.QUEST
+
+    def test_not_readable(self):
+        # Nothing is changed that could not be put back
+        record = DuelRecord(FakeFile())
+        main = Visit(['talk'], tracked=None)
+        assert main.duel_master(TERARA, record) == (False, 0)
+        assert main.tracks == [] and main.walks == [] and main.track_note().name is None and record.absences == {}
+
+    def test_may_be_two(self):
+        record = DuelRecord(FakeFile())
+        main = Visit(['talk'], tracked='缘结一会—')
+        assert main.duel_master(TERARA, record) == (False, 0)
+        assert main.tracks == [] and main.walks == [] and main.track_note().name is None and main.calls == ['main']
+
+    def test_not_taken(self):
+        record = DuelRecord(FakeFile())
+        main = Visit(['talk'], listed=False)
+        assert main.duel_master(TERARA, record) == (False, 0)
+        assert main.walks == [] and main.track_note().name is None and record.absences == {}
+
+    def test_players_own_choice(self):
+        # Tracked by the player already: nothing to change or put back
+        main = Visit(['talk', 'duel', 'talk'], ['victory'], tracked='新芽山谷强者对决·一')
+        assert main.duel_master(TERARA, DuelRecord(FakeFile())) == (True, 1)
+        assert main.tracks == []
 
 
 class TestSkipped:
@@ -432,32 +574,123 @@ class TestLog:
         rows[1::2] = ['新芽山谷'] * 12
         # A glide over more than a screen
         assert self.journal(monkeypatch, rows, step=12) is None
-        # A swipe that does not take
+        # A drag that does not take
         assert set(self.journal(monkeypatch, rows, lost=(3,))) == set(rows)
         # A list longer than what is read, one that does not come in, a tab that says it is empty
         assert self.journal(monkeypatch, [str(n) for n in range(200)]) is None
         assert self.journal(monkeypatch, []) is None
         assert self.journal(monkeypatch, [], empty='暂无该类型的任务') == []
 
+    def test_no_drag_too_many(self, monkeypatch):
+        rows = [f'{kind} {n}' for n in range(12) for kind in ('quest', 'map')]
+        rows[6], rows[14] = '宝石之争', '传承意志'
+        drags = []
+        # The quest shows on the first screen, or on the way to the end; the pin tells the top
+        assert self.journal(monkeypatch, rows, find=('宝石之争',), drags=drags) == rows[:10] and not drags
+        lines = self.journal(monkeypatch, rows, find=('传承意志',), pinned=True, drags=drags)
+        assert '传承意志' in lines and len(drags) == 2
+        # On the way up, from the end of the list
+        assert '宝石之争' in self.journal(monkeypatch, rows, at=14, find=('宝石之争',))
+        drags.clear()
+        assert set(self.journal(monkeypatch, rows, pinned=True, drags=drags)) == set(rows)
+        # 4 to the end, one more and a slow one, away from it and back to it
+        assert len(drags) == 8
+
+    @pytest.mark.parametrize('pinned', [True, False])
+    @pytest.mark.parametrize('lines', [2, 8, 10])
+    def test_one_screen(self, monkeypatch, lines, pinned):
+        # It never moves: known from the room under the last row, else after drags both ways
+        rows = [f'{kind} {n}' for n in range(5) for kind in ('quest', 'map')][:lines]
+        drags = []
+        assert self.journal(monkeypatch, rows, pinned=pinned, drags=drags) == rows
+        assert len(drags) == (2 if lines < 10 else 10)
+
+    @pytest.mark.parametrize('first', range(1, 10))
+    def test_wrong_end(self, monkeypatch, first):
+        # The game takes no drag for a while, the list goes on: no answer without those rows
+        rows = [f'{kind} {n}' for n in range(24) for kind in ('quest', 'map')]
+        for count in range(1, 12):
+            lost = range(first, first + count)
+            lines = self.journal(monkeypatch, rows, step=8, pinned=True, lost=lost)
+            assert lines is None or set(lines) == set(rows) or first == 1 and count >= 10 and lines == rows[:10]
+            assert count > 5 or lines is not None
+
+    @pytest.mark.parametrize('late', [1, 2, 3, 5, 9])
+    @pytest.mark.parametrize('only', [None, 1, 2, 5, 7, 8])
+    def test_drag_shows_late(self, monkeypatch, late, only):
+        # Live 12-23: the list stood still for two looks after the finger, a second drag went past a screen
+        rows = [f'{kind} {n}' for n in range(24) for kind in ('quest', 'map')]
+        lines = self.journal(monkeypatch, rows, step=8, pinned=True, late=late, only=only)
+        assert lines is None or set(lines) == set(rows)
+        # Later than is waited for in every drag: no answer is fine, a wrong one is not
+        assert lines is not None or only is None and late > 2
+
+    def test_rows_moved(self):
+        rows = [('宝石之争', (85, 85, 200, 105)), ('新芽山谷', (85, 106, 200, 126)),
+                ('传承意志', (85, 147, 200, 167)), ('新芽山谷', (85, 168, 200, 188))]
+        on = [(text, (box[0], box[1] - 61, box[2], box[3] - 61)) for text, box in rows]
+        assert rows_moved(rows, rows) == 0 and rows_moved(rows, on) == 61 and rows_moved(on, rows) == -61
+        # The last row alone, one name misread, a map alone is on many rows
+        assert rows_moved(rows, on[2:]) == 61
+        assert rows_moved(rows, [('室石之争', on[0][1]), *on[1:]]) == 61
+        assert rows_moved(rows, on[3:]) is None and rows_moved(rows, []) is None
+
     @staticmethod
-    def journal(monkeypatch, rows, at=0, step=4, lost=(), empty=''):
-        """A list that shows 10 lines, a swipe moves it by `step`, swipes number `lost` do not"""
-        state = SimpleNamespace(at=at, swipes=0)
+    def journal(monkeypatch, rows, at=0, step=4, lost=(), empty='', find=(), pinned=False, drags=None,
+                late=0, only=None):
+        """
+        A list that shows 10 lines, a drag moves it by `step`, drags number `lost` do not. It shows `late` looks after
+        the drag, with `only` for the drag of that number
+        """
+        state = SimpleNamespace(at=at, drags=0, coming=[])
         main = Screens(monkeypatch, ['log'])
         main.ui_ensure = lambda page: None
+        main.match_multi = lambda button, search='full': [SimpleNamespace(area=(54, 97, 70, 118))] if pinned else []
+        loop = main.loop
+        x1, y1, x2, y2 = JOURNAL_AREA
+        line = (y2 - y1) // 10
+        content = np.random.default_rng(1).integers(0, 255, (max(len(rows), 10), 2, 2, 3), np.uint8)
+        content = content.repeat(line // 2, 1).repeat(148, 2).reshape(-1, 296, 3)
 
-        def swipe(start, end, **kwargs):
-            state.swipes += 1
-            if state.swipes not in lost:
+        def moved(move):
+            state.at = max(min(state.at + move, len(rows) - 10), 0)
+            image = np.full((720, 1280, 3), 99, np.uint8)
+            image[y1:y1 + 10 * line, x1:x1 + 296] = content[state.at * line:(state.at + 10) * line]
+            main.device.image = image
+
+        def looks(timeout=None, **kwargs):
+            seconds = getattr(timeout, 'limit', timeout)
+            for _ in loop(timeout=seconds):
+                state.coming = [(left - 1, move) for left, move in state.coming]
+                for move in [move for left, move in state.coming if left < 0]:
+                    moved(move)
+                state.coming = [c for c in state.coming if c[0] >= 0]
+                yield
+
+        def drag(start, end, **kwargs):
+            state.drags += 1
+            if drags is not None:
+                drags.append(start)
+            if state.drags not in lost:
                 move = step if end[1] < start[1] else -step
-                state.at = max(min(state.at + move, len(rows) - 10), 0)
-        main.device.swipe = swipe
-        monkeypatch.setattr('tasks.kiboduel.master.QUEST_TAB', SimpleNamespace(set=lambda state, main: True))
-        monkeypatch.setattr('tasks.kiboduel.master.OCR_JOURNAL_LIST', SimpleNamespace(
-            detect_and_ocr=lambda image: [SimpleNamespace(ocr_text=t) for t in rows[state.at:state.at + 10]]))
-        monkeypatch.setattr('tasks.kiboduel.master.OCR_JOURNAL_EMPTY', SimpleNamespace(
+                if abs(end[1] - start[1]) < 0.5 * (y2 - y1):
+                    # The one away from an end
+                    move //= 2
+                if late and only in (None, state.drags):
+                    state.coming.append((late, move))
+                else:
+                    moved(move)
+        moved(0)
+        main.loop, main.device.drag, main.device.click_record_pop = looks, drag, lambda b: 0
+        monkeypatch.setattr(DragList, 'slow', Timer(1800))
+        monkeypatch.setattr('tasks.story.side_journal.QUEST_TAB', SimpleNamespace(set=lambda state, main: True))
+        monkeypatch.setattr('tasks.story.side_journal.OCR_JOURNAL_LIST', SimpleNamespace(
+            detect_and_ocr=lambda image: [
+                SimpleNamespace(ocr_text=t, box=(x1, y1 + n * line, x2, y1 + (n + 1) * line))
+                for n, t in enumerate(rows[state.at:state.at + 10])]))
+        monkeypatch.setattr('tasks.story.side_journal.OCR_JOURNAL_EMPTY', SimpleNamespace(
             ocr_single_line=lambda image: empty))
-        return main.master_journal()
+        return main.journal_read(find)
 
 
 class TestChoice:
@@ -519,6 +752,21 @@ class TestNext:
         assert record.quests == [] and main.duel_master_next(looked, record) is None
         now = record.left[LAST.stage][0]
         assert record.away(LAST.stage, now + 6 * 86400) and not record.away(LAST.stage, now + 7 * 86400)
+
+    @pytest.mark.parametrize('log, named', [(GONE, False), (['奇波对决中心的挑战'], True), (None, True)])
+    def test_last_level_without_a_master(self, log, named):
+        # 弗利斯 Ⅸ, a course the player goes through: named until the log does not have it any more
+        gate = DuelArea.find(209)
+        rows = [(s.cn, True) for s in DuelStage.instances.values()
+                if s.kind == 'region' and (s.area, s.tier) == (gate.area, gate.level)]
+        record = DuelRecord(FakeFile())
+        main = Visit([], log=(log,))
+        main.duel_final_look([(9, rows)], record)
+        main.duel_blocked_report([(9, rows)], record)
+        assert record.quests == ([gate.quest_cn] if named else [])
+        # The log is left alone for a week, the fake has no second one
+        if not named:
+            main.duel_final_look([(9, rows)], record)
 
     def test_waits_like_a_duelist(self):
         record = DuelRecord(FakeFile())

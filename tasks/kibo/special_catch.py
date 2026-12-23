@@ -33,7 +33,7 @@ from module.ocr.ocr import Ocr
 from tasks.combat.enemy import enemy_bars
 from tasks.combat.field import FIGHT_LOCKON
 from tasks.explore.minigames.camp_labels import read_labels
-from tasks.kibo.catch import AIM_GAIN, AIM_GAIN_Y, AIM_ON, CROSSHAIR, wild_fly_sweep
+from tasks.kibo.catch import AIM_GAIN, AIM_GAIN_Y, AIM_ON, CROSSHAIR, AimStopped, wild_fly_sweep
 from tasks.kibo.farm import SHINY_THROWS
 from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.keywords.rare_spot import RARE_SPOTS
@@ -636,7 +636,6 @@ class SpecialKiboCatch(KiboCatch):
             in: star-link mode, the throw button not held
             out: star-link mode, the card thrown or the aim cancelled
         """
-        hold = self.aim_hold()
         self.aim_last = self.aim_error = None
         self.aim_rate = 0.
         self.aim_how = ''
@@ -645,12 +644,14 @@ class SpecialKiboCatch(KiboCatch):
         self.aim_offset = (0, 0)
         self._special_word = None
         thrown = False
+        stopped = None
         blind = unlocked = 0
+        hold = self.aim_hold()
+        if hold is None:
+            return False
         try:
             for _ in self.loop(timeout=AIM_SECONDS):
-                if self.is_in_main():
-                    logger.info('Knocked out of star-link mode')
-                    break
+                self.aim_check()
                 target = self.special_target(self._special_word)
                 if target is None:
                     self._special_word = None
@@ -668,7 +669,7 @@ class SpecialKiboCatch(KiboCatch):
                 ex, ey = body[0] - CROSSHAIR[0], body[1] - CROSSHAIR[1]
                 if abs(ex) <= AIM_NEAR[0] and abs(ey) <= AIM_NEAR[1]:
                     # The word took up to a second to read
-                    self.device.screenshot()
+                    self.aim_screenshot()
                     if self.is_target_locked():
                         self.aim_how = f'special {sign}'
                         self.aim_rate = self.starlink_rate()
@@ -687,10 +688,14 @@ class SpecialKiboCatch(KiboCatch):
                         continue
                 x, y = hold.offset
                 hold.move((x + round(ex / AIM_GAIN * 0.8), y + round(ey / AIM_GAIN_Y * 0.8)), wait=180)
+        except AimStopped as e:
+            stopped = e
         finally:
             if thrown:
                 hold.release_moving(steps=SPECIAL_RELEASE_STEPS)
                 self.special_frame('throw')
+            elif stopped is not None:
+                self.aim_stop(hold, stopped)
             else:
                 self.aim_cancel(hold)
         if thrown:

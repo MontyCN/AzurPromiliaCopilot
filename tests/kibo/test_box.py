@@ -2,15 +2,21 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from alasio.base.image.imfile import image_load
+from alasio.testing.screenshot import image
 
+from module.base.lang import set_game_lang
 from module.config.config import Config
 from module.config.config_file import ConfigFile
+from tasks.base.page import page_kibo
+from tasks.base.ui import UI
 from tasks.kibo import box as box_module
 from tasks.kibo.box import KiboBox, species_named
 from tasks.kibo.box_inspector import KIBO_BOX_NEXT, KIBO_BOX_PREV, KiboBoxInspector
 from tasks.kibo.box_record import BoxRecord
 from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.release import needed_families
+from tests.home.test_sale import collection
 from tests.kibo.test_box_inspector import BoxSim, SimBox, plain
 from tests.sim import SimDevice
 
@@ -26,16 +32,15 @@ class HouseSim(BoxSim):
         self.houses = {n: {slot: list(p) for slot, p in rows.items()} for n, rows in houses.items()}
         self.scores = {}
         self.locks = []
-        self.confirmed = 0
         for module in ('tasks.kibo.box_inspector.', 'tasks.kibo.box.'):
             monkeypatch.setattr(module + 'box_occupied_slots', lambda img: sorted(self.kibo))
             monkeypatch.setattr(module + 'kibo_slot_is_locked', lambda img, r, c: (self.house, r, c) in self.locks)
             monkeypatch.setattr(module + 'kibo_slot_score', lambda img, r, c: self.score(r, c))
             monkeypatch.setattr(module + 'kibo_slot_has_crown', lambda img, r, c: False)
-            monkeypatch.setattr(module + 'kibo_slot_has_pill', lambda img, r, c: (r, c) in self.pills)
-            monkeypatch.setattr(module + 'kibo_slot_release_status', lambda img, r, c: self.pills.get((r, c), ''))
         monkeypatch.setattr('tasks.kibo.box_inspector.kibo_panel_score',
                             lambda img: self.score(*self.shown) if self.shown else 0)
+        monkeypatch.setattr('tasks.kibo.box_inspector.release_page_scores',
+                            lambda img: sorted(self.score(*slot) for slot in self.picked))
 
     @property
     def kibo(self):
@@ -65,10 +70,6 @@ class Box(SimBox, KiboBox):
         self.device.locks.append((self.device.house, *self.device.selected))
         return True
 
-    def handle_popup_confirm(self, interval=2):
-        self.device.confirmed += 1
-        return super().handle_popup_confirm(interval)
-
     def ui_ensure(self, page):
         pass
 
@@ -80,8 +81,6 @@ class Box(SimBox, KiboBox):
 def make(clock, monkeypatch, tmp_path):
     def go(houses, families=(), **settings):
         device = HouseSim(clock, houses, monkeypatch)
-        monkeypatch.setattr('tasks.kibo.box_inspector.OCR_RELEASE_DIALOG', SimpleNamespace(
-            detect_and_ocr=lambda image: [SimpleNamespace(ocr_text=device.dialog_text)]))
         config = Config('template')
         monkeypatch.setattr(type(config), 'task_delay', lambda self, **kw: None, raising=False)
         monkeypatch.setattr(BoxRecord, 'for_config',
@@ -151,10 +150,11 @@ class TestStrategy:
         main.box_safe_release = lambda *a, **kw: pytest.fail('released')
         for _ in range(3):
             main.run()
-        assert count(main) == 5 and main.device.confirmed == 0
+        assert count(main) == 5 and main.device.confirm_taps == 0
 
     def test_the_first_run_of_new_settings_only_lists(self, make):
         main = make({1: row(5)}, ReleaseMode='always', ReleasePerRun=2)
+        main.releases = True
         main.run()
         assert count(main) == 5
         main.run()
@@ -172,6 +172,14 @@ class TestStrategy:
         main.run()
         assert count(main) == 1, 'one of the species stays'
         assert len(BoxRecord.for_config(main.config).gone) == 4
+
+    def test_nothing_goes_until_it_is_proven(self, make):
+        main = make({1: row(5), 2: row(5)}, ReleaseMode='always')
+        for _ in range(3):
+            main.run()
+        # the page 放生确认 was seen and left by 取消
+        assert main.device.confirm_taps and count(main) == 10
+        assert not BoxRecord.for_config(main.config).gone and not main.device.stray
 
     def test_the_old_switch_becomes_a_preview(self, make):
         main = make({1: row(5)}, AutoRelease=True)
@@ -196,6 +204,7 @@ class TestStrategy:
     @pytest.mark.parametrize('pill', ['出战中', '编队中', '骑乘中', '家园中', '特殊', '?'])
     def test_a_pill_keeps_the_kibo(self, make, pill):
         main = make({1: row(3)}, ReleaseMode='always')
+        main.releases = True
         main.device.pills = {(0, 0): pill, (0, 1): pill}
         for _ in range(3):
             main.run()
@@ -210,6 +219,7 @@ class TestStrategy:
     def test_needed_species_and_no_plan(self, make):
         for families in ([WOLF], None):
             main = make({1: row(4)}, families=families, ReleaseMode='always')
+            main.releases = True
             for _ in range(3):
                 main.run()
             assert count(main) == 4
@@ -377,3 +387,51 @@ def test_a_run_without_a_count_keeps_the_record(make):
     main.config.task_delay = lambda **kwargs: delays.append(kwargs)
     main.run()
     assert len(BoxRecord.for_config(main.config).houses[1]) == 2 and delays[0]['minute']
+
+
+@pytest.fixture
+def jp():
+    set_game_lang('jp')
+    yield
+    set_game_lang('cn')
+
+
+@image('kibo/jp_box.webp')
+def test_a_number_of_another_screen_is_no_box(main: UI, jp):
+    inspector = KiboBoxInspector(main.config, main.device)
+    assert inspector.box_index() == 1
+    for file in ('base/jp_loading_sky.webp', 'kibo/jp_loading_kibo.webp', 'base/menu.webp'):
+        main.device.image = image_load(collection(file))
+        assert inspector.box_index() is None, file
+
+
+class SlowPage(SimDevice):
+    """奇波小屋 behind a loading screen of `seconds`"""
+    screenshot_cost = 1.5
+
+    def __init__(self, clock, seconds):
+        self.until = clock.now + seconds
+        self.loading, self.page = (image_load(collection(f)) for f in ('base/jp_loading_sky.webp', 'kibo/jp_box.webp'))
+        super().__init__(clock)
+
+    def render(self):
+        return self.loading if self.clock.now < self.until else self.page
+
+
+def test_a_page_that_loads_for_long_is_waited_for(clock, jp):
+    device = SlowPage(clock, 45)
+    main = UI(Config('template'), device=device)
+    device.screenshot()
+    assert main.ui_get_current_page() is page_kibo
+    device.until = clock.now + 45
+    device.screenshot()
+    main.ui_goto(page_kibo)
+    assert not device.keys and not device.clicks
+
+
+def test_an_empty_count_is_made_again(make):
+    main = make({1: row(2)})
+    counts = [{}, {1: 2}]
+    main.box_fill_scan = lambda: counts.pop(0)
+    main.run()
+    assert len(BoxRecord.for_config(main.config).houses[1]) == 2 and not counts

@@ -1,10 +1,12 @@
 from dataclasses import replace
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from alasio.base.image.imfile import image_load
 from alasio.testing.screenshot import image
 
+from assets.kibo.box.asset import BOX_DIALOG_CHECK, RELEASE_MODE_CHECK, RELEASE_PAGE_CANCEL, RELEASE_PAGE_CHECK
+from module.base.button import get_button
 from module.base.lang import set_game_lang
 from module.config.config import Config
 from tasks.base.ui import UI
@@ -14,7 +16,6 @@ from tasks.kibo.box_inspector import (
     KIBO_GRID_ROWS,
     KIBO_LOCK_BUTTON,
     KIBO_RELEASE_BUTTON,
-    KIBO_RELEASE_CANCEL,
     KIBO_RELEASE_CONFIRM,
     UNKNOWN_PILL,
     KiboBoxInspector,
@@ -38,9 +39,10 @@ from tasks.kibo.box_inspector import (
     kibo_slot_release_status,
     kibo_slot_score,
     kibo_stat_grade,
-    release_dialog_plain,
+    release_page_scores,
 )
 from tasks.kibo.box_rules import BoxReleasePolicy, KiboRecord, evaluate_kibo
+from tests.home.test_sale import collection
 from tests.sim import SimDevice
 
 
@@ -158,37 +160,23 @@ def test_a_player_name_is_no_species():
                      '異彩のモルフォーレ70': (True, True), '莲尾狐': (True, False)}
 
 
-def test_only_the_plain_question_is_confirmed():
-    assert release_dialog_plain('放生确认 是否确认放生如下奇波？ 取消 确认')
-    assert release_dialog_plain('お別れ確認このキボとお別れしてもよろしいですか？')
-    for text in (
-        '注意！其中包括高等级奇波，是否确认放生如下奇波？',
-        '注意！其中包括已上阵奇波，是否确认放生如下奇波？',
-        '该奇波为特殊个体，是否要选择放生？',
-        '该奇波为闪光异色奇波，是否要选择放生？',
-        '该奇波已锁定，是否要解除锁定并选择放生？',
-        '出撃中のキボが含まれています。このキボとお別れしてもよろしいですか？',
-        'このキボは輝く異彩キボです。本当にお別れしてもよろしいですか？',
-        '',
-    ):
-        assert not release_dialog_plain(text), text
-
-
 class BoxSim(SimDevice):
     """
     One box: `kibo` {slot: panels}, a panel is what one read of the slot gives, the last one stays. The panel follows
-    a tap after `lag` screenshots.
+    a tap after `lag` screenshots, the pages of the 放生 mode after `slow` seconds.
     """
 
-    def __init__(self, clock, kibo, lag=0, asks=(), dialog=None, monkeypatch=None):
+    def __init__(self, clock, kibo, lag=0, asks=(), slow=0., monkeypatch=None):
         self.kibo = {slot: list(panels) for slot, panels in kibo.items()}
         self.lag = lag
         self.asks = asks
-        self.dialog_text = dialog or '是否确认放生如下奇波？'
+        self.slow, self.queue = slow, []
         self.selected, self.shown, self.wait = None, None, 0
         self.release, self.picked, self.dialog, self.pills = False, [], None, {}
-        # 放生 opens something that is not the question
-        self.silent, self.confirm_taps = False, 0
+        # The page 放生确认 never opens, or shows other scores
+        self.silent, self.page_scores, self.confirm_taps = False, None, 0
+        # Taps that hit what lies at the same place on another state: 快速选择, 喂食
+        self.stray = []
         # The letters of the panel are not to be seen
         self.faded = False
         self.reads = []
@@ -206,6 +194,12 @@ class BoxSim(SimDevice):
         monkeypatch.setattr(base + 'kibo_read_inspector', self.read)
         monkeypatch.setattr(base + 'box_occupied_slots', lambda img: sorted(self.kibo))
         monkeypatch.setattr(base + 'kibo_slot_is_locked', lambda img, r, c: False)
+        monkeypatch.setattr(base + 'kibo_slot_has_pill', lambda img, r, c: (r, c) in self.pills)
+        monkeypatch.setattr(base + 'release_page_scores', lambda img: sorted(
+            1000 + 10 * r + c for r, c in self.picked) if self.page_scores is None else self.page_scores)
+
+    def after(self, **state):
+        self.queue.append((self.clock.now + self.slow, state))
 
     def read(self, image, slot_index=0, row=None, col=None):
         assert self.shown == (row, col), 'the panel of another kibo was read'
@@ -215,6 +209,9 @@ class BoxSim(SimDevice):
         return replace(rec, slot_index=slot_index)
 
     def render(self):
+        while self.queue and self.queue[0][0] <= self.clock.now:
+            for key, value in self.queue.pop(0)[1].items():
+                setattr(self, key, value)
         if self.wait:
             self.wait -= 1
         else:
@@ -225,37 +222,58 @@ class BoxSim(SimDevice):
         name = getattr(button, 'name', '')
         slot = next((s for s in self.kibo if kibo_slot_button(*s).name == name), None)
         if name == KIBO_RELEASE_BUTTON.name:
-            self.release = True
-        elif name == KIBO_RELEASE_CANCEL.name:
-            self.release, self.picked = False, []
+            if self.release:
+                self.stray.append('quick')
+            self.after(release=True)
+        elif name == 'RELEASE_MODE_CHECK':
+            if not self.release:
+                self.stray.append('feed')
+            self.after(release=False, picked=[])
+        elif name == 'RELEASE_PAGE_CANCEL':
+            assert self.dialog == 'release'
+            self.after(dialog=None)
         elif name == KIBO_RELEASE_CONFIRM.name:
             self.confirm_taps += 1
             if not self.silent:
-                self.dialog = 'release'
+                self.after(dialog='release')
         elif slot and self.release:
             if slot in self.asks:
                 self.dialog = 'ask'
             else:
-                self.picked.append(slot)
+                self.after(picked=[*self.picked, slot])
+                self.selected, self.wait = slot, self.lag
         elif slot:
             self.selected, self.wait = slot, self.lag
+        else:
+            raise AssertionError(f'{button} tapped')
 
 
 class SimBox(KiboBoxInspector):
     """The dialogs of the simulated box"""
 
+    # As if a release was proven: the page is confirmed
+    releases = False
+
     def appear(self, button, *args, **kwargs):
-        assert button.name == 'POPUP_CONFIRM'
-        return self.device.dialog is not None
+        device = self.device
+        return {'POPUP_CONFIRM': device.dialog == 'ask', 'RELEASE_PAGE_CHECK': device.dialog == 'release',
+                'BOX_DIALOG_CHECK': device.dialog == 'release',
+                'RELEASE_MODE_CHECK': device.release and not device.dialog}[button.name]
 
-    def handle_reward(self, interval=2):
+    def ui_page_appear(self, page, interval=0):
+        return not self.device.dialog
+
+    def dialog_text(self):
+        return '该奇波为特殊个体，是否要选择放生？'
+
+    def box_release_confirm(self, scores):
+        assert not super().box_release_confirm(scores)
+        if self.releases and self.device.dialog == 'release':
+            for slot in self.device.picked:
+                self.device.kibo.pop(slot)
+            self.device.picked, self.device.dialog = [], None
+            return True
         return False
-
-    def handle_popup_confirm(self, interval=2):
-        for slot in self.device.picked:
-            self.device.kibo.pop(slot)
-        self.device.picked, self.device.dialog = [], None
-        return True
 
     def handle_popup_cancel(self, interval=2):
         self.device.dialog = None
@@ -272,8 +290,6 @@ def plain(**changes):
 def box(clock, monkeypatch):
     def make(kibo, **kwargs):
         device = BoxSim(clock, kibo, monkeypatch=monkeypatch, **kwargs)
-        monkeypatch.setattr('tasks.kibo.box_inspector.OCR_RELEASE_DIALOG', SimpleNamespace(
-            detect_and_ocr=lambda image: [SimpleNamespace(ocr_text=device.dialog_text)]))
         main = SimBox(Config('template'), device=device)
         main.device.screenshot()
         return main
@@ -299,44 +315,86 @@ class TestInspect:
 
 
 class TestRelease:
-    def release(self, main, slots, **kwargs):
-        cands = [(r, c, main.box_inspect_slot(r, c)) for r, c in slots]
-        return main.box_safe_release(cands, **{'dry_run': False, **kwargs})
+    ROW = {(0, 0): [plain()], (0, 1): [plain()], (0, 2): [plain()]}
 
-    def test_release_and_dry_run(self, box):
-        main = box({(0, 0): [plain()], (0, 1): [plain()], (0, 2): [plain()]})
+    def release(self, main, slots, **kwargs):
+        cands = [(r, c, main.box_inspect_slot(r, c), 1000 + 10 * r + c) for r, c in slots]
+        gone = main.box_safe_release(cands, **{'dry_run': False, **kwargs})
+        assert not main.device.release and not main.device.picked and not main.device.dialog
+        assert not main.device.stray
+        return gone
+
+    @pytest.mark.parametrize('slow', [0., 1.5, 6.])
+    def test_the_page_is_compared_and_cancelled(self, box, slow):
+        main = box(self.ROW, slow=slow)
         assert self.release(main, [(0, 0), (0, 1)], dry_run=True) == 0
-        assert len(main.device.kibo) == 3 and not main.device.release
+        assert main.device.confirm_taps == 0
+        assert self.release(main, [(0, 0), (0, 1)]) == 0
+        assert main.device.confirm_taps == 1 and len(main.device.kibo) == 3
+
+    @pytest.mark.parametrize('slow', [0., 6.])
+    def test_what_is_gone_is_counted(self, box, slow):
+        main = box(self.ROW, slow=slow)
+        main.releases = True
         assert self.release(main, [(0, 0), (0, 1)]) == 2
-        assert list(main.device.kibo) == [(0, 2)] and not main.device.release
+        assert list(main.device.kibo) == [(0, 2)]
+
+    @pytest.mark.parametrize('scores', [[], [1000], [1000, 1002], [1000, 1000, 1001]])
+    def test_a_page_that_differs(self, box, scores, monkeypatch):
+        main = box(self.ROW)
+        main.device.page_scores = scores
+        lines = []
+        monkeypatch.setattr('tasks.kibo.box_inspector.logger.warning', lines.append)
+        assert self.release(main, [(0, 0), (0, 1)]) == 0
+        assert '不符' in lines[-1]
 
     def test_a_second_read_that_differs_keeps_the_kibo(self, box):
         main = box({(0, 0): [plain(), plain(genes=['勇敢·普通', '全能'])], (0, 1): [plain()]})
+        main.releases = True
         assert self.release(main, [(0, 0), (0, 1)]) == 1
         assert list(main.device.kibo) == [(0, 0)]
+
+    def test_another_score_keeps_the_kibo(self, box):
+        main = box(self.ROW)
+        cands = [(0, 0, main.box_inspect_slot(0, 0), 999)]
+        assert not main.box_safe_release(cands, dry_run=False) and not main.device.confirm_taps
+
+    @pytest.mark.parametrize('change', [
+        {'level': 3}, {'species_name': '菜鸡'}, {'genes': ['全能']}, {'stats': {'hp': 'S'}}])
+    def test_another_kibo_on_the_panel_cancels_all(self, box, change):
+        # read twice as planned, another one once it is selected
+        main = box({(0, 0): [plain()], (0, 1): [plain(), plain(), plain(**change)]})
+        main.releases = True
+        assert self.release(main, [(0, 0), (0, 1)]) == 0
+        assert len(main.device.kibo) == 2 and not main.device.confirm_taps
 
     def test_pill_and_question_of_the_game_keep_the_kibo(self, box):
         main = box({(0, 0): [plain()], (0, 1): [plain()], (0, 2): [plain()]}, asks=[(0, 1)])
         main.device.pills = {(0, 0): UNKNOWN_PILL}
+        main.releases = True
         assert self.release(main, [(0, 0), (0, 1), (0, 2)]) == 1
         assert sorted(main.device.kibo) == [(0, 0), (0, 1)]
-
-    def test_a_warning_cancels_the_release(self, box):
-        main = box({(0, 0): [plain()]}, dialog='注意！其中包括高等级奇波，是否确认放生如下奇波？')
-        assert self.release(main, [(0, 0)]) == 0
-        assert main.device.kibo and not main.device.release and main.device.dialog is None
 
     def test_a_panel_whose_letters_never_show_is_read_all_the_same(self, box):
         main = box({(0, 0): [plain()]})
         main.device.faded = True
         assert main.box_inspect_slot(0, 0).species_name == '迅狼'
 
-    def test_the_bar_is_tapped_once_when_no_question_shows(self, box):
-        # the page 放生确认 has a 确认 that releases at once: nothing may be tapped on it blindly
+    def test_the_bar_is_tapped_once_when_no_page_shows(self, box):
         main = box({(0, 0): [plain()]})
         main.device.silent = True
         assert self.release(main, [(0, 0)]) == 0
         assert main.device.confirm_taps == 1 and main.device.kibo
+
+    def test_a_mode_that_stays_is_left_through_the_main_screen(self, box):
+        main = box({(0, 0): [plain()]})
+        main.device.release = True
+        main.device.on_click = lambda button: None
+        way = []
+        main.ui_goto_main = lambda: way.append('main')
+        main.ui_ensure = way.append
+        main.box_release_close()
+        assert len(main.device.clicks) == 1 and way[0] == 'main' and len(way) == 2
 
 
 class TestFrames:
@@ -441,3 +499,42 @@ class TestReleaseModeJP:
     @image('kibo/jp_box.webp')
     def test_no_count_outside_release_mode(self, main: UI):
         assert kibo_read_release_count(main.device.image) is None
+
+    @image('kibo/jp_release_mode.webp')
+    def test_the_states_are_told_apart(self, main: UI):
+        states = {
+            'kibo/jp_box.webp': (), 'kibo_grow/box_mutation.webp': (),
+            'kibo/jp_release_mode.webp': ('mode',), 'kibo/jp_release_selected.webp': ('mode',),
+            'kibo/jp_release_quick.webp': ('card',), 'kibo/jp_release_confirm.webp': ('card', 'page')}
+        buttons = {'mode': RELEASE_MODE_CHECK, 'card': BOX_DIALOG_CHECK, 'page': RELEASE_PAGE_CHECK}
+        for file, state in states.items():
+            main.device.image = image_load(collection(file))
+            assert tuple(k for k in ('mode', 'card', 'page') if main.appear(buttons[k])) == state, file
+        assert main.appear(RELEASE_PAGE_CANCEL)
+
+    @image('kibo/jp_release_confirm.webp')
+    def test_scores_of_the_page(self, main: UI):
+        assert release_page_scores(main.device.image) == [3915]
+
+    @image('kibo/jp_release_selected.webp')
+    def test_the_kibo_selected_is_on_the_panel(self, main: UI):
+        set_game_lang('jp')
+        try:
+            image = main.device.image
+            assert kibo_read_release_count(image) == 1 and kibo_slot_is_selected(image, 3, 3)
+            assert kibo_panel_score(image) == kibo_slot_score(image, 3, 3) == 3915
+            record = kibo_read_inspector(image, row=3, col=3)
+            assert record.level == 1 and record.species_id and not record.unread
+        finally:
+            set_game_lang('cn')
+
+    def test_a_tap_that_comes_too_late_hits_nothing(self):
+        def apart(a, b):
+            return a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+
+        quick, confirm, reset = (520, 650, 708, 688), (912, 618, 1161, 659), (781, 650, 827, 690)
+        bar = (847, 640, 1175, 688)
+        assert apart(KIBO_RELEASE_BUTTON.area, quick)
+        assert apart(KIBO_RELEASE_CONFIRM.area, confirm)
+        cancel = get_button(RELEASE_PAGE_CANCEL).button
+        assert all(apart(cancel, other) for other in (confirm, reset, bar))

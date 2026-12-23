@@ -216,6 +216,12 @@ class TestEnter:
         monkeypatch.setattr(sim, 'turn_delay', lambda config, more: done.append(more))
         return done, records
 
+    @image('event/sim/jp_sim_hub_60001.webp')
+    def test_no_event_running(self, main: EventSim, monkeypatch):
+        done, _ = self.play(main, monkeypatch, [], 0)
+        main.run()
+        assert done == ['main', False]
+
     @pytest.mark.parametrize('events', [[60001, 60002], [60002, 60001]])
     @pytest.mark.parametrize('wrong', [60001, 60002])
     @image('event/sim/jp_sim_hub_60001.webp')

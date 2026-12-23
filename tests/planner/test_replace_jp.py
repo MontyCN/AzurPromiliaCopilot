@@ -9,6 +9,7 @@ from assets.planner.asset import (
 from module.base.lang import set_game_lang
 from module.ocr.ocr import Ocr
 from tasks.base.ui import UI
+from tasks.grow.gear import star_cost_uni
 from tasks.planner.scan import STAR_RUNES, STAR_TABLE_ORDER, parse_star_state
 
 
@@ -71,6 +72,8 @@ class TestGearJP:
 
     @image('planner/jp_star_confirm.webp')
     def test_star_confirm_dialog(self, main: UI):
+        # 40, 80, 40 particles and 8,000 尤尼
+        assert star_cost_uni(main.device.image) == 8000
         assert main.appear(STAR_CONFIRM_CHECK) is True
         assert main.appear(STAR_CONFIRM) is True
         assert main.appear(STAR_CANCEL) is True

@@ -324,14 +324,20 @@ class TestLivePopups:
         assert main.appear(STAR_CONFIRM) and main.appear(STAR_CANCEL)
         # The first frame only stores the read, the second confirms when they agree
         assert main.handle_star_confirm(uni_reserve=100000) is None
-        assert main.handle_star_confirm(uni_reserve=100000) == 879618
+        assert main.handle_star_confirm(uni_reserve=100000) == 2000
         assert str(main.device.clicks[-1]) == 'STAR_CONFIRM'
 
     @image('grow/star_confirm.webp')
     def test_star_confirm_reserve(self, main: Grow):
-        main.handle_star_confirm(uni_reserve=875000)
-        assert main.handle_star_confirm(uni_reserve=875000) == 0
+        # 879,618 owned, 2,000 to pay
+        main.handle_star_confirm(uni_reserve=877619)
+        assert main.handle_star_confirm(uni_reserve=877619) == 0
         assert str(main.device.clicks[-1]) == 'STAR_CANCEL'
+
+    @image('grow/star_confirm.webp')
+    def test_star_confirm_reserve_exact(self, main: Grow):
+        main.handle_star_confirm(uni_reserve=877618)
+        assert main.handle_star_confirm(uni_reserve=877618) == 2000
 
     @image('grow/star_result.webp')
     def test_star_result(self, main: Grow):

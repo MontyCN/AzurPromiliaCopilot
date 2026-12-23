@@ -9,7 +9,7 @@ from alasio.base.timer import getnow
 from module import turns
 from module.config.config import Config
 from module.main import Scheduler
-from module.turns import SLICE_MINUTES, Turn, TurnRecord, other_task_due, sort_turns, turn_delay
+from module.turns import OPEN_ENDED, SLICE_MINUTES, Turn, TurnRecord, other_task_due, sort_turns, turn_delay
 
 
 class FakeConfig:
@@ -141,6 +141,36 @@ def test_a_day_of_four_tasks(share):
     assert max(first.values()) <= 120
     for task in ('Gather', 'Chest', 'ParticleFarm'):
         assert total['WorldExplore'] / total[task] == pytest.approx(share, rel=0.25)
+
+
+def test_a_day_with_every_open_ended_task():
+    """养成活动 plays 60 min a slice, 支线 30: nobody waits for the whole day"""
+    minutes = dict.fromkeys(OPEN_ENDED, 30) | {'WorldExplore': 36, 'Chest': 38, 'EventSim': 60}
+    config = FakeConfig(mode='farm')
+    record = TurnRecord(config)
+    total = dict.fromkeys(minutes, 0)
+    first = {}
+    clock = 0
+    while clock < 20 * 60:
+        task = names(sort_turns(config, items(*minutes)))[0]
+        first.setdefault(task, clock)
+        clock += minutes[task]
+        total[task] += minutes[task]
+        record.add(task, minutes[task] * 60)
+    # The main story waits for all others by design
+    assert set(first) == set(OPEN_ENDED) - {'StoryQuest'}
+    assert max(first.values()) <= 330
+    shares = [total[task] for task in first if task != 'WorldExplore']
+    assert max(shares) <= 2 * min(shares)
+
+
+def test_every_task_has_a_place():
+    """A task that is not in scheduler_priority never runs, without a word"""
+    mod = Config('template').mod
+    scheduled = {task for task, ref in mod.task_index_data().items()
+                 if (group := getattr(ref, 'group', {}).get('Scheduler')) is not None and group.task == task}
+    placed = {task for task, _ in mod.iter_task_scheduler_group()}
+    assert scheduled == placed and set(OPEN_ENDED) < placed
 
 
 class TestHelpers:

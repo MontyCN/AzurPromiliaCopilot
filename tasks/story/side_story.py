@@ -29,6 +29,7 @@ from tasks.story.keywords import Quest
 from tasks.story.marker import tracker_image
 from tasks.story.objective import form_name, step_objectives
 from tasks.story.parking import STEP_TRIES
+from tasks.story.side_journal import SideJournal
 from tasks.story.side_quests import SIDE_QUEST_TYPE, get_side_quest_graph
 from tasks.story.story import StoryQuest, StoryScene
 from tasks.story.tracker import (
@@ -247,7 +248,7 @@ def sort_side_candidates(quests):
     return sorted(quests, key=key)
 
 
-class SideQuest(StoryQuest):
+class SideQuest(SideJournal, StoryQuest):
     """
     Advance side quests 长路余音 (type 2) one by one, skipping any quest that hits a blocker today.
 
@@ -705,6 +706,7 @@ class SideQuest(StoryQuest):
                         logger.info(f'Side quest done: {quest.cn} ({quest.id})')
                         skip_store.clear_tries(quest)
                         run.quests.append(quest.cn)
+                        self.track_finished((quest.cn, quest.jp))
                 left = []
                 candidates = [
                     q for q in accepted
@@ -725,6 +727,7 @@ class SideQuest(StoryQuest):
                 # The runs that began with it did not come back to say so
                 continue
 
+            self.track_player((quest.cn, quest.jp))
             skip_store.add_try(quest)
             try:
                 outcome = self.side_run_quest(quest, deadline, skip_store, run)
@@ -764,7 +767,10 @@ class SideQuest(StoryQuest):
     @alasio_task('SideQuest')
     def run(self):
         deadline = TurnLimit(self.config, self.config.SideQuest.TimeLimit * 60).start()
-        run = self.side_run(deadline)
+        with self.track_hold() as hold:
+            run = self.side_run(deadline)
+            # A scene that did not end is left by a restart only
+            hold.leave = run.end == 'scene'
         if run.end == 'scene' and not self.is_in_main():
             self.config.task_call('RestartGame')
         else:

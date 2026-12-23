@@ -24,6 +24,13 @@ class DuelArea(Keyword):
 
 
 @dataclass(repr=False, eq=False)
+class DuelQuestStage(Keyword):
+    """A kibo duel of a side quest (kibo_duel rows 3001 and on), cn/jp is the name of the one to beat"""
+
+    recommend_level: int
+
+
+@dataclass(repr=False, eq=False)
 class DuelStage(Keyword):
     """
     A kibo duel against a duelist of the world (kibo_duel row), cn/jp is the duelist's name.

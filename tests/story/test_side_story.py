@@ -9,7 +9,7 @@ from alasio.testing.screenshot import image
 from module.base.lang import set_game_lang
 from module.config.config import Config
 from module.exception import GameStuckError, OtherDeviceError
-from tasks.story import side_story, story
+from tasks.story import side_journal, side_story, story
 from tasks.story.keywords import Quest, QuestTarget
 from tasks.story.marker import quest_marker
 from tasks.story.parking import STEP_TRIES
@@ -19,13 +19,16 @@ from tasks.story.tracker import QuestState, TimeWindow, TrackerEntry
 from tests.sim import SimDevice
 
 ECHO, WAVES = Quest.find(203004), Quest.find(203008)
+# Tracked by the player before the run
+PLAYER = '米蒂的成人礼'
 
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    """config/template.side_story.json of a test"""
+    """config/template.*.json of a test"""
     from module.config.config_file import ConfigFile
-    monkeypatch.setattr(side_story, 'ConfigFile', lambda config, name: ConfigFile(config, name, folder=str(tmp_path)))
+    for module in (side_story, side_journal):
+        monkeypatch.setattr(module, 'ConfigFile', lambda config, name: ConfigFile(config, name, folder=str(tmp_path)))
 
 
 @pytest.fixture
@@ -50,7 +53,10 @@ class Runner(SideQuest):
     """A journal and quests of a test. `outcomes`: quest id -> outcomes of side_run_quest, an exception is raised"""
 
     def __init__(self, journal, outcomes):
-        super().__init__(Config('template'), device=SimpleNamespace())
+        super().__init__(Config('template'), device=SimpleNamespace(
+            stuck_record_clear=lambda: None, click_record_clear=lambda: None))
+        # The side quest tracked in the game
+        self.tracked = PLAYER
         self.journal, self.outcomes, self.begun = list(journal), outcomes, []
         self.delays, self.calls = [], []
         # Whether the world HUD shows, and whether the rescue brings it back
@@ -61,6 +67,13 @@ class Runner(SideQuest):
 
     def journal_side_list(self, skip_first_screenshot=True):
         return list(self.journal)
+
+    def journal_tracked(self):
+        return self.tracked
+
+    def track(self, names):
+        self.tracked = names if isinstance(names, str) else names[0]
+        return True
 
     def ui_goto_main(self):
         pass
@@ -75,6 +88,7 @@ class Runner(SideQuest):
 
     def side_run_quest(self, quest, deadline, skip_store, run):
         self.begun.append(quest.id)
+        self.tracked = quest.cn
         outcome = self.outcomes[quest.id]
         outcome = outcome.pop(0) if isinstance(outcome, list) else outcome
         if isinstance(outcome, Exception):
@@ -108,6 +122,11 @@ class TestDay:
         main.run()
         assert main.delays == ['update']
         assert SideQuestSkipStore(main.config).tries == {}
+
+    def test_no_side_quest(self):
+        main = Runner([], {})
+        main.run()
+        assert main.delays == ['update'] and main.calls == []
 
     def test_unread_tracker_has_a_limit(self):
         main = Runner([ECHO], {ECHO.id: 'retry'})
@@ -199,6 +218,50 @@ class TestDay:
         main = Runner([ECHO], {ECHO.id: ['advanced', 'finished']})
         main.run()
         assert calls == [main.config]
+
+
+@pytest.mark.usefixtures('project')
+class TestTracked:
+    """The side quest the player tracks is tracked again after a run"""
+
+    @pytest.mark.parametrize('outcome', ['finished', 'skipped', 'time', 'retry'])
+    def test_put_back(self, outcome):
+        main = Runner([ECHO, WAVES], {ECHO.id: outcome, WAVES.id: outcome})
+        main.run()
+        assert main.begun and main.tracked == PLAYER and main.track_note().name is None
+
+    @pytest.mark.parametrize('error', [GameStuckError('test'), OtherDeviceError('test')])
+    def test_error(self, error):
+        # The page is left for the scheduler, the next run puts it back
+        main = Runner([ECHO], {ECHO.id: [error, 'skipped']})
+        with pytest.raises(type(error)):
+            main.run()
+        assert main.tracked == ECHO.cn and main.track_note().name == PLAYER
+        main.run()
+        assert main.tracked == PLAYER and main.track_note().name is None
+
+    def test_after_the_restart(self):
+        # Nothing is tapped on a scene that did not end
+        main = Runner([ECHO], {ECHO.id: 'scene'})
+        main.rescued = False
+        main.run()
+        assert main.tracked == ECHO.cn and main.track_note().name == PLAYER
+        main.hud = True
+        main.run()
+        assert main.tracked == PLAYER and main.track_note().name is None
+
+    def test_not_read(self):
+        # Read again after the first quest it would be a quest of the run
+        main = Runner([ECHO, WAVES], {ECHO.id: 'skipped', WAVES.id: 'skipped'})
+        main.tracked = None
+        main.run()
+        assert len(main.begun) == 2 and main.track_note().name is None
+
+    def test_nothing_to_do(self):
+        main = Runner([], {})
+        main.journal_tracked = None
+        main.run()
+        assert main.tracked == PLAYER
 
 
 @pytest.mark.usefixtures('project')

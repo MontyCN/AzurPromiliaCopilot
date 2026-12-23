@@ -5,9 +5,9 @@ A run counts the kibo of every house, looks through the houses that were not loo
 a run, all of them on a full 奇波小屋), locks what is worth keeping and reports the best kibo with house and slot. Slots
 that still show the score they had are not read again, so only the first round takes time.
 
-自动放生 is off by default. What may go is decided by tasks/kibo/release.py on the record of the whole 奇波小屋; here
-every kibo of the plan is read a second time, the status pills of the 放生 mode are looked at, and the first run with
-new settings only lists what would go.
+自动放生 releases nothing yet: a run stops at the page 放生确认 and leaves by 取消. It is off by default. What may go is
+decided by tasks/kibo/release.py on the record of the whole 奇波小屋; here every kibo of the plan is read a second time,
+the status pills of the 放生 mode are looked at, and the first run with new settings only lists what would go.
 """
 import re
 
@@ -17,8 +17,7 @@ from alasio.logger import logger
 from tasks.base.page import page_kibo
 from tasks.kibo.box_inspector import (
     PET_BOX_LIMIT, KiboBoxInspector, box_occupied_slots,
-    kibo_slot_has_crown, kibo_slot_has_pill, kibo_slot_is_locked, kibo_slot_release_status,
-    kibo_slot_score)
+    kibo_slot_has_crown, kibo_slot_is_locked, kibo_slot_score)
 from tasks.kibo.box_record import BoxKibo, BoxRecord
 from tasks.kibo.box_rules import BoxReleasePolicy, evaluate_kibo
 from tasks.kibo.keywords import KiboSpecies
@@ -173,9 +172,7 @@ class KiboBox(KiboBoxInspector):
         try:
             if not self.box_release_open():
                 return None
-            image = self.device.image
-            return {(row, col): kibo_slot_release_status(image, row, col) or '?' for row, col in
-                    box_occupied_slots(image) if kibo_slot_has_pill(image, row, col)}
+            return self.box_pills_read()
         finally:
             self.box_release_close()
 
@@ -230,7 +227,7 @@ class KiboBox(KiboBoxInspector):
             if cfg.ReleaseMode == OFF:
                 cfg.ReleaseMode = PREVIEW
             logger.warning('自动放生已改为策略：旧的开关是开着的，现在改成「只预览」。'
-                           '在你选择「快满时放生」或「每次都放生」之前，APC 不会放生任何奇波')
+                           '放生功能还没有开放，APC 不会放生任何奇波')
         policy = policy_of(self.config)
         if policy.mode == OFF:
             # Switched on again later, the first run lists again
@@ -271,7 +268,7 @@ class KiboBox(KiboBoxInspector):
         logger.info(f'共 {len(plan.go)} 只')
         if preview:
             if policy.mode != PREVIEW:
-                logger.warning('放生设置改动后的第一次运行只列出名单，没有放生；下次运行按此策略放生')
+                logger.warning('放生设置改动后的第一次运行只列出名单；之后的运行会核对游戏的放生确认页再取消，放生功能还没有开放')
                 cfg.ReleasePreviewed = policy.key()
             return 0
         return self.box_release_plan(plan.go, record)
@@ -288,7 +285,11 @@ class KiboBox(KiboBoxInspector):
             if not self.box_goto(house):
                 continue
             rows = [k for k in kibo if k.house == house]
-            total += self.box_safe_release([(k.row, k.col, k.kibo_record()) for k in rows], policy=rules, dry_run=False)
+            released = self.box_safe_release(
+                [(k.row, k.col, k.kibo_record(), k.score) for k in rows], policy=rules, dry_run=False)
+            if not released:
+                continue
+            total += released
             left = set(box_occupied_slots(self.device.image))
             gone = [k for k in rows if (k.row, k.col) not in left]
             for k in gone:
@@ -302,6 +303,10 @@ class KiboBox(KiboBoxInspector):
         cfg = self.config.KiboBox
         self.ui_ensure(page_kibo)
         fill = self.box_fill_scan()
+        if not fill:
+            # The page closed again, or its number did not come in time
+            self.ui_ensure(page_kibo)
+            fill = self.box_fill_scan()
         if not fill:
             # What is recorded of the boxes stays
             self.ui_goto_main()

@@ -727,8 +727,9 @@ class Dungeon(EventStageRun, MainQuest, CombatDifficulty, CombatTeam, StaminaPot
         if self.config.WeeklyRemnant.Value <= 0:
             return 0
         # Every boss costs the same
-        boss = WeeklyBoss.find('WeeklyBoss_1' if self.config.Weekly.Boss == 'auto' else self.config.Weekly.Boss)
-        difficulty = self.config.Weekly.Difficulty
+        boss = self.config.cross_get('Weekly', 'Weekly', 'Boss', default='auto')
+        boss = WeeklyBoss.find('WeeklyBoss_1' if boss == 'auto' else boss)
+        difficulty = self.config.cross_get('Weekly', 'Weekly', 'Difficulty', default='highest')
         # Weekly selects the highest unlocked stage up to the configured cap.
         # The unlocked bar is unavailable here. Reserve at most one claim.
         cap = len(DIFFICULTY_NAMES) if difficulty == 'highest' else DIFFICULTY_NAMES.index(difficulty) + 1
