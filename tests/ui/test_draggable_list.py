@@ -147,7 +147,7 @@ class TestSlow:
         main = module(device)
         main.device.screenshot()
         assert rows.drag(main)
-        assert len(device.drags) == 2 and rows.slow
+        assert len(device.drags) == 2 and rows.is_slow()
         # The finger starts somewhere else the second time
         assert device.drags[0] != device.drags[1]
         # Slow ones from here on, and one line about it
@@ -163,19 +163,54 @@ class TestSlow:
         assert len(device.drags) == 3 and device.slow
         assert self.said() == 1
 
+    def test_normal_again(self, clock, rows):
+        device = DeafList(clock, view=VIEW)
+        main = module(device)
+        assert rows.drag(main) and rows.is_slow()
+        clock.sleep(1700)
+        assert rows.is_slow()
+        # A loss of a slow drag counts from there on
+        device.lost = (len(device.drags),)
+        assert rows.drag(main)
+        clock.sleep(1700)
+        assert rows.is_slow()
+        clock.sleep(110)
+        device.offset = 0
+        device.drags.clear()
+        main.device.screenshot()
+        assert rows.drag(main)
+        assert len(device.drags) == 1 and not device.slow
+        assert self.said() == 1 and sum('normal drags again' in str(line) for line in self.lines) == 1
+
+    def test_picture_changed(self, clock, rows):
+        """A list at its end whose picture was loaded anew: a move for the caller, no sign of a slow device"""
+        device = LivelyList(clock, view=VIEW)
+        main = module(device)
+        main.device.screenshot()
+
+        def on_drag(p1, p2):
+            if len(device.drags) == 2:
+                device.content = np.random.default_rng(9).integers(0, 200, size=device.content.shape, dtype=np.uint8)
+
+        device.on_drag = on_drag
+        assert rows.drag(main)
+        assert len(device.drags) == 2 and rows.unseen == 1
+        assert not rows.is_slow() and self.said() == 0
+
     def test_two_slow_ones_lost(self, clock, rows):
         device = DeafList(clock, view=VIEW)
         main = module(device)
-        DragList.slow = True
+        DragList.slow.reset()
         device.lost = (0, 1)
         assert rows.drag(main)
         assert len(device.drags) == 3 and device.offset > 0
+        assert rows.unseen == 0
 
     def test_normal_drags_come_first(self, clock, rows):
         device = SimList(clock, view=VIEW)
         main = module(device)
         assert rows.drag(main)
-        assert len(device.drags) == 1 and not device.slow and not rows.slow
+        assert len(device.drags) == 1 and not device.slow and not rows.is_slow()
         assert self.said() == 0
 
     @pytest.mark.parametrize('forward', [True, False])
@@ -186,11 +221,11 @@ class TestSlow:
         main.device.screenshot()
         # One normal, one slow, that is its end: nothing is known of the device yet
         assert not rows.drag(main, forward=forward)
-        assert len(device.drags) == 2 and not rows.slow
+        assert len(device.drags) == 2 and not rows.is_slow()
         # There and back over the whole list
         assert rows.insight(main, find=lambda: None, forward=not forward) is None
         assert device.offset == (0 if forward else device.max_offset)
-        assert self.said() == 1 and DragList.slow
+        assert self.said() == 1 and rows.is_slow()
 
     @pytest.mark.parametrize('lost', range(12))
     def test_one_lost_anywhere(self, clock, rows, lost):
@@ -210,7 +245,7 @@ class TestSlow:
         main.device.screenshot()
         looks = []
         assert rows.insight(main, find=lambda: looks.append(1)) is None
-        assert len(device.drags) == 2 and len(looks) == 1 and not rows.slow
+        assert len(device.drags) == 2 and len(looks) == 1 and not rows.is_slow()
 
     @pytest.mark.parametrize('known', [False, True])
     @pytest.mark.parametrize('lost', [(), (0,)])
@@ -236,7 +271,8 @@ class TestSlow:
 
         device = LateList(clock, view=VIEW)
         device.lost = lost
-        DragList.slow = known
+        if known:
+            DragList.slow.reset()
         main = module(device)
         assert rows.drag(main)
         assert len(device.drags) == len(lost) + 1 and 0 < device.offset < 440
@@ -254,7 +290,7 @@ class TestSlow:
         device.offset = 0
         main.device.screenshot()
         assert rows.drag(main)
-        assert len(warnings) == 1
+        assert len(warnings) == 1 and rows.unseen == 1
 
     def test_move(self, clock, rows):
         device = DeafList(clock, view=VIEW, slop=0)

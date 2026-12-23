@@ -28,8 +28,10 @@ def activity_unread(monkeypatch):
 @pytest.fixture(autouse=True)
 def drag_list_speed(monkeypatch):
     """What a test taught DragList about its device is not for the next one"""
+    from alasio.base.timer import Timer
+
     from module.ui.draggable_list import DragList
-    monkeypatch.setattr(DragList, 'slow', False)
+    monkeypatch.setattr(DragList, 'slow', Timer(1800))
 
 
 class PlannerClock:

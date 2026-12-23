@@ -100,8 +100,9 @@ class DragList:
     """
     # A drag is a random 65 % to 85 % of the height (width) of the list, SRC draggable_list.py:24
     drag_vector = (0.65, 0.85)
-    # The game missed a normal drag and took the slow one. Of the device, so kept for all lists until the script ends
-    slow = False
+    # Runs since the game last missed a drag and took a slow one, every list is dragged slowly until its end. That
+    # takes 0.5 s more a drag, a missed one costs 1.8 s: worth it only while the host is busy
+    slow = Timer(1800)
 
     def __init__(self, name, area, direction='down', drag_vector=None, drag_area=None):
         """
@@ -132,6 +133,8 @@ class DragList:
         # Where the view is, in px from where the caller set it to 0 (the start of the list, when its page opens): every
         # drag is measured from then on. None if it is not known, a list whose place nobody asks for is not measured
         self.offset = None
+        # Moves since the script started after which the views shared nothing: for a scan that has to prove it saw all
+        self.unseen = 0
 
     @property
     def vertical(self):
@@ -194,6 +197,20 @@ class DragList:
         """
         return self._drag_or_slow(main, lambda: self.drag_points(forward)) is not None
 
+    @staticmethod
+    def is_slow():
+        """
+        Returns:
+            bool: If the game missed a drag in the last 30 min
+        """
+        if not DragList.slow.started():
+            return False
+        if DragList.slow.reached():
+            logger.info('No drag missed for 30 min, normal drags again')
+            DragList.slow.clear()
+            return False
+        return True
+
     def _drag_or_slow(self, main, points):
         """
         Args:
@@ -204,17 +221,21 @@ class DragList:
         Returns:
             int | None: As _drag()
         """
-        moved = self._drag(main, *points(), slow=DragList.slow)
+        slow = self.is_slow()
+        moved = self._drag(main, *points(), slow=slow)
         # Slow drags get lost too where normal ones do, 1 in 44: one more there
-        for _ in range(2 if DragList.slow else 1):
+        for _ in range(2 if slow else 1):
             if moved is not None:
                 break
             # One end of the list is one click in the record
             main.device.click_record_pop(f'{self.name}_DRAG')
+            unseen = self.unseen
             moved = self._drag(main, *points(), slow=True)
-            if moved is not None and not DragList.slow:
-                logger.info(f'{self} missed a drag and took a slow one, slow ones in every list from here on')
-                DragList.slow = True
+            # A picture that only changed is no move, it tells nothing of the device
+            if moved is not None and self.unseen == unseen:
+                if not slow:
+                    logger.info(f'{self} missed a drag and took a slow one, slow drags in all lists for 30 min')
+                DragList.slow.reset()
         return moved
 
     def _drag(self, main, p1, p2, slow=False):
@@ -242,6 +263,7 @@ class DragList:
             return None
         main.device.click_record_remove(name)
         if shift is None:
+            self.unseen += 1
             logger.warning(f'{self} moved, but the views share nothing: what is between them was not seen')
         if self.offset is None:
             logger.attr(self.name, 'moved')
