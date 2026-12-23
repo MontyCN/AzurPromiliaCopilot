@@ -868,6 +868,7 @@ def test_fly_motion_stall_time_allows_aerial_uturn_without_false_stuck():
     # Ground MotionModel keeps strict 1.6s stall detection (jumps at >1.6s when moved >= 0.5m retouch threshold)
     gnd_ctrl = GotoController(wp, end=False, camera=0.0, motion=MotionModel)
     assert gnd_ctrl.step((0.0, 0.0), 0.0).action == 'steer'
+    assert gnd_ctrl.step((0.55, 0.0), 0.9).action == 'steer'
     assert gnd_ctrl.step((0.55, 0.0), 1.8).action == 'jump'
 
 
