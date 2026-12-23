@@ -29,6 +29,7 @@ from module.ocr.ocr import Digit, Ocr
 from module.ui.draggable_list import DragList
 from tasks.home.keywords import HomeSeed, HomeShopGoods
 from tasks.home.scene import HomeScene
+from tasks.map.resource.const import CAMERA_FOCAL
 from tasks.shop.ui import PriceBarOcr, parse_limit
 
 
@@ -54,7 +55,7 @@ TALK_SHOP = '栗栗花小铺'
 # The camera stands SHOP_CAMERA metres behind the character, who is in the middle of the screen, and sees SHOP_FOCAL
 # pixels a metre at a metre; a plate as far away as the character is SHOP_PLATE_WIDTH wide.
 OCR_SHOP_PLATE = Ocr((0, 240, 1280, 560), name='OCR_SHOP_PLATE')
-SHOP_CAMERA, SHOP_FOCAL, SHOP_PLATE_WIDTH = 3.5, 623.5, 120
+SHOP_CAMERA, SHOP_FOCAL, SHOP_PLATE_WIDTH = 3.5, CAMERA_FOCAL, 120
 # A plate this close to the edge of the screen is cut
 SHOP_PLATE_CUT = 8
 # Steps towards her until her row shows, and what a second of walking makes

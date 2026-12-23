@@ -15,7 +15,8 @@ class TestMarker:
         assert marker.distance == 784
         assert marker.point == pytest.approx((445, 321), abs=4)
         assert marker.side == ''
-        assert -15 < marker.bearing < -9
+        # 17.4 degrees: 195 px at the focal length of the camera
+        assert -19 < marker.bearing < -15
 
     @image('story/marker_right.webp')
     def test_out_of_view(self, main: StoryQuest):
@@ -61,7 +62,8 @@ class TestMarker:
         assert marker.distance == 10
         assert marker.point == pytest.approx((273, 294), abs=4)
         assert marker.side == '', 'on screen, not held at an edge'
-        assert -25 < marker.bearing < -18
+        # 10 m off, she stands before the camera: 30 degrees for the camera, 45 for her
+        assert -48 < marker.bearing < -42
 
 
 def test_held_ellipse():
@@ -74,13 +76,18 @@ def test_held_ellipse():
     assert not QuestMarker(point=(445, 321), distance=784).held
     assert not QuestMarker(point=(404, 148), distance=300).held
     assert not QuestMarker(point=(700, 550), distance=3).held
+    # Held at the top, three views of 12-04 from one place at a target 95 right, 55 left and 20 degrees right of them
+    for point, bearing in (((957, 175.5), 50), ((369, 149.5), -41), ((753.5, 102), 16)):
+        marker = QuestMarker(point=point, distance=270)
+        assert marker.held, point
+        assert marker.bearing == pytest.approx(bearing, abs=3), point
     # 10 m behind, held low in the middle inside 弗利斯领主家 (live 12-04): behind, not ahead
     behind = QuestMarker(point=(566, 556), distance=10)
     assert behind.held and abs(behind.bearing) > 150
     # Near at a side edge while following an NPC (live 12-04): held, the bearing is its side
     near = QuestMarker(point=(1054, 314), distance=5)
     assert near.held and near.side == 'right' and near.bearing == pytest.approx(90, abs=5)
-    assert QuestMarker(point=(445, 321), distance=784).bearing == pytest.approx(-12, abs=2)
+    assert QuestMarker(point=(445, 321), distance=784).bearing == pytest.approx(-17.4, abs=2)
 
 
 class TestMinimapStar:

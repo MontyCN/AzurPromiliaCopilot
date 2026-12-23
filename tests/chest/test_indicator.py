@@ -1,7 +1,11 @@
+import math
+
+import pytest
 from alasio.testing.screenshot import image
 
 from module.base.base import ModuleBase
 from tasks.chest.indicator import chest_indicators
+from tasks.map.resource.resource import angle_diff
 
 
 class TestIndicator:
@@ -38,10 +42,27 @@ class TestIndicatorPosition:
         # Straight ahead, the camera to the north: 10 m north of the player
         ahead = indicator_position(ChestIndicator((640, 300), 10), (5., 5.), 0.)
         assert abs(ahead[0] - 5.) < 1e-6 and abs(ahead[1] - 15.) < 1e-6
-        # At the right edge of the screen, half the field of view to the right; the camera to the east
-        right = indicator_position(ChestIndicator((1280, 300), 10), (0., 0.), 90., fov=90.)
-        assert abs(right[0] - 7.07) < 0.01 and abs(right[1] + 7.07) < 0.01
+        # 240 px right of the middle, the camera 5 m behind her and to the east: 21 degrees for the camera, 31 for her
+        right = indicator_position(ChestIndicator((880, 300), 10), (0., 0.), 90.)
+        assert math.dist(right, (0., 0.)) == pytest.approx(10.)
+        assert math.degrees(math.atan2(*right)) == pytest.approx(90. + 31.4, abs=0.2)
         # Up or down arrows still give the bearing, side arrows and unreadable distances do not
         assert indicator_position(ChestIndicator((640, 30), 10, 'up'), (0., 0.), 0.) is not None
         assert indicator_position(ChestIndicator((20, 300), 10, 'left'), (0., 0.), 0.) is None
         assert indicator_position(ChestIndicator((640, 300), 0), (0., 0.), 0.) is None
+
+    @pytest.mark.parametrize('point, distance, real', [
+        ((752, 307), 32, 14), ((790, 296), 27, 14), ((814, 297), 27, 20), ((828, 288), 23, 21), ((858, 187), 23, 24),
+        ((866, 213), 39, 22)])
+    def test_in_view(self, point, distance, real):
+        # Chest (-429.5, -359.6) of the data, her place and view by the minimap (12-04): 6 to 11 degrees off before
+        from tasks.chest.indicator import ChestIndicator
+        assert ChestIndicator(point, distance).bearing == pytest.approx(real, abs=3)
+
+    @pytest.mark.parametrize('point, distance, side, real', [
+        ((904, 184), 19, 'right', 32), ((924, 194), 18, 'right', 37), ((944, 206), 16, 'right', 44),
+        ((1046, 319), 21, 'right', 88), ((438, 569), 27, '', -133), ((698, 595), 2, '', 172)])
+    def test_held(self, point, distance, side, real):
+        # Out of view, also where the arrow was not seen: the place on the ellipse, not the one on the screen
+        from tasks.chest.indicator import ChestIndicator
+        assert abs(angle_diff(ChestIndicator(point, distance, side).bearing, real)) < 20

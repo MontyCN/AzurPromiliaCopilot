@@ -28,6 +28,7 @@ from tasks.combat.field import FIELD_REFUSED
 from tasks.explore.minigames.camp_catch import (
     CATCH_FROM, CLOSE_ENOUGH, CLOSER, COMBAT, chest_state, read_guards, special_near)
 from tasks.explore.minigames.camp_labels import CONFIRMED, EMPTY, CampLabels
+from tasks.map.resource.const import CAMERA_FOCAL
 from tasks.map.resource.resource import bearing
 from tasks.map.world.world import DONE, FAILED, SKIP
 
@@ -64,14 +65,12 @@ RETURNS = 3
 RETURN_FROM = 45.
 # Seconds a clear special-kibo scan (census and big map) covers the following bouts
 SCAN_FRESH = 60.
-# Screen px per radian of the camera (tasks/kibo/kibo.py FOCAL_PX)
-FOCAL_PX = 623.5
 
 
 def tag_bearing(camera, tag):
     """World bearing of the kibo under a level tag (x, y, height): its body sits 1.5 tag heights right of the tag."""
     x, _, h = tag
-    return (camera + math.degrees(math.atan((x + 1.5 * h - 640) / FOCAL_PX))) % 360
+    return (camera + math.degrees(math.atan((x + 1.5 * h - 640) / CAMERA_FOCAL))) % 360
 
 
 def in_corridor(ui, spec, guard, plate):
@@ -82,7 +81,7 @@ def in_corridor(ui, spec, guard, plate):
     if (fix.position is None or fix.camera is None or not fix.local or fix.plane != spec.plane
             or fix.similarity < .68 or fix.inlier < .42 or math.dist(fix.position, guard[:2]) > SPAWN_M):
         return False
-    heading = (fix.camera + math.degrees(math.atan((plate.body[0] - 640) / FOCAL_PX))) % 360
+    heading = (fix.camera + math.degrees(math.atan((plate.body[0] - 640) / CAMERA_FOCAL))) % 360
     return ray_gap(fix.position, heading, guard) <= PATROL
 
 

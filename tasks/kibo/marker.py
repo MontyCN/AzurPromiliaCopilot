@@ -27,8 +27,8 @@ from alasio.logger import logger
 
 from module.base.imread import imread
 from module.ocr.ocr import Digit
-from tasks.chest.indicator import CAMERA_FOV, SCREEN_CENTRE_X
 from tasks.map.resource.const import MINIMAP_CENTER, MINIMAP_CENTER_OFFSET, MINIMAP_RADIUS
+from tasks.map.resource.resource import view_angle
 
 # UI/Icon/MapNode/tex_icon_mapnode_specialqibo.png, the big map's markers 9901-9905 use it too
 MARKER_ICON = 'assets/map/icons/d3f6505dda21b1ab.webp'
@@ -364,7 +364,7 @@ def marker_turn(marker):
     return math.copysign(min(max(math.degrees(math.atan2(abs(dx), abs(dy))), 20.), 70.), dx)
 
 
-def marker_bearing(marker, camera, fov=CAMERA_FOV):
+def marker_bearing(marker, camera):
     """
     Args:
         marker (SpecialMarker): On screen, or above it and turned to (marker_turn)
@@ -375,5 +375,4 @@ def marker_bearing(marker, camera, fov=CAMERA_FOV):
     """
     if marker.side:
         return (camera + marker_turn(marker)) % 360
-    focal = SCREEN_CENTRE_X / math.tan(math.radians(fov / 2))
-    return (camera + math.degrees(math.atan2(marker.point[0] - SCREEN_CENTRE_X, focal))) % 360
+    return (camera + view_angle(marker.point[0], marker.distance)) % 360

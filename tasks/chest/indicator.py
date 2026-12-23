@@ -13,14 +13,18 @@ import numpy as np
 
 from assets.chest.asset import CHEST_INDICATOR
 from module.ocr.ocr import Digit
+from tasks.map.resource.resource import view_angle
 
 # Distance text below the disc, from the disc centre
 DISTANCE_OFFSET = (-24, 13, 26, 31)
 # Green of the arrow beside the disc
 ARROW_SEARCH = 30
-# Horizontal field of view of the world camera, degrees [estimate, the bearing is checked by walking there]
-CAMERA_FOV = 70.
 SCREEN_CENTRE_X = 640
+# The ellipse the indicator of a chest out of view is held on, centre and half axes: 94 of 12-22 within 0.3 % of it.
+# Where it is on it tells the direction: 90 degrees at the right end, behind at the bottom
+HELD_CENTRE = (638, 364)
+HELD_AXES = (416, 234)
+HELD_FROM = 0.98
 
 
 @dataclass
@@ -31,6 +35,28 @@ class ChestIndicator:
     distance: int
     # Where the arrow points: 'left', 'right', 'up', 'down', '' if the chest is on screen
     side: str = ''
+
+    def _held(self):
+        (cx, cy), (a, b) = HELD_CENTRE, HELD_AXES
+        return (self.point[0] - cx) / a, (cy - self.point[1]) / b
+
+    @property
+    def held(self):
+        """
+        Returns:
+            bool: If the chest is out of view, with an arrow beside the indicator or not
+        """
+        return math.hypot(*self._held()) >= HELD_FROM
+
+    @property
+    def bearing(self):
+        """
+        Returns:
+            float: Degrees from the middle of the view to the chest, for the character, positive to the right
+        """
+        if self.held:
+            return math.degrees(math.atan2(*self._held()))
+        return view_angle(self.point[0], self.distance)
 
     def __str__(self):
         side = f', {self.side}' if self.side else ''
@@ -88,8 +114,7 @@ def chest_indicators(main):
     return out
 
 
-
-def indicator_position(indicator, position, camera, fov=CAMERA_FOV):
+def indicator_position(indicator, position, camera):
     """
     Where the chest of an indicator is: its distance along the bearing of the indicator on screen.
 
@@ -97,7 +122,6 @@ def indicator_position(indicator, position, camera, fov=CAMERA_FOV):
         indicator (ChestIndicator):
         position (tuple[float, float]): The player, world (x, z)
         camera (float): Bearing of the screen centre, degrees clockwise from north (z up)
-        fov (float): Horizontal field of view, degrees
 
     Returns:
         tuple[float, float] | None: World (x, z), None if the chest is off screen to the side or the distance is
@@ -105,7 +129,6 @@ def indicator_position(indicator, position, camera, fov=CAMERA_FOV):
     """
     if indicator.side in ('left', 'right') or not indicator.distance:
         return None
-    focal = SCREEN_CENTRE_X / math.tan(math.radians(fov / 2))
-    bearing = math.radians(camera) + math.atan2(indicator.point[0] - SCREEN_CENTRE_X, focal)
+    bearing = math.radians(camera + indicator.bearing)
     return (position[0] + indicator.distance * math.sin(bearing),
             position[1] + indicator.distance * math.cos(bearing))

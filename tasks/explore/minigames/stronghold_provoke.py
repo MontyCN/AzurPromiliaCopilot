@@ -25,6 +25,7 @@ from alasio.logger import logger
 from assets.base.popup.asset import POPUP_CONFIRM
 from tasks.combat.enemy import enemy_bars
 from tasks.combat.field import FIELD_REFUSED
+from tasks.map.resource.const import CAMERA_FOCAL
 from tasks.map.resource.resource import angle_diff, bearing
 from tasks.map.world.world import FAILED, SKIP
 
@@ -33,8 +34,6 @@ from tasks.map.world.world import FAILED, SKIP
 # lay at 331°, so a bearing to the spawn itself never matched. And metres to that spawn
 PATROL = 8.
 SPAWN_M = 20.
-# Screen px per radian of the camera, as for the kibo plates (tasks/kibo/kibo.py)
-FOCAL_PX = 623.5
 # Seconds to look for a target, and turns towards a spawn in that time
 LOOK_SECONDS = 9.
 TURNS = 2
@@ -47,7 +46,7 @@ SWEEP_SECONDS = 40.
 
 def bar_bearing(camera, bar):
     """World bearing of an enemy bar seen from a camera bearing."""
-    return (camera + math.degrees(math.atan((bar.center[0] - 640) / FOCAL_PX))) % 360
+    return (camera + math.degrees(math.atan((bar.center[0] - 640) / CAMERA_FOCAL))) % 360
 
 
 def ray_gap(here, heading, point):

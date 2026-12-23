@@ -11,6 +11,7 @@ covers [i, i+1) x [j, j+1).
     u, v = plane.world_to_image(-220.0, -611.9)
 """
 import json
+import math
 import os
 
 import cv2
@@ -20,6 +21,7 @@ from alasio.ext import env
 from alasio.ext.cache import cached_property
 
 from module.base.imread import imread
+from tasks.map.resource.const import CAMERA_BACK, CAMERA_FOCAL
 
 MAP_FOLDER = 'assets/map'
 
@@ -203,6 +205,23 @@ def bearing(source, target):
 
 def distance(source, target):
     return float(np.hypot(target[0] - source[0], target[1] - source[1]))
+
+
+def view_angle(x, metres=0., focal=CAMERA_FOCAL):
+    """
+    Args:
+        x (float): Screen x of something in view
+        metres (float): How far it is from the character, 0 if unknown or far
+        focal (float): Focal length of the camera, px
+
+    Returns:
+        float: Degrees it is to the right of the middle of the view, for the character: she stands CAMERA_BACK metres
+            before the camera
+    """
+    angle = math.atan2(x - 640, focal)
+    if metres:
+        angle += math.asin(min(max(CAMERA_BACK * math.sin(angle) / metres, -1.), 1.))
+    return math.degrees(angle)
 
 
 def angle_diff(a, b):

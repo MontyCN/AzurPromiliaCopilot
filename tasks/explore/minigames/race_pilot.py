@@ -38,14 +38,14 @@ from tasks.explore.minigames.race import _active, _score
 from tasks.explore.minigames.race_ascent import OCR_SEED_METRES
 from tasks.map.control.joystick import CONTACT_ACTION, FLY_DOWN_BUTTON, FLY_UP_BUTTON
 from tasks.map.control.waypoint import FlyMotion, GotoController
+from tasks.map.resource.const import CAMERA_FOCAL
 from tasks.map.resource.resource import angle_diff, bearing
 
 MARKER_SEARCH = (0, 60, 1280, 640)
 # A seed out of the view puts its marker on this ellipse, centre and half axes in px. Fitted on
 # 27 attempts: y=132 at the top, 600 at the bottom centre, 552 at x=894, x=225 and x=1047 at the sides.
 MARKER_EDGE = (640, 366, 418, 234)
-# Vertical focal length: 60 degrees over 720 px
-FOCAL = 623.5
+FOCAL = CAMERA_FOCAL
 # The flight camera: pitch down, degrees, and distance behind the rider, metres
 CAMERA_PITCH = 7.5
 CAMERA_BACK = 6.
