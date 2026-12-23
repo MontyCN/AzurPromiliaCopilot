@@ -5,10 +5,12 @@ from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
+from alasio.base.image.imfile import image_load
 
 from module.base import lang
 from module.base.server_day import SERVER_TZ
 from module.config.config import Config
+from tasks.base import account
 from tasks.event import shop as event
 from tasks.shop import memory as mod
 from tasks.shop import shiny
@@ -28,7 +30,7 @@ WEDNESDAY = datetime(2026, 12, 23, 8, tzinfo=SERVER_TZ)
 @pytest.fixture
 def day(monkeypatch, tmp_path):
     """The clock of the memory, its file, and no other setting of an account than the ones of a test"""
-    now = SimpleNamespace(time=WEDNESDAY, level=45, code='a', file={})
+    now = SimpleNamespace(time=WEDNESDAY, level=45, today=None, code='a', file={})
     at = SimpleNamespace(time=lambda: now.time.timestamp())
     monkeypatch.setattr(mod, 'time', at)
     monkeypatch.setattr(event, 'time', at)
@@ -38,6 +40,7 @@ def day(monkeypatch, tmp_path):
     monkeypatch.setattr(mod.ShopMemory, '_file', lambda self: SimpleNamespace(
         exists=lambda: bool(now.file), load=lambda: now.file, save=lambda data: now.file.update(data)))
     monkeypatch.setattr(shiny, 'known_player_level', lambda config, default=0: now.level or default)
+    monkeypatch.setattr(shiny, 'player_level_today', lambda config: now.level if now.today is None else now.today)
     monkeypatch.setattr(shiny, 'home_coin_guide', lambda config: now.guide)
     now.guide = True
     yield now
@@ -50,7 +53,9 @@ class PagedShop(Shop):
         goods (list[ShopGoods]): On the page
         left (dict[int, int]): Goods id to the purchases left, default the whole limit
     """
+    # Cards in a view, and how many of them a drag moves out of it
     ROWS = 8
+    STEP = 6
 
     def __init__(self, monkeypatch, goods, grid, left=None, balance=900000):
         super().__init__(Config('template'), device=SimpleNamespace(click=lambda *a, **k: None, image=None))
@@ -65,9 +70,17 @@ class PagedShop(Shop):
         monkeypatch.setattr(type(grid.drag), 'drag', lambda drag, main, forward=True: main.move(forward))
 
     def move(self, forward):
-        index = min(max(self.index + (1 if forward else -1), 0), (len(self.page()) - 1) // self.ROWS)
+        index = min(max(self.index + (1 if forward else -1), 0), self.view_of(len(self.page()) - 1))
         moved, self.index = index != self.index, index
         return moved
+
+    @classmethod
+    def view_of(cls, index):
+        """The first view that shows the card of this index"""
+        return max(-(-(index + 1 - cls.ROWS) // cls.STEP), 0)
+
+    def shop_scan_start(self, grid):
+        self.shiny_top = self.index == 0
 
     def page(self):
         # A permanent goods leaves the grid of 闪亮奇珍 once it is sold out
@@ -76,9 +89,9 @@ class PagedShop(Shop):
 
     def _read_cards(self, grid, candidates, wanted_names=None, skip_goods=None, read_unique_price=True):
         self.reads += 1
-        view = self.page()[self.index * self.ROWS:][:self.ROWS]
+        view = self.page()[self.index * self.STEP:][:self.ROWS]
         return [ShopCard(goods=g, button=None, left=self.left.get(g.id, g.limit), price=g.price,
-                         locked=g.id in self.locked)
+                         locked=g.id in self.locked, sold_out=self.left.get(g.id) == 0)
                 for g in view if wanted_names is None or g.cn in wanted_names], view
 
     def shop_settle(self, grid):
@@ -146,19 +159,124 @@ class TestShiny:
         assert main.reads_of(main.shiny_trade, CONF) > 0
         assert main.bought and set(main.bought) <= {g.id for g in weekly}
 
-    def test_sold_out_permanent_ones_are_not_waited_for(self, main, day):
-        for date in (23, 24, 28):
+    def test_everything_is_read_again_once_a_week(self, main, day):
+        for date in (23, 24):
             day.time = day.time.replace(day=date)
             full = main.reads_of(main.shiny_trade, CONF)
-        # the views up to the last weekly goods, and no way to the end for the ones that are gone
-        assert 0 < full <= 1 + max(i for i, g in enumerate(main.page()) if g in shiny.guide_shiny_goods()) // main.ROWS
+        ticket = ShopGoods.find(2030101)
+        assert ticket.id in day.file['shops']['shiny']['cn']['gone']
+        day.time = day.time.replace(day=28)
+        assert main.reads_of(main.shiny_trade, CONF) >= full
+        # still not there: one scan is enough this time
+        assert ticket.id in day.file['shops']['shiny']['cn']['gone']
+        assert main.reads_of(main.shiny_trade, CONF) == 0
+        # and if it was there all along, the next week finds it
+        main.left[ticket.id] = 2
+        day.time = day.time.replace(month=12, day=31)
+        assert main.reads_of(main.shiny_trade, CONF) == 0
+        day.time = datetime(2027, 1, 4, 8, tzinfo=SERVER_TZ)
+        main.shiny_trade(CONF)
+        assert main.bought == {ticket.id: 2}
+
+    @staticmethod
+    def zero(main, goods):
+        """The limit of a goods is misread as 0, 已售罄 is not on its card"""
+        def misread(*args, **kwargs):
+            cards, view = PagedShop._read_cards(main, *args, **kwargs)
+            for card in cards:
+                if card.goods == goods:
+                    card.left, card.sold_out = 0, False
+            return cards, view
+        main._read_cards = misread
+
+    @pytest.mark.parametrize('ident', [2030301, 2030409])
+    def test_zero_misread(self, main, day, ident):
+        # audit-code-b: the ticket for 30000 was read as sold out once, and never bought again. So was a weekly goods
+        goods = ShopGoods.find(ident)
+        main.left[goods.id] = 2
+        self.zero(main, goods)
+        for _ in range(2):
+            main.shiny_trade(CONF)
+        assert not main.bought
+        del main._read_cards
+        day.time = day.time.replace(day=24)
+        main.shiny_trade(CONF)
+        assert main.bought == {goods.id: 2}
+
+    def test_zero_on_two_days(self, main, day):
+        ticket = ShopGoods.find(2030301)
+        main.left[ticket.id] = 2
+        self.zero(main, ticket)
+        for date in (23, 24):
+            assert ticket.id not in day.file.get('shops', {}).get('shiny', {}).get('cn', {}).get('gone', ())
+            day.time = day.time.replace(day=date)
+            main.shiny_trade(CONF)
+        assert ticket.id in day.file['shops']['shiny']['cn']['gone']
+
+    def test_limit_not_read(self, main, day):
+        # Nothing read is nothing remembered
+        goods = ShopGoods.find(2030409)
+        main.left[goods.id] = -1
+        for date in (23, 24):
+            day.time = day.time.replace(day=date)
+            main.shiny_trade(CONF)
+            data = day.file['shops']['shiny']['cn']
+            assert str(goods.id) not in {*data['sold'], *data['missed']}
+
+    @pytest.mark.parametrize('fault', ['stuck', 'one missed', 'jump', 'top', 'end'])
+    def test_scan_that_proves_nothing(self, main, day, fault):
+        # audit-code-b: the drags of two runs were missed after the first view, 9 of 14 goods were never bought again
+        ticket = ShopGoods.find(2030101)
+        main.left[ticket.id] = 2
+        shown, move, start = main.page, main.move, main.shop_scan_start
+        main.page = lambda: [g for g in shown() if g != ticket]
+        calls = []
+
+        def faulty(forward):
+            if not forward:
+                return move(forward)
+            calls.append(forward)
+            if fault == 'stuck' or fault == 'one missed' and len(calls) == 3 or fault == 'end' and main.index > 8:
+                return False
+            if fault == 'jump' and main.index == 2:
+                move(forward)
+            return move(forward)
+        main.move = faulty
+        if fault == 'top':
+            main.shop_scan_start = lambda grid: setattr(main, 'shiny_top', False)
+        for date in (23, 24, 25):
+            calls.clear()
+            day.time = day.time.replace(day=date)
+            main.shiny_trade(CONF)
+            data = day.file['shops']['shiny']['cn']
+            assert not data['gone'] and not data['missed'] and not data['above']
+        main.page, main.move, main.shop_scan_start = shown, move, start
+        main.shiny_trade(CONF)
+        assert main.bought == {ticket.id: 2}
+
+    def test_old_level(self, main, day):
+        # audit-code-b: Grow is off, the file says 36, the account is 40 by now and the ticket for 150000 is on sale
+        day.level = 36
+        ticket = ShopGoods.find(2030401)
+        main.shiny_trade(CONF)
+        assert ticket.id in day.file['shops']['shiny']['cn']['above']
+        # read today: it is above the level, no scan for it
+        day.time = day.time.replace(day=24)
+        main.shiny_trade(CONF)
+        assert main.reads_of(main.shiny_trade, CONF) == 0
+        main.left[ticket.id], day.today = 2, 0
+        main.shiny_trade(CONF)
+        assert main.bought == {ticket.id: 2}
 
     @pytest.mark.parametrize('period, same, after', [
         ('daily', (23, 23), (24, 8)), ('weekly', (27, 23), (28, 4)), ('monthly', (31, 23), (32, 4))])
     def test_period(self, day, period, same, after):
         goods = next(g for g in SHINY if g.period == period)
+        if period == 'monthly':
+            # 01-01 is a Friday: the same week
+            day.time = day.time.replace(day=29)
         memory = mod.SoldOut(SimpleNamespace(is_template_config=False), 'shiny', level=45)
-        memory.learn({goods: ShopCard(goods=goods, button=None, left=0, price=-1)}, [], {goods.shop})
+        memory.learn({goods: ShopCard(goods=goods, button=None, left=0, price=-1, sold_out=True)}, [])
 
         def known(date, hour):
             day.time = (datetime(2027, 1, date - 31, hour, tzinfo=SERVER_TZ) if date > 31
@@ -175,7 +293,7 @@ class TestShiny:
         lang.set_game_lang('cn')
         assert main.reads_of(main.shiny_trade, CONF) == 0
 
-    @pytest.mark.parametrize('change', ['WeeklySpend', 'CoinReserve', 'Filter', 'guide', 'code', 'level'])
+    @pytest.mark.parametrize('change', ['WeeklySpend', 'CoinReserve', 'Filter', 'guide', 'code'])
     def test_change(self, main, day, change):
         for date in (23, 24):
             day.time = day.time.replace(day=date)
@@ -184,18 +302,18 @@ class TestShiny:
         if change == 'guide':
             day.guide = False
             conf.Filter = ('gacha', 'stamina', 'runes', 'materials', 'exp')
-        elif change in ('code', 'level'):
-            setattr(day, change, {'code': 'b', 'level': 46}[change])
+        elif change == 'code':
+            day.code = 'b'
         else:
             setattr(conf, change, {'WeeklySpend': 400000, 'CoinReserve': 1000, 'Filter': ('gacha',)}[change])
         assert main.reads_of(main.shiny_trade, conf) >= full
-        # it was read in full: nothing is left to look for
-        assert main.reads_of(main.shiny_trade, conf) == 0 or change == 'guide'
 
     def test_one_scan_without_it_is_no_proof(self, main, day):
         ticket = ShopGoods.find(2030101)
         main.shiny_trade(CONF)
-        assert ticket.id in day.file['shops']['shiny']['cn']['missed']
+        # nor are two on one day
+        assert main.reads_of(main.shiny_trade, CONF) > 3
+        assert str(ticket.id) in day.file['shops']['shiny']['cn']['missed']
         # it was only not read
         main.left[ticket.id] = 2
         main.shiny_trade(CONF)
@@ -209,7 +327,8 @@ class TestShiny:
         locked = next(g for g in above if g.period == 'weekly')
         main.goods = [g for g in SHINY if g.player_level <= 30 or g == locked]
         main.left[locked.id], main.locked = locked.limit, {locked.id}
-        for _ in range(2):
+        for date in (23, 24):
+            day.time = day.time.replace(day=date)
             main.shiny_trade(CONF)
         data = day.file['shops']['shiny']['cn']
         assert set(data['above']) == {g.id for g in above} and not set(data['above']) & set(data['gone'])
@@ -219,7 +338,7 @@ class TestShiny:
         assert locked.id in main.bought
 
     def test_level_not_known(self, main, day):
-        # Then nobody can tell why a goods is not there, the ones with 0 left are remembered
+        # Then nobody can tell why a goods is not there, the ones with 已售罄 on the card are remembered
         day.level = 0
         main.shiny_trade(CONF)
         data = day.file['shops']['shiny']['cn']
@@ -229,7 +348,7 @@ class TestShiny:
         # Sold out, but which of the two: not remembered
         one, two = ShopGoods.find(2030307), ShopGoods.find(2030408)
         memory = mod.SoldOut(SimpleNamespace(is_template_config=False), 'shiny', level=45)
-        memory.learn({one: ShopCard(goods=one, button=None, left=0, price=-1, others=(two,))}, [], {one.shop})
+        memory.learn({one: ShopCard(goods=one, button=None, left=0, price=-1, others=(two,), sold_out=True)}, [])
         assert memory.goods() == []
 
     def test_cheaper_tier_sold_out(self, day, monkeypatch):
@@ -238,12 +357,18 @@ class TestShiny:
         cheap, dear = ShopGoods.find(2030309), ShopGoods.find(2030406)
         sold = {g.id: 0 for g in SHINY if g.period != 'permanent' and g != dear}
         main = PagedShop(monkeypatch, SHINY, shiny.SHINY_GRID, left=sold)
+        conf = SimpleNamespace(**{**vars(CONF), 'Filter': ('materials',)})
         for _ in range(3):
-            main.shiny_trade(SimpleNamespace(**{**vars(CONF), 'Filter': ('materials',)}))
+            main.shiny_trade(conf)
             assert cheap.id not in main.bought and dear.id not in main.bought
+        # nor is it scanned for twice when it is not on the page
+        single = main.reads_of(main.shiny_trade, conf)
+        main.goods = [g for g in SHINY if g != dear]
+        assert main.reads_of(main.shiny_trade, conf) <= single + 1
 
-    def test_cut_purchase_is_looked_up(self, main, cut):
-        for _ in range(2):
+    def test_cut_purchase_is_looked_up(self, main, day, cut):
+        for date in (23, 24):
+            day.time = day.time.replace(day=date)
             main.shiny_trade(CONF)
         assert main.reads_of(main.shiny_trade, CONF) == 0
         goods = next(g for g in shiny.guide_shiny_goods() if g.period == 'weekly')
@@ -307,16 +432,26 @@ class TestFingerprint:
         assert self.both('cn') == cn
         assert [a != b for a, b in zip(self.both('jp'), jp)] == [False, True]
 
+    def test_ocr_models(self, root, monkeypatch):
+        before = self.both()
+        assert mod.ocr_version()
+        monkeypatch.setattr(mod, 'ocr_version', lambda: '0')
+        assert not set(self.both()) & set(before)
+
     def test_template_without_its_own_language(self):
         name = 'assets/freebies/SHOP_DIALOG_CLOSE'
         assert mod.template_files(name, 'jp') == mod.template_files(name, 'cn') == [f'{name}.webp']
 
 
-def test_both_tiers_sold_out(monkeypatch):
-    """Two cards of one name side by side, both sold out, are the two tiers: 闪亮奇珍 on 12-23"""
+@pytest.mark.parametrize('second, doubt', [(100, 0), (5, 1)])
+def test_both_tiers_sold_out(monkeypatch, second, doubt):
+    """
+    Two cards of one name side by side, both sold out, are the two tiers: 闪亮奇珍 on 12-23. A name read twice on one
+    card is not.
+    """
     from tests.shop.test_shiny import ShinyShop
     names = ['萦光的灵粹', '萦光的灵粹', '涌动的灵粹']
-    results = [SimpleNamespace(ocr_text=n, box=(i * 100, 0, i * 100 + 90, 20)) for i, n in enumerate(names)]
+    results = [SimpleNamespace(ocr_text=n, box=(x, 0, x + 90, 20)) for x, n in zip((0, second, 300), names)]
     grid = SimpleNamespace(
         name='X', inside=lambda card: True, card=lambda box: box, limits=lambda box, card: [], state=lambda b, c: b,
         price=lambda b, c: b, ocr=SimpleNamespace(
@@ -331,7 +466,8 @@ def test_both_tiers_sold_out(monkeypatch):
     main = ShinyShop.__new__(ShinyShop)
     main.device = SimpleNamespace(image=None)
     cards, _ = main._read_cards(grid, SHINY)
-    assert [(c.goods.id, len(c.others)) for c in cards] == [(2030310, 0), (2030407, 0), (2030309, 1)]
+    assert [(c.goods.id, len(c.others)) for c in cards] == [
+        (2030310, doubt), (2030407, doubt), (2030309, 1)]
 
 
 @pytest.fixture
@@ -346,6 +482,28 @@ def cut(monkeypatch):
                       'time': int(WEDNESDAY.timestamp())})
     monkeypatch.setattr('tasks.shop.clerk.is_refreshed', lambda goods, since: False)
     return note
+
+
+def test_level_of_today(monkeypatch):
+    saved = {}
+    monkeypatch.setattr(account, 'ConfigFile', lambda config, name: SimpleNamespace(
+        exists=lambda: bool(saved), load=lambda: dict(saved), save=saved.update))
+    config = SimpleNamespace(is_template_config=False)
+    assert account.player_level_today(config) == 0
+    account.player_level_save(config, 40)
+    assert account.player_level_today(config) == account.player_level_load(config) == 40
+    saved['player_level_time'] -= 24 * 3600
+    assert account.player_level_today(config) == 0 and account.player_level_load(config) == 40
+
+
+@pytest.mark.parametrize('frame, top', [
+    ('shiny_top', True), ('shiny_top_bought', True), ('shiny_cards', False), ('shiny_kibo', False),
+    ('shiny_end', False)])
+def test_top_of_the_list(frame, top):
+    main = shiny.ShinyShop.__new__(shiny.ShinyShop)
+    main.device = SimpleNamespace(image=image_load(os.path.join(mod.ROOT, 'collection', 'shop', f'{frame}.webp')))
+    main.shop_scan_start(shiny.SHINY_GRID)
+    assert main.shiny_top is top
 
 
 ECHO = '青华幼狐的回响'
@@ -371,7 +529,7 @@ class TestEvent:
 
     def full(self):
         wanted = filter_wanted(GOODS, (*self.CONF.First, *self.CONF.Filter))
-        return 1 + max(GOODS.index(g) for g in wanted) // PagedShop.ROWS
+        return 1 + PagedShop.view_of(max(GOODS.index(g) for g in wanted))
 
     def test_saves(self, main):
         echoes = [g for g in GOODS if g.cn == ECHO]
@@ -381,7 +539,7 @@ class TestEvent:
         assert main.reads_of(main.event_shop_trade, self.CONF) >= self.full()
         assert main.bought == {echoes[1].id: 1035 // price}
         # after a purchase it is read again, up to the goods saved for
-        last = max(GOODS.index(g) for g in echoes) // main.ROWS + 1
+        last = main.view_of(max(GOODS.index(g) for g in echoes)) + 1
         assert main.balance < price
         assert main.reads_of(main.event_shop_trade, self.CONF) == last < self.full()
         # nothing it could pay: no scan while the points rise, until they pay one
@@ -407,6 +565,23 @@ class TestEvent:
         main.left[goods.id] = 1
         main.reads = 0
         assert main.event_shop_trade(self.CONF) == [(goods, 1)] and main.reads >= self.full()
+
+    def test_second_locked_goods_stays_in_the_record(self, main, monkeypatch):
+        # The scan stops at the first one, too expensive, before the second one, locked: its points are still kept
+        last = max(filter_wanted(GOODS, self.CONF.Filter), key=GOODS.index)
+        conf = SimpleNamespace(First=(ECHO, last.cn), Filter=self.CONF.Filter)
+        monkeypatch.setattr(event, 'event_record_set', lambda config, ident, **values: self.records[
+            str(ident)].update(values))
+        main.locked, main.balance = {last.id}, 300
+        main.event_shop_trade(conf)
+        assert self.records['10001']['shop_locked'] == [last.id]
+        # points spent by hand: read again, up to the first one
+        main.balance = 290
+        assert 0 < main.reads_of(main.event_shop_trade, conf) < self.full()
+        assert self.records['10001']['shop_locked'] == [last.id]
+        # not named any more
+        main.event_shop_trade(self.CONF)
+        assert self.records['10001']['shop_locked'] == []
 
     def test_reading_gets_old(self, main, day):
         self.waiting(main)

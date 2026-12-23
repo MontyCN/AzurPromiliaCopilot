@@ -149,12 +149,11 @@ class ShopClerk(ShopUI):
     shop_assumed = ()
     # Locked goods the last shop_trade() kept the currency for, over all its scans
     shop_held = ()
-    # What the last shop_trade() read before it bought, None without a scan, the goods it looked for in vain, and the
-    # shops it passed
+    # What the last shop_trade() read before it bought, None without a scan, the goods it looked for in vain, and if the
+    # scan proves that they are not in the list, see shop_scan_whole()
     shop_read = None
     shop_unseen = ()
-    shop_passed = ()
-    _shop_scan_sections = ()
+    shop_whole = False
 
     def shop_balance(self, read, timeout=4):
         """
@@ -594,6 +593,17 @@ class ShopClerk(ShopUI):
         eggs = {int(k): float(v) for k, v in (data.get('egg_priority') or {}).items() if float(v) > 0}
         return wants or None, eggs or None
 
+    def shop_scan_whole(self, grid):
+        """
+        Args:
+            grid (ShopGrid):
+
+        Returns:
+            bool: If the last scan provably saw the list from its first to its last goods. Not known for a shop that
+                does not tell
+        """
+        return False
+
     def shop_trade(self, grid, dialog, candidates, balance, sections=None, buyable=None, hold=(), book=None, counter='',
                    sold=(), early=False, **plan_kwargs):
         """
@@ -630,6 +640,7 @@ class ShopClerk(ShopUI):
         self.shop_held = []
         self.shop_read = None
         self.shop_unseen = []
+        self.shop_whole = False
         if 'kibo_wants' not in plan_kwargs or 'egg_priority' not in plan_kwargs:
             wants, eggs = self._kibo_planner_shop_hints()
             plan_kwargs.setdefault('kibo_wants', wants)
@@ -663,9 +674,10 @@ class ShopClerk(ShopUI):
         looked = wanted if save else affordable
 
         def missed():
+            page = remembered(cards, sold)
             if save:
-                return unseen_before(cards, looked, balance, buyable=buyable, **plan_kwargs)
-            return unseen_first(cards, looked, balance, buyable=buyable, **plan_kwargs)
+                return unseen_before(page, looked, balance, buyable=buyable, **plan_kwargs)
+            return unseen_first(page, looked, balance, buyable=buyable, **plan_kwargs)
 
         scanned = looked + [g for g in opened if g not in looked]
 
@@ -697,7 +709,7 @@ class ShopClerk(ShopUI):
                 logger.info(f'{first.cn}({first.id}) is not on the page, or its limit is not readable')
         self.shop_read = dict(cards)
         self.shop_unseen = [g for g in looked if g not in cards]
-        self.shop_passed = set(self._shop_scan_sections)
+        self.shop_whole = bool(self.shop_unseen) and self.shop_scan_whole(grid)
         settled, assumed, untold = [], [], []
         # Goods nobody can tell the purchases left of: with `save` nothing that comes after them is bought
         unclear = [first] if first is not None else []
@@ -727,10 +739,7 @@ class ShopClerk(ShopUI):
             if caps and tuple(goods.item[:2]) in caps:
                 item = tuple(goods.item[:2])
                 plan_kwargs['caps'] = {**caps, item: max(caps[item] - count * max(int(goods.item[2] or 1), 1), 0)}
-        for goods in sold:
-            # with 0 left it still tells the plan that there is a cheaper tier (cheapest_tiers())
-            if goods not in cards and goods.period != 'permanent':
-                cards[goods] = ShopCard(goods=goods, button=None, left=0, price=goods.price)
+        cards = remembered(cards, sold)
         plan = plan_purchase(shop_offers(cards, buyable), balance, **plan_kwargs)
         if save and unclear:
             order = purchase_order(cards, looked, buyable=orderable, **plan_kwargs)
@@ -790,6 +799,22 @@ class ShopClerk(ShopUI):
         self.shop_untold = tuple(untold)
         self.shop_assumed = (*self.shop_assumed, *assumed)
         return settled + [(g, n) for g, n in bought if n > 0]
+
+
+def remembered(cards, sold):
+    """
+    Goods that were not looked for because they are known to be sold out: with 0 left they still tell the plan that
+    there is a cheaper tier (cheapest_tiers()). A permanent goods leaves the grid.
+
+    Args:
+        cards (dict[ShopGoods, ShopCard]): shop_scan()
+        sold (list[ShopGoods]): shop_trade()
+
+    Returns:
+        dict[ShopGoods, ShopCard]: With a card for each of them
+    """
+    return {**cards, **{goods: ShopCard(goods=goods, button=None, left=0, price=goods.price)
+                        for goods in sold if goods not in cards and goods.period != 'permanent'}}
 
 
 def shop_hold(cards, hold):

@@ -185,6 +185,21 @@ class EventShop(ShopClerk, EventPage):
         named = ShopFilter(conf.First)
         return [g for g in goods if conf.First and named.matches(g)]
 
+    def event_shop_kept(self, event, named):
+        """
+        Args:
+            event (GameEvent):
+            named (list[ShopGoods]): event_shop_named()
+
+        Returns:
+            list[ShopGoods]: Locked goods the points are kept for. The scan may have stopped before one of them, what
+                the record says of it still holds then
+        """
+        told = event_records(self.config).get(str(event.id), {}).get('shop_locked') or []
+        read = self.shop_read or {}
+        return list(self.shop_held) + [
+            g for g in named if g.id in told and g not in read and g not in self.shop_held]
+
     def event_shop_locked(self, event, held):
         """
         Say what unlocks the goods the points are kept for, and leave it in the record for the message (module/main.py)
@@ -368,7 +383,7 @@ class EventShop(ShopClerk, EventPage):
                                  filter_text=self.event_shop_order(conf),
                                  record=self.shop_codex, labour=self.shop_labour, save=save, hold=named,
                                  early=memory.known)
-        self.event_shop_locked(event, self.shop_held)
+        self.event_shop_locked(event, self.event_shop_kept(event, named))
         if self.shop_read is not None:
             self.event_shop_learn(memory, {} if bought else self.shop_read, balance)
         if bought:

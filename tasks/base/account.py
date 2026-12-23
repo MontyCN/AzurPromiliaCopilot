@@ -6,6 +6,7 @@ takes it from here, also when the Planner is off.
 """
 import time
 
+from module.base.server_day import server_day
 from module.config.config_file import ConfigFile
 
 ACCOUNT_FILE = 'account'
@@ -24,6 +25,16 @@ def player_level_save(config, level):
     data['player_level'] = int(level)
     data['player_level_time'] = int(time.time())
     file.save(data)
+
+
+def player_level_today(config):
+    """
+    Returns:
+        int: The 星识等级 read on this game day, 0 if none was: an older one may be too low by now
+    """
+    file = ConfigFile(config, ACCOUNT_FILE)
+    data = file.load() if not getattr(config, 'is_template_config', False) and file.exists() else {}
+    return int(data.get('player_level') or 0) if server_day(data.get('player_level_time') or 0) == server_day() else 0
 
 
 def player_level_load(config):

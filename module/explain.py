@@ -296,8 +296,8 @@ EXPLAIN = _table({
     ),
     # Things to do that stop nothing
     'event_shop_plan': (
-        ('活动商店今天只买你点名的商品，下面的从明天开始买',
-         'Today the event shop buys only the goods you named, what is listed below from tomorrow on'),
+        ('活动商店今天只列清单，点名的除外，明天开始买',
+         'The event shop only lists today (except goods you want first) and buys from tomorrow on'),
         ('活动货币只有一次，花掉就回不来', 'The currency of an event comes once and cannot be returned'),
         ('想换顺序或不买，今天在「商店 → 活动商店」里改',
          'To change the order or keep the points, use Shops > Event Shop today'),

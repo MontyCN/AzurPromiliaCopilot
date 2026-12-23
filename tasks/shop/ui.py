@@ -233,6 +233,8 @@ class ShopCard:
     view: int = -1
     # Goods of the same name a sold out card may be as well: it shows no price to tell them apart
     others: tuple = ()
+    # 已售罄 was read on it, not only a limit of 0
+    sold_out: bool = False
 
     def __str__(self):
         state = 'locked' if self.locked else f'left {self.left}'
@@ -408,6 +410,10 @@ def match_card(keyword, candidates, price, period, left, taken):
 
 
 class ShopUI(UI):
+    # Of the last shop_scan(): the goods in each view, and the drags the game missed between them
+    _shop_scan_views = ()
+    _shop_scan_missed = 0
+
     def ui_additional(self):
         if super().ui_additional():
             return True
@@ -461,7 +467,8 @@ class ShopUI(UI):
                 prev = skip_goods.get(cand)
                 if prev is not None and prev.left >= 0:
                     cards.append(ShopCard(goods=cand, button=ClickButton(card, name=f'SHOP_CARD_{cand.id}'),
-                                          left=prev.left, price=prev.price, locked=prev.locked, view=prev.view))
+                                          left=prev.left, price=prev.price, locked=prev.locked, view=prev.view,
+                                          sold_out=prev.sold_out))
                     continue
 
             limit_areas = grid.limits(box, card)
@@ -477,7 +484,8 @@ class ShopUI(UI):
                         break
 
             state = _det_state(det_results, image, grid.state(box, card))
-            if SOLD_TEXT in state:
+            sold_out = SOLD_TEXT in state
+            if sold_out:
                 left = 0
             locked = lock_read(state, same or [keyword])
             if not read_unique_price and (len(same) == 1 or locked):
@@ -486,11 +494,19 @@ class ShopUI(UI):
                 price = PriceBarOcr(grid.price(box, card), name='OCR_SHOP_PRICE').ocr_single_line(image)
             goods, others = match_card(keyword, candidates, price, period, left, taken)
             cards.append(ShopCard(goods=goods, button=ClickButton(card, name=f'SHOP_CARD_{goods.id}'),
-                                  left=left, price=price, locked=locked, others=others))
+                                  left=left, price=price, locked=locked, others=others, sold_out=sold_out))
         for card in [card for card in cards if card.others]:
-            # both tiers of a name sold out, side by side: no doubt is left which one is
+            # both tiers of a name sold out, side by side: no doubt is left which one is. A name found twice on one card
+            # is one card
             same = {card.goods, *card.others}
-            if same <= {c.goods for c in cards if c.left == 0 and {c.goods, *c.others} == same}:
+            group = [c for c in cards if c.left == 0 and {c.goods, *c.others} == same]
+            places = []
+            for c in group:
+                x1, y1, x2, y2 = c.button.area
+                x, y = (x1 + x2) / 2, (y1 + y2) / 2
+                if not any(a[0] < x < a[2] and a[1] < y < a[3] for a in places):
+                    places.append(c.button.area)
+            if same <= {c.goods for c in group} and len(places) >= len(same):
                 settled.append(card)
         for card in settled:
             card.others = ()
@@ -548,6 +564,11 @@ class ShopUI(UI):
                     return None
         return None
 
+    def shop_scan_start(self, grid):
+        """
+        Hook of shop_scan() at the start of the grid, before the first view is read
+        """
+
     def shop_scan(self, grid, candidates, wanted=None, sections=None, enough=None):
         """
         Every card of the grid: read the view, drag on until every wanted item/section is seen or the grid stops.
@@ -583,7 +604,9 @@ class ShopUI(UI):
         seen = {}
         stays = 0
         view_idx = 0
-        self._shop_scan_sections = passed = set()
+        self._shop_scan_views = views = []
+        self._shop_scan_missed = 0
+        self.shop_scan_start(grid)
         for _ in range(SCAN_VIEWS):
             past_wanted = False
             if stays == 0:
@@ -603,7 +626,7 @@ class ShopUI(UI):
                     if card.goods not in seen or (seen[card.goods].left < 0 <= card.left):
                         card.view = view_idx
                         seen[card.goods] = card
-                passed.update(kw.shop for kw in matched_keywords)
+                views.append(set(matched_keywords))
                 if last_section is not None:
                     past_wanted = any(section_idx.get(kw.shop, -1) > last_section for kw in matched_keywords)
             if all(goods in seen and not seen[goods].others for goods in wanted):
@@ -617,6 +640,7 @@ class ShopUI(UI):
                 logger.info('Reached section past wanted goods, stop scan')
                 break
             if grid.drag.drag(self):
+                self._shop_scan_missed += stays
                 stays = 0
                 view_idx += 1
             else:
