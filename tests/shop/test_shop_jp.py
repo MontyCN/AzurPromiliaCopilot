@@ -4,6 +4,8 @@ from tasks.shop.ui import parse_limit, parse_price, shop_cn
 def test_limit_lines_in_jp():
     assert parse_limit('今期の購入制限：3/3') == ('monthly', 3)
     assert parse_limit('購入制限（通算）：1/1') == ('permanent', 1)
+    # as it comes from the OCR: the brackets are half-width then (日渡尘影, JP 12-23)
+    assert parse_limit('購入制限(通算):1/1') == ('permanent', 1)
     assert parse_limit('今週の購入制限：1/2') == ('weekly', 1)
     assert parse_limit('毎月購入制限：2/2') == ('monthly', 2)
     assert parse_limit('本日の購入制限：4') == ('daily', 4)

@@ -48,7 +48,9 @@ _STATE_BRIGHT_P95 = 225.0
 # (the words table of the game, and 今週残り:20 of the 闪亮奇珍 cards, JP 12-18), 売り切れ for a sold out card
 # is the usual JP word and could not be seen yet
 _SHOP_JP = (
-    ('購入制限（通算）', '永久限购'), ('通算購入制限', '永久限购'), ('累計購入制限', '永久限购'),
+    # with the brackets of the OCR as well, which come half-width (to_halfwidth)
+    ('購入制限（通算）', '永久限购'), ('購入制限(通算)', '永久限购'), ('通算購入制限', '永久限购'),
+    ('累計購入制限', '永久限购'),
     ('本日の購入制限', '本日限购'), ('今日の購入制限', '本日限购'), ('今週の購入制限', '本周限购'),
     ('毎週購入制限', '本周限购'), ('今月の購入制限', '本月限购'), ('毎月購入制限', '本月限购'),
     ('今期の購入制限', '本期限购'), ('今週残り', '本周限购'), ('週残り', '本周限购'), ('本日残り', '本日限购'),

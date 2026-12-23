@@ -1,5 +1,6 @@
 import re
 import time
+from copy import copy
 from datetime import timedelta
 
 import cv2
@@ -152,7 +153,8 @@ class TextLines:
                 text = self.ocr.after_process(text)
                 self._read[index] = BoxedResult(self.lines[index].box, text, score) if text else None
             self.ocr._log([self._read[index].ocr_text for index in new if self._read[index]], start_time)
-        return self.ocr.merge_results([self._read[index] for index in kept if self._read[index]])
+        # Copies, a merge changes the results it is given
+        return self.ocr.merge_results([copy(self._read[index]) for index in kept if self._read[index]])
 
 
 class Ocr:
