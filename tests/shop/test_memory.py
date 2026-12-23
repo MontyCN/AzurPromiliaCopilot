@@ -11,7 +11,7 @@ from module.config.config import Config
 from tasks.event import shop as event
 from tasks.shop import memory as mod
 from tasks.shop import shiny
-from tasks.shop.clerk import plan_decided, shop_hold
+from tasks.shop.clerk import ShopReceipt, plan_decided, shop_hold
 from tasks.shop.keywords import Shop as Shops
 from tasks.shop.keywords import ShopGoods
 from tasks.shop.planner import filter_wanted, goods_class, plan_purchase
@@ -87,6 +87,18 @@ class PagedShop(Shop):
 
     def shiny_goto(self):
         pass
+
+    def appear(self, *args, **kwargs):
+        return False
+
+    def handle_reward(self, *args, **kwargs):
+        return False
+
+    def shop_page(self):
+        return None
+
+    def shop_page_shown(self, grid, page=None, others=()):
+        return True
 
     def shop_buy(self, grid, dialog, card, count, candidates, **kwargs):
         self.left[card.goods.id] = card.left - count
@@ -228,6 +240,15 @@ class TestShiny:
             main.shiny_trade(SimpleNamespace(**{**vars(CONF), 'Filter': ('materials',)}))
             assert cheap.id not in main.bought and dear.id not in main.bought
 
+    def test_cut_purchase_is_looked_up(self, main, cut):
+        for _ in range(2):
+            main.shiny_trade(CONF)
+        assert main.reads_of(main.shiny_trade, CONF) == 0
+        goods = next(g for g in shiny.guide_shiny_goods() if g.period == 'weekly')
+        cut('shiny', goods, 1)
+        main.reads = 0
+        assert main.shiny_trade(CONF) == [(goods, 1)] and main.reads > 0
+
     def test_other_callers(self, main, day):
         # Totems and gifts look for what they need, whatever 闪亮奇珍 remembers
         for _ in range(2):
@@ -258,6 +279,20 @@ def test_both_tiers_sold_out(monkeypatch):
     main.device = SimpleNamespace(image=None)
     cards, _ = main._read_cards(grid, SHINY)
     assert [(c.goods.id, len(c.others)) for c in cards] == [(2030310, 0), (2030407, 0), (2030309, 1)]
+
+
+@pytest.fixture
+def cut(monkeypatch):
+    """A purchase of one that was cut off, by the counter of its shop"""
+    notes = []
+    monkeypatch.setattr(ShopReceipt, 'pending', lambda self: [n for n in notes if n['counter'] == self.counter])
+    monkeypatch.setattr(ShopReceipt, 'result', lambda self, goods, bought: notes.clear())
+
+    def note(counter, goods, left):
+        notes.append({'counter': counter, 'id': goods.id, 'count': 1, 'left': left,
+                      'time': int(WEDNESDAY.timestamp())})
+    monkeypatch.setattr('tasks.shop.clerk.is_refreshed', lambda goods, since: False)
+    return note
 
 
 ECHO = '青华幼狐的回响'
@@ -309,6 +344,16 @@ class TestEvent:
         main.balance = 300
         main.event_shop_trade(self.CONF)
         assert main.reads_of(main.event_shop_trade, self.CONF) == 0
+
+    def test_cut_purchase_is_looked_up(self, main, cut):
+        # The last goods of the plan: the scan goes past the goods saved for
+        self.waiting(main)
+        goods = filter_wanted(GOODS, (*self.CONF.First, *self.CONF.Filter))
+        goods = max(goods, key=GOODS.index)
+        cut('shop_100101', goods, 2)
+        main.left[goods.id] = 1
+        main.reads = 0
+        assert main.event_shop_trade(self.CONF) == [(goods, 1)] and main.reads >= self.full()
 
     def test_points_spent_by_hand(self, main):
         self.waiting(main)
