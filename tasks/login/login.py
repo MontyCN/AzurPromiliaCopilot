@@ -421,6 +421,11 @@ class Login(UI):
 
             # End
             if self.is_in_main():
+                # No text is read on the world HUD: a bright world passes for a login window, its reads made the
+                # confirm take 27 s (12-23). With the 附加服务 letter over it the HUD is no page_main (the login of
+                # 12-21 never ended), so that is still read
+                sdk_timer.reset()
+                update_timer.reset()
                 if not main_timer.started():
                     main_timer.start()
                 if main_timer.reached():
