@@ -21,6 +21,7 @@ from tasks.explore.minigames.camera_track import CameraTrack
 from tasks.explore.minigames.dulu_field import Ground
 from tasks.explore.minigames.dulu_pens import PENS
 from tasks.explore.minigames.dulu_plan import FLEE, RUN_SPEED, Drive, Driver
+from tasks.explore.minigames.look_time import older_by
 from tasks.map.control.waypoint import GotoController
 from tasks.map.resource.resource import angle_diff, bearing
 
@@ -30,7 +31,7 @@ OCR_HERD_CLOCK = Ocr((542, 40, 652, 70), name='OCR_T26_CLOCK')
 RIM = .97
 # Seconds without the score panel after which the round is over
 HUD_LOST = 1.5
-# From the frame to the character's answer: what she runs on meanwhile
+# From a frame PICTURE_AGE old to the character's answer: what she runs on meanwhile
 LAG = .3
 # Seconds without its marker after which a Dulu is not pushed any more, and more of them for every turn of the search
 UNSEEN, SEARCH = 1.6, 1.3
@@ -235,6 +236,13 @@ class HerdRound:
         # Since when the score panel is not there
         self.gone = None
 
+    def lag(self):
+        """
+        Returns:
+            float: Seconds from the picture to the character's answer
+        """
+        return max(.1, LAG - older_by(self.ui.device))
+
     # ---- reading ----
     def look(self):
         """
@@ -274,7 +282,7 @@ class HerdRound:
                 d.spawn = None
         if self.turning():
             # What is on the screen moves: the Dulu are where they flee to, the camera where the drag takes it
-            ui.map_camera = (self.camera(LAG) + GotoController.CONE_OFFSET) % 360
+            ui.map_camera = (self.camera(self.lag()) + GotoController.CONE_OFFSET) % 360
             return True
         self.track.cone(fix.camera, self.now)
         landmark = landmark_camera(markers, here, self.herd)
@@ -398,7 +406,8 @@ class HerdRound:
         if self.run:
             # Where she will be when the new direction counts
             a = math.radians(self.run[0] + ui.map_camera)
-            reached = self.here[0] + RUN_SPEED * LAG * math.sin(a), self.here[1] + RUN_SPEED * LAG * math.cos(a)
+            on = RUN_SPEED * self.lag()
+            reached = self.here[0] + on * math.sin(a), self.here[1] + on * math.cos(a)
             if self.driver.ground.line(self.here, reached):
                 ahead = reached
         others = [d.position for d in self.herd if d is not target]
