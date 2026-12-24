@@ -156,6 +156,17 @@ DUEL_EDIT = Asset(
         ),
     )
 )
+# The X of 放弃 / 諦める on the question 是否保存和应用当前设置？ of the duel team editor. The other button saves
+DUEL_EDITOR_GIVE_UP = Asset(
+    path=_path_, name='DUEL_EDITOR_GIVE_UP',
+    button=(600, 450, 680, 474),
+    template=lambda: (
+        Template(
+            area=(546, 449, 575, 477), color=(98, 97, 97)
+            # source='~jp_deck_question.webp'
+        ),
+    )
+)
 # 保存修改 of the duel team editor
 DUEL_EDITOR_SAVE = Asset(
     path=_path_, name='DUEL_EDITOR_SAVE',

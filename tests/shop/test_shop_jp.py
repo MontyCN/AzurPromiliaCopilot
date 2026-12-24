@@ -3,6 +3,9 @@ from tasks.shop.ui import parse_limit, parse_price, shop_cn
 
 def test_limit_lines_in_jp():
     assert parse_limit('今期の購入制限：3/3') == ('monthly', 3)
+    assert parse_limit('期間限定：3') == ('monthly', 3)
+    # 限时 of a badge or a tab
+    assert parse_limit('期間限定') == ('', -1)
     assert parse_limit('購入制限（通算）：1/1') == ('permanent', 1)
     assert parse_limit('今週の購入制限：1/2') == ('weekly', 1)
     assert parse_limit('毎月購入制限：2/2') == ('monthly', 2)

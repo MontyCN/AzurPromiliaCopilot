@@ -45,18 +45,21 @@ _STATE_BRIGHT_P95 = 225.0
 
 
 # The texts of the cards in JP, said in CN: the rest of this module reads CN. Every JP form of a limit line is there
-# (the words table of the game, and 今週残り:20 of the 闪亮奇珍 cards, JP 12-18), 売り切れ for a sold out card
-# is the usual JP word and could not be seen yet
+# (the words table of the game, and 今週残り:20 of the 闪亮奇珍 cards, JP 12-18)
 _SHOP_JP = (
     ('購入制限（通算）', '永久限购'), ('通算購入制限', '永久限购'), ('累計購入制限', '永久限购'),
     ('本日の購入制限', '本日限购'), ('今日の購入制限', '本日限购'), ('今週の購入制限', '本周限购'),
     ('毎週購入制限', '本周限购'), ('今月の購入制限', '本月限购'), ('毎月購入制限', '本月限购'),
-    ('今期の購入制限', '本期限购'), ('今週残り', '本周限购'), ('週残り', '本周限购'), ('本日残り', '本日限购'),
-    ('今日残り', '本日限购'), ('今月残り', '本月限购'), ('購入制限', '限购'), ('無料', '免费'), ('解放', '解锁'),
+    ('今期の購入制限', '本期限购'), ('今週残り', '本周限购'), ('週残り', '本周限购'),
+    ('本日残り', '本日限购'), ('今日残り', '本日限购'), ('今月残り', '本月限购'), ('購入制限', '限购'),
+    ('無料', '免费'), ('解放', '解锁'),
     ('売り切れ', '售罄'), ('完売', '售罄'), ('売切', '售罄'), ('品切れ', '售罄'),
     # the shop of an event says it this way
     ('受取済み', '售罄'), ('已领取', '售罄'),
 )
+# 期間限定：3 is 本期限购：3, the line of a card with the number left alone (ui_shop_monthly_refresh_first_skip2).
+# Without a number the same word is a badge or a tab, 限时
+_LIMITED_JP = re.compile(r'期間限定(?=\s*[:：]?\s*\d)')
 
 
 def shop_cn(text):
@@ -67,6 +70,7 @@ def shop_cn(text):
     Returns:
         str: The same with the JP words of a limit, a lock, a sold out and a free price in CN
     """
+    text = _LIMITED_JP.sub('本期限购', text)
     for jp, cn in _SHOP_JP:
         text = text.replace(jp, cn)
     return text

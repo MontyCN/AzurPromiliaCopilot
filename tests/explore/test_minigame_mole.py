@@ -601,7 +601,7 @@ def test_yellow_ground_behind_the_saddle_is_no_ride(riding):
     x1, y1, x2, y2 = MOUNT_AREA
     image[y1 + 12:y2 - 12, x1 + 12:x2 - 12] = (240, 200, 90) if riding else (245, 245, 245)
     ui.device = SimpleNamespace(image=image, stuck_record_add=lambda *a: None)
-    assert ui.is_mounted()
+    assert ui.is_mounted() == riding
     assert mole._riding(ui) == riding
 
 

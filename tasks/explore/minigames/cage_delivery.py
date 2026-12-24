@@ -11,6 +11,7 @@ from alasio.logger import logger
 from assets.base.popup.asset import GET_REWARD, POPUP_CONFIRM
 from assets.explore.asset import MG_RACE_CRYSTAL
 from module.base.lang import game_lang
+from module.base.words import variants
 from tasks.chest.chest import CHEST_INTERACTIONS
 from tasks.chest.indicator import chest_indicators, indicator_position
 from tasks.combat.boss_catch import boss_active_layer_ratio, boss_hp_ratio
@@ -131,7 +132,7 @@ def _row(ui):
     if not raw and not rows:
         return None
     if (len(raw) != 1 or len(rows) != 1 or rows[0].matched_keyword != WorldInteraction_23
-            or raw[0].ocr_text.strip() not in (WorldInteraction_23.cn, '金质宝箱', '宝箱')
+            or raw[0].ocr_text.strip() not in (WorldInteraction_23.cn, *variants('金质宝箱'), '宝箱')
             or rows[0].ocr_text.strip() not in (raw[0].ocr_text.strip(), WorldInteraction_23.cn)
             or not raw[0].score >= .94 or math.dist(raw[0].center, rows[0].center) > 6.
             or math.dist(rows[0].center, (809, 364)) > 12.):

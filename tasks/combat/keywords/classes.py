@@ -25,7 +25,7 @@ class SkillLevel(NamedTuple):
     sp_cost: int
     # The values of {0}, {1} ... in the description, '|' between them
     value: str
-    # The level whose description this level shows: the nearest level the client has a text for, 0 if none has
+    # The level its description is kept at: the first one with the same text, 0 if the client has none
     text_level: int
 
 
@@ -59,7 +59,7 @@ class CombatSkill(Keyword):
     # 17 coop, 18 / 19 counter, 22 entry ('|' between several)
     tag: str
     levels: Tuple[SkillLevel, ...]
-    # Descriptions by the level they come from: ((level, text), ...), {0} .. are that level's values
+    # Descriptions by the first level that has them: ((level, text), ...), {0} .. are the values of each level
     descriptions: Tuple[Tuple[int, str], ...] = ()
 
     def level(self, level) -> Optional[SkillLevel]:

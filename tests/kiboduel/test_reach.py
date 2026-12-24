@@ -7,7 +7,7 @@ from dev_tools.kiboduel_extract import places
 from tasks.kiboduel.duel import CHASE_WAIT, ROW_OPEN
 from tasks.kiboduel.keywords import DuelStage
 from tasks.kiboduel.kiboduel import KiboDuel, SEARCH_SECONDS, TALK_THRESHOLD
-from tasks.kiboduel.plan import walker_points, walker_round
+from tasks.kiboduel.plan import is_row_of, stage_of, walker_points, walker_round
 from tasks.map.route.walk import load_walk
 
 LELAI = DuelStage.find(1068)
@@ -110,6 +110,24 @@ class TestReach:
         assert main.duel_reach(LELAI)
         assert [p for p, _ in main.walks] == list(LELAI.positions[:2])
 
+    def test_walker_comes_by_again(self):
+        # Seen at one point only: waited for there once more, not at the points without him
+        main = Seeker(rows=[True], talks=['lost'])
+        assert not main.duel_reach(LELAI)
+        walked = [p for p, _ in main.walks]
+        assert walked == [*LELAI.positions, LELAI.positions[0]]
+        main = Seeker()
+        assert not main.duel_reach(LELAI)
+        assert [p for p, _ in main.walks] == list(LELAI.positions)
+        # Only there: not at a point not reached after it, nor for the row of the duelist before
+        main = Seeker(talks=['lost'], closed=LELAI.positions[1:])
+        assert not main.duel_reach(LELAI)
+        assert [p for p, _ in main.walks] == [*LELAI.positions, LELAI.positions[0]]
+        main = Seeker(closed=LELAI.positions)
+        main.duel_row_seen = main.duel_seen = True
+        assert not main.duel_reach(LELAI)
+        assert [p for p, _ in main.walks] == list(LELAI.positions)
+
     def test_walker_out_of_reach(self):
         main = Seeker(closed=LELAI.positions)
         assert not main.duel_reach(LELAI)
@@ -151,6 +169,34 @@ class TestReach:
         main = Seeker(talks=['open'])
         assert main.duel_reach(ADINA, located=(x + off, z))
         assert main.walks[0][0] == ((x + off, z) if first else (x, z))
+
+
+class TestRowName:
+    # The CN readings of 12-20 to 12-24 first, the ones with 尔, 块 and an empty name are made up like the JP ones
+    @pytest.mark.parametrize('text, cn', [
+        ('奇波对决·媞拉', '媞菈'), ('奇波对决·媞', '媞菈'), ('奇波对决·媞拉媞拉', ''), ('奇波对决·铁牙2', '铁牙'),
+        ('奇波对决吉恩', '吉恩'), ('奇波对块·吉恩', '吉恩'), ('奇波对决·佩姬', '佩姬'), ('奇波对决·伊迪斯', '伊迪斯'),
+        ('奇波对决·拉姆', '拉姆'), ('奇波对决·莱尔', '莱尔'), ('奇波对决·克莱尔', '克莱尔'),
+        # Two duelists are one character off, or none is there
+        ('奇波对决·拉', ''), ('奇波对决·牙', ''), ('奇波对决', ''), ('', ''),
+        ('キボファイト・ティラ', '媞菈'), ('キボファイト・アン', '安安'), ('キボファイト・アンビ', '安比'),
+        ('キボファイト・バーナピー', '巴纳比'),
+        # Those of the quests are somebody else
+        ('奇波对决·忒拉拉', ''), ('キボファイト・テララ', ''), ('キボファイト・ルルカ', ''),
+    ])
+    def test_row(self, text, cn):
+        names = {stage.cn for stage in DuelStage.instances.values() if is_row_of(text, stage)}
+        assert names == ({cn} if cn else set())
+
+    def test_every_name(self):
+        for stage in DuelStage.instances.values():
+            for head, name in (('奇波对决·', stage.cn), ('キボファイト・', stage.jp)):
+                assert is_row_of(head + name, stage), name
+
+    def test_map(self):
+        # The map read 媞拉 as well, once in three looks
+        assert stage_of('媞拉', 5) is DuelStage.find(1014)
+        assert stage_of('AE', 5) is None and stage_of('1', 5) is None
 
 
 class TestPlaces:

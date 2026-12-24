@@ -1,4 +1,5 @@
 import math
+import re
 
 import cv2
 import numpy as np
@@ -24,9 +25,9 @@ class TestObjectiveLine:
 
     @image('combat/objective_walk.webp')
     def test_walk_step(self, main: Training):
-        # A text of the newer client, not in the words table yet: classified by its words
+        # 使用传送阵，继续前进
         objective = read_objective(main.device.image)
-        assert objective.keyword is None
+        assert objective.keyword is not None and objective.keyword.key == 'dungeon_show_19'
         assert objective_action(objective.text).move == 'walk'
         marker = dungeon_marker(main.device.image)
         # Out of view on the left (the chevron beside it), held on the ellipse
@@ -95,6 +96,7 @@ class TestObjectiveWords:
             '敌人攻击时，在恰当的时机进行防御，触发完美招架 0/1': ('react', 'parry'),
             '攻击角斗蜥，削弱架势槽至第2个合击点，再次触发星结合击 0/1': ('kibo', None),
             '普攻第四/五段后，长按攻击键施放重击第三型 0/1': ('heavy', 4),
+            '连按攻击键触发持续攻击，期间长按攻击键，施放派生重击 0/1': ('heavy', 4),
             '施放普攻第三段后，长按攻击键，蓄力段数达到三段后施放 0/1': ('charge', 3),
             '连按攻击键，直至施放完普攻最后一段 0/1': ('chain', None),
         }
@@ -151,10 +153,39 @@ class TestObjectiveWords:
         finally:
             set_game_lang('cn')
 
-    def test_jp_line_not_in_the_table(self):
+    def test_jp_line_by_its_words(self):
         # 転送ポイントを使って先へ進む of the JP client (live 12-19, read with ボ / で for ポ / て at times)
         for text in ('転送ポイントを使って先へ進む', '転送ボイントを使って先へ進む', '転送ポイントを使で先へ進む'):
             assert objective_action(text).move == 'walk', text
+
+    def test_two_moves_in_one_step(self):
+        action = objective_action('施放派生重击后，施放强化星鸣技 0/1')
+        assert (action.move, action.arg, action.skill_first, action.skill_after) == ('heavy', 4, False, True)
+        # The effect of the skills is what makes the charge a direct one
+        action = objective_action('施放星鸣技、星决技后，立即长按攻击键，直接施放三段蓄力重击 0/1')
+        assert (action.move, action.skill_first) == ('charge', True)
+        assert not objective_action('施放重击获得「缘结值」，直到获得「与君结缘」效果 0/1').skill_after
+        # The special of the kibo, alone and with the skill
+        action = objective_action('施放奇波特技，获得1枚印记 0/1')
+        assert (action.move, action.skill_first) == ('special', False)
+        action = objective_action('施放炎晶甲的奇波特技与忒拉拉的星鸣技，获得2枚火印记 0/2')
+        assert (action.move, action.skill_first) == ('special', True)
+
+        # A JP line that misses the table is read by its words
+        assert objective_action('キボ特殊スキルを発動し、刻印を1つ獲得する').move == 'special'
+
+    def test_every_row_is_found(self):
+        from module.base.lang import set_game_lang
+        from tasks.combat.keywords import DungeonObjective
+        for lang in ('cn', 'jp'):
+            set_game_lang(lang)
+            try:
+                for keyword in DungeonObjective.instances.values():
+                    line = re.sub(r'\{\d+\}', '1', keyword.text(lang)).replace('\n', '')
+                    found = match_objective(line)
+                    assert found is not None and found.text(lang) == keyword.text(lang), line
+            finally:
+                set_game_lang('cn')
 
     def test_plain_fight(self):
         assert objective_action('击败敌人波次 0/2') is None
@@ -230,8 +261,8 @@ class TestObjectiveJP:
             set_game_lang('cn')
 
 
-def test_jp_lines_not_in_the_table_by_their_words():
-    # newer JP lines the words table does not have (live 12-19)
+def test_jp_lines_by_their_words():
+    # As a line of a newer client is read that the table does not have (live 12-19)
     line = 'キャラクターを切り替え、星閃スキル・登場と星閃スキル・持続を同時に発動する'
     assert objective_action(line).move == 'switch'
     assert objective_action('エネミーが攻撃する時、タイミングを合わせて回避し、ジャスト回避を発動する').arg == 'dodge'

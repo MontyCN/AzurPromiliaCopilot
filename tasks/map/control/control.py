@@ -118,9 +118,6 @@ class MapControl(MountSnackMixin, NavState):
     FLY_SINK_MORE = 1.
     # Metres a flyer needs to turn round before its way back is straight
     FLY_TURN_BACK = 8.
-    # Off in 0.4.18: with the stick held at its edge for some 3 s the game flies on by itself after the release (live
-    # 12-24, 3 of 4 landings), a flyer lands with the stick as before until that is ended first
-    FLY_STANDS = False
     # From this many seconds after the release on she must be seen standing (she does after 0.65)
     FLY_SINK_STANDS = 0.8
     # Seconds after a landing the game still turns the camera behind her. In 363 walks after a landing (12-04 to 12-22)
@@ -162,6 +159,9 @@ class MapControl(MountSnackMixin, NavState):
     MINIMAP_FREEZE_DIFF = 0.35
     SKIP_VIA_MAX = 8.0
     SKIP_VIA_LAT = 6.0
+    # A ride may have run past several points that stand close: metres of the way looked at, and metres beside it
+    RIDE_VIA_AHEAD = 25.
+    RIDE_VIA_LAT = 4.
     # Save the learned walk grid after this many metres walked, fixes closer than TRACK_STEP to the last one kept
     # are not part of the track
     LEARN_SAVE_METRES = 200.
@@ -264,7 +264,7 @@ class MapControl(MountSnackMixin, NavState):
 
     @cached_property
     def joystick(self) -> Joystick:
-        return Joystick(self.device)
+        return Joystick(self.device, mounted=lambda: self.nav_flying or self.nav_riding)
 
     def _camera_seen(self, camera, now, position=None):
         """
@@ -1656,7 +1656,7 @@ class MapControl(MountSnackMixin, NavState):
             bool: If the mount hangs still in the air without the stick: a flyer without a stamina bar does, a glider
                 never, and not one that was seen flying on
         """
-        return self.FLY_STANDS and self.nav_fly_hovers and self.nav_fly_has_stamina is False
+        return self.nav_fly_hovers and self.nav_fly_has_stamina is False
 
     def _fly_hover(self, limit=math.inf):
         """
@@ -1778,8 +1778,8 @@ class MapControl(MountSnackMixin, NavState):
 
     def _fly_stands(self, delay_s=0.):
         """
-        Let go of the stick, touch it a second time and look whether she stands: after a long straight flight she once
-        flew on at 9 m/s without the stick (12-23 22:24:38)
+        Let go of the stick and look whether she stands. If she flies on, the push that ends it (Joystick.rest) and one
+        more look
 
         Args:
             delay_s (float): Seconds the stick stays down before
@@ -1789,10 +1789,11 @@ class MapControl(MountSnackMixin, NavState):
                 of them once two were seen flying on. True as well if she is off the mount already
         """
         self.joystick.release(delay_s)
-        self.joystick.rest()
         start = time.time()
         first = None
+        again = False
         said = 'not seen where she is'
+        # Two looks have to fit in after that, on a slow host they are 1.5 s apart
         while time.time() - start < self.FLY_SINK_STANDS + 3.:
             now = self.map_screenshot()
             if not self.is_flying():
@@ -1804,12 +1805,16 @@ class MapControl(MountSnackMixin, NavState):
                 first = (now, fix.position)
             elif now - first[0] >= 0.25:
                 speed = distance(first[1], fix.position) / (now - first[0])
-                said = f'{speed:.1f} m/s {now - start:.1f}s after the release and the second touch'
+                said = f'{speed:.1f} m/s {now - start:.1f}s after the {"second touch" if again else "release"}'
                 if speed <= 3.:
                     logger.info(f'Fly land: stands, {said}')
                     return True
-                self.nav_fly_ran_on += 1
-                break
+                if again:
+                    self.nav_fly_ran_on += 1
+                    break
+                logger.info(f'Fly land: {said}, she flies on, push to the side')
+                self.joystick.rest()
+                again, first, start = True, None, time.time()
         self.nav_fly_hovers = False
         logger.info(f'Fly land: {said}, land with the stick (seen flying on: {self.nav_fly_ran_on})')
         return False
@@ -3087,6 +3092,40 @@ class MapControl(MountSnackMixin, NavState):
             return False
         return self._chord_clear_on_layer(here, next_pt)
 
+    def _ride_via_next(self, points, k):
+        """
+        Where a ride goes on that ran past points[k]. Between one look and the next she rides 6 m, where the way has a
+        point every 1 to 4 m the ones after it lie behind her too: she turned back to each of them, six brakes in 20 s
+        (12-24 11:06 at 终战之痕).
+
+        Args:
+            points (list): The via points and the waypoint itself last
+            k (int): The point that is next by the plan
+
+        Returns:
+            int: Index of the point to go to, `k` if she is not past it
+        """
+        here = self.minimap.position
+        if here is None:
+            return k
+        found, ahead = k, 0.
+        for j in range(k, len(points) - 1):
+            a, b = points[j], points[j + 1]
+            if any(getattr(p, 'kind', None) in self.LINK_HOLD for p in points[max(j - 1, 0):j + 1]):
+                # A jump or drop is taken where it is, and gone on from its landing
+                break
+            seg = distance(a, b)
+            if seg > 1e-6:
+                along = ((here[0] - a[0]) * (b[0] - a[0]) + (here[1] - a[1]) * (b[1] - a[1])) / seg
+                part = min(max(along / seg, 0.), 1.)
+                beside = distance(here, (a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part))
+                if along > 0 and beside <= self.RIDE_VIA_LAT and self._chord_clear_on_layer(here, tuple(b)[:2]):
+                    found = j + 1
+            ahead += seg
+            if ahead > self.RIDE_VIA_AHEAD:
+                break
+        return found
+
     def _goto(self, waypoint: Waypoint, end=True, motion=MotionModel):
         """
         Point to point walk.
@@ -3540,7 +3579,7 @@ class MapControl(MountSnackMixin, NavState):
                 # ground routes already evaluated whole-route & hybrid fly-to-entrance in goto()).
                 if end and _can_try_fly(here) and self._should_fly_shortcut(
                         here, waypoint.position, path, walk=walk, height=waypoint.height,
-                        allow_narrow_lip=waypoint.precise and waypoint.fly_lip):
+                        allow_narrow_lip=waypoint.fly_lip):
                     fly_tried_at = here
                     fly_attempts += 1
                     logger.info(f'Goto {waypoint}: flying shortcut ({distance(here, waypoint.position):.0f}m air)')
@@ -3570,6 +3609,7 @@ class MapControl(MountSnackMixin, NavState):
             # The point it walks to when it stops
             target = waypoint.position
             crossed_landing = None
+            ride_on = 0
             for k, point in enumerate(via):
                 # A LinkPoint is a tuple with a kind, keep it
                 target = point if isinstance(point, tuple) else tuple(point)
@@ -3577,6 +3617,16 @@ class MapControl(MountSnackMixin, NavState):
                 link = kind in self.LINK_HOLD
                 prev_link = k > 0 and getattr(via[k - 1], 'kind', None) in self.LINK_HOLD
                 next_pt = via[k + 1] if k + 1 < len(via) else waypoint.position
+                # The points of a round are chosen one by one, it goes to each (test_t04_mounted_orbit)
+                if self.nav_riding and k >= ride_on and not waypoint.precise:
+                    ride_on = self._ride_via_next([*via, waypoint.position], k)
+                    if ride_on > k:
+                        here_pos = self.minimap.position
+                        logger.info(f'Rode past {ride_on - k} via from ({target[0]:.1f}, {target[1]:.1f}) on '
+                                    f'at ({here_pos[0]:.1f}, {here_pos[1]:.1f})')
+                        self._nav_count('ride_past_via')
+                if k < ride_on:
+                    continue
                 if not link and (not prev_link or k == crossed_landing) and self._should_skip_via(target, next_pt):
                     here_pos = self.minimap.position
                     logger.info(f'Skip passed via ({target[0]:.1f}, {target[1]:.1f}) '
@@ -4202,7 +4252,7 @@ class MapControl(MountSnackMixin, NavState):
                         self.mount_set(False)
                 # Skip pre-mounting a ground mount when entering a low-ceiling pocket or about to fly straight off
                 skip_ground_mount = low_pocket and self._path_length(waypoints) <= 22.0
-                if waypoints and waypoints[0].precise and waypoints[0].fly_lip and self.nav_fly_allowed():
+                if waypoints and waypoints[0].fly_lip and self.nav_fly_allowed():
                     skip_ground_mount = True
                 if len(waypoints) == 1 and self.nav_fly_allowed() and self.nav_fly_has_stamina is False:
                     here = self.minimap.position
@@ -4214,8 +4264,9 @@ class MapControl(MountSnackMixin, NavState):
                 crossed_landing = None
                 for index, waypoint in enumerate(waypoints):
                     # The open-air lip is a landing, followed by a walk under the roof. Passing end=False
-                    # would keep the mount airborne over the next ground waypoints (T17, 300.2, 797.4).
-                    end = index == len(waypoints) - 1 or (waypoint.precise and waypoint.fly_lip)
+                    # would keep the mount airborne over the next ground waypoints (T17, 300.2, 797.4), and she got
+                    # off in passing, 4.8 m behind the lip of a chest (12-24 11:35 and 11:36)
+                    end = index == len(waypoints) - 1 or waypoint.fly_lip
                     kind = getattr(waypoint.position, 'kind', None)
                     link = kind in self.LINK_HOLD and not end
                     prev_link = (index > 0
@@ -4244,7 +4295,10 @@ class MapControl(MountSnackMixin, NavState):
                         door_th = self._doorway_via_threshold(prev_wp_pt, waypoint.position, waypoint.height)
                         if door_th is not None:
                             waypoint = replace(waypoint, threshold=door_th)
-                    if self.nav_riding and (end or link) and not self._nav_dismounting:
+                    # A lip is flown to from here, riding or not. 10 m before it lies another layer, often the foot of
+                    # its cliff
+                    to_lip = waypoint.fly_lip and self.nav_fly_allowed()
+                    if self.nav_riding and (end or link) and not self._nav_dismounting and not to_lip:
                         self._ride_to_dismount(waypoint)
                     elif link and self.nav_riding:
                         self.mount_set(False)

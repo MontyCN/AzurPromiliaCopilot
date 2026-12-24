@@ -5,10 +5,11 @@ import pytest
 from alasio.base.timer import Timer
 from alasio.testing.screenshot import image
 
+from assets.base.page.asset import MENU_BACK
 from assets.base.popup.asset import POPUP_CONFIRM
 from assets.kiboduel.asset import (
-    DUEL_AUTO_LOCKED, DUEL_CHECK, DUEL_DEFEAT, DUEL_EDIT, DUEL_EDITOR_SAVE, DUEL_EXIT, DUEL_FORFEIT_CHECK,
-    DUEL_FORFEIT_CONFIRM, DUEL_PAUSE, DUEL_SLOT_EMPTY, DUEL_START, DUEL_TEAM_SHORT)
+    DUEL_AUTO_LOCKED, DUEL_CHECK, DUEL_DEFEAT, DUEL_EDIT, DUEL_EDITOR_GIVE_UP, DUEL_EDITOR_SAVE, DUEL_EXIT,
+    DUEL_FIRST, DUEL_FORFEIT_CHECK, DUEL_FORFEIT_CONFIRM, DUEL_PAUSE, DUEL_SLOT_EMPTY, DUEL_START, DUEL_TEAM_SHORT)
 from module.exception import GameStuckError
 from tasks.base.page import page_duel_editor, page_duel_prep, page_duel_result, page_main
 from tasks.kiboduel.keywords import DuelStage
@@ -132,6 +133,200 @@ class TestDuelEditor:
     def test_full(self, main: KiboDuel):
         assert main.appear(DUEL_EDITOR_SAVE)
         assert main.match_multi(DUEL_SLOT_EMPTY, search=None) == []
+
+
+CN_QUESTION, JP_QUESTION = '是否保存和应用当前设置?', '現在の設定を保存して適用しますか?'
+
+
+class Editor(KiboDuel):
+    """
+    The prep page and the deck editor, a look every half second: `short` kibo are missing in the saved deck, `changed`
+    is an unsaved change, `reads` what is read of the question about it, look by look, the last one stays. 放弃 keeps
+    the saved deck, 保存修改 beside it is never tapped (petDuelEditCore; live on JP 12-24, CN by the data).
+    After the save the editor shows once more with `again`, the hint of the short deck stays `late` seconds, and for
+    good with `refused`
+    """
+    SHOWN = {'prep': {DUEL_EDIT, DUEL_START}, 'editor': {DUEL_EDITOR_SAVE, MENU_BACK},
+             'question': {DUEL_EDITOR_GIVE_UP}, 'duel': {DUEL_FIRST}}
+
+    def __init__(self, page, short=0, changed=False, reads=(CN_QUESTION,), box=9, again=False,
+                 late=0., refused=False):
+        self.page, self.short, self.changed, self.reads, self.box = page, short, changed, list(reads), box
+        self.again, self.late, self.refused, self.hint = again, late, refused, 0.
+        self.device = SimpleNamespace(image=self)
+        self.taps, self.saved, self.now = [], 0, 1000.
+
+    def loop(self, timeout=None, **kwargs):
+        for _ in range(40):
+            self.now += 0.5
+            yield
+
+    def appear(self, button, **kwargs):
+        if self.page == 'prep' and (self.short or self.now < self.hint):
+            return button in (DUEL_EDIT, DUEL_TEAM_SHORT)
+        return button in self.SHOWN[self.page]
+
+    def appear_then_click(self, button, **kwargs):
+        if not self.appear(button):
+            return False
+        self.taps.append(button.name)
+        if button is MENU_BACK:
+            self.page = 'question' if self.changed else 'prep'
+        elif button is DUEL_EDITOR_GIVE_UP:
+            self.page, self.changed = 'prep', False
+        else:
+            self.page = {DUEL_EDIT: 'editor', DUEL_START: 'duel'}[button]
+        return True
+
+    def duel_prep_levels(self):
+        return []
+
+    def duel_team_fill(self):
+        assert self.page == 'editor'
+        if self.box < self.short:
+            self.changed = True
+            return False
+        self.page, self.hint = 'editor' if self.again else 'prep', self.now + self.late
+        if self.refused:
+            self.changed = self.again
+        else:
+            self.short, self.saved = 0, self.saved + 1
+        return True
+
+
+class Filling(KiboDuel):
+    """
+    The deck editor with `empty` places under the real loops, a look every `look` seconds. A drag fills one, or none
+    if the game takes no kibo. The box shows 16 cards
+    """
+    def __init__(self, empty, look, takes=True):
+        self.empty, self.look, self.takes = empty, look, takes
+        self.device = SimpleNamespace(image=None, screenshot=self.screenshot)
+        self.now, self.looks, self.drags, self.saved = 1000., 0, 0, False
+
+    def screenshot(self):
+        self.now += self.look
+        self.looks += 1
+
+    def appear(self, button, **kwargs):
+        return button is (DUEL_EDIT if self.saved else DUEL_EDITOR_SAVE)
+
+    def appear_then_click(self, button, **kwargs):
+        assert button is DUEL_EDITOR_SAVE and not self.empty
+        self.saved = True
+        return True
+
+    def match_multi(self, button, **kwargs):
+        assert button is DUEL_SLOT_EMPTY
+        return ['slot'] * self.empty
+
+    def duel_box_candidates(self):
+        return [(80 - i, SimpleNamespace(name=f'card {i}')) for i in range(16)]
+
+    def duel_drag(self, source, target):
+        self.drags += 1
+        self.empty -= self.takes
+
+
+class TestEditorLeft:
+    @pytest.fixture(autouse=True)
+    def patched(self, monkeypatch):
+        self.mains = []
+        monkeypatch.setattr('tasks.kiboduel.duel.read_dialog',
+                            lambda image: image.reads.pop(0) if len(image.reads) > 1 else image.reads[0])
+        monkeypatch.setattr('tasks.kiboduel.duel.save_frame', lambda *args, **kwargs: 'frame')
+        monkeypatch.setattr('alasio.base.timer.time.perf_counter',
+                            lambda: self.mains[-1].now if self.mains else 1000.)
+
+    def editor(self, *args, **kwargs):
+        self.mains.append(Editor(*args, **kwargs))
+        return self.mains[-1]
+
+    def test_opened_by_a_tap(self):
+        # Nobody here opened it: what was changed in it is not saved
+        for changed in (False, True):
+            main = self.editor('editor', changed=changed)
+            assert main.duel_start() and not main.saved
+            assert main.taps == ['MENU_BACK', *['DUEL_EDITOR_GIVE_UP'] * changed, 'DUEL_START']
+
+    def test_short(self):
+        main = self.editor('prep', short=1)
+        assert main.duel_start() and main.saved == 1
+        assert main.taps == ['DUEL_EDIT', 'DUEL_START']
+        # Open and short: left first, opened again for the place that is empty in the saved deck
+        main = self.editor('editor', short=1, changed=True)
+        assert main.duel_start() and main.saved == 1
+        assert main.taps == ['MENU_BACK', 'DUEL_EDITOR_GIVE_UP', 'DUEL_EDIT', 'DUEL_START']
+
+    def test_shown_again(self):
+        # The deck is saved: left once more, the duel goes on
+        main = self.editor('prep', short=1, again=True)
+        assert main.duel_start() and main.saved == 1
+        assert main.taps == ['DUEL_EDIT', 'MENU_BACK', 'DUEL_START']
+
+    @pytest.mark.parametrize('late', [1.5, 4.])
+    def test_hint_late(self, late):
+        # The hint of the short deck goes a moment after the save: the editor stays closed
+        main = self.editor('prep', short=1, late=late)
+        assert main.duel_start() and main.saved == 1
+        assert main.taps == ['DUEL_EDIT', 'DUEL_START']
+
+    @pytest.mark.parametrize('again, left', [(False, []), (True, ['MENU_BACK', 'DUEL_EDITOR_GIVE_UP'])])
+    def test_stays_short(self, again, left):
+        # The save did nothing: no duel, the editor is not opened a second time
+        main = self.editor('prep', short=1, refused=True, again=again)
+        assert not main.duel_start() and not main.saved
+        assert main.page == 'prep' and main.taps == ['DUEL_EDIT', *left] and main.now < 1010
+
+    def test_fill_slow(self):
+        # The limit is 90 s and 180 looks, both: a slow device fills all eight places
+        main = Filling(empty=8, look=15.)
+        self.mains.append(main)
+        assert main.duel_team_fill() and main.saved
+        assert main.drags == 8 and main.now > 1090
+
+    @pytest.mark.parametrize('look', [0.3, 10.])
+    def test_fill_ends(self, look):
+        # No kibo is taken: every card is tried once, nothing is saved
+        main = Filling(empty=2, look=look, takes=False)
+        self.mains.append(main)
+        assert not main.duel_team_fill() and not main.saved
+        assert main.drags == 16
+
+    def test_box_empty(self):
+        main = self.editor('prep', short=3, box=1)
+        assert not main.duel_start() and not main.saved
+        assert main.page == 'prep' and main.taps == ['DUEL_EDIT', 'MENU_BACK', 'DUEL_EDITOR_GIVE_UP']
+
+    @pytest.mark.parametrize('reads', [
+        (CN_QUESTION,), (JP_QUESTION,), ('', CN_QUESTION), ('', '是否', '是否保存', CN_QUESTION)])
+    def test_question(self, reads):
+        # The text fades in
+        main = self.editor('editor', changed=True, reads=reads)
+        assert main.duel_editor_leave() and main.taps == ['MENU_BACK', 'DUEL_EDITOR_GIVE_UP']
+
+    def test_other_question(self):
+        # Its left button may do anything
+        main = self.editor('editor', changed=True, reads=['是否放弃对决?'])
+        assert not main.duel_start() and main.page == 'question' and main.taps == ['MENU_BACK']
+
+    @image('kiboduel/editor_full.webp')
+    def test_arrow(self, main: KiboDuel):
+        assert main.appear(MENU_BACK) and not main.appear(DUEL_EDITOR_GIVE_UP)
+
+    @image('kiboduel/jp_editor_question.webp')
+    def test_give_up(self, main: KiboDuel):
+        # 諦める left, 変更を保存 right from x 752 on
+        assert not main.appear(DUEL_EDIT) and not main.appear(DUEL_EDITOR_SAVE) and not main.appear(MENU_BACK)
+        assert main.appear_then_click(DUEL_EDITOR_GIVE_UP)
+        x1, y1, x2, y2 = main.device.clicks[-1].button
+        assert 580 < x1 < x2 < 735 and 442 < y1 < y2 < 482
+
+    @image('base/popup_confirm.webp')
+    def test_give_up_cn(self, main: KiboDuel):
+        # The same dialog on CN with another question: its X is in the same place, so 放弃 of the deck is there by the
+        # data (pageCommonTip), not seen live on CN
+        assert main.appear(DUEL_EDITOR_GIVE_UP)
 
 
 class TestDuelBattle:

@@ -58,14 +58,19 @@ def cut_glyphs(crop, light, height):
 
 
 class SimDigits:
-    """The glyphs of assets/event/sim/digits/glyphs.webp, side by side in the order of GLYPHS"""
-    # Several of a digit: they are drawn thin or bold, and half a pixel aside. ? are shapes that are none
-    GLYPHS = '101LV2/00+0230583/36686/4YS417309?279x2??459??/096/524???48%74xV??5??0208?793?/??/?49L'
+    def __init__(self, file, glyphs):
+        """
+        Args:
+            file (str): In assets/event/sim/digits, the glyphs side by side
+            glyphs (str): Their characters. ? are shapes that are none
+        """
+        self.file = file
+        self.glyphs = glyphs
 
     @cached_property
     def templates(self):
-        strip = image_load(os.path.join(FOLDER, 'digits/glyphs.webp'))[:, :, 0].astype(np.float32)
-        rows = [strip[:, i * GLYPH_WIDTH:(i + 1) * GLYPH_WIDTH].ravel() for i in range(len(self.GLYPHS))]
+        strip = image_load(os.path.join(FOLDER, 'digits', self.file))[:, :, 0].astype(np.float32)
+        rows = [strip[:, i * GLYPH_WIDTH:(i + 1) * GLYPH_WIDTH].ravel() for i in range(len(self.glyphs))]
         rows = np.stack([row - row.mean() for row in rows])
         return rows / np.linalg.norm(rows, axis=1, keepdims=True)
 
@@ -79,7 +84,7 @@ class SimDigits:
         vector = glyph.ravel() - glyph.mean()
         likes = self.templates @ (vector / max(float(np.linalg.norm(vector)), 1e-6))
         best = {}
-        for char, like in zip(self.GLYPHS, likes):
+        for char, like in zip(self.glyphs, likes):
             best[char] = max(best.get(char, -1.), float(like))
         first, second = sorted(best, key=best.get, reverse=True)[:2]
         return first if best[first] >= GLYPH_LIKE and best[first] - best[second] >= GLYPH_LEAD else '?'
@@ -106,4 +111,8 @@ class SimDigits:
         return text
 
 
-SIM_DIGITS = SimDigits()
+# Several of a digit: they are drawn thin or bold, and half a pixel aside
+SIM_DIGITS = SimDigits(
+    'glyphs.webp', '101LV2/00+0230583/36686/4YS417309?279x2??459??/096/524???48%74xV??5??0208?793?/??/?49L')
+# The large number of the days left: a thin font in 花会, a brush in 刃鸣. No phase is longer than 5 days
+SIM_DAY_DIGITS = SimDigits('days.webp', '12345123451234512345')

@@ -28,6 +28,12 @@ def test_toast_words_of_home():
     assert has_any_word('一部の元素の微粒子の貯蔵上限に達しています。', '微粒', '上限')
 
 
+def test_words_with_a_key_below_zero():
+    # Not in the decoded tables before 12-24
+    assert has_word('派遣待ち', '待派驻奇波') and has_word('編成中', '编队中')
+    assert has_word('ログイン', '登录') and not has_word('ログアウト', '登录')
+
+
 def test_old_kanji_forms_of_the_ocr():
     # read live from jp_release_mode.webp: 農園內 and 出擊中 on some pills, 農園内 on others
     assert has_word('農園內', '家园中') and has_word('農園内', '家园中')

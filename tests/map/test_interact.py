@@ -46,6 +46,9 @@ class TestHudTexts:
         ocr = interact_ocr([DUEL, CHEST, SHOP])
         assert ocr.after_process('奇波对决·燎焰') == '奇波对决·{0}'
         assert ocr.after_process('宝箱') == '开启宝箱'
+        # The chests of a blueprint by their material, the names of the words table in both languages
+        for row in ('木制宝箱', '铁质宝箱', '暗黑宝箱', '打开宝箱', '木製の宝箱', '鉄の宝箱', '金の宝箱', '聖なる宝箱'):
+            assert ocr.after_process(row) == '开启宝箱', row
         assert ocr.after_process('特殊兑换') == '特殊兑换'
         assert ocr.after_process('奇波对决中心') == '奇波对决中心'
         assert hud_patterns(SHOP) == []

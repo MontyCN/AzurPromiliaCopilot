@@ -91,9 +91,23 @@ def test_assignment_prefers_fitting_kibo_of_high_level_and_never_one_twice():
     ]
     got = guide_assign(DARK, owned, {'源千代': 80, '兰香子': 80, '星临者': 80})
     assert {k.name for k in got.values()} == {'星云伊欧', '怯影之翼', '黑白无安'}
-    # the partner-only crit goes to the damage dealer
-    assert got['源千代'].name == '怯影之翼'
+    # 幽暗氛围 of 星云伊欧 raises the dark damage of its carrier: the guides put it on 源千代 too
+    assert got['源千代'].name == '星云伊欧'
     assert len({k.key for k in got.values()}) == 3
+    # without it the partner-only crit goes to the damage dealer
+    got = guide_assign(DARK, owned[1:], {'源千代': 80, '兰香子': 80, '星临者': 80})
+    assert got['源千代'].name == '怯影之翼'
+
+
+def test_what_a_trait_takes_away_or_scales_with_is_no_buff():
+    def effects(text):
+        return [(e.stat, e.scope, e.element, e.size) for e in parse_effects(text)]
+
+    assert effects('自身造成的暴击伤害降低10%，自身与搭档的超限强度提高13%。') == [('overload', 'partner', 0, 0.87)]
+    # 30% of its defence is no buff of 30%
+    assert effects('提高地属性友方攻击力，增幅为30%本奇波基础防御力。') == [('atk', 'team', 3, 1.0)]
+    assert effects('自身防御力提高18%，受到伤害时，对敌方赋予「燃烧」效果，每秒造成4%攻击力的火属性伤害。') == [
+        ('def', 'self', 0, 1.0)]
 
 
 def test_a_fitting_kibo_of_level_one_loses_to_a_decent_one_at_the_character_level():

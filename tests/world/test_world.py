@@ -534,10 +534,10 @@ class TestIndoors:
             ('init', (18., 18.))]
 
     @image('base/world_day.webp')
-    @pytest.mark.parametrize('result', ['stuck', 'timeout'])
+    @pytest.mark.parametrize('result', ['stuck', 'timeout', 'combat'])
     def test_start_after_stuck(self, main: World, result):
-        # Stuck on the way to the first stop, or out of time there (12-22 13:01, circling a via point): the start of
-        # the second one is a landing if one has a way there
+        # Stuck on the way to the first stop, out of time there (12-22 13:01, circling a via point), or stopped for her
+        # HP (12-24 07:38): the start of the second one is a landing if one has a way there
         script = Script(main, goto=[[result]], starts=[StartChoice('walk'), StartChoice('walk')])
         plan = RoutePlan(plane=100000, legs=[
             RouteLeg(teleport=FakeTeleport(1, 'one', (0., 0.)), stops=stops(target(1, 10, 10), target(2, 20, 20)))],

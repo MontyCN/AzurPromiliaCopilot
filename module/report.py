@@ -231,8 +231,13 @@ def _events(config, records, day, lang, now):
         sim = record.get('sim') or {}
         if (sim.get('left') or '') >= day:
             name = GameEvent.find(int(ident)).cn
-            out.append(text(lang, f'{name}：打开的页面不是这个活动，这天没有打，第二天再试',
-                            f'{name}: the page that opened was not the one of this event, tried again the next day'))
+            if sim.get('left_at'):
+                out.append(text(lang, f'{name}：反复卡住，这天没有继续打，第二天接着打',
+                                f'{name}: got stuck again and again, goes on the next day'))
+            else:
+                out.append(text(lang, f'{name}：打开的页面不是这个活动，这天没有打，第二天再试',
+                                f'{name}: the page that opened was not the one of this event, tried again the '
+                                f'next day'))
         elif (sim.get('early') or '') >= day:
             name = GameEvent.find(int(ident)).cn
             if config.cross_get('EventSim', 'EventSim', 'EarlyUnlock'):

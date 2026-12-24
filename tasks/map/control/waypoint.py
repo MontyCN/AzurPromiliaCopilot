@@ -282,6 +282,8 @@ class GotoController:
     BRAKES_MAX = 3
     # A via point further round than this is reached sooner from a standstill than on the arc of a mount
     TURN_BACK = 100.
+    # Seconds between the two fixes that tell which way a mount goes, for the brake
+    CIRCLE_BASE = 0.3
     RETOUCH_TIME = 1.5
     # Gaps longer than this are a pause of the walk (a dialogue, a big map), not its pace
     GAP_MAX = 5.
@@ -878,14 +880,23 @@ class GotoController:
         rate = self.motion.TURN_RATE
         if rate is None or self.end or not self.down or came_from is None or self.speed < 3.:
             return False
-        heading = bearing(came_from, position)
+        speed, heading = self.speed, bearing(came_from, position)
+        if len(self.fix_history) < 2 or now - self.fix_history[-2][0] < self.CIRCLE_BASE:
+            # Quick looks: a fix is good to 0.7 m, from one look to the next (0.13 s) that is 5 m/s of a mount that
+            # stands at a wall (12-24 11:27: three brakes and "circles" in 6 s, 3 m from the point, she did not move)
+            before = next((fix for fix in self.fix_history[::-1] if now - fix[0] >= self.CIRCLE_BASE), None)
+            if before is None:
+                return False
+            speed, heading = distance(before[1], position) / (now - before[0]), bearing(before[1], position)
+            if speed < 3.:
+                return False
         rad = np.radians(heading)
-        ahead = self.speed * (age + self.motion.INPUT_LAG)
+        ahead = speed * (age + self.motion.INPUT_LAG)
         x, z = position[0] + ahead * float(np.sin(rad)), position[1] + ahead * float(np.cos(rad))
         turn = angle_diff(bearing((x, z), self.waypoint.position), heading)
         if abs(turn) > self.TURN_BACK:
             return True
-        radius = self.speed / np.radians(rate)
+        radius = speed / np.radians(rate)
         side = np.radians(heading + (90. if turn > 0 else -90.))
         centre = (x + radius * float(np.sin(side)), z + radius * float(np.cos(side)))
         return distance(centre, self.waypoint.position) < radius - self.threshold

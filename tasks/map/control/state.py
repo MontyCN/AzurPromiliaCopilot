@@ -22,6 +22,8 @@ from tasks.combat.state import CombatState
 # Mount button of the world HUD, tap to get on or off the riding kibo, and the area of its icon and ring
 MOUNT_BUTTON = (68, 566)
 MOUNT_AREA = (38, 536, 98, 596)
+# The saddle alone, the scene does not shine through it
+SADDLE_AREA = (53, 551, 83, 581)
 # Mount HUD bars at bottom-center-left (1280x720): satiety (fork+knife) and flight stamina (lightning bolt)
 SATIETY_ICON_AREA = (515, 554, 533, 569)
 SATIETY_BAR_AREA = (534, 558, 616, 567)
@@ -85,11 +87,14 @@ class NavState(UI):
     def is_mounted(self):
         """
         Returns:
-            bool: If riding: the saddle of the mount button is yellow, about 400 px (the scene behind gives 0-8)
+            bool: If riding: the saddle of the mount button is yellow, 234-431 px, on foot it is white with 0-26 px
+
+        Only the saddle is read. A light wooden floor or sand round the button counted 232-915 px in MOUNT_AREA with
+        her on foot (弗利斯 12-24): "she rides", and the tap to get off put her in the saddle.
         """
-        yellow = _count(self.device.image, MOUNT_AREA,
+        yellow = _count(self.device.image, SADDLE_AREA,
                         lambda r, g, b: (r > 220) & (g > 180) & (b < 170) & (r - b > 60))
-        return yellow >= 200
+        return yellow >= 100
 
     def is_mount_available(self):
         """

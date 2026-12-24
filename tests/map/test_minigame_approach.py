@@ -115,6 +115,48 @@ class TestMinigameRoute:
         assert calls == [(lip, True, True), (via, False, True), (end, True, True)]
         assert main.route_walk([], RouteStop(end, 'goto')) == 'arrive'
         assert calls[-1] == (end, True, False)
+        # The lip of an ordinary stop is a landing too: she got off in passing, 4.8 m behind it, twice (12-24 11:36)
+        main._last_fly_lip_target = (lip, 349.7)
+        main.minimap.position = (235.8, 813.8)
+        assert main.route_walk([lip, via], RouteStop(end, 'goto')) == 'arrive'
+        assert calls[4:] == [(lip, True, False), (via, False, False), (end, True, False)]
+
+    @pytest.mark.parametrize('riding', [False, True])
+    @pytest.mark.parametrize('fly', [True, False])
+    @image('base/world_day.webp')
+    def test_a_far_lip_is_flown_to_from_where_she_stands(self, main: World, riding, fly):
+        # 12-24 11:35: 177 m to the lip of (313.0, 662.2), "Mount set: True" and then the take-off. With the lip as an
+        # end she would ride to 10 m short of it first, by a plan without its height, get off and take off again there
+        lip, via, end = (290.3, 786.5), (296.2, 788.5), (300.2, 797.4)
+        main._last_fly_lip_target = (lip, 349.7)
+        main.minimap.position = (100., 830.)
+        main.joystick = nullcontext()
+        main.nav_riding = riding
+        main.nav_fly_allowed = lambda: fly
+        main.nav_mount_allowed = lambda: True
+        main._should_skip_via = lambda *_a: False
+        main._doorway_via_threshold = lambda *_a: None
+        main.device.screenshot_interval_set = lambda *_a: None
+        events = []
+
+        def mount_set(ride):
+            events.append(('mount', ride))
+            main.nav_riding = ride
+            return True
+
+        def capture(wp, end):
+            events.append((wp.position, wp.height))
+            main.minimap.position = wp.position
+            return ['arrive']
+
+        main.mount_set, main._goto_around = mount_set, capture
+        assert main.route_walk([lip, via], RouteStop(end, 'goto')) == 'arrive'
+        if fly:
+            assert events[0] == (lip, 349.7), events
+        else:
+            # No flight: a long way is ridden as ever, and she gets off before the edge
+            at = events.index((lip, 349.7))
+            assert ('mount', True) in events[:at] and ('mount', False) in events[:at], events
 
 
 @pytest.mark.parametrize('ground, expected', [(None, 'lost'), ((1.9, 0.), 'timeout'), ((0.4, 0.), 'arrive')])

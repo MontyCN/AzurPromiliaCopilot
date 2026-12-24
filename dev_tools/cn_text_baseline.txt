@@ -12,7 +12,6 @@ tasks/explore/minigames/bowling.py::_pasture_entry::奇波变身
 tasks/explore/minigames/bowling.py::_pasture_entry::滚地飞犰
 tasks/explore/minigames/bowling.py::_transform_before_turn::奇波变身
 tasks/explore/minigames/bowling.py::_transform_before_turn::滚地飞犰
-tasks/explore/minigames/cage_delivery.py::_row::金质宝箱
 tasks/explore/minigames/chick.py::_reply_icon::电
 tasks/explore/minigames/chick_rewards.py::_drops::尤尼
 tasks/explore/minigames/chick_rewards.py::_drops::普通的星结卡

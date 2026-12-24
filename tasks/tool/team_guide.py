@@ -108,7 +108,11 @@ def _plain(text: str) -> str:
 
 
 # How a value scales with the kibo's own stats ("本奇波每有100点基础超限强度，额外提高{1}"): no effect of its own
-SCALING_RE = re.compile(r'(本奇波|自身|赋予者)每有\d+点基础[^，。]*，?(额外提高[^，。]*)?')
+SCALING_RE = re.compile(r'(本奇波|自身|赋予者)每有\d+点基础[^，。]*，?(额外提高[^，。]*)?'
+                        r'|，增幅为[\d.]+%(本奇波|自身)基础[^，。]*')
+# No buff either: the part of a stat a hit deals (每秒造成4%攻击力的火属性伤害), and what a trait takes away
+# (自身造成的暴击伤害降低10%，自身与搭档的超限强度提高13%)
+NO_BUFF_RE = re.compile(r'[\d.]+%(自身|本奇波)?攻击力的|(?:^|(?<=[，。；\n]))[^，。；\n]*降低[\d.]+%(?=[，。；\n]|$)')
 
 
 def _clause_scope(clause: str, last: str) -> Tuple[str, int]:
@@ -156,7 +160,7 @@ def parse_effects(text: str, values: Sequence[str] = ()) -> List[Effect]:
     plain = _plain(text)
     for i, value in enumerate(values):
         plain = plain.replace('{' + str(i) + '}', value)
-    plain = SCALING_RE.sub('', plain)
+    plain = NO_BUFF_RE.sub('', SCALING_RE.sub('', plain))
     out: List[Effect] = []
     scope = 'self'
     for clause in re.split(r'[。；\n]|，(?=并|随后|同时|之后|且)', plain):

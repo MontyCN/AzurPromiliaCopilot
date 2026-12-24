@@ -17,6 +17,7 @@ AzurPromiliaData 在游戏更新后更新数据，拉取后在 APC 里重新生�
 git -C /path/to/AzurPromiliaData pull
 python -m dev_tools.keyword_extract --data /path/to/AzurPromiliaData/apc   # 或 APC_DATA=...
 python -m dev_tools.keyword_extract --data ... --check   # 生成物与数据一致时退出码 0
+python -m dev_tools.words_extract --data /path/to/AzurPromiliaData   # 界面词 中 -> 日，补进 module/base/words_jp.json，已有的不动
 python -m dev_tools.route_extract grid --data ...         # 路线规划的可走网格（用游戏的导航网格 nav_meshes，没有时用 objects.json 和地图贴图），--check 同上
 python -m dev_tools.event_sim_extract --data /path/to/AzurPromiliaData   # 养成活动的数据（assets/event/sim/<活动 id>.json），新的修行活动只要重跑
 python -m module.config.gen                               # 配置选项由关键字生成

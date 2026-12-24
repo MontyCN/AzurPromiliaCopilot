@@ -60,9 +60,17 @@ KIND_VOUCHER = 2
 # From the upper left corner of the button of an article to its name, one line or two
 SIM_GOODS_NAME = (-38, -104, 150, -62)
 
+# Size of a character in the name of an article, and the most one of the same name differs: 0.56 were seen, 1.05 and
+# more with another character
+SIM_NAME_CHAR = 12
+SIM_NAME_DIFF = 0.75
+
 
 def picture_same(seen, picture):
     """
+    Two names often differ in one character only, 幸运护符·燃运 and 幸运护符·骰运: over 0.95 as a whole, so the place
+    where they are least alike counts too.
+
     Args:
         seen (np.ndarray):
         picture (np.ndarray): Of the same place, a drag may leave it some pixels off
@@ -73,7 +81,14 @@ def picture_same(seen, picture):
     if seen.shape != picture.shape:
         return False
     seen, picture = seen.astype(np.uint8), picture.astype(np.uint8)
-    return cv2.matchTemplate(picture, seen[3:-3, 3:-3], cv2.TM_CCOEFF_NORMED).max() > 0.95
+    seen = seen[3:-3, 3:-3]
+    _, like, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(picture, seen, cv2.TM_CCOEFF_NORMED))
+    if like <= 0.95:
+        return False
+    # A guide or a sold article makes all of it darker
+    one, two = ((p - p.mean()) / max(p.std(), 1.) for p in (
+        p.mean(axis=2, dtype=np.float32) for p in (seen, picture[y:y + seen.shape[0], x:x + seen.shape[1]])))
+    return cv2.blur(np.abs(one - two), (SIM_NAME_CHAR, SIM_NAME_CHAR)).max() < SIM_NAME_DIFF
 
 
 @dataclass

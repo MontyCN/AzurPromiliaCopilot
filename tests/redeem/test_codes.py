@@ -40,9 +40,22 @@ def test_result_match():
     assert result_match('不符合兑换码使用条件') is INELIGIBLE
     assert result_match('兑换码已过期') is EXPIRED
     assert result_match('点击过快，请稍后尝试') is TOO_FAST
+    assert result_match('兑换失败！兑换码可兑换数量为零。') is USED
+    assert result_match('兑换码已失效') is EXPIRED
     assert result_match('引き換えコードの交換回数が上限に達しました。') is USED
+    # The JP texts of the same rows
+    assert result_match('引き換えが完了しました。メールで報酬を確認してください。') is REDEEMED
+    assert result_match('交換に成功しました！アイテムはメールボックスに送付済みです。') is REDEEMED
+    assert result_match('引き換えコードが存在しません。') is INVALID
+    assert result_match('交換に失敗しました。無効なコードです。') is INVALID
+    assert result_match('この引き換えコードは無効です。') is EXPIRED
+    assert result_match('この引き換えコードは使用済みです。') is USED
+    assert result_match('交換に失敗しました。残り交換可能回数がゼロです。') is USED
+    assert result_match('引き換えコードの使用条件を満たしていません。') is INELIGIBLE
+    assert result_match('操作の間隔が短すぎるため、しばらくしてからもう一度お試しください。') is TOO_FAST
     assert not TOO_FAST.final
     assert result_match('请输入兑换码') is None
+    assert result_match('引き換えコードを入力してください。') is None
 
 
 CN = timezone(timedelta(hours=8))

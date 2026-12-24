@@ -137,10 +137,11 @@ SAFE_TRIGGER_WORDS = (
     '阅读', '调查', '查看', '互动', '开启', '打开', '对话', '触碰', '开始', '游玩',
 )
 # The interaction rows of the JP client. Only the words the game's own data shows are here (the puzzle_interact
-# words 調べる / 開く / 読む / 挑戦開始 / 聖なる宝箱, and 救出, インタラクト, 撮影): a row that holds none of them is
-# left alone, which is the safe side
+# words 調べる / 開く / 読む / 挑戦開始 / 聖なる宝箱 / 潜影探し (寻觅潜影), and 救出, インタラクト, 撮影): a row that
+# holds none of them is left alone, which is the safe side
 SAFE_TRIGGER_WORDS_JP = (
     '調べる', '開く', '読む', 'インタラクト', '挑戦', '開始', '救出', '撮影', '聖なる宝箱', '木製の宝箱',
+    '宝箱を開ける', '潜影探し',
 )
 EXIT_CONFIRM_WORDS = ('退出', '放弃', '确认', '确定', '確認', 'やめる', '諦める', '挑戦を終了', '退出する')
 # 是否要放弃当前挑战 / 是否退出当前挑战？, JP 現在の挑戦を諦めますか？ / 現在のチャレンジを終了しますか？

@@ -35,9 +35,10 @@ GUIDE_SALE_VIEWS = 8
 GUIDE_SALE_STACKS = 4
 REGEX_QUANTITY = re.compile(r'数量[:：]?(\d+)')
 # The dialog after 出售, the game's notice_exchange_sell_immediately: 是否确认出售选中的货品？ /
-# 選択した商品を売却しますか？ Any other dialog is cancelled.
+# 選択した商品を売却しますか？ Any other dialog is cancelled, notice_exchange_sell_base_material too:
+# 确定售卖基础素材么 / 基本素材を売却しますか？
 OCR_SALE_DIALOG = Ocr((300, 320, 980, 410), name='OCR_HOME_SALE_DIALOG')
-SALE_DIALOG_WORDS = ('出售选中', '売却しますか')
+SALE_DIALOG_WORDS = ('出售选中', '商品を売却しますか')
 # A stack the senior orders ask for is sold only when it holds this many orders' worth
 SALE_ORDER_KEEP = 5
 

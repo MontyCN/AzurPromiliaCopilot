@@ -418,7 +418,9 @@ class CombatState(UI):
 
     @cached_property
     def joystick(self) -> Joystick:
-        return Joystick(self.device)
+        # Tasks of the open world fight too and get this one, not the one of MapControl: the same limit on a mount
+        return Joystick(self.device, mounted=lambda: (getattr(self, 'nav_flying', False)
+                                                      or getattr(self, 'nav_riding', False)))
 
     def joystick_hold(self, dx, dy, duration=2.0):
         """

@@ -10,15 +10,70 @@ are what holds the region up, blocked_duelists() names them for the player. Afte
 a side quest (强者对决, a duel against a master), gate_quests() names it.
 """
 import math
+import re
 
 from module.ocr.keyword import normalize
-from tasks.kiboduel.keywords import DuelArea, DuelStage
+from tasks.kiboduel.keywords import DuelArea, DuelQuestStage, DuelStage
 
 # Metres a second of a duelist who walks from point to point, and the seconds he stands at each at most
 WALKER_SPEED = 1.
 WALKER_STAND = 25
 # A way this many times the distance goes round a ledge or a wall
 WALKER_DETOUR = 1.25
+
+
+# What the row of a duelist says before the name, CN and JP (world_interact 34), normalised
+ROW_HEAD = re.compile(r'^(?:奇波对.|キ.ファイト)')
+
+
+def one_off(a, b):
+    """
+    Returns:
+        bool: If one character is another one, missing or too many between two texts that differ
+    """
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), len(a))
+    return a[i:] == b[i + 1:] if len(a) < len(b) else a[i + 1:] == b[i + 1:]
+
+
+def near_name(text, stages):
+    """
+    Names of two or three characters, some of them rare: 媞菈 was read as 媞拉 58 times out of 59 on her row (CN 12-24),
+    and she was left out as not found while standing in front of the character.
+
+    Args:
+        text (str): A duelist name as read
+        stages (iterable[DuelStage | DuelQuestStage]): Those it may be
+
+    Returns:
+        str: The CN name of the duelist it is: exactly, the only one with one character off, or the longest name in
+            it. '' if none is
+    """
+    text, stages = normalize(text), list(stages)
+    if not text:
+        return ''
+    for match in (str.__eq__, one_off):
+        names = {stage.cn for stage in stages if any(match(text, word) for word in stage.keywords())}
+        if len(names) == 1:
+            return names.pop()
+    inside = [(len(word), stage.cn) for stage in stages for word in stage.keywords() if word in text]
+    return max(inside)[1] if inside else ''
+
+
+def is_row_of(text, stage):
+    """
+    Args:
+        text (str): The row of a duelist as read: 奇波对决·<name>
+        stage (DuelStage):
+
+    Returns:
+        bool: If it is his, of all duelists of the game, those of the quests too (テララ is not ティラ)
+    """
+    everyone = [*DuelStage.instances.values(), *DuelQuestStage.instances.values()]
+    return near_name(ROW_HEAD.sub('', normalize(text)), everyone) == stage.cn
 
 
 def stage_of(name, tier):
@@ -39,6 +94,9 @@ def stage_of(name, tier):
             return stage
     # OCR may drop or misread a character of a 2-4 character name
     found = DuelStage.find_ocr(name, candidates=stages)
+    if found is None:
+        near = near_name(name, stages)
+        found = next((stage for stage in stages if stage.cn == near), None)
     return found
 
 

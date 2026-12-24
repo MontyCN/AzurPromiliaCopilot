@@ -280,6 +280,7 @@ class TestRun:
         clicks = []
         monkeypatch.setattr(main.device, 'click', lambda b, **_: clicks.append(b.name))
         monkeypatch.setattr(main, 'dialog_text', lambda: text)
+        main.sim_load(60002)
         main.sim_leaving = leaving
         assert main.handle_sim_popup()
         assert clicks == [button.name]
@@ -288,6 +289,7 @@ class TestRun:
     def test_question_read(self, main: EventSim, monkeypatch):
         clicks = []
         monkeypatch.setattr(main.device, 'click', lambda b, **_: clicks.append(b.name))
+        main.sim_load(60002)
         main.sim_leaving = True
         assert main.handle_sim_popup()
         assert clicks == [POPUP_CANCEL.name]

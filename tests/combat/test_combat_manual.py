@@ -641,6 +641,22 @@ class TestClosedPopup:
         assert main.combat_finish()
         assert seen['clicks'] == ['CRISIS_RESULT_BACK'] and not seen['kept'] and seen['stuck'] < 5
 
+    def test_world_without_buttons_after_a_long_loading(self, monkeypatch, clock):
+        # 12-24 11:53: 39 s of loading, a look at the world without its buttons, then the page of the stage
+        loading = np.full((720, 1280, 3), 240, np.uint8)
+        loading[592:648, 556:724] = frame_of('assets/base/page/LOADING_HOUSE.webp')
+        arrival = np.full((720, 1280, 3), 90, np.uint8)
+        main, seen = self.back(monkeypatch, clock, [(39, loading), (42, arrival)])
+        assert main.combat_finish()
+        assert not seen['kept'] and seen['clicks'] == ['CRISIS_RESULT_BACK']
+        # It stays: kept 15 s after the loading
+        main, seen = self.back(monkeypatch, clock, [(39, loading), (70, arrival)])
+        kept = []
+        monkeypatch.setattr('tasks.combat.combat.save_frame',
+                            lambda *args, **kwargs: kept.append(clock.now - seen['since']))
+        assert main.combat_finish()
+        assert len(kept) == 1 and 53 < kept[0] < 57
+
     def test_the_game_stays_in_the_world(self, monkeypatch, clock):
         # The page of the stage does not come back: no wait for it until the game is restarted
         main, seen = self.back(monkeypatch, clock, [(100, frame('base/world_day'))])

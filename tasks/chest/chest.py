@@ -1579,6 +1579,9 @@ class Chest(FieldWorldGuard, FieldCombat, ChestOpen, ActivityUI):
         previous = tapped = None
         adjusted = False
         rewarded = False
+        # Where she was seen beyond DAILY_REACH, and the walks back
+        beyond = None
+        returned = 0
         empty = Timer(self.CHEST_ROW_WAIT, count=3)
         # 9300702 and fixed chest 401157 are only 2.45m apart. Their rows are identical.
         neighbours = [p for p in _fixed_chest_positions(target.plane) if math.dist(p, target.position) <= 5.5]
@@ -1609,10 +1612,24 @@ class Chest(FieldWorldGuard, FieldCombat, ChestOpen, ActivityUI):
                     return self._daily_opened(target)
                 continue
             if (not fix.local or fix.plane != target.plane or fix.position is None
-                    or fix.similarity < .68 or fix.inlier < .42
-                    or math.dist(fix.position, target.position) > self.DAILY_REACH):
+                    or fix.similarity < .68 or fix.inlier < .42):
+                previous = beyond = None
+                empty.clear()
+                continue
+            if math.dist(fix.position, target.position) > self.DAILY_REACH:
+                # The walk arrives in passing and she runs on 2 to 4 m: five spots of 12-24 were waited at from there
+                # for 10 s and failed. Back once she stands
                 previous = None
                 empty.clear()
+                if beyond is None or math.dist(beyond, fix.position) > .3:
+                    beyond = fix.position
+                elif returned < 2:
+                    logger.info(f'Daily chest {target.key}: she stands '
+                                f'{math.dist(fix.position, target.position):.1f} m off, back')
+                    self.goto_no_chest_detour(Waypoint(target.position, height=target.height, threshold=1.4,
+                                                       speed='walk', timeout=6.))
+                    beyond = None
+                    returned += 1
                 continue
             rows = self.interact_rows(CHEST_INTERACTIONS)
             if not rows:

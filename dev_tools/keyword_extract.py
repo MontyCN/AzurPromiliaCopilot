@@ -563,6 +563,11 @@ class Generator:
                 logic = row['logic'] or {}
                 icon = row['battle_icon'] or row['icon'] or ''
                 kwargs = self.kw(row, 'CombatSkill', ident)
+                # Most levels say the same with other values: a text once, at the first level that has it
+                texts = {int(level): _cn(text, 'description') for level, text in row['texts'].items()}
+                first = {}
+                for level in sorted(texts):
+                    first.setdefault(texts[level], level)
                 kwargs.update(
                     skill_type=row['skill_type'] or 0, display_type=row['display_type'] or 0,
                     element=_int(row['element']), parent=_int(row['parent']), icon=icon,
@@ -574,9 +579,9 @@ class Generator:
                     tag=str(logic.get('tag') or ''),
                     levels=tuple(_Call('SkillLevel', dict(
                         level=lv['level'], cool_down=lv['cool_down'] or 0, sp_cost=lv['sp_cost'] or 0,
-                        value=lv['value'] or '', text_level=lv['text_level'] or 0)) for lv in row['levels']),
-                    descriptions=tuple((int(level), _cn(text, 'description')) for level, text in
-                                       sorted(row['texts'].items(), key=lambda kv: int(kv[0]))))
+                        value=lv['value'] or '', text_level=first.get(texts.get(lv['text_level']), 0)))
+                        for lv in row['levels']),
+                    descriptions=tuple((level, text) for text, level in first.items()))
                 module.add('CombatSkill', kwargs['name'], comment=kwargs['cn'] or None, **kwargs)
             modules.append(module)
 
@@ -631,10 +636,6 @@ class Generator:
             key = row['id']
             ident = zlib.crc32(key.encode('utf-8')) & 0x7FFFFFFF
             texts = self.data.texts(row)
-            if not texts['jp']:
-                # The words rows of the two clients do not share row ids, the projection joins no JP text to them;
-                # words_jp.json pairs the texts of the two words tables by their title
-                texts['jp'] = words_jp().get(texts['cn'], [''])[0]
             objective.add('DungeonObjective', f'DungeonObjective_{key}', id=ident, name=f'DungeonObjective_{key}',
                           **texts, key=key)
         self.finish('combat', [kit, *modules, special, element, objective])
@@ -1874,20 +1875,6 @@ def write(files, root=ROOT, check=False):
                 if not check:
                     os.remove(os.path.join(root, path))
     return changed
-
-
-_WORDS_JP = {}
-
-
-def words_jp():
-    """
-    Returns:
-        dict[str, list[str]]: CN text -> JP texts of the game's words (module/base/words_jp.json)
-    """
-    if not _WORDS_JP:
-        with open(os.path.join(ROOT, 'module/base/words_jp.json'), encoding='utf-8') as f:
-            _WORDS_JP.update(json.load(f))
-    return _WORDS_JP
 
 
 def main(argv=None):

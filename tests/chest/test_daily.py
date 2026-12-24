@@ -179,6 +179,43 @@ def test_daily_stop_requires_an_isolated_prompt(idx, rows, moved, expected, monk
     assert ui.goto_no_chest_detour.call_count == idx
 
 
+@pytest.mark.parametrize('comes_back,expected', [(True, DONE), (False, FAILED)])
+def test_ran_past_a_daily_spot(comes_back, expected, monkeypatch):
+    # 12-24 08:09 at (72.8, 796.1): arrived in passing 1.4 m off, she came to rest 3.4 m off and waited there
+    target = reborn_chest_targets(100000)[0]
+    x, z = target.position
+    ui = Chest.__new__(Chest)
+    ui.ensure_on_foot = ui.is_in_main = lambda: True
+    ui.is_field_combat = lambda: False
+    ui.is_stop_blocked_by_energy_door = lambda stop: False
+    ui.loop = lambda **kw: range(20)
+    ui.appear = ui.appear_then_click = lambda *a, **kw: False
+    ui.device = SimpleNamespace(image=None, click=Mock())
+    # Still running on the first two looks: no walk back before she stands
+    track = [(x, z + 1.4), (x, z + 2.6), (x, z + 3.4)]
+    fix = SimpleNamespace(local=True, plane=target.plane, position=track[0], similarity=.98, inlier=.8)
+
+    def update(*a, **kw):
+        if track:
+            fix.position = track.pop(0)
+        return fix
+
+    def back(wp):
+        assert not track
+        if comes_back:
+            fix.position = wp.position
+
+    ui.goto_no_chest_detour = Mock(side_effect=back)
+    ui.minimap = SimpleNamespace(update=update)
+    row = SimpleNamespace(center=(830, 360), button='box')
+    at_spot = lambda: fix.position == target.position  # noqa: E731
+    ui.interact_rows = lambda _: [row] if at_spot() and not ui.device.click.called else []
+    monkeypatch.setattr(Timer, 'reached', lambda self: ui.device.click.called)
+    monkeypatch.setattr('tasks.chest.chest.chest_indicators', lambda _: [])
+    assert ui._daily_stop(RouteStop(position=target.position, kind='chest', target=target)) == expected
+    assert ui.goto_no_chest_detour.call_count == (1 if comes_back else 2)
+
+
 def _tapped_stop(monkeypatch, after, frames=8, reward=False):
     """A daily stop whose row is tapped; `after` changes the fix once it is"""
     target = reborn_chest_targets(100000)[0]

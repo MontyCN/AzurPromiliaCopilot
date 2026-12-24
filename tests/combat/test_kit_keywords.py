@@ -26,10 +26,22 @@ class TestSkills:
     def test_texts(self):
         skill = CombatSkill.find(10100312)
         assert skill.cn == '花照夜'
-        # Level 2 has no text in the client: it shows level 1's
+        # Level 2 says the same as level 1 with other values: the text is kept once
         assert skill.level(2).text_level == 1
         assert skill.description(2) == skill.description(1) and skill.description(1).startswith('【星鸣技】')
         assert skill.icon_file.startswith('assets/combat/icons/')
+
+    def test_a_text_is_kept_once(self):
+        for skill in CombatSkill.instances.values():
+            texts = [text for _, text in skill.descriptions]
+            assert len(set(texts)) == len(texts), skill
+            assert {lv.text_level for lv in skill.levels} - {0} == {level for level, _ in skill.descriptions}, skill
+            if texts:
+                # What the readers of the top level take (team_plan, team_guide)
+                assert skill.description(skill.levels[-1].level) == texts[-1], skill
+        # A trait whose text the tables hold under a key below zero
+        assert '蓄力' in CombatSkill.find(520168).cn
+        assert CombatSkill.find(520168).descriptions
 
     def test_kibo_and_elements(self):
         special = KiboSpecial.find(500115)

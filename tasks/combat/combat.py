@@ -38,8 +38,9 @@ from tasks.daily.calls import quests_call
 # once in 63 visits of KiboSkill it stayed in the world (12-24 05:45, GameStuckError)
 READY_WAIT = 6
 # Seconds after the last tap on a result page: a loading screen is waited for that long (25 to 52 s until the page of
-# the stage in four wins of 12-21 to 12-24, any wait ends after 60 s), a frame of a screen nobody knows is kept, what
-# closes it is looked for. 12-24 10:38 a won fight ended after 60 s on a screen that was not seen by anyone
+# the stage in four wins of 12-21 to 12-24, any wait ends after 60 s). From its end on a frame of a screen nobody knows
+# is kept, then what closes it is looked for: the world shows without its buttons first, the page of the stage was there
+# one look later. 12-24 10:38 a won fight ended after 60 s on a screen that was not seen by anyone
 RETURN_LOADING = 180
 RETURN_FRAME = 15
 RETURN_RESCUE = 35
@@ -701,6 +702,8 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
         The last result page was tapped away
         """
         self._return_since = Timer(0).start()
+        # Since the last look with a screen that is known
+        self._return_unknown = Timer(RETURN_FRAME).start()
         self._return_loading = self._return_frame = False
         self._return_world = Timer(READY_WAIT, count=3)
         # No BACK: nobody knows what it does on the way out of a fight
@@ -721,6 +724,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
                 self._return_loading = True
                 logger.info(f'Loading after the fight, {seconds:.0f}s after its last page')
             self._return_world.clear()
+            self._return_unknown.reset()
             if seconds < RETURN_LOADING:
                 self.device.stuck_record_clear()
                 self.rescue_reset(wait=RETURN_RESCUE, back_wait=RETURN_LOADING)
@@ -731,10 +735,11 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
                 return True
             return False
         self._return_world.clear()
-        if not self._return_frame and seconds > RETURN_FRAME:
+        if not self._return_frame and self._return_unknown.reached():
             self._return_frame = True
             path = save_frame(self.device.image, 'combat', 'return_unknown', keep=50)
-            logger.warning(f'Nothing known {seconds:.0f}s after the last page of the fight: {path}')
+            logger.warning(f'Nothing known for {self._return_unknown.current_time():.0f}s, {seconds:.0f}s after the '
+                           f'last page of the fight: {path}')
         self.ui_rescue()
         return False
 

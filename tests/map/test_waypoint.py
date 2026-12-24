@@ -515,7 +515,7 @@ def ride(target, heading, interval, seed, threshold=None, age=0.25, motion=Mount
 
 
 @pytest.mark.parametrize('motion', [MountMotion, FlyRideMotion])
-@pytest.mark.parametrize('interval', [0.3, 0.6, 0.85, 1.1])
+@pytest.mark.parametrize('interval', [0.13, 0.3, 0.6, 0.85, 1.1])
 def test_a_mount_does_not_circle_a_via_point(interval, motion):
     # 12-22 13:01, 13:17 and 13:22: 7 m from the via point, round and round at 8 m/s until the time was up. With
     # these frames 9 of 40 ended like that at 1.1 s, and as many were given up in a turn at any frame time
@@ -526,6 +526,20 @@ def test_a_mount_does_not_circle_a_via_point(interval, motion):
         results.append(ride((metres * np.sin(way), metres * np.cos(way)), rng.uniform(0, 360), interval, seed,
                             motion=motion))
     assert results.count('arrive') >= 38, results
+
+
+def test_a_mount_at_a_wall_does_not_brake():
+    # 弗利斯 12-24 11:27, looks of 0.13 s: the wall 3 m before the via point, fixes up to 0.8 m apart along it. Three
+    # brakes "behind or inside the turning circle", then "circles", without a metre made
+    controller = GotoController(Waypoint((810.1, 507.3)), end=False, camera=345., motion=MountMotion)
+    for i in range(40):
+        z = (506.3, 507.0, 507.8, 507.1)[i % 4]
+        command = controller.step((807., z), i * .13, age=.08)
+        if command.action in ('arrive', 'stuck'):
+            break
+    # Blocked this near to a via point is good enough
+    assert command.action == 'arrive'
+    assert controller.brakes == 0
 
 
 def test_a_fast_mount_passes_a_via_point_between_two_frames():

@@ -55,8 +55,16 @@ CombatSkill_520168 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=(
+        (
+            1,
+            (
+                '战斗开始后20秒，自身进入「低热」状态，暴击率提高5%。战斗开始后40秒，自身进入「高热」状态，暴击率进一步'
+                '提高至10%。'
+            ),
+        ),
+    ),
 )
 # 龙炎
 CombatSkill_520169 = CombatSkill(
@@ -138,8 +146,16 @@ CombatSkill_520173 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=(
+        (
+            1,
+            (
+                '自身每20秒获得1层「星光」效果，至多可叠加2层。每有1层「星光」效果，自身施放奇波特技时，发射的星光弹数'
+                '量增加6枚。施放奇波特技后，移除所有星光层数。'
+            ),
+        ),
+    ),
 )
 # 缘聚
 CombatSkill_520174 = CombatSkill(
@@ -236,8 +252,16 @@ CombatSkill_520181 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=(
+        (
+            1,
+            (
+                '自身每20秒获得1层「星光」效果，至多可叠加2层。每有1层「星光」效果，自身施放奇波特技时，发射的星光弹数'
+                '量增加6枚。施放奇波特技后，移除所有星光层数。'
+            ),
+        ),
+    ),
 )
 # 黄金永恒
 CombatSkill_520184 = CombatSkill(
@@ -326,8 +350,17 @@ CombatSkill_520190 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=(
+        (
+            1,
+            (
+                '每次施放技能，使友方全体获得「缘」效果，提高造成的火属性伤害。每层使持有者造成的火属性伤害提高0.3%，赋'
+                '予者每有100点基础超限强度，额外提高0.2%，上限不超过3%，持续16秒。效果叠满9层后，获得「缘聚」效果，使持'
+                '有者造成的火属性伤害额外提高5%。'
+            ),
+        ),
+    ),
 )
 # 弹跳甜心
 CombatSkill_520201 = CombatSkill(
@@ -380,8 +413,8 @@ CombatSkill_536018 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='0',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='', text_level=1),),
+    descriptions=((1, '自身造成的水属性伤害提高20%。'),),
 )
 # 燃火外壳
 CombatSkill_5101102 = CombatSkill(
@@ -407,8 +440,10 @@ CombatSkill_5101102 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=(
+        (1, '自身防御力提高18%，受到伤害时，有10%概率对敌方赋予「燃烧」效果，每秒造成4%攻击力的火属性伤害，持续16秒。'),
+    ),
 )
 # 元素亲和
 CombatSkill_5101103 = CombatSkill(
@@ -542,8 +577,8 @@ CombatSkill_5101111 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '不受控制效果影响。施放奇波特技后友方全体造成的暴击伤害与超限会心率提高6.5%，持续15秒。'),),
 )
 # 龙族血脉
 CombatSkill_5101201 = CombatSkill(
@@ -623,8 +658,10 @@ CombatSkill_5101206 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=(
+        (1, '自身造成暴击伤害时，赋予敌方「裂伤」效果，每秒造成2%攻击力的无属性伤害，持续30秒，至多可叠加3层。'),
+    ),
 )
 # 锋芒毕露
 CombatSkill_5101208 = CombatSkill(
@@ -650,8 +687,8 @@ CombatSkill_5101208 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身防御穿透提高12%。'),),
 )
 # 猎手嗅觉
 CombatSkill_5101209 = CombatSkill(
@@ -704,8 +741,8 @@ CombatSkill_5101210 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身获得7%吸血。'),),
 )
 # 獠牙
 CombatSkill_5101211 = CombatSkill(
@@ -758,8 +795,8 @@ CombatSkill_5101213 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身奇波技能造成的伤害提高80%。'),),
 )
 # 铁蹄
 CombatSkill_5101218 = CombatSkill(
@@ -812,8 +849,8 @@ CombatSkill_5101219 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '施放奇波特技后，恢复自身14%生命值上限的生命值，并使自身攻击力提高20%，持续6秒。'),),
 )
 # 鹰眼
 CombatSkill_5101220 = CombatSkill(
@@ -839,8 +876,8 @@ CombatSkill_5101220 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身暴击率提高5.5%，架势破坏效率提高13%。'),),
 )
 # 元素之角
 CombatSkill_5101221 = CombatSkill(
@@ -866,8 +903,8 @@ CombatSkill_5101221 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身造成的全属性伤害提高14%。'),),
 )
 # 辉瞳
 CombatSkill_5101222 = CombatSkill(
@@ -893,8 +930,8 @@ CombatSkill_5101222 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身对暗属性敌方造成的伤害提高14%。'),),
 )
 # 蓄水喉
 CombatSkill_5101225 = CombatSkill(
@@ -920,8 +957,8 @@ CombatSkill_5101225 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身造成的水属性伤害提高14%。'),),
 )
 # 引火体质
 CombatSkill_5101226 = CombatSkill(
@@ -1028,8 +1065,8 @@ CombatSkill_5101304 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身每次施放奇波技能，使友方全体超限强度提高1.3%，持续30秒，最多叠加10层'),),
 )
 # 资深猎手
 CombatSkill_5101305 = CombatSkill(
@@ -1082,8 +1119,8 @@ CombatSkill_5101306 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '进入战斗后，防御穿透提高40%，持续16秒'),),
 )
 # 森林祝福
 CombatSkill_5101307 = CombatSkill(
@@ -1144,8 +1181,8 @@ CombatSkill_5101308 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身施放奇波特技后，友方全体造成的水属性伤害提高2.9%，至多提高29%。'),),
 )
 # 磐岩护甲
 CombatSkill_5101309 = CombatSkill(
@@ -1171,8 +1208,8 @@ CombatSkill_5101309 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '提高地属性友方攻击力，增幅为30%本奇波基础防御力。'),),
 )
 # 折光表皮
 CombatSkill_5101311 = CombatSkill(
@@ -1225,8 +1262,8 @@ CombatSkill_5101312 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身施放奇波特技后，自身与搭档造成的暗属性伤害提高14%，持续15秒。'),),
 )
 # 演奏家
 CombatSkill_5101313 = CombatSkill(
@@ -1252,8 +1289,8 @@ CombatSkill_5101313 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身施放奇波特技后，场上友方全体攻击力提高2%，持续24秒，最多叠加2层。'),),
 )
 # 逆向转化
 CombatSkill_5101314 = CombatSkill(
@@ -1279,8 +1316,8 @@ CombatSkill_5101314 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身被赋予持续伤害类效果时，攻击力提高10%，持续15秒。'),),
 )
 # 心眼
 CombatSkill_5101316 = CombatSkill(
@@ -1306,8 +1343,8 @@ CombatSkill_5101316 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身造成的暴击伤害提高22%。'),),
 )
 # 幽火
 CombatSkill_5101317 = CombatSkill(
@@ -1360,8 +1397,8 @@ CombatSkill_5101318 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身造成的暴击伤害降低10%，自身与搭档的超限强度提高13%。'),),
 )
 # 强酸体液
 CombatSkill_5101319 = CombatSkill(
@@ -1387,8 +1424,16 @@ CombatSkill_5101319 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=(
+        (
+            1,
+            (
+                '自身造成伤害时，有30%概率赋予敌方「诅咒」效果，每2秒造成4%自身攻击力的无属性伤害，持续10秒，10秒后额外'
+                '造成1次12%自身攻击力的伤害，该效果最多同时存在1个。'
+            ),
+        ),
+    ),
 )
 # 风压
 CombatSkill_5101322 = CombatSkill(
@@ -1468,8 +1513,8 @@ CombatSkill_5101402 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '友方全体受治疗效果提高14%。'),),
 )
 # 治愈微光
 CombatSkill_5101403 = CombatSkill(
@@ -1576,8 +1621,8 @@ CombatSkill_5101502 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '获得印记时，自己恢复1点能量。'),),
 )
 # 驭水天赋
 CombatSkill_5101512 = CombatSkill(
@@ -1665,8 +1710,16 @@ CombatSkill_5101515 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=(
+        (
+            1,
+            (
+                '自身造成木属性伤害时，有15%概率赋予敌方「中毒」效果，每秒造成0.4%自身攻击力的伤害，该伤害具有100%防御'
+                '穿透，至多可叠加9层，持续30秒。'
+            ),
+        ),
+    ),
 )
 # 蓄变电芯
 CombatSkill_5101516 = CombatSkill(
@@ -1719,8 +1772,8 @@ CombatSkill_5101601 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '施放奇波特技后，自身与搭档的攻击力提高1.7%，至多可叠加6层，持续30秒。'),),
 )
 # 远古血脉
 CombatSkill_5101602 = CombatSkill(
@@ -1746,8 +1799,8 @@ CombatSkill_5101602 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '友方全体免疫「裂伤」与「中毒」效果。'),),
 )
 # 混沌星云
 CombatSkill_5101604 = CombatSkill(
@@ -1885,8 +1938,8 @@ CombatSkill_5101615 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身攻击已被赋予「裂伤」效果的敌方时，造成的暴击伤害提高22%。'),),
 )
 # 幽剑
 CombatSkill_5101616 = CombatSkill(
@@ -1912,8 +1965,8 @@ CombatSkill_5101616 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '每有1枚印记，自身造成的暴击伤害提高2.2%，至多可叠加10层。'),),
 )
 # 天空领主
 CombatSkill_5101617 = CombatSkill(
@@ -2001,8 +2054,8 @@ CombatSkill_5101639 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '自身防御穿透提高5%。获得冰印记时，攻击提高1%，持续40秒，最多累计6层。'),),
 )
 # 聪慧眼神
 CombatSkill_5101642 = CombatSkill(
@@ -2028,8 +2081,8 @@ CombatSkill_5101642 = CombatSkill(
     priority=5,
     logic_type=6,
     tag='21',
-    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=0),),
-    descriptions=(),
+    levels=(SkillLevel(level=1, cool_down=0, sp_cost=0, value='0', text_level=1),),
+    descriptions=((1, '施放奇波特技时，有20%概率获得「超级智慧」效果，使本次奇波特技伤害提高20%。'),),
 )
 # 极寒王威
 CombatSkill_5101643 = CombatSkill(
@@ -2092,16 +2145,13 @@ CombatSkill_50000102 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='58.2%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='69.8%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='87.3%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='104.7%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='116.3%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='58.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='69.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='87.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='104.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='116.3%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '施放3枚风刃持续攻击敌方，造成<color=#d2915d>风属性伤害</color>。'),
-        (3, '施放3枚风刃持续攻击敌方，造成<color=#d2915d>风属性伤害</color>。'),
-    ),
+    descriptions=((1, '施放3枚风刃持续攻击敌方，造成<color=#d2915d>风属性伤害</color>。'),),
 )
 # 迅狼咬
 CombatSkill_50000112 = CombatSkill(
@@ -2129,18 +2179,12 @@ CombatSkill_50000112 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 水灵涟漪
 CombatSkill_50000202 = CombatSkill(
@@ -2167,29 +2211,15 @@ CombatSkill_50000202 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='3.4%|4%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='4.1%|4%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='5.1%|4%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='6.1%|4%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='6.8%|4%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='3.4%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='4.1%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='5.1%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='6.1%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='6.8%|4%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '恢复友方全体生命值。使<color=#02a0e9>水属性</color>友方获得的治疗效果提高。使友方全体获得1枚<img name='
-                '"tex_icon_skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '恢复友方全体生命值。使<color=#02a0e9>水属性</color>友方获得的治疗效果提高。使友方全体获得1枚<img name='
-                '"tex_icon_skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '恢复友方全体生命值。使<color=#02a0e9>水属性</color>友方获得的治疗效果提高。使友方全体获得1枚<img name='
                 '"tex_icon_skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
@@ -2223,17 +2253,12 @@ CombatSkill_50000203 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，并对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，并对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，并对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，并对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，并对敌方架势槽造成大量伤害。'),),
 )
 # 灵偶涟漪
 CombatSkill_50000302 = CombatSkill(
@@ -2260,15 +2285,15 @@ CombatSkill_50000302 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='5.1%|4%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='6.1%|4%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='7.7%|4%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='9.2%|4%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='10.2%|4%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='5.1%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='6.1%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='7.7%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='9.2%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='10.2%|4%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            4,
+            1,
             (
                 '恢复友方全体生命值。使<color=#02a0e9>水属性</color>友方获得的治疗效果提高。使友方全体获得1枚<img name='
                 '"tex_icon_skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
@@ -2337,19 +2362,12 @@ CombatSkill_50000404 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='3.4%|0.7%|4%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='4.1%|0.8%|4%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='5.1%|1%|4%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='6.1%|1.2%|4%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='6.8%|1.4%|4%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='6.1%|1.2%|4%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='6.8%|1.4%|4%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '恢复友方全体生命值。使<color=#02a0e9>水属性</color>友方获得的治疗效果提高。使友方全体获得1枚<img name='
-                '"tex_icon_skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
-            ),
-        ),
-        (
-            5,
             (
                 '恢复友方全体生命值。使<color=#02a0e9>水属性</color>友方获得的治疗效果提高。使友方全体获得1枚<img name='
                 '"tex_icon_skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
@@ -2382,17 +2400,13 @@ CombatSkill_50000417 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，并对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，并对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，并对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，并对敌方架势槽造成大量伤害。'),),
 )
 # 火环
 CombatSkill_50000502 = CombatSkill(
@@ -2421,16 +2435,11 @@ CombatSkill_50000502 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='610.8%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='732.9%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='916.2%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1099.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='916.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1099.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。'),
-        (3, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。'),
-        (4, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。'),
-        (5, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。'),
-    ),
+    descriptions=((1, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。'),),
 )
 # 灵仔火球
 CombatSkill_50000504 = CombatSkill(
@@ -2457,13 +2466,13 @@ CombatSkill_50000504 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 灵偶火环
 CombatSkill_50000602 = CombatSkill(
@@ -2490,18 +2499,13 @@ CombatSkill_50000602 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='696%|1.5%|0.4%|7.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='834.9%|1.5%|0.5%|9%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1043.7%|1.5%|0.7%|11.3%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1252.5%|1.5%|0.8%|13.5%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1391.7%|1.5%|0.9%|15%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='696%|1.5%|0.4%|7.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='834.9%|1.5%|0.5%|9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1043.7%|1.5%|0.7%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1252.5%|1.5%|0.8%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1391.7%|1.5%|0.9%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。提高友方全体造成的火属性伤害。'),
-        (3, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。提高友方全体造成的火属性伤害。'),
-        (4, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。提高友方全体造成的火属性伤害。'),
-        (5, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。提高友方全体造成的火属性伤害。'),
-    ),
+    descriptions=((1, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。提高友方全体造成的火属性伤害。'),),
 )
 # 灵偶火球
 CombatSkill_50000604 = CombatSkill(
@@ -2530,16 +2534,11 @@ CombatSkill_50000604 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 灼焰火环
 CombatSkill_50000702 = CombatSkill(
@@ -2568,16 +2567,11 @@ CombatSkill_50000702 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='927.9%|1.5%|0.4%|7.5%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1113.3%|1.5%|0.5%|9%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1391.7%|1.5%|0.7%|11.3%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1670.1%|1.5%|0.8%|13.5%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1855.5%|1.5%|0.9%|15%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1391.7%|1.5%|0.7%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1670.1%|1.5%|0.8%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1855.5%|1.5%|0.9%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。提高友方全体造成的火属性伤害。'),
-        (3, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。提高友方全体造成的火属性伤害。'),
-        (4, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。提高友方全体造成的火属性伤害。'),
-        (5, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。提高友方全体造成的火属性伤害。'),
-    ),
+    descriptions=((1, '在周围生成火环，对敌方造成<color=#d25556>火属性伤害</color>。提高友方全体造成的火属性伤害。'),),
 )
 # 焰灵火球
 CombatSkill_50000715 = CombatSkill(
@@ -2604,17 +2598,13 @@ CombatSkill_50000715 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雪横扫
 CombatSkill_50002001 = CombatSkill(
@@ -2643,14 +2633,11 @@ CombatSkill_50002001 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='610.8%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='732.9%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='916.2%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1099.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='916.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1099.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '横扫前方区域，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-        (3, '横扫前方区域，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-    ),
+    descriptions=((1, '横扫前方区域，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),),
 )
 # 雪狼冰刺
 CombatSkill_50002004 = CombatSkill(
@@ -2677,13 +2664,13 @@ CombatSkill_50002004 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=0),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 冰速横扫
 CombatSkill_50002102 = CombatSkill(
@@ -2712,14 +2699,11 @@ CombatSkill_50002102 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='916.2%|1.6%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1099.5%|1.6%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1374.3%|1.6%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1649.1%|1.6%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1832.4%|1.6%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1374.3%|1.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1649.1%|1.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1832.4%|1.6%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击前方区域，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-        (4, '攻击前方区域，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-    ),
+    descriptions=((1, '攻击前方区域，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),),
 )
 # 冰速斩击
 CombatSkill_50002104 = CombatSkill(
@@ -2746,13 +2730,13 @@ CombatSkill_50002104 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 霜刃横扫
 CombatSkill_50002201 = CombatSkill(
@@ -2781,14 +2765,11 @@ CombatSkill_50002201 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1152.3%|4%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1382.7%|4%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1728.3%|4%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2074.2%|4%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2304.6%|4%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1728.3%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2074.2%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2304.6%|4%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击前方区域，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-        (4, '攻击前方区域，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-    ),
+    descriptions=((1, '攻击前方区域，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),),
 )
 # 霜刃斩击
 CombatSkill_50002204 = CombatSkill(
@@ -2815,13 +2796,13 @@ CombatSkill_50002204 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 扑通变菜
 CombatSkill_50002304 = CombatSkill(
@@ -2848,22 +2829,15 @@ CombatSkill_50002304 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='273.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='328.2%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='410.4%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='492.3%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='546.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='273.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='328.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='410.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='492.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='546.9%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '攻击敌方，造成<color=#74bc74>木属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_wood" '
-                '/><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '攻击敌方，造成<color=#74bc74>木属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_wood" '
                 '/><link=explain#5><color=#74bc74>木印记</color></link>。'
@@ -2896,17 +2870,13 @@ CombatSkill_50002305 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 鸡飞叶跳
 CombatSkill_50002404 = CombatSkill(
@@ -2933,22 +2903,15 @@ CombatSkill_50002404 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='364.8%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='437.7%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='547.2%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='656.4%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='729.3%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='364.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='437.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='547.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='656.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='729.3%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '攻击敌方，造成<color=#74bc74>木属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_wood" '
-                '/><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '攻击敌方，造成<color=#74bc74>木属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_wood" '
                 '/><link=explain#5><color=#74bc74>木印记</color></link>。'
@@ -3014,16 +2977,13 @@ CombatSkill_50002504 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1159.8%|2.1%|0.6%|10.5%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1391.4%|2.1%|0.7%|12.6%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1739.4%|2.1%|0.9%|15.8%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2087.4%|2.1%|1.1%|18.9%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2319.6%|2.1%|1.3%|21%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1159.8%|2.1%|0.6%|10.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1391.4%|2.1%|0.7%|12.6%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1739.4%|2.1%|0.9%|15.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2087.4%|2.1%|1.1%|18.9%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2319.6%|2.1%|1.3%|21%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (4, '向前持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>。提高友方全体造成的雷属性伤害。'),
-        (5, '向前持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>。提高友方全体造成的雷属性伤害。'),
-    ),
+    descriptions=((1, '向前持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>。提高友方全体造成的雷属性伤害。'),),
 )
 # 拉加猛击
 CombatSkill_50002515 = CombatSkill(
@@ -3050,13 +3010,13 @@ CombatSkill_50002515 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 灵龙扫尾
 CombatSkill_50002612 = CombatSkill(
@@ -3085,11 +3045,11 @@ CombatSkill_50002612 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 碧灵激流
 CombatSkill_50002616 = CombatSkill(
@@ -3118,15 +3078,11 @@ CombatSkill_50002616 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1757%|25%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='2108.7%|25%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2636.1%|25%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3162.8%|25%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3514%|25%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2636.1%|25%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3162.8%|25%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3514%|25%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，造成多段<color=#02a0e9>水属性伤害</color>，自身生命值较高时，架势破坏效率提高。'),
-        (3, '攻击敌方，造成多段<color=#02a0e9>水属性伤害</color>，自身生命值较高时，架势破坏效率提高。'),
-        (5, '攻击敌方，造成多段<color=#02a0e9>水属性伤害</color>，自身生命值较高时，架势破坏效率提高。'),
-    ),
+    descriptions=((1, '攻击敌方，造成多段<color=#02a0e9>水属性伤害</color>，自身生命值较高时，架势破坏效率提高。'),),
 )
 # 叶冠碎击
 CombatSkill_50003501 = CombatSkill(
@@ -3153,17 +3109,13 @@ CombatSkill_50003501 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 治愈守护
 CombatSkill_50003503 = CombatSkill(
@@ -3190,16 +3142,13 @@ CombatSkill_50003503 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='3.3%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='3.9%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='4.9%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='5.9%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='6.5%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='3.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='3.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='4.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='5.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='6.5%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '嘲讽周围敌方，并在每次受到伤害后为自身恢复生命值。'),
-        (5, '嘲讽周围敌方，并在每次受到伤害后为自身恢复生命值。'),
-    ),
+    descriptions=((1, '嘲讽周围敌方，并在每次受到伤害后为自身恢复生命值。'),),
 )
 # 火苗踏击
 CombatSkill_50003701 = CombatSkill(
@@ -3226,22 +3175,15 @@ CombatSkill_50003701 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='610.8%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='733%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='916.2%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1099.4%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='610.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='733%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='916.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1099.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '攻击敌方，造成<color=#d25556>火属性伤害</color>。可消耗1枚<img name="tex_icon_skilldesc_fire" /><link='
-                'explain#3><color=#d25556>火印记</color></link>，造成超限伤害。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '攻击敌方，造成<color=#d25556>火属性伤害</color>。可消耗1枚<img name="tex_icon_skilldesc_fire" /><link='
                 'explain#3><color=#d25556>火印记</color></link>，造成超限伤害。'
@@ -3276,11 +3218,11 @@ CombatSkill_50003704 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 火焰踏击
 CombatSkill_50003801 = CombatSkill(
@@ -3307,36 +3249,15 @@ CombatSkill_50003801 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='810.5%|4.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='972.5%|4.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1215.6%|4.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1458.9%|4.5%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1620.9%|4.5%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='810.5%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='972.5%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1215.6%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1458.9%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1620.9%|4.5%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '攻击敌方并引发爆炸，造成<color=#d25556>火属性伤害</color>。可消耗1枚<img name="tex_icon_skilldesc_fire'
-                '" /><link=explain#3><color=#d25556>火印记</color></link>，造成超限伤害，并提高自身超限强度。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方并引发爆炸，造成<color=#d25556>火属性伤害</color>。可消耗1枚<img name="tex_icon_skilldesc_fire'
-                '" /><link=explain#3><color=#d25556>火印记</color></link>，造成超限伤害，并提高自身超限强度。'
-            ),
-        ),
-        (
-            4,
-            (
-                '攻击敌方并引发爆炸，造成<color=#d25556>火属性伤害</color>。可消耗1枚<img name="tex_icon_skilldesc_fire'
-                '" /><link=explain#3><color=#d25556>火印记</color></link>，造成超限伤害，并提高自身超限强度。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '攻击敌方并引发爆炸，造成<color=#d25556>火属性伤害</color>。可消耗1枚<img name="tex_icon_skilldesc_fire'
                 '" /><link=explain#3><color=#d25556>火印记</color></link>，造成超限伤害，并提高自身超限强度。'
@@ -3372,10 +3293,10 @@ CombatSkill_50003804 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 爆炎踏击
 CombatSkill_50003901 = CombatSkill(
@@ -3402,15 +3323,15 @@ CombatSkill_50003901 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1080.5%|4.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1296.5%|4.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1621%|4.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1945%|4.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2161%|4.5%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1080.5%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1296.5%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1621%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1945%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2161%|4.5%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
+            1,
             (
                 '攻击敌方并引发爆炸，造成<color=#d25556>火属性伤害</color>。可消耗1枚<img name="tex_icon_skilldesc_fire'
                 '" /><link=explain#3><color=#d25556>火印记</color></link>，造成超限伤害，并提高自身超限强度。'
@@ -3443,17 +3364,13 @@ CombatSkill_50003904 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 尾锤击
 CombatSkill_50004002 = CombatSkill(
@@ -3480,17 +3397,13 @@ CombatSkill_50004002 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.7%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.9%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.7%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.7%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),
-        (3, '砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),
-        (4, '砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),
-    ),
+    descriptions=((1, '砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),),
 )
 # 铁球冲撞
 CombatSkill_50004004 = CombatSkill(
@@ -3519,16 +3432,11 @@ CombatSkill_50004004 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 砸地锤击
 CombatSkill_50004102 = CombatSkill(
@@ -3557,15 +3465,11 @@ CombatSkill_50004102 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.7%|0.9%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.5%|0.9%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.2%|0.9%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.9%|0.9%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.7%|0.9%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.2%|0.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.9%|0.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.7%|0.9%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),
-        (4, '砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),
-        (5, '砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),
-    ),
+    descriptions=((1, '砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),),
 )
 # 三角突刺
 CombatSkill_50004104 = CombatSkill(
@@ -3594,15 +3498,11 @@ CombatSkill_50004104 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 角斗重锤
 CombatSkill_50004202 = CombatSkill(
@@ -3629,16 +3529,13 @@ CombatSkill_50004202 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.2%|7.5%|1995.3%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.3%|9%|2394.3%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.4%|11.3%|2992.8%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.5%|13.5%|3591.6%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.5%|15%|3990.6%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.2%|7.5%|1995.3%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.3%|9%|2394.3%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.4%|11.3%|2992.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.5%|13.5%|3591.6%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.5%|15%|3990.6%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '使自身与地属性搭档攻击提高，砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),
-        (4, '使自身与地属性搭档攻击提高，砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),
-    ),
+    descriptions=((1, '使自身与地属性搭档攻击提高，砸击目标区域，对附近敌方造成<color=#d58a6c>地属性伤害</color>。'),),
 )
 # 角斗猛刺
 CombatSkill_50004204 = CombatSkill(
@@ -3666,16 +3563,12 @@ CombatSkill_50004204 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 蝶磷粉
 CombatSkill_50004302 = CombatSkill(
@@ -3735,13 +3628,13 @@ CombatSkill_50004305 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((4, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 浮蝶磷粉
 CombatSkill_50004401 = CombatSkill(
@@ -3768,17 +3661,13 @@ CombatSkill_50004401 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.1%|0.6%|10.5%|1241%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.1%|0.7%|12.6%|1489.2%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.1%|0.9%|15.8%|1861.5%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.1%|1.1%|18.9%|2233.8%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.1%|1.3%|21%|2482%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.1%|0.6%|10.5%|1241%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.1%|0.7%|12.6%|1489.2%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.1%|0.9%|15.8%|1861.5%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.1%|1.1%|18.9%|2233.8%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.1%|1.3%|21%|2482%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '提高风属性搭档超限强度，并对敌方造成<color=#d2915d>风属性伤害</color>。'),
-        (4, '提高风属性搭档超限强度，并对敌方造成<color=#d2915d>风属性伤害</color>。'),
-        (5, '提高风属性搭档超限强度，并对敌方造成<color=#d2915d>风属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高风属性搭档超限强度，并对敌方造成<color=#d2915d>风属性伤害</color>。'),),
 )
 # 浮蝶舞
 CombatSkill_50004404 = CombatSkill(
@@ -3805,18 +3694,13 @@ CombatSkill_50004404 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 幻蝶磷粉
 CombatSkill_50004501 = CombatSkill(
@@ -3843,13 +3727,13 @@ CombatSkill_50004501 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.1%|0.6%|10.5%|1551.3%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.1%|0.7%|12.6%|1861.5%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.1%|0.9%|15.8%|2326.8%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.1%|1.1%|18.9%|2792.1%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.1%|1.3%|21%|3102.6%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.1%|0.6%|10.5%|1551.3%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.1%|0.7%|12.6%|1861.5%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.1%|0.9%|15.8%|2326.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.1%|1.1%|18.9%|2792.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.1%|1.3%|21%|3102.6%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '提高风属性搭档超限强度，并对敌方造成<color=#d2915d>风属性伤害</color>。'),),
+    descriptions=((1, '提高风属性搭档超限强度，并对敌方造成<color=#d2915d>风属性伤害</color>。'),),
 )
 # 幻蝶舞
 CombatSkill_50004504 = CombatSkill(
@@ -3911,16 +3795,11 @@ CombatSkill_50004602 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 木苞生长
 CombatSkill_50004604 = CombatSkill(
@@ -3947,13 +3826,13 @@ CombatSkill_50004604 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.7%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.9%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.3%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.4%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.4%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '创造木能领域，持续恢复范围内友方生命值。'), (4, '创造木能领域，持续恢复范围内友方生命值。')),
+    descriptions=((1, '创造木能领域，持续恢复范围内友方生命值。'),),
 )
 # 木灵冲击
 CombatSkill_50004703 = CombatSkill(
@@ -3980,13 +3859,13 @@ CombatSkill_50004703 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=0),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 灵朵绽放
 CombatSkill_50004705 = CombatSkill(
@@ -4014,17 +3893,12 @@ CombatSkill_50004705 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.3%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.2%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.2%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '创造木能领域，持续恢复范围内友方生命值。'),
-        (2, '创造木能领域，持续恢复范围内友方生命值。'),
-        (3, '创造木能领域，持续恢复范围内友方生命值。'),
-        (4, '创造木能领域，持续恢复范围内友方生命值。'),
-    ),
+    descriptions=((1, '创造木能领域，持续恢复范围内友方生命值。'),),
 )
 # 蔓音冲击
 CombatSkill_50004804 = CombatSkill(
@@ -4052,18 +3926,12 @@ CombatSkill_50004804 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 蔓音回响
 CombatSkill_50004805 = CombatSkill(
@@ -4090,17 +3958,13 @@ CombatSkill_50004805 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.2%|13%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.4%|15.6%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.7%|19.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.1%|23.5%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.3%|26.1%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.2%|13%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.4%|15.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.7%|19.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.1%|23.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.3%|26.1%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '创造木能领域，持续恢复范围内友方生命值，并使其获得护盾。'),
-        (4, '创造木能领域，持续恢复范围内友方生命值，并使其获得护盾。'),
-        (5, '创造木能领域，持续恢复范围内友方生命值，并使其获得护盾。'),
-    ),
+    descriptions=((1, '创造木能领域，持续恢复范围内友方生命值，并使其获得护盾。'),),
 )
 # 岩甲突击
 CombatSkill_50005102 = CombatSkill(
@@ -4127,18 +3991,13 @@ CombatSkill_50005102 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='130.7%|3.6%|0.4%|18%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='156.8%|3.6%|0.5%|21.6%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='196%|3.6%|0.7%|27%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='235.2%|3.6%|0.8%|32.4%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='261.3%|3.6%|0.9%|36%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='130.7%|3.6%|0.4%|18%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='156.8%|3.6%|0.5%|21.6%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='196%|3.6%|0.7%|27%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='235.2%|3.6%|0.8%|32.4%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='261.3%|3.6%|0.9%|36%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方造成<color=#d58a6c>地属性伤害</color>，并提高友方全体防御力。'),
-        (3, '攻击敌方，对敌方造成<color=#d58a6c>地属性伤害</color>，并提高友方全体防御力。'),
-        (4, '攻击敌方，对敌方造成<color=#d58a6c>地属性伤害</color>，并提高友方全体防御力。'),
-        (5, '攻击敌方，对敌方造成<color=#d58a6c>地属性伤害</color>，并提高友方全体防御力。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#d58a6c>地属性伤害</color>，并提高友方全体防御力。'),),
 )
 # 岩甲重击
 CombatSkill_50005104 = CombatSkill(
@@ -4165,13 +4024,13 @@ CombatSkill_50005104 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 穿甲突击
 CombatSkill_50005202 = CombatSkill(
@@ -4198,13 +4057,13 @@ CombatSkill_50005202 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='196%|3.6%|0.4%|18%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='235.2%|3.6%|0.5%|21.6%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='294%|3.6%|0.7%|27%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='352.8%|3.6%|0.8%|32.4%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='392%|3.6%|0.9%|36%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='196%|3.6%|0.4%|18%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='235.2%|3.6%|0.5%|21.6%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='294%|3.6%|0.7%|27%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='352.8%|3.6%|0.8%|32.4%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='392%|3.6%|0.9%|36%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方造成<color=#d58a6c>地属性伤害</color>，并提高友方全体防御力。'),),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#d58a6c>地属性伤害</color>，并提高友方全体防御力。'),),
 )
 # 穿甲冲击
 CombatSkill_50005204 = CombatSkill(
@@ -4233,15 +4092,11 @@ CombatSkill_50005204 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 钻山猛击
 CombatSkill_50005302 = CombatSkill(
@@ -4268,16 +4123,13 @@ CombatSkill_50005302 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='261.3%|3.6%|0.4%|18%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='313.6%|3.6%|0.5%|21.6%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='392%|3.6%|0.7%|27%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='470.4%|3.6%|0.8%|32.4%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='522.7%|3.6%|0.9%|36%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='261.3%|3.6%|0.4%|18%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='313.6%|3.6%|0.5%|21.6%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='392%|3.6%|0.7%|27%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='470.4%|3.6%|0.8%|32.4%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='522.7%|3.6%|0.9%|36%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方造成<color=#d58a6c>地属性伤害</color>并嘲讽，同时提高友方全体防御力。'),
-        (3, '攻击敌方，对敌方造成<color=#d58a6c>地属性伤害</color>并嘲讽，同时提高友方全体防御力。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#d58a6c>地属性伤害</color>并嘲讽，同时提高友方全体防御力。'),),
 )
 # 钻山重击
 CombatSkill_50005304 = CombatSkill(
@@ -4305,18 +4157,12 @@ CombatSkill_50005304 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 羽翼冲击
 CombatSkill_50005401 = CombatSkill(
@@ -4344,16 +4190,12 @@ CombatSkill_50005401 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='135.7%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='162.9%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='203.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='244.3%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='271.5%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='162.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='203.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='244.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='271.5%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，造成<color=#d2915d>风属性伤害</color>。'),
-        (2, '攻击敌方，造成<color=#d2915d>风属性伤害</color>。'),
-        (3, '攻击敌方，造成<color=#d2915d>风属性伤害</color>。'),
-    ),
+    descriptions=((1, '攻击敌方，造成<color=#d2915d>风属性伤害</color>。'),),
 )
 # 羽翼痛击
 CombatSkill_50005403 = CombatSkill(
@@ -4380,13 +4222,13 @@ CombatSkill_50005403 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 穿刺翎羽
 CombatSkill_50005502 = CombatSkill(
@@ -4415,16 +4257,11 @@ CombatSkill_50005502 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 暴风翎羽
 CombatSkill_50005504 = CombatSkill(
@@ -4451,17 +4288,13 @@ CombatSkill_50005504 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='188.9%|2.5%|3.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='226.7%|2.5%|3.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='283.4%|2.5%|3.3%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='340%|2.5%|3.3%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='377.8%|2.5%|3.3%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='188.9%|2.5%|3.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='226.7%|2.5%|3.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='283.4%|2.5%|3.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='340%|2.5%|3.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='377.8%|2.5%|3.3%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，造成<color=#d2915d>风属性伤害</color>，并提高自身及搭档的暴击率。'),
-        (3, '攻击敌方，造成<color=#d2915d>风属性伤害</color>，并提高自身及搭档的暴击率。'),
-        (4, '攻击敌方，造成<color=#d2915d>风属性伤害</color>，并提高自身及搭档的暴击率。'),
-    ),
+    descriptions=((1, '攻击敌方，造成<color=#d2915d>风属性伤害</color>，并提高自身及搭档的暴击率。'),),
 )
 # 疾风圣羽
 CombatSkill_50005601 = CombatSkill(
@@ -4488,15 +4321,15 @@ CombatSkill_50005601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='377.8%|5%|252%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='453.4%|5%|302.4%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='566.7%|5%|377.7%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='680.1%|5%|453.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='755.6%|5%|503.7%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='377.8%|5%|252%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='453.4%|5%|302.4%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='566.7%|5%|377.7%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='680.1%|5%|453.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='755.6%|5%|503.7%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
+            1,
             (
                 '攻击敌方，对敌方造成<color=#d2915d>风属性伤害</color>，并提高自身及搭档的暴击率。一段时间后引爆羽毛，'
                 '造成<color=#d2915d>风属性伤害</color>。'
@@ -4529,13 +4362,13 @@ CombatSkill_50005603 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 猪突猛进
 CombatSkill_50005701 = CombatSkill(
@@ -4562,18 +4395,13 @@ CombatSkill_50005701 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='927.5%|2.1%|0.6%|10.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1113%|2.1%|0.7%|12.6%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1391.6%|2.1%|0.9%|15.8%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1670.2%|2.1%|1.1%|18.9%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1855.7%|2.1%|1.3%|21%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='927.5%|2.1%|0.6%|10.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1113%|2.1%|0.7%|12.6%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1391.6%|2.1%|0.9%|15.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1670.2%|2.1%|1.1%|18.9%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1855.7%|2.1%|1.3%|21%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '向前持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
-        (3, '向前持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
-        (4, '向前持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
-        (5, '向前持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
-    ),
+    descriptions=((1, '向前持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),),
 )
 # 猪古力拱
 CombatSkill_50005704 = CombatSkill(
@@ -4600,18 +4428,13 @@ CombatSkill_50005704 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 焰翎利箭
 CombatSkill_50005801 = CombatSkill(
@@ -4639,35 +4462,14 @@ CombatSkill_50005801 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='232.7%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='279.2%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='349%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='418.8%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='465.4%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='279.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='349%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='418.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='465.4%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_fire" />'
-                '<link=explain#3><color=#d25556>火印记</color></link>，造成1次超限伤害。'
-            ),
-        ),
-        (
-            2,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_fire" />'
-                '<link=explain#3><color=#d25556>火印记</color></link>，造成1次超限伤害。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_fire" />'
-                '<link=explain#3><color=#d25556>火印记</color></link>，造成1次超限伤害。'
-            ),
-        ),
-        (
-            4,
             (
                 '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_fire" />'
                 '<link=explain#3><color=#d25556>火印记</color></link>，造成1次超限伤害。'
@@ -4701,17 +4503,12 @@ CombatSkill_50005804 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 柔风飞刃
 CombatSkill_50006401 = CombatSkill(
@@ -4740,16 +4537,11 @@ CombatSkill_50006401 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1159.9%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|1391.9%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|1739.9%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|2087.8%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|2319.8%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|1739.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|2087.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|2319.8%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '提高自身架势破坏效率，向前冲刺，对敌方造成<color=#d2915d>风属性伤害</color>。'),
-        (3, '提高自身架势破坏效率，向前冲刺，对敌方造成<color=#d2915d>风属性伤害</color>。'),
-        (4, '提高自身架势破坏效率，向前冲刺，对敌方造成<color=#d2915d>风属性伤害</color>。'),
-        (5, '提高自身架势破坏效率，向前冲刺，对敌方造成<color=#d2915d>风属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高自身架势破坏效率，向前冲刺，对敌方造成<color=#d2915d>风属性伤害</color>。'),),
 )
 # 柔风突击
 CombatSkill_50006404 = CombatSkill(
@@ -4776,13 +4568,13 @@ CombatSkill_50006404 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((4, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 风锐翼展
 CombatSkill_50006501 = CombatSkill(
@@ -4809,15 +4601,15 @@ CombatSkill_50006501 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1464.3%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|1757.1%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2196.4%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|2635.7%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|2928.5%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1464.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|1757.1%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2196.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|2635.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|2928.5%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
+            1,
             (
                 '提高自身架势破坏效率，并使友方全体获得1枚<img name="tex_icon_skilldesc_wind" /><link=explain#1><color='
                 '#d2915d>风印记</color></link>，之后向前冲刺，对敌方造成<color=#d2915d>风属性伤害</color>。'
@@ -4852,15 +4644,11 @@ CombatSkill_50006504 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 水流射击
 CombatSkill_50006601 = CombatSkill(
@@ -4887,17 +4675,13 @@ CombatSkill_50006601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.5%|155.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1466%|217.7%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.5%|279.9%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2199%|342.1%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443.1%|404.4%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.5%|155.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1466%|217.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.5%|279.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2199%|342.1%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443.1%|404.4%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),
-        (3, '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),
-        (4, '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),),
 )
 # 曳尾击
 CombatSkill_50006604 = CombatSkill(
@@ -4927,10 +4711,10 @@ CombatSkill_50006604 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 分裂水流
 CombatSkill_50006701 = CombatSkill(
@@ -4957,15 +4741,14 @@ CombatSkill_50006701 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='162.9%|651.5%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='195.5%|781.8%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='244.3%|977.3%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='293.2%|1172.7%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='325.8%|1303%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='162.9%|651.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='195.5%|781.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='244.3%|977.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='293.2%|1172.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='325.8%|1303%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
-        (4, '攻击前方扇形区域，对敌方造成<color=#02a0e9>水属性伤害</color>，可消耗1枚水属性印记，造成1次超限伤害。'),
-        (5, '攻击前方扇形区域，对敌方造成<color=#02a0e9>水属性伤害</color>，可消耗1枚水属性印记，造成1次超限伤害。'),
+        (1, '攻击前方扇形区域，对敌方造成<color=#02a0e9>水属性伤害</color>，可消耗1枚水属性印记，造成1次超限伤害。'),
     ),
 )
 # 痹尾击
@@ -4994,16 +4777,12 @@ CombatSkill_50006704 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 水流激涌
 CombatSkill_50006801 = CombatSkill(
@@ -5030,17 +4809,14 @@ CombatSkill_50006801 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='135.7%|1357.3%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='162.9%|1629%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='203.6%|2035.9%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='244.3%|2443.2%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='271.5%|2714.9%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='135.7%|1357.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='162.9%|1629%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='203.6%|2035.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='244.3%|2443.2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='271.5%|2714.9%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
-        (2, '攻击前方扇形区域，对敌方造成<color=#02a0e9>水属性伤害</color>，可消耗1枚水属性印记，造成1次超限伤害。'),
-        (3, '攻击前方扇形区域，对敌方造成<color=#02a0e9>水属性伤害</color>，可消耗1枚水属性印记，造成1次超限伤害。'),
-        (4, '攻击前方扇形区域，对敌方造成<color=#02a0e9>水属性伤害</color>，可消耗1枚水属性印记，造成1次超限伤害。'),
-        (5, '攻击前方扇形区域，对敌方造成<color=#02a0e9>水属性伤害</color>，可消耗1枚水属性印记，造成1次超限伤害。'),
+        (1, '攻击前方扇形区域，对敌方造成<color=#02a0e9>水属性伤害</color>，可消耗1枚水属性印记，造成1次超限伤害。'),
     ),
 )
 # 星尾击
@@ -5070,11 +4846,11 @@ CombatSkill_50006804 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 稚气回旋
 CombatSkill_50006901 = CombatSkill(
@@ -5101,16 +4877,13 @@ CombatSkill_50006901 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1830.3%|1.5%|0.5%|9%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2196.5%|1.5%|0.6%|10.8%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2745.7%|1.5%|0.8%|13.5%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3294.8%|1.5%|1%|16.2%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3660.6%|1.5%|1.1%|18%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1830.3%|1.5%|0.5%|9%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2196.5%|1.5%|0.6%|10.8%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2745.7%|1.5%|0.8%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3294.8%|1.5%|1%|16.2%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3660.6%|1.5%|1.1%|18%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '对敌方造成<color=#6f75d4>雷属性伤害</color>，并使雷属性搭档超限会心率提高。'),
-        (4, '对敌方造成<color=#6f75d4>雷属性伤害</color>，并使雷属性搭档超限会心率提高。'),
-    ),
+    descriptions=((1, '对敌方造成<color=#6f75d4>雷属性伤害</color>，并使雷属性搭档超限会心率提高。'),),
 )
 # 导电冲击
 CombatSkill_50006903 = CombatSkill(
@@ -5137,17 +4910,13 @@ CombatSkill_50006903 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雷暴旋风
 CombatSkill_50007001 = CombatSkill(
@@ -5174,22 +4943,15 @@ CombatSkill_50007001 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1830.1%|1.5%|0.5%|9%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2196.1%|1.5%|0.6%|10.8%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2745.1%|1.5%|0.8%|13.5%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3294.5%|1.5%|1%|16.2%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3660.5%|1.5%|1.1%|18%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1830.1%|1.5%|0.5%|9%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2196.1%|1.5%|0.6%|10.8%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2745.1%|1.5%|0.8%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3294.5%|1.5%|1%|16.2%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3660.5%|1.5%|1.1%|18%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '对敌方造成<color=#6f75d4>雷属性伤害</color>，并使雷属性搭档超限会心率提高。使友方全体获得1枚<img name='
-                '"tex_icon_skilldesc_thunder" /><link=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '对敌方造成<color=#6f75d4>雷属性伤害</color>，并使雷属性搭档超限会心率提高。使友方全体获得1枚<img name='
                 '"tex_icon_skilldesc_thunder" /><link=explain#7><color=#6f75d4>雷印记</color></link>。'
@@ -5222,13 +4984,13 @@ CombatSkill_50007003 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 极寒冲刺
 CombatSkill_50007201 = CombatSkill(
@@ -5256,35 +5018,14 @@ CombatSkill_50007201 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='4%|208.8%|208.8%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='4%|250.8%|250.8%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='4%|313.2%|313.2%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='4%|376%|375.9%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='4%|417.6%|417.9%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='4%|250.8%|250.8%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='4%|313.2%|313.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='4%|376%|375.9%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='4%|417.6%|417.9%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '提高自身防御穿透，随后发起咆哮并向前冲刺，对敌人造成<color=#69c0bd>冰属性伤害</color>，对敌人添加「冰'
-                '冻」效果。\n「冰冻」：使持有者无法行动。'
-            ),
-        ),
-        (
-            2,
-            (
-                '提高自身防御穿透，随后发起咆哮并向前冲刺，对敌人造成<color=#69c0bd>冰属性伤害</color>，对敌人添加「冰'
-                '冻」效果。\n「冰冻」：使持有者无法行动。'
-            ),
-        ),
-        (
-            4,
-            (
-                '提高自身防御穿透，随后发起咆哮并向前冲刺，对敌人造成<color=#69c0bd>冰属性伤害</color>，对敌人添加「冰'
-                '冻」效果。\n「冰冻」：使持有者无法行动。'
-            ),
-        ),
-        (
-            5,
             (
                 '提高自身防御穿透，随后发起咆哮并向前冲刺，对敌人造成<color=#69c0bd>冰属性伤害</color>，对敌人添加「冰'
                 '冻」效果。\n「冰冻」：使持有者无法行动。'
@@ -5317,13 +5058,13 @@ CombatSkill_50007204 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雪言
 CombatSkill_50007903 = CombatSkill(
@@ -5352,20 +5093,13 @@ CombatSkill_50007903 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|75.8%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|90.9%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|113.6%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|136.4%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|151.5%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|113.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|136.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|151.5%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '提高冰属性友方架势破坏效率，随后对敌方连续造成<color=#69c0bd>冰属性伤害</color>，并使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
-            ),
-        ),
-        (
-            3,
             (
                 '提高冰属性友方架势破坏效率，随后对敌方连续造成<color=#69c0bd>冰属性伤害</color>，并使友方全体获得1枚<i'
                 'mg name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
@@ -5400,15 +5134,11 @@ CombatSkill_50007904 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雪咒
 CombatSkill_50008003 = CombatSkill(
@@ -5435,29 +5165,15 @@ CombatSkill_50008003 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|101%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|121.2%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|151.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|181.8%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|202%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|101%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|121.2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|151.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|181.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|202%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '提高冰属性友方架势破坏效率，随后对敌方连续造成<color=#69c0bd>冰属性伤害</color>，并使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '提高冰属性友方架势破坏效率，随后对敌方连续造成<color=#69c0bd>冰属性伤害</color>，并使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '提高冰属性友方架势破坏效率，随后对敌方连续造成<color=#69c0bd>冰属性伤害</color>，并使友方全体获得1枚<i'
                 'mg name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
@@ -5492,15 +5208,11 @@ CombatSkill_50008004 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雪律
 CombatSkill_50008102 = CombatSkill(
@@ -5527,36 +5239,15 @@ CombatSkill_50008102 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='25%|57.7%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='25%|69.3%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='25%|86.6%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='25%|103.9%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='25%|115.4%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='25%|57.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='25%|69.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='25%|86.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='25%|103.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='25%|115.4%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '提高冰属性友方架势破坏效率，随后对敌方连续造成<color=#69c0bd>冰属性伤害</color>，并使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '提高冰属性友方架势破坏效率，随后对敌方连续造成<color=#69c0bd>冰属性伤害</color>，并使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '提高冰属性友方架势破坏效率，随后对敌方连续造成<color=#69c0bd>冰属性伤害</color>，并使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '提高冰属性友方架势破坏效率，随后对敌方连续造成<color=#69c0bd>冰属性伤害</color>，并使友方全体获得1枚<i'
                 'mg name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
@@ -5590,18 +5281,12 @@ CombatSkill_50008104 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雷冠之力
 CombatSkill_50008201 = CombatSkill(
@@ -5628,16 +5313,13 @@ CombatSkill_50008201 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='798%|399.1%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='957.6%|478.9%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1197.3%|598.6%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1436.7%|718.3%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1596.3%|798.1%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='798%|399.1%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='957.6%|478.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1197.3%|598.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1436.7%|718.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1596.3%|798.1%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对自身周围敌方造成<color=#6f75d4>雷属性伤害</color>。'),
-        (3, '攻击敌方，对自身周围敌方造成<color=#6f75d4>雷属性伤害</color>。'),
-    ),
+    descriptions=((1, '攻击敌方，对自身周围敌方造成<color=#6f75d4>雷属性伤害</color>。'),),
 )
 # 雷冠冲击
 CombatSkill_50008204 = CombatSkill(
@@ -5666,16 +5348,11 @@ CombatSkill_50008204 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 火热跃击
 CombatSkill_50008303 = CombatSkill(
@@ -5703,17 +5380,12 @@ CombatSkill_50008303 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='174.2%|3.6%|1.8%|18%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='209.1%|3.6%|2.3%|21.6%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='261.3%|3.6%|2.9%|27%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='313.6%|3.6%|3.6%|32.4%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='348.4%|3.6%|4.1%|36%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='209.1%|3.6%|2.3%|21.6%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='261.3%|3.6%|2.9%|27%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='313.6%|3.6%|3.6%|32.4%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='348.4%|3.6%|4.1%|36%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，造成<color=#d25556>火属性伤害</color>，并提高友方全体防御力。'),
-        (2, '攻击敌方，造成<color=#d25556>火属性伤害</color>，并提高友方全体防御力。'),
-        (3, '攻击敌方，造成<color=#d25556>火属性伤害</color>，并提高友方全体防御力。'),
-        (4, '攻击敌方，造成<color=#d25556>火属性伤害</color>，并提高友方全体防御力。'),
-    ),
+    descriptions=((1, '攻击敌方，造成<color=#d25556>火属性伤害</color>，并提高友方全体防御力。'),),
 )
 # 滚地撞击
 CombatSkill_50008304 = CombatSkill(
@@ -5740,17 +5412,13 @@ CombatSkill_50008304 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 炎火跃击
 CombatSkill_50008403 = CombatSkill(
@@ -5777,16 +5445,13 @@ CombatSkill_50008403 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='261.3%|3.6%|1.8%|18%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='313.6%|3.6%|2.3%|21.6%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='392%|3.6%|2.9%|27%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='470.4%|3.6%|3.6%|32.4%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='522.7%|3.6%|4.1%|36%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='261.3%|3.6%|1.8%|18%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='313.6%|3.6%|2.3%|21.6%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='392%|3.6%|2.9%|27%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='470.4%|3.6%|3.6%|32.4%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='522.7%|3.6%|4.1%|36%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '攻击敌方，造成<color=#d25556>火属性伤害</color>，并提高友方全体防御力。'),
-        (5, '攻击敌方，造成<color=#d25556>火属性伤害</color>，并提高友方全体防御力。'),
-    ),
+    descriptions=((1, '攻击敌方，造成<color=#d25556>火属性伤害</color>，并提高友方全体防御力。'),),
 )
 # 覆甲撞击
 CombatSkill_50008404 = CombatSkill(
@@ -5814,12 +5479,12 @@ CombatSkill_50008404 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (2, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 炽火陨星
 CombatSkill_50008503 = CombatSkill(
@@ -5846,13 +5511,13 @@ CombatSkill_50008503 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='139.4%|3.6%|1.8%|18%|69.7%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='167.3%|3.6%|2.3%|21.6%|83.6%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='209.1%|3.6%|2.9%|27%|104.5%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='250.9%|3.6%|3.6%|32.4%|125.4%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='278.8%|3.6%|4.1%|36%|139.4%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='139.4%|3.6%|1.8%|18%|69.7%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='167.3%|3.6%|2.3%|21.6%|83.6%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='209.1%|3.6%|2.9%|27%|104.5%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='250.9%|3.6%|3.6%|32.4%|125.4%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='278.8%|3.6%|4.1%|36%|139.4%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方并点燃一片区域，造成<color=#d25556>火属性伤害</color>，并提高友方全体防御力。'),),
+    descriptions=((1, '攻击敌方并点燃一片区域，造成<color=#d25556>火属性伤害</color>，并提高友方全体防御力。'),),
 )
 # 熔岩撞击
 CombatSkill_50008504 = CombatSkill(
@@ -5879,13 +5544,13 @@ CombatSkill_50008504 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 猪突猛进
 CombatSkill_50009101 = CombatSkill(
@@ -5913,17 +5578,12 @@ CombatSkill_50009101 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='309.3%|2.1%|0.6%|10.5%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='371.1%|2.1%|0.7%|12.6%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='463.9%|2.1%|0.9%|15.8%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='556.7%|2.1%|1.1%|18.9%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='618.5%|2.1%|1.3%|21%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='371.1%|2.1%|0.7%|12.6%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='463.9%|2.1%|0.9%|15.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='556.7%|2.1%|1.1%|18.9%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='618.5%|2.1%|1.3%|21%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '向敌方冲刺3次，造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
-        (2, '向敌方冲刺3次，造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
-        (3, '向敌方冲刺3次，造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
-        (4, '向敌方冲刺3次，造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
-    ),
+    descriptions=((1, '向敌方冲刺3次，造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),),
 )
 # 拱拱拱
 CombatSkill_50009104 = CombatSkill(
@@ -5950,13 +5610,13 @@ CombatSkill_50009104 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=0),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 伶牙扑咬
 CombatSkill_50009202 = CombatSkill(
@@ -5984,16 +5644,12 @@ CombatSkill_50009202 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 螺旋风刃
 CombatSkill_50009203 = CombatSkill(
@@ -6020,13 +5676,13 @@ CombatSkill_50009203 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='174.5%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='209.4%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='261.8%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='314.1%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='349%|%|%|%|%|%|%', text_level=0),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='174.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='209.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='261.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='314.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='349%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(),
+    descriptions=((1, '攻击敌方，造成<color=#d2915d>风属性伤害</color>。'),),
 )
 # 绒兔撞击
 CombatSkill_50009304 = CombatSkill(
@@ -6053,17 +5709,13 @@ CombatSkill_50009304 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 紧急治疗
 CombatSkill_50009305 = CombatSkill(
@@ -6091,17 +5743,12 @@ CombatSkill_50009305 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='16.3%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='19.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='24.4%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='29.3%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='32.6%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='19.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='24.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='29.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='32.6%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '为友方全体持续恢复生命值。'),
-        (2, '为友方全体持续恢复生命值。'),
-        (3, '为友方全体持续恢复生命值。'),
-        (4, '为友方全体持续恢复生命值。'),
-    ),
+    descriptions=((1, '为友方全体持续恢复生命值。'),),
 )
 # 烟雾毒舌
 CombatSkill_50009501 = CombatSkill(
@@ -6128,16 +5775,13 @@ CombatSkill_50009501 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='740%|1.5%|0.2%|7.5%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='888%|1.5%|0.3%|9%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1110%|1.5%|0.4%|11.3%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1332%|1.5%|0.5%|13.5%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1480%|1.5%|0.5%|15%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='740%|1.5%|0.2%|7.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='888%|1.5%|0.3%|9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1110%|1.5%|0.4%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1332%|1.5%|0.5%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1480%|1.5%|0.5%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '连续攻击前方敌方，造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-        (5, '连续攻击前方敌方，造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-    ),
+    descriptions=((1, '连续攻击前方敌方，造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),),
 )
 # 雾蛙撞击
 CombatSkill_50009504 = CombatSkill(
@@ -6166,11 +5810,11 @@ CombatSkill_50009504 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雾球毒舌
 CombatSkill_50009601 = CombatSkill(
@@ -6197,17 +5841,13 @@ CombatSkill_50009601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='987%|1.5%|0.2%|7.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1184%|1.5%|0.3%|9%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1480%|1.5%|0.4%|11.3%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1776%|1.5%|0.5%|13.5%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1973%|1.5%|0.5%|15%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='987%|1.5%|0.2%|7.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1184%|1.5%|0.3%|9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1480%|1.5%|0.4%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1776%|1.5%|0.5%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1973%|1.5%|0.5%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '连续攻击前方敌方，造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-        (4, '连续攻击前方敌方，造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-        (5, '连续攻击前方敌方，造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-    ),
+    descriptions=((1, '连续攻击前方敌方，造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),),
 )
 # 雾球猛砸
 CombatSkill_50009604 = CombatSkill(
@@ -6237,10 +5877,10 @@ CombatSkill_50009604 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 水波冲击
 CombatSkill_50009701 = CombatSkill(
@@ -6270,19 +5910,12 @@ CombatSkill_50009701 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='141.2%|3.6%|1.8%|18%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='169.6%|3.6%|2.3%|21.6%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='212%|3.6%|2.9%|27%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='254.4%|3.6%|3.6%|32.4%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='282.8%|3.6%|4.1%|36%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='254.4%|3.6%|3.6%|32.4%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='282.8%|3.6%|4.1%|36%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>并嘲讽敌方。使友方全体获得1枚<img name="tex_icon_'
-                'skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
-            ),
-        ),
-        (
-            5,
             (
                 '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>并嘲讽敌方。使友方全体获得1枚<img name="tex_icon_'
                 'skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
@@ -6317,16 +5950,11 @@ CombatSkill_50009704 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 水波奔涌
 CombatSkill_50009801 = CombatSkill(
@@ -6354,28 +5982,14 @@ CombatSkill_50009801 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='188.4%|3.6%|1.8%|18%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='226.2%|3.6%|2.3%|21.6%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='282.6%|3.6%|2.9%|27%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='339.3%|3.6%|3.6%|32.4%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='376.8%|3.6%|4.1%|36%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='226.2%|3.6%|2.3%|21.6%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='282.6%|3.6%|2.9%|27%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='339.3%|3.6%|3.6%|32.4%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='376.8%|3.6%|4.1%|36%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '向前方冲撞，对敌方造成<color=#02a0e9>水属性伤害</color>并嘲讽敌方。提高水属性友方防御力，并使友方全体'
-                '获得1枚<img name="tex_icon_skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
-            ),
-        ),
-        (
-            2,
-            (
-                '向前方冲撞，对敌方造成<color=#02a0e9>水属性伤害</color>并嘲讽敌方。提高水属性友方防御力，并使友方全体'
-                '获得1枚<img name="tex_icon_skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
-            ),
-        ),
-        (
-            3,
             (
                 '向前方冲撞，对敌方造成<color=#02a0e9>水属性伤害</color>并嘲讽敌方。提高水属性友方防御力，并使友方全体'
                 '获得1枚<img name="tex_icon_skilldesc_water" /><link=explain#2><color=#02a0e9>水印记</color></link>。'
@@ -6411,10 +6025,10 @@ CombatSkill_50009804 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 灵龙漩水
 CombatSkill_50011001 = CombatSkill(
@@ -6441,15 +6055,14 @@ CombatSkill_50011001 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1160%|12.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1391.9%|12.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1739.9%|12.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2087.9%|12.5%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2319.9%|12.5%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1160%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1391.9%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1739.9%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2087.9%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2319.9%|12.5%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
-        (3, '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>，自身生命值较高时，提高自身架势破坏效率。'),
-        (4, '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>，自身生命值较高时，提高自身架势破坏效率。'),
+        (1, '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>，自身生命值较高时，提高自身架势破坏效率。'),
     ),
 )
 # 雏龙扫尾
@@ -6479,16 +6092,11 @@ CombatSkill_50011004 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 碧蓝奔流
 CombatSkill_50011101 = CombatSkill(
@@ -6517,13 +6125,12 @@ CombatSkill_50011101 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.6%|12.5%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1465.7%|12.5%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.6%|12.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2199.1%|12.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443.2%|12.5%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.6%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2199.1%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443.2%|12.5%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (1, '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>，自身生命值较高时，提高自身架势破坏效率。'),
-        (3, '攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>，自身生命值较高时，提高自身架势破坏效率。'),
     ),
 )
 # 幼龙扫尾
@@ -6551,13 +6158,13 @@ CombatSkill_50011104 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 寒气
 CombatSkill_50011402 = CombatSkill(
@@ -6584,22 +6191,15 @@ CombatSkill_50011402 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='814.4%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='977.3%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1465.9%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1628.8%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='814.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='977.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1465.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1628.8%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。并使友方全体获得1枚<img name="tex_icon_skilldes'
-                'c_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
-            ),
-        ),
-        (
-            3,
+            1,
             (
                 '攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。并使友方全体获得1枚<img name="tex_icon_skilldes'
                 'c_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
@@ -6633,16 +6233,12 @@ CombatSkill_50011404 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 冰灵寒气
 CombatSkill_50011502 = CombatSkill(
@@ -6669,15 +6265,15 @@ CombatSkill_50011502 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1162.8%|4.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1395.4%|4.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1744.3%|4.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2093.1%|4.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2325.7%|4.5%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1162.8%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1395.4%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1744.3%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2093.1%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2325.7%|4.5%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
+            1,
             (
                 '攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>，并使敌方受到的冰属性伤害提高。使友方全体获得1枚'
                 '<img name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
@@ -6710,18 +6306,13 @@ CombatSkill_50011504 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 霜灵寒域
 CombatSkill_50011602 = CombatSkill(
@@ -6748,15 +6339,15 @@ CombatSkill_50011602 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1550.5%|4.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1860.5%|4.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2325.7%|4.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2790.8%|4.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3100.9%|4.5%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1550.5%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1860.5%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2325.7%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2790.8%|4.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3100.9%|4.5%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
+            1,
             (
                 '攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>，并使敌方受到的冰属性伤害提高。使友方全体获得1枚'
                 '<img name="tex_icon_skilldesc_ice" /><link=explain#6><color=#69c0bd>冰印记</color></link>。'
@@ -6792,10 +6383,10 @@ CombatSkill_50011604 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 星光迸发
 CombatSkill_50011701 = CombatSkill(
@@ -6822,15 +6413,15 @@ CombatSkill_50011701 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='81.4%|488.6%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='97.7%|586.4%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='122.2%|733%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='146.6%|879.6%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='162.9%|977.3%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='81.4%|488.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='97.7%|586.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='122.2%|733%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='146.6%|879.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='162.9%|977.3%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            4,
+            1,
             (
                 '发射星光弹对敌方造成<color=#cfb55d>光属性伤害</color>，并可消耗1枚<img name="tex_icon_skilldesc_light"'
                 ' /><link=explain#8><color=#cfb55d>光印记</color></link>，造成超限伤害。'
@@ -6865,11 +6456,11 @@ CombatSkill_50011703 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 星光璀璨
 CombatSkill_50011801 = CombatSkill(
@@ -6898,20 +6489,13 @@ CombatSkill_50011801 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='40.7%|488.6%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='48.9%|586.4%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='61.1%|733%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='73.3%|879.6%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='81.4%|977.3%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='61.1%|733%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='73.3%|879.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='81.4%|977.3%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '发射星光弹对敌方造成<color=#cfb55d>光属性伤害</color>，并可消耗1枚<img name="tex_icon_skilldesc_light"'
-                ' /><link=explain#8><color=#cfb55d>光印记</color></link>，造成超限伤害。'
-            ),
-        ),
-        (
-            3,
             (
                 '发射星光弹对敌方造成<color=#cfb55d>光属性伤害</color>，并可消耗1枚<img name="tex_icon_skilldesc_light"'
                 ' /><link=explain#8><color=#cfb55d>光印记</color></link>，造成超限伤害。'
@@ -6945,12 +6529,12 @@ CombatSkill_50011803 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (2, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 哈加冲锋
 CombatSkill_50012002 = CombatSkill(
@@ -6979,27 +6563,13 @@ CombatSkill_50012002 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.9%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.4%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.6%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.8%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.8%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '向前冲撞，对敌方造成<color=#d2915d>风属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wind" />'
-                '<link=explain#1><color=#d2915d>风印记</color></link>，造成1次超限伤害。'
-            ),
-        ),
-        (
-            4,
-            (
-                '向前冲撞，对敌方造成<color=#d2915d>风属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wind" />'
-                '<link=explain#1><color=#d2915d>风印记</color></link>，造成1次超限伤害。'
-            ),
-        ),
-        (
-            5,
             (
                 '向前冲撞，对敌方造成<color=#d2915d>风属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wind" />'
                 '<link=explain#1><color=#d2915d>风印记</color></link>，造成1次超限伤害。'
@@ -7034,11 +6604,11 @@ CombatSkill_50012004 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 飞绒风苞
 CombatSkill_50012302 = CombatSkill(
@@ -7065,17 +6635,13 @@ CombatSkill_50012302 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.4%|7.5%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.5%|9%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.7%|11.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.8%|13.5%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.9%|15%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.4%|7.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.5%|9%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.7%|11.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.8%|13.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.9%|15%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '提高范围内友方造成的风属性伤害。'),
-        (4, '提高范围内友方造成的风属性伤害。'),
-        (5, '提高范围内友方造成的风属性伤害。'),
-    ),
+    descriptions=((1, '提高范围内友方造成的风属性伤害。'),),
 )
 # 风苞突击
 CombatSkill_50012304 = CombatSkill(
@@ -7104,11 +6670,11 @@ CombatSkill_50012304 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 飞绒风域
 CombatSkill_50012402 = CombatSkill(
@@ -7135,17 +6701,13 @@ CombatSkill_50012402 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.5%|0.1%|2.5%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.5%|0.2%|3%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.5%|0.2%|3.8%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='0.5%|0.3%|4.5%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='0.5%|0.3%|5%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.5%|0.1%|2.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.5%|0.2%|3%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.5%|0.2%|3.8%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='0.5%|0.3%|4.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='0.5%|0.3%|5%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '提高范围内友方造成的风属性伤害，效果可叠加。'),
-        (4, '提高范围内友方造成的风属性伤害，效果可叠加。'),
-        (5, '提高范围内友方造成的风属性伤害，效果可叠加。'),
-    ),
+    descriptions=((1, '提高范围内友方造成的风属性伤害，效果可叠加。'),),
 )
 # 风灵突击
 CombatSkill_50012404 = CombatSkill(
@@ -7175,10 +6737,10 @@ CombatSkill_50012404 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 飞绒漫舞
 CombatSkill_50012502 = CombatSkill(
@@ -7206,16 +6768,12 @@ CombatSkill_50012502 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.5%|0.1%|2.5%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.5%|0.2%|3%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.5%|0.2%|3.8%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='0.5%|0.3%|4.5%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='0.5%|0.3%|5%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.5%|0.2%|3%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.5%|0.2%|3.8%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='0.5%|0.3%|4.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='0.5%|0.3%|5%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '提高范围内友方造成的风属性伤害，效果可叠加。'),
-        (2, '提高范围内友方造成的风属性伤害，效果可叠加。'),
-        (5, '提高范围内友方造成的风属性伤害，效果可叠加。'),
-    ),
+    descriptions=((1, '提高范围内友方造成的风属性伤害，效果可叠加。'),),
 )
 # 岚音突击
 CombatSkill_50012504 = CombatSkill(
@@ -7242,17 +6800,13 @@ CombatSkill_50012504 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 烈风
 CombatSkill_50012602 = CombatSkill(
@@ -7281,20 +6835,13 @@ CombatSkill_50012602 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='814.5%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='977.4%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1465.8%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1628.7%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1465.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1628.7%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '产生旋风，牵引附近敌方并造成<color=#d2915d>风属性伤害</color>。使友方全体获得1枚<img name="tex_icon_sk'
-                'illdesc_wind" /><link=explain#1><color=#d2915d>风印记</color></link>。'
-            ),
-        ),
-        (
-            3,
             (
                 '产生旋风，牵引附近敌方并造成<color=#d2915d>风属性伤害</color>。使友方全体获得1枚<img name="tex_icon_sk'
                 'illdesc_wind" /><link=explain#1><color=#d2915d>风印记</color></link>。'
@@ -7327,13 +6874,13 @@ CombatSkill_50012604 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((4, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 灵偶烈风
 CombatSkill_50012702 = CombatSkill(
@@ -7360,15 +6907,15 @@ CombatSkill_50012702 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1465.8%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.6%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2198.7%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1465.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2198.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            5,
+            1,
             (
                 '产生旋风，牵引附近敌方并造成<color=#d2915d>风属性伤害</color>。使友方全体获得1枚<img name="tex_icon_sk'
                 'illdesc_wind" /><link=explain#1><color=#d2915d>风印记</color></link>。'
@@ -7402,17 +6949,12 @@ CombatSkill_50012704 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 激岚烈风
 CombatSkill_50012802 = CombatSkill(
@@ -7439,22 +6981,15 @@ CombatSkill_50012802 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.9%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.4%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.6%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.8%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.8%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '产生旋风，牵引附近敌方并造成<color=#d2915d>风属性伤害</color>。使友方全体获得1枚<img name="tex_icon_sk'
-                'illdesc_wind" /><link=explain#1><color=#d2915d>风印记</color></link>。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '产生旋风，牵引附近敌方并造成<color=#d2915d>风属性伤害</color>。使友方全体获得1枚<img name="tex_icon_sk'
                 'illdesc_wind" /><link=explain#1><color=#d2915d>风印记</color></link>。'
@@ -7488,12 +7023,12 @@ CombatSkill_50012804 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (2, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 稚猴抓
 CombatSkill_50012901 = CombatSkill(
@@ -7521,35 +7056,14 @@ CombatSkill_50012901 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='203.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='244.3%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='305.4%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='366.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='407.2%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='244.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='305.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='366.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='407.2%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '对敌方造成<color=#6f75d4>雷属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /'
-                '><link=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            2,
-            (
-                '对敌方造成<color=#6f75d4>雷属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /'
-                '><link=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '对敌方造成<color=#6f75d4>雷属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /'
-                '><link=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            5,
             (
                 '对敌方造成<color=#6f75d4>雷属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /'
                 '><link=explain#7><color=#6f75d4>雷印记</color></link>。'
@@ -7584,11 +7098,11 @@ CombatSkill_50012903 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 连抓带扫
 CombatSkill_50013001 = CombatSkill(
@@ -7615,22 +7129,15 @@ CombatSkill_50013001 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='858%|4.5%|2.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1029.6%|4.5%|2.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1287%|4.5%|2.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1544.4%|4.5%|2.3%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1716%|4.5%|2.3%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='858%|4.5%|2.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1029.6%|4.5%|2.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1287%|4.5%|2.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1544.4%|4.5%|2.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1716%|4.5%|2.3%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '连续攻击敌方，造成<color=#6f75d4>雷属性伤害</color>，并提高自身造成的暴击伤害，持续16秒。使友方全体获'
-                '得1枚<img name="tex_icon_skilldesc_thunder" /><link=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '连续攻击敌方，造成<color=#6f75d4>雷属性伤害</color>，并提高自身造成的暴击伤害，持续16秒。使友方全体获'
                 '得1枚<img name="tex_icon_skilldesc_thunder" /><link=explain#7><color=#6f75d4>雷印记</color></link>。'
@@ -7666,10 +7173,10 @@ CombatSkill_50013003 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 环影连击
 CombatSkill_50013101 = CombatSkill(
@@ -7737,13 +7244,13 @@ CombatSkill_50013103 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((4, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 一地嘟噜毛
 CombatSkill_50013202 = CombatSkill(
@@ -7770,16 +7277,13 @@ CombatSkill_50013202 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1465.8%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.4%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2199%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1465.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2199%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '向前冲撞，对敌方造成<color=#d58a6c>地属性伤害</color>。'),
-        (5, '向前冲撞，对敌方造成<color=#d58a6c>地属性伤害</color>。'),
-    ),
+    descriptions=((1, '向前冲撞，对敌方造成<color=#d58a6c>地属性伤害</color>。'),),
 )
 # 嘟噜一怒
 CombatSkill_50013204 = CombatSkill(
@@ -7806,13 +7310,13 @@ CombatSkill_50013204 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 援护之助
 CombatSkill_50013302 = CombatSkill(
@@ -7839,22 +7343,15 @@ CombatSkill_50013302 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='3.6%|1.8%|18%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='3.6%|2.3%|21.6%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='3.6%|2.9%|27%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3.6%|3.6%|32.4%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3.6%|4.1%|36%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='3.6%|1.8%|18%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='3.6%|2.3%|21.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='3.6%|2.9%|27%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3.6%|3.6%|32.4%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3.6%|4.1%|36%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '展开领域，提高范围内友方防御力，并使友方全体获得1枚<img name="tex_icon_skilldesc_earth" /><link=explai'
-                'n#4><color=#d58a6c>地印记</color></link>。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '展开领域，提高范围内友方防御力，并使友方全体获得1枚<img name="tex_icon_skilldesc_earth" /><link=explai'
                 'n#4><color=#d58a6c>地印记</color></link>。'
@@ -7887,13 +7384,13 @@ CombatSkill_50013304 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 援护之域
 CombatSkill_50013402 = CombatSkill(
@@ -7922,27 +7419,13 @@ CombatSkill_50013402 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='3.6%|1.8%|18%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='3.6%|2.3%|21.6%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='3.6%|2.9%|27%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3.6%|3.6%|32.4%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3.6%|4.1%|36%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='3.6%|2.9%|27%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3.6%|3.6%|32.4%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3.6%|4.1%|36%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '展开领域，提升范围内友方防御力，并使友方全体获得1枚<img name="tex_icon_skilldesc_earth" /><link=explai'
-                'n#4><color=#d58a6c>地印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '展开领域，提升范围内友方防御力，并使友方全体获得1枚<img name="tex_icon_skilldesc_earth" /><link=explai'
-                'n#4><color=#d58a6c>地印记</color></link>。'
-            ),
-        ),
-        (
-            4,
             (
                 '展开领域，提升范围内友方防御力，并使友方全体获得1枚<img name="tex_icon_skilldesc_earth" /><link=explai'
                 'n#4><color=#d58a6c>地印记</color></link>。'
@@ -7975,18 +7458,13 @@ CombatSkill_50013404 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 护甲冲撞
 CombatSkill_50013501 = CombatSkill(
@@ -8013,16 +7491,13 @@ CombatSkill_50013501 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|773.4%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|928%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|1160%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|1392%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|1546.5%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|773.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|928%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|1160%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|1392%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|1546.5%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '提高自身架势破坏效率，攻击敌方，造成<color=#d58a6c>地属性伤害</color>。'),
-        (3, '提高自身架势破坏效率，攻击敌方，造成<color=#d58a6c>地属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高自身架势破坏效率，攻击敌方，造成<color=#d58a6c>地属性伤害</color>。'),),
 )
 # 普隆撞击
 CombatSkill_50013503 = CombatSkill(
@@ -8050,12 +7525,12 @@ CombatSkill_50013503 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (2, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 护甲冲锋
 CombatSkill_50013701 = CombatSkill(
@@ -8083,38 +7558,14 @@ CombatSkill_50013701 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='25%|232.1%|541.4%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='25%|278.5%|649.7%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='25%|347.9%|811.9%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='25%|417.6%|974.4%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='25%|464%|1082.7%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='25%|278.5%|649.7%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='25%|347.9%|811.9%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='25%|417.6%|974.4%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='25%|464%|1082.7%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '提高自身架势破坏效率，攻击敌方，造成<color=#d58a6c>地属性伤害</color>。命中敌方后，使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>，并可再次攻'
-                '击敌方。'
-            ),
-        ),
-        (
-            2,
-            (
-                '提高自身架势破坏效率，攻击敌方，造成<color=#d58a6c>地属性伤害</color>。命中敌方后，使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>，并可再次攻'
-                '击敌方。'
-            ),
-        ),
-        (
-            3,
-            (
-                '提高自身架势破坏效率，攻击敌方，造成<color=#d58a6c>地属性伤害</color>。命中敌方后，使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>，并可再次攻'
-                '击敌方。'
-            ),
-        ),
-        (
-            4,
             (
                 '提高自身架势破坏效率，攻击敌方，造成<color=#d58a6c>地属性伤害</color>。命中敌方后，使友方全体获得1枚<i'
                 'mg name="tex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>，并可再次攻'
@@ -8149,16 +7600,12 @@ CombatSkill_50013703 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 宝石飞射
 CombatSkill_50013801 = CombatSkill(
@@ -8185,18 +7632,13 @@ CombatSkill_50013801 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='313.2%|1.5%|0.2%|7.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='375.8%|1.5%|0.2%|9%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='469.8%|1.5%|0.3%|11.3%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='563.7%|1.5%|0.3%|13.5%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='626.4%|1.5%|0.4%|15%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='313.2%|1.5%|0.2%|7.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='375.8%|1.5%|0.2%|9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='469.8%|1.5%|0.3%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='563.7%|1.5%|0.3%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='626.4%|1.5%|0.4%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>，并提高火属性友方超限强度。'),
-        (3, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>，并提高火属性友方超限强度。'),
-        (4, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>，并提高火属性友方超限强度。'),
-        (5, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>，并提高火属性友方超限强度。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>，并提高火属性友方超限强度。'),),
 )
 # 红宝撞击
 CombatSkill_50013804 = CombatSkill(
@@ -8223,18 +7665,13 @@ CombatSkill_50013804 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 赤晶飞射
 CombatSkill_50013901 = CombatSkill(
@@ -8261,13 +7698,21 @@ CombatSkill_50013901 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='156.6%|1.5%|0.2%|7.5%|%|%|%', text_level=0),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='187.9%|1.5%|0.2%|9%|%|%|%', text_level=0),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='234.9%|1.5%|0.3%|11.3%|%|%|%', text_level=0),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='281.9%|1.5%|0.3%|13.5%|%|%|%', text_level=0),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='313.2%|1.5%|0.4%|15%|%|%|%', text_level=0),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='156.6%|1.5%|0.2%|7.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='187.9%|1.5%|0.2%|9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='234.9%|1.5%|0.3%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='281.9%|1.5%|0.3%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='313.2%|1.5%|0.4%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(),
+    descriptions=(
+        (
+            1,
+            (
+                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。提高火属性友方超限强度，并使友方全体获得1枚<img'
+                ' name="tex_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
+            ),
+        ),
+    ),
 )
 # 赤晶猛冲
 CombatSkill_50013904 = CombatSkill(
@@ -8295,16 +7740,12 @@ CombatSkill_50013904 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 炎晶爆袭
 CombatSkill_50014001 = CombatSkill(
@@ -8332,35 +7773,14 @@ CombatSkill_50014001 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='156.6%|1.5%|0.2%|7.5%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='187.9%|1.5%|0.2%|9%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='234.9%|1.5%|0.3%|11.3%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='281.9%|1.5%|0.3%|13.5%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='313.2%|1.5%|0.4%|15%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='187.9%|1.5%|0.2%|9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='234.9%|1.5%|0.3%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='281.9%|1.5%|0.3%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='313.2%|1.5%|0.4%|15%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。提高火属性友方超限强度，并使友方全体获得1枚<img'
-                ' name="tex_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            2,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。提高火属性友方超限强度，并使友方全体获得1枚<img'
-                ' name="tex_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。提高火属性友方超限强度，并使友方全体获得1枚<img'
-                ' name="tex_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            5,
             (
                 '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。提高火属性友方超限强度，并使友方全体获得1枚<img'
                 ' name="tex_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
@@ -8393,17 +7813,13 @@ CombatSkill_50014004 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 枝蔓
 CombatSkill_50014701 = CombatSkill(
@@ -8431,42 +7847,14 @@ CombatSkill_50014701 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='230.7%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='276.8%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='346%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='415.2%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='461.3%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='276.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='346%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='415.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='461.3%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，造成<color=#74bc74>木属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wood" /><link='
-                'explain#5><color=#74bc74>木印记</color></link>，赋予敌方「束缚」效果。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            2,
-            (
-                '攻击敌方，造成<color=#74bc74>木属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wood" /><link='
-                'explain#5><color=#74bc74>木印记</color></link>，赋予敌方「束缚」效果。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方，造成<color=#74bc74>木属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wood" /><link='
-                'explain#5><color=#74bc74>木印记</color></link>，赋予敌方「束缚」效果。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            4,
-            (
-                '攻击敌方，造成<color=#74bc74>木属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wood" /><link='
-                'explain#5><color=#74bc74>木印记</color></link>，赋予敌方「束缚」效果。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            5,
             (
                 '攻击敌方，造成<color=#74bc74>木属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wood" /><link='
                 'explain#5><color=#74bc74>木印记</color></link>，赋予敌方「束缚」效果。\n「束缚」：使持有者无法移动。'
@@ -8500,17 +7888,12 @@ CombatSkill_50014704 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 突袭枝蔓
 CombatSkill_50014801 = CombatSkill(
@@ -8539,20 +7922,13 @@ CombatSkill_50014801 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='315.4%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='378.5%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='473.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='567.7%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='630.8%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='473.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='567.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='630.8%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，造成<color=#74bc74>木属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wood" /><link='
-                'explain#5><color=#74bc74>木印记</color></link>，赋予敌方「束缚」效果。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            3,
             (
                 '攻击敌方，造成<color=#74bc74>木属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wood" /><link='
                 'explain#5><color=#74bc74>木印记</color></link>，赋予敌方「束缚」效果。\n「束缚」：使持有者无法移动。'
@@ -8586,17 +7962,12 @@ CombatSkill_50014804 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 繁生枝蔓
 CombatSkill_50014901 = CombatSkill(
@@ -8625,20 +7996,13 @@ CombatSkill_50014901 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='315.4%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='378.5%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='473.1%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='567.7%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='630.8%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='473.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='567.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='630.8%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，造成<color=#74bc74>木属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wood" /><link='
-                'explain#5><color=#74bc74>木印记</color></link>，赋予敌方「束缚」效果。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            4,
             (
                 '攻击敌方，造成<color=#74bc74>木属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_wood" /><link='
                 'explain#5><color=#74bc74>木印记</color></link>，赋予敌方「束缚」效果。\n「束缚」：使持有者无法移动。'
@@ -8671,18 +8035,13 @@ CombatSkill_50014904 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 火花旋风
 CombatSkill_50015602 = CombatSkill(
@@ -8709,15 +8068,15 @@ CombatSkill_50015602 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='814.4%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='977.2%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1466%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1628.8%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='814.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='977.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1466%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1628.8%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
+            1,
             (
                 '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_'
                 'fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
@@ -8751,16 +8110,12 @@ CombatSkill_50015604 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 焰火旋风
 CombatSkill_50015702 = CombatSkill(
@@ -8789,27 +8144,13 @@ CombatSkill_50015702 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.9%|6.7%|1.6%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1465.6%|9.4%|1.6%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.4%|12.1%|1.6%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2199.2%|14.8%|1.6%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2442.9%|17.5%|1.6%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.4%|12.1%|1.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2199.2%|14.8%|1.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2442.9%|17.5%|1.6%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_'
-                'fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_'
-                'fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            4,
             (
                 '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_'
                 'fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
@@ -8842,13 +8183,13 @@ CombatSkill_50015704 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((4, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 烈火龙卷
 CombatSkill_50015802 = CombatSkill(
@@ -8876,42 +8217,14 @@ CombatSkill_50015802 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.9%|7.1%|3.2%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.7%|9.9%|3.2%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2442.9%|12.8%|3.2%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2932%|15.6%|3.2%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.8%|18.4%|3.2%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.7%|9.9%|3.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2442.9%|12.8%|3.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2932%|15.6%|3.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.8%|18.4%|3.2%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_'
-                'fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            2,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_'
-                'fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_'
-                'fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_'
-                'fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            5,
             (
                 '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_'
                 'fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
@@ -8944,13 +8257,13 @@ CombatSkill_50015804 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雷灵旋律
 CombatSkill_50016402 = CombatSkill(
@@ -8978,35 +8291,14 @@ CombatSkill_50016402 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.4%|7.5%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.5%|9%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.7%|11.3%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.8%|13.5%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.9%|15%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.5%|9%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.7%|11.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.8%|13.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.9%|15%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '演奏雷音，提高自身外友方造成的雷属性伤害。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /><l'
-                'ink=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            2,
-            (
-                '演奏雷音，提高自身外友方造成的雷属性伤害。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /><l'
-                'ink=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '演奏雷音，提高自身外友方造成的雷属性伤害。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /><l'
-                'ink=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            5,
             (
                 '演奏雷音，提高自身外友方造成的雷属性伤害。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /><l'
                 'ink=explain#7><color=#6f75d4>雷印记</color></link>。'
@@ -9040,12 +8332,12 @@ CombatSkill_50016404 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (2, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雷鸣协奏
 CombatSkill_50016502 = CombatSkill(
@@ -9072,15 +8364,15 @@ CombatSkill_50016502 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.4%|7.5%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.5%|9%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.7%|11.3%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.8%|13.5%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.9%|15%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.4%|7.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.5%|9%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.7%|11.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.8%|13.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.9%|15%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            4,
+            1,
             (
                 '演奏雷音，提高自身外友方造成的雷属性伤害。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /><l'
                 'ink=explain#7><color=#6f75d4>雷印记</color></link>。'
@@ -9115,15 +8407,11 @@ CombatSkill_50016504 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雷音乐章
 CombatSkill_50016602 = CombatSkill(
@@ -9150,22 +8438,15 @@ CombatSkill_50016602 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.4%|7.5%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.5%|9%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.7%|11.3%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.8%|13.5%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.9%|15%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.4%|7.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.5%|9%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.7%|11.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.8%|13.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.9%|15%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '演奏雷音，提高自身外友方造成的雷属性伤害。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /><l'
-                'ink=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '演奏雷音，提高自身外友方造成的雷属性伤害。使友方全体获得1枚<img name="tex_icon_skilldesc_thunder" /><l'
                 'ink=explain#7><color=#6f75d4>雷印记</color></link>。'
@@ -9201,10 +8482,10 @@ CombatSkill_50016604 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 引雷
 CombatSkill_50016701 = CombatSkill(
@@ -9232,17 +8513,12 @@ CombatSkill_50016701 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1151.1%|2%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1381.2%|2%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1726.8%|2%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2072.1%|2%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2302.2%|2%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1381.2%|2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1726.8%|2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2072.1%|2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2302.2%|2%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，造成<color=#6f75d4>雷属性伤害</color>，并提高敌方受到的伤害。'),
-        (2, '攻击敌方，造成<color=#6f75d4>雷属性伤害</color>，并提高敌方受到的伤害。'),
-        (3, '攻击敌方，造成<color=#6f75d4>雷属性伤害</color>，并提高敌方受到的伤害。'),
-        (5, '攻击敌方，造成<color=#6f75d4>雷属性伤害</color>，并提高敌方受到的伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，造成<color=#6f75d4>雷属性伤害</color>，并提高敌方受到的伤害。'),),
 )
 # 雷爪冲击
 CombatSkill_50016703 = CombatSkill(
@@ -9269,13 +8545,13 @@ CombatSkill_50016703 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雷霆闪击
 CombatSkill_50016801 = CombatSkill(
@@ -9302,29 +8578,15 @@ CombatSkill_50016801 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='115.1%|805.9%|4%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='138.1%|966.9%|4%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='172.7%|1208.7%|4%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='207.2%|1450.3%|4%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='230.2%|1611.5%|4%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='115.1%|805.9%|4%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='138.1%|966.9%|4%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='172.7%|1208.7%|4%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='207.2%|1450.3%|4%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='230.2%|1611.5%|4%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '攻击敌方，对敌方造成<color=#6f75d4>雷属性伤害</color>。提高敌方受到的伤害，并使友方全体获得1枚<img nam'
-                'e="tex_icon_skilldesc_thunder" /><link=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '攻击敌方，对敌方造成<color=#6f75d4>雷属性伤害</color>。提高敌方受到的伤害，并使友方全体获得1枚<img nam'
-                'e="tex_icon_skilldesc_thunder" /><link=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '攻击敌方，对敌方造成<color=#6f75d4>雷属性伤害</color>。提高敌方受到的伤害，并使友方全体获得1枚<img nam'
                 'e="tex_icon_skilldesc_thunder" /><link=explain#7><color=#6f75d4>雷印记</color></link>。'
@@ -9357,13 +8619,13 @@ CombatSkill_50016803 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((4, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雷环
 CombatSkill_50017302 = CombatSkill(
@@ -9390,31 +8652,15 @@ CombatSkill_50017302 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='178.9%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='214.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='268.3%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='321.9%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='357.7%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='178.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='214.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='268.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='321.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='357.7%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '攻击敌方，对周围敌方造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thun'
-                'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>，赋予敌方10层「触电」效果。\n「麻痹」：当'
-                '持有者「触电」层数为10层时触发，打断持有者行动。'
-            ),
-        ),
-        (
-            4,
-            (
-                '攻击敌方，对周围敌方造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thun'
-                'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>，赋予敌方10层「触电」效果。\n「麻痹」：当'
-                '持有者「触电」层数为10层时触发，打断持有者行动。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '攻击敌方，对周围敌方造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thun'
                 'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>，赋予敌方10层「触电」效果。\n「麻痹」：当'
@@ -9448,13 +8694,13 @@ CombatSkill_50017304 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 灵偶雷环
 CombatSkill_50017402 = CombatSkill(
@@ -9483,37 +8729,13 @@ CombatSkill_50017402 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='268.3%|2.3%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='321.9%|2.3%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='402.4%|2.3%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='482.9%|2.3%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='536.6%|2.3%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='402.4%|2.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='482.9%|2.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='536.6%|2.3%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，对周围敌方造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thun'
-                'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>，赋予敌方10层「触电」效果。\n「麻痹」：当'
-                '持有者「触电」层数为10层时触发，打断持有者行动。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方，对周围敌方造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thun'
-                'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>，赋予敌方10层「触电」效果。\n「麻痹」：当'
-                '持有者「触电」层数为10层时触发，打断持有者行动。'
-            ),
-        ),
-        (
-            4,
-            (
-                '攻击敌方，对周围敌方造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thun'
-                'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>，赋予敌方10层「触电」效果。\n「麻痹」：当'
-                '持有者「触电」层数为10层时触发，打断持有者行动。'
-            ),
-        ),
-        (
-            5,
             (
                 '攻击敌方，对周围敌方造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thun'
                 'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>，赋予敌方10层「触电」效果。\n「麻痹」：当'
@@ -9548,16 +8770,12 @@ CombatSkill_50017404 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 惊骇雷环
 CombatSkill_50017502 = CombatSkill(
@@ -9584,31 +8802,15 @@ CombatSkill_50017502 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='223.6%|2.3%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='268.3%|2.3%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='335.4%|2.3%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='402.4%|2.3%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='447.2%|2.3%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='223.6%|2.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='268.3%|2.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='335.4%|2.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='402.4%|2.3%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='447.2%|2.3%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '攻击敌方，对周围敌方造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thun'
-                'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>，赋予敌方10层「触电」效果。\n「麻痹」：当'
-                '持有者「触电」层数为10层时触发，打断持有者行动。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方，对周围敌方造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thun'
-                'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>，赋予敌方10层「触电」效果。\n「麻痹」：当'
-                '持有者「触电」层数为10层时触发，打断持有者行动。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '攻击敌方，对周围敌方造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thun'
                 'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>，赋予敌方10层「触电」效果。\n「麻痹」：当'
@@ -9645,10 +8847,10 @@ CombatSkill_50017504 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 音波
 CombatSkill_50017901 = CombatSkill(
@@ -9675,36 +8877,15 @@ CombatSkill_50017901 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='88.4%|0.9%|0.1%|4.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='106%|0.9%|0.2%|5.4%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='132.8%|0.9%|0.2%|6.8%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='159.2%|0.9%|0.3%|8.1%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='176.8%|0.9%|0.3%|9%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='88.4%|0.9%|0.1%|4.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='106%|0.9%|0.2%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='132.8%|0.9%|0.2%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='159.2%|0.9%|0.3%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='176.8%|0.9%|0.3%|9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '发出音波，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并使友方全体获得1枚<img n'
-                'ame="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '发出音波，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并使友方全体获得1枚<img n'
-                'ame="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '发出音波，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并使友方全体获得1枚<img n'
-                'ame="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '发出音波，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并使友方全体获得1枚<img n'
                 'ame="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
@@ -9737,18 +8918,13 @@ CombatSkill_50017904 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 喧哗音波
 CombatSkill_50018001 = CombatSkill(
@@ -9775,22 +8951,15 @@ CombatSkill_50018001 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='118.2%|0.9%|0.1%|4.5%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='141.4%|0.9%|0.2%|5.4%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='176.7%|0.9%|0.2%|6.8%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='212.5%|0.9%|0.3%|8.1%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='235.7%|0.9%|0.3%|9%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='118.2%|0.9%|0.1%|4.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='141.4%|0.9%|0.2%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='176.7%|0.9%|0.2%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='212.5%|0.9%|0.3%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='235.7%|0.9%|0.3%|9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            4,
-            (
-                '发出音波，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并使友方全体获得1枚<img n'
-                'ame="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '发出音波，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并使友方全体获得1枚<img n'
                 'ame="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
@@ -9823,13 +8992,13 @@ CombatSkill_50018004 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 汹涌音波
 CombatSkill_50018101 = CombatSkill(
@@ -9856,29 +9025,15 @@ CombatSkill_50018101 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='147.3%|0.9%|0.1%|4.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='177.2%|0.9%|0.2%|5.4%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='221.3%|0.9%|0.2%|6.8%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='265.4%|0.9%|0.3%|8.1%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='294.6%|0.9%|0.3%|9%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='147.3%|0.9%|0.1%|4.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='177.2%|0.9%|0.2%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='221.3%|0.9%|0.2%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='265.4%|0.9%|0.3%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='294.6%|0.9%|0.3%|9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '发出音波，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并使友方全体获得1枚<img n'
-                'ame="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '发出音波，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并使友方全体获得1枚<img n'
-                'ame="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '发出音波，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并使友方全体获得1枚<img n'
                 'ame="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
@@ -9913,15 +9068,11 @@ CombatSkill_50018104 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 幻惑之风
 CombatSkill_50018502 = CombatSkill(
@@ -9948,15 +9099,15 @@ CombatSkill_50018502 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.7%|0.7%|13.5%|1861.6%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.7%|0.9%|16.2%|2233.6%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.7%|1.2%|20.3%|2792%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.7%|1.4%|24.3%|3350.4%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.7%|1.6%|27%|3723.2%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.7%|0.7%|13.5%|1861.6%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.7%|0.9%|16.2%|2233.6%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.7%|1.2%|20.3%|2792%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.7%|1.4%|24.3%|3350.4%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.7%|1.6%|27%|3723.2%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
+            1,
             (
                 '提高风属性搭档的超限强度，为队伍添加1枚<img name="tex_icon_skilldesc_wind" /><link=explain#1><color=#d'
                 '2915d>风印记</color></link>。并攻击敌方，造成<color=#d2915d>风属性伤害</color>。'
@@ -9990,16 +9141,12 @@ CombatSkill_50018504 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 激浪旋冲
 CombatSkill_50018602 = CombatSkill(
@@ -10026,17 +9173,13 @@ CombatSkill_50018602 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1546.8%|1.6%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|1855.8%|1.6%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2319.9%|1.6%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|2784%|1.6%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|3093%|1.6%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1546.8%|1.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|1855.8%|1.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2319.9%|1.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|2784%|1.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|3093%|1.6%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '提高自身架势破坏效率，并攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),
-        (3, '提高自身架势破坏效率，并攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),
-        (5, '提高自身架势破坏效率，并攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高自身架势破坏效率，并攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),),
 )
 # 布鲁达击碎
 CombatSkill_50018604 = CombatSkill(
@@ -10066,10 +9209,10 @@ CombatSkill_50018604 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 羽舞旋击
 CombatSkill_50018702 = CombatSkill(
@@ -10097,17 +9240,12 @@ CombatSkill_50018702 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='25%|1757.5%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='25%|2108.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='25%|2636%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='25%|3162.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='25%|3514%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='25%|2108.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='25%|2636%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='25%|3162.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='25%|3514%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '提高自身架势破坏效率，并攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),
-        (2, '提高自身架势破坏效率，并攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),
-        (3, '提高自身架势破坏效率，并攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),
-        (5, '提高自身架势破坏效率，并攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高自身架势破坏效率，并攻击敌方，对敌方造成<color=#02a0e9>水属性伤害</color>。'),),
 )
 # 蓝羽断水
 CombatSkill_50018704 = CombatSkill(
@@ -10134,13 +9272,13 @@ CombatSkill_50018704 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 震地回响
 CombatSkill_50020601 = CombatSkill(
@@ -10167,22 +9305,15 @@ CombatSkill_50020601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='157.2%|0.9%|0.1%|4.5%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='188.7%|0.9%|0.1%|5.4%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='235.8%|0.9%|0.2%|6.8%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='282.9%|0.9%|0.2%|8.1%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='314.4%|0.9%|0.2%|9%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='157.2%|0.9%|0.1%|4.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='188.7%|0.9%|0.1%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='235.8%|0.9%|0.2%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='282.9%|0.9%|0.2%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='314.4%|0.9%|0.2%|9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            4,
-            (
-                '对周围敌方造成<color=#cfb55d>光属性伤害</color>。提高友方全体攻击力，并使友方全体获得1枚<img name="tex'
-                '_icon_skilldesc_light" /><link=explain#8><color=#cfb55d>光印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '对周围敌方造成<color=#cfb55d>光属性伤害</color>。提高友方全体攻击力，并使友方全体获得1枚<img name="tex'
                 '_icon_skilldesc_light" /><link=explain#8><color=#cfb55d>光印记</color></link>。'
@@ -10216,16 +9347,12 @@ CombatSkill_50020604 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 林木之力
 CombatSkill_50020701 = CombatSkill(
@@ -10252,22 +9379,15 @@ CombatSkill_50020701 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='59%|0.9%|0.1%|4.5%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='70.7%|0.9%|0.2%|5.4%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='88.4%|0.9%|0.2%|6.8%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='106.1%|0.9%|0.3%|8.1%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='117.9%|0.9%|0.3%|9%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='59%|0.9%|0.1%|4.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='70.7%|0.9%|0.2%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='88.4%|0.9%|0.2%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='106.1%|0.9%|0.3%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='117.9%|0.9%|0.3%|9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            4,
-            (
-                '攻击敌方，对敌方造成<color=#74bc74>木属性伤害</color>。提高木属性友方攻击力，并使友方全体获得1枚<img n'
-                'ame="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '攻击敌方，对敌方造成<color=#74bc74>木属性伤害</color>。提高木属性友方攻击力，并使友方全体获得1枚<img n'
                 'ame="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
@@ -10303,10 +9423,10 @@ CombatSkill_50020704 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 森野囚笼
 CombatSkill_50020801 = CombatSkill(
@@ -10333,23 +9453,15 @@ CombatSkill_50020801 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='59%|0.9%|0.1%|4.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='70.7%|0.9%|0.2%|5.4%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='88.4%|0.9%|0.2%|6.8%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='106.1%|0.9%|0.3%|8.1%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='117.9%|0.9%|0.3%|9%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='59%|0.9%|0.1%|4.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='70.7%|0.9%|0.2%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='88.4%|0.9%|0.2%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='106.1%|0.9%|0.3%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='117.9%|0.9%|0.3%|9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '攻击敌方，对敌方造成<color=#74bc74>木属性伤害</color>，赋予敌方「束缚」效果。提高木属性友方攻击力，并'
-                '使友方全体获得1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></'
-                'link>。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            3,
+            1,
             (
                 '攻击敌方，对敌方造成<color=#74bc74>木属性伤害</color>，赋予敌方「束缚」效果。提高木属性友方攻击力，并'
                 '使友方全体获得1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></'
@@ -10385,16 +9497,11 @@ CombatSkill_50020804 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 森境束缚
 CombatSkill_50020901 = CombatSkill(
@@ -10422,46 +9529,14 @@ CombatSkill_50020901 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='17.8%|0.9%|0.1%|4.5%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='21.4%|0.9%|0.2%|5.4%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='26.7%|0.9%|0.2%|6.8%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='32.1%|0.9%|0.3%|8.1%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='35.6%|0.9%|0.3%|9%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='21.4%|0.9%|0.2%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='26.7%|0.9%|0.2%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='32.1%|0.9%|0.3%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='35.6%|0.9%|0.3%|9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，对敌方造成<color=#74bc74>木属性伤害</color>，赋予敌方「束缚」效果。提高木属性友方攻击力，并'
-                '使友方全体获得1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></'
-                'link>。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            2,
-            (
-                '攻击敌方，对敌方造成<color=#74bc74>木属性伤害</color>，赋予敌方「束缚」效果。提高木属性友方攻击力，并'
-                '使友方全体获得1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></'
-                'link>。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方，对敌方造成<color=#74bc74>木属性伤害</color>，赋予敌方「束缚」效果。提高木属性友方攻击力，并'
-                '使友方全体获得1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></'
-                'link>。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            4,
-            (
-                '攻击敌方，对敌方造成<color=#74bc74>木属性伤害</color>，赋予敌方「束缚」效果。提高木属性友方攻击力，并'
-                '使友方全体获得1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></'
-                'link>。\n「束缚」：使持有者无法移动。'
-            ),
-        ),
-        (
-            5,
             (
                 '攻击敌方，对敌方造成<color=#74bc74>木属性伤害</color>，赋予敌方「束缚」效果。提高木属性友方攻击力，并'
                 '使友方全体获得1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></'
@@ -10495,13 +9570,13 @@ CombatSkill_50020904 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 火岩护盾
 CombatSkill_50021101 = CombatSkill(
@@ -10530,27 +9605,13 @@ CombatSkill_50021101 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='218.7%|145.9%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='262.5%|175.1%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='328.2%|218.8%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='393.9%|262.6%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='437.7%|291.8%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='328.2%|218.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='393.9%|262.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='437.7%|291.8%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '砸击地面，对敌方造成<color=#d25556>火属性伤害</color>，并展开反击护盾。使友方全体获得1枚<img name="tex'
-                '_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '砸击地面，对敌方造成<color=#d25556>火属性伤害</color>，并展开反击护盾。使友方全体获得1枚<img name="tex'
-                '_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            5,
             (
                 '砸击地面，对敌方造成<color=#d25556>火属性伤害</color>，并展开反击护盾。使友方全体获得1枚<img name="tex'
                 '_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
@@ -10585,15 +9646,11 @@ CombatSkill_50021104 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 爆岩护盾
 CombatSkill_50021201 = CombatSkill(
@@ -10620,22 +9677,15 @@ CombatSkill_50021201 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='291.9%|194.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='350.1%|233.4%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='437.7%|291.8%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='525.3%|350.1%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='583.5%|389%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='291.9%|194.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='350.1%|233.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='437.7%|291.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='525.3%|350.1%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='583.5%|389%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '砸击地面，对敌方造成<color=#d25556>火属性伤害</color>，并展开反击护盾。使友方全体获得1枚<img name="tex'
-                '_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
-            ),
-        ),
-        (
-            3,
+            1,
             (
                 '砸击地面，对敌方造成<color=#d25556>火属性伤害</color>，并展开反击护盾。使友方全体获得1枚<img name="tex'
                 '_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。'
@@ -10669,17 +9719,12 @@ CombatSkill_50021204 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 菇噜噜噜
 CombatSkill_50021301 = CombatSkill(
@@ -10707,14 +9752,13 @@ CombatSkill_50021301 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='246.6%|10%|1.5%|0.2%|7.5%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='296%|10%|1.5%|0.3%|9%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='370%|10%|1.5%|0.4%|11.3%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='444%|10%|1.5%|0.5%|13.5%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='493.3%|10%|1.5%|0.5%|15%|%|%', text_level=2),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='296%|10%|1.5%|0.3%|9%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='370%|10%|1.5%|0.4%|11.3%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='444%|10%|1.5%|0.5%|13.5%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='493.3%|10%|1.5%|0.5%|15%|%|%', text_level=1),
     ),
     descriptions=(
         (1, '对周边敌方造成<color=#7d5bbc>暗属性伤害</color>。降低敌方移动速度，并使敌方受到的暗属性伤害提高。'),
-        (2, '对周边敌方造成<color=#7d5bbc>暗属性伤害</color>。降低敌方移动速度，并使敌方受到的暗属性伤害提高。'),
     ),
 )
 # 菇噜头槌
@@ -10743,16 +9787,12 @@ CombatSkill_50021304 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 燃火爪
 CombatSkill_50021401 = CombatSkill(
@@ -10779,17 +9819,13 @@ CombatSkill_50021401 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1629%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.8%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.4%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1629%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.4%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>'),
-        (3, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>'),
-        (5, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>'),),
 )
 # 燃喵猛击
 CombatSkill_50021404 = CombatSkill(
@@ -10816,13 +9852,13 @@ CombatSkill_50021404 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=0),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 爆燃爪
 CombatSkill_50021501 = CombatSkill(
@@ -10849,16 +9885,13 @@ CombatSkill_50021501 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.7%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.9%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.7%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.7%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>'),
-        (4, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>'),),
 )
 # 炎豹猛击
 CombatSkill_50021504 = CombatSkill(
@@ -10885,17 +9918,13 @@ CombatSkill_50021504 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 爆破爪
 CombatSkill_50021601 = CombatSkill(
@@ -10923,15 +9952,12 @@ CombatSkill_50021601 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1629%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.4%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.8%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.3%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.3%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>'),
-        (2, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#d25556>火属性伤害</color>'),),
 )
 # 烈豹猛击
 CombatSkill_50021604 = CombatSkill(
@@ -10961,10 +9987,10 @@ CombatSkill_50021604 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 星云连射
 CombatSkill_50022001 = CombatSkill(
@@ -10991,22 +10017,15 @@ CombatSkill_50022001 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='77.3%|773.1%|386.4%|1.5%|0.2%|7.5%|0.8%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='92.7%|927%|463.7%|1.5%|0.3%|9%|1%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='115.9%|1159.2%|579.6%|1.5%|0.4%|11.3%|1.2%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='139.1%|1391.4%|695.6%|1.5%|0.5%|13.5%|1.4%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='154.6%|1545.3%|772.9%|1.5%|0.5%|15%|1.6%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='77.3%|773.1%|386.4%|1.5%|0.2%|7.5%|0.8%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='92.7%|927%|463.7%|1.5%|0.3%|9%|1%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='115.9%|1159.2%|579.6%|1.5%|0.4%|11.3%|1.2%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='139.1%|1391.4%|695.6%|1.5%|0.5%|13.5%|1.4%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='154.6%|1545.3%|772.9%|1.5%|0.5%|15%|1.6%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '连续攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并赋予敌方「黑暗星云'
-                '」效果。\n「黑暗星云」：使持有者受到的暗属性伤害提高。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '连续攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>。提高暗属性友方攻击力，并赋予敌方「黑暗星云'
                 '」效果。\n「黑暗星云」：使持有者受到的暗属性伤害提高。'
@@ -11039,17 +10058,13 @@ CombatSkill_50022004 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 霸主奔袭
 CombatSkill_50023101 = CombatSkill(
@@ -11078,14 +10093,12 @@ CombatSkill_50023101 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='232%|1160%|2.1%|0.6%|10.5%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='278.3%|1391.5%|2.1%|0.7%|12.6%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='347.9%|1739.5%|2.1%|0.9%|15.8%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='417.5%|2087.5%|2.1%|1.1%|18.9%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='463.9%|2319.5%|2.1%|1.3%|21%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='347.9%|1739.5%|2.1%|0.9%|15.8%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='417.5%|2087.5%|2.1%|1.1%|18.9%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='463.9%|2319.5%|2.1%|1.3%|21%|%|%', text_level=1),
     ),
     descriptions=(
         (1, '攻击敌方并持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
-        (3, '攻击敌方并持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
-        (5, '攻击敌方并持续冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>，并提高友方全体造成的雷属性伤害。'),
     ),
 )
 # 铁鬃獠牙
@@ -11114,17 +10127,12 @@ CombatSkill_50023104 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 焰哞冲击
 CombatSkill_50024401 = CombatSkill(
@@ -11151,17 +10159,13 @@ CombatSkill_50024401 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='728%|0.9%|0.1%|4.5%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='873.6%|0.9%|0.2%|5.4%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1092%|0.9%|0.2%|6.8%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1310.4%|0.9%|0.3%|8.1%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1456%|0.9%|0.3%|9%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='728%|0.9%|0.1%|4.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='873.6%|0.9%|0.2%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1092%|0.9%|0.2%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1310.4%|0.9%|0.3%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1456%|0.9%|0.3%|9%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),
-        (4, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),
-        (5, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),
-    ),
+    descriptions=((1, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),),
 )
 # 哞哞顶
 CombatSkill_50024404 = CombatSkill(
@@ -11188,13 +10192,13 @@ CombatSkill_50024404 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 焰牛冲击
 CombatSkill_50024501 = CombatSkill(
@@ -11222,16 +10226,12 @@ CombatSkill_50024501 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='909.9%|0.9%|0.1%|4.5%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1092%|0.9%|0.2%|5.4%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1365%|0.9%|0.2%|6.8%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1638%|0.9%|0.3%|8.1%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1820.1%|0.9%|0.3%|9%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1092%|0.9%|0.2%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1365%|0.9%|0.2%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1638%|0.9%|0.3%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1820.1%|0.9%|0.3%|9%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),
-        (2, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),
-        (3, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),
-    ),
+    descriptions=((1, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),),
 )
 # 焰牛顶
 CombatSkill_50024504 = CombatSkill(
@@ -11261,10 +10261,10 @@ CombatSkill_50024504 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 烈焰冲击
 CombatSkill_50024601 = CombatSkill(
@@ -11291,16 +10291,13 @@ CombatSkill_50024601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1183.2%|0.9%|0.1%|4.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1419.6%|0.9%|0.2%|5.4%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1774.8%|0.9%|0.2%|6.8%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2129.4%|0.9%|0.3%|8.1%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2365.8%|0.9%|0.3%|9%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1183.2%|0.9%|0.1%|4.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1419.6%|0.9%|0.2%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1774.8%|0.9%|0.2%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2129.4%|0.9%|0.3%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2365.8%|0.9%|0.3%|9%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),
-        (4, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),
-    ),
+    descriptions=((1, '向前挥击，对敌方造成<color=#d25556>火属性伤害</color>，并使自身和搭档的攻击力提高。'),),
 )
 # 烈焰顶
 CombatSkill_50024604 = CombatSkill(
@@ -11327,17 +10324,13 @@ CombatSkill_50024604 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 放电
 CombatSkill_50024701 = CombatSkill(
@@ -11364,29 +10357,15 @@ CombatSkill_50024701 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1465.8%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2198.7%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1465.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2198.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '冲撞敌方，造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thunder" /><li'
-                'nk=explain#7><color=#6f75d4>雷印记</color></link>，造成1次超限伤害。'
-            ),
-        ),
-        (
-            3,
-            (
-                '冲撞敌方，造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thunder" /><li'
-                'nk=explain#7><color=#6f75d4>雷印记</color></link>，造成1次超限伤害。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '冲撞敌方，造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thunder" /><li'
                 'nk=explain#7><color=#6f75d4>雷印记</color></link>，造成1次超限伤害。'
@@ -11419,13 +10398,13 @@ CombatSkill_50024704 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=0),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 高压放电
 CombatSkill_50024801 = CombatSkill(
@@ -11452,22 +10431,15 @@ CombatSkill_50024801 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.4%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2932.2%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2932.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.9%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '冲撞敌方，造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thunder" /><li'
-                'nk=explain#7><color=#6f75d4>雷印记</color></link>，造成1次超限伤害。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '冲撞敌方，造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚<img name="tex_icon_skilldesc_thunder" /><li'
                 'nk=explain#7><color=#6f75d4>雷印记</color></link>，造成1次超限伤害。'
@@ -11502,11 +10474,11 @@ CombatSkill_50024804 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 过载放电
 CombatSkill_50024901 = CombatSkill(
@@ -11533,15 +10505,14 @@ CombatSkill_50024901 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='651.7%|855.4%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='781.9%|1026.2%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='977.1%|1282.4%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1172.4%|1539.2%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1303.4%|1710.2%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='651.7%|855.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='781.9%|1026.2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='977.1%|1282.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1172.4%|1539.2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1303.4%|1710.2%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
-        (2, '冲撞敌方，释放电场和球形闪电造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚雷印记，造成1次超限伤害。'),
-        (4, '冲撞敌方，释放电场和球形闪电造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚雷印记，造成1次超限伤害。'),
+        (1, '冲撞敌方，释放电场和球形闪电造成<color=#6f75d4>雷属性伤害</color>，可消耗1枚雷印记，造成1次超限伤害。'),
     ),
 )
 # 翼鼠挥击
@@ -11570,16 +10541,12 @@ CombatSkill_50024904 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 冰牙连刺
 CombatSkill_50025401 = CombatSkill(
@@ -11606,13 +10573,13 @@ CombatSkill_50025401 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.5%|566.8%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.5%|680%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.5%|850%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.5%|1020%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.5%|1133.4%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.5%|566.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.5%|680%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.5%|850%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.5%|1020%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.5%|1133.4%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((5, '提高自身暴击率，并连续攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),),
+    descriptions=((1, '提高自身暴击率，并连续攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),),
 )
 # 稚牙击
 CombatSkill_50025403 = CombatSkill(
@@ -11639,13 +10606,13 @@ CombatSkill_50025403 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 冰牙爆袭
 CombatSkill_50025501 = CombatSkill(
@@ -11675,13 +10642,10 @@ CombatSkill_50025501 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.5%|850%|3.3%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.5%|1020%|3.3%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.5%|1275%|3.3%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.5%|1530%|3.3%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.5%|1700%|3.3%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.5%|1530%|3.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.5%|1700%|3.3%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '提高自身暴击率，并连续攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-        (5, '提高自身暴击率，并连续攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高自身暴击率，并连续攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),),
 )
 # 尖牙击
 CombatSkill_50025503 = CombatSkill(
@@ -11708,17 +10672,13 @@ CombatSkill_50025503 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 冰牙横扫
 CombatSkill_50025601 = CombatSkill(
@@ -11745,18 +10705,13 @@ CombatSkill_50025601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.5%|1133.8%|3.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.5%|1360.2%|3.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.5%|1699.8%|3.3%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.5%|2040%|3.3%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.5%|2266.8%|3.3%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.5%|1133.8%|3.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.5%|1360.2%|3.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.5%|1699.8%|3.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.5%|2040%|3.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.5%|2266.8%|3.3%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '提高自身暴击率，并连续攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-        (3, '提高自身暴击率，并连续攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-        (4, '提高自身暴击率，并连续攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-        (5, '提高自身暴击率，并连续攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高自身暴击率，并连续攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),),
 )
 # 利牙击
 CombatSkill_50025603 = CombatSkill(
@@ -11783,17 +10738,13 @@ CombatSkill_50025603 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 芽之息
 CombatSkill_50025801 = CombatSkill(
@@ -11820,36 +10771,15 @@ CombatSkill_50025801 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='16.2%|0.9%|0.5%|4.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='19.5%|0.9%|0.6%|5.4%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='24.3%|0.9%|0.8%|6.8%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='29.1%|0.9%|1%|8.1%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='32.4%|0.9%|1.2%|9%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='16.2%|0.9%|0.5%|4.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='19.5%|0.9%|0.6%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='24.3%|0.9%|0.8%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='29.1%|0.9%|1%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='32.4%|0.9%|1.2%|9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '唤出木能光束，对目标区域敌方造成<color=#74bc74>木属性伤害</color>。使友方全体获得1枚<img name="tex_ico'
-                'n_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '唤出木能光束，对目标区域敌方造成<color=#74bc74>木属性伤害</color>。使友方全体获得1枚<img name="tex_ico'
-                'n_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '唤出木能光束，对目标区域敌方造成<color=#74bc74>木属性伤害</color>。使友方全体获得1枚<img name="tex_ico'
-                'n_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '唤出木能光束，对目标区域敌方造成<color=#74bc74>木属性伤害</color>。使友方全体获得1枚<img name="tex_ico'
                 'n_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
@@ -11883,12 +10813,12 @@ CombatSkill_50025804 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (2, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 蓬尾之息
 CombatSkill_50025901 = CombatSkill(
@@ -11915,36 +10845,15 @@ CombatSkill_50025901 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='20.2%|0.9%|0.5%|4.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='24.2%|0.9%|0.6%|5.4%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='30.4%|0.9%|0.8%|6.8%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='36.4%|0.9%|1%|8.1%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='40.4%|0.9%|1.2%|9%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='20.2%|0.9%|0.5%|4.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='24.2%|0.9%|0.6%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='30.4%|0.9%|0.8%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='36.4%|0.9%|1%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='40.4%|0.9%|1.2%|9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '对前方敌方造成<color=#74bc74>木属性伤害</color>。并提高友方全体暴击率。使友方全体获得1枚<img name="tex'
-                '_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '对前方敌方造成<color=#74bc74>木属性伤害</color>。并提高友方全体暴击率。使友方全体获得1枚<img name="tex'
-                '_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '对前方敌方造成<color=#74bc74>木属性伤害</color>。并提高友方全体暴击率。使友方全体获得1枚<img name="tex'
-                '_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '对前方敌方造成<color=#74bc74>木属性伤害</color>。并提高友方全体暴击率。使友方全体获得1枚<img name="tex'
                 '_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
@@ -11977,13 +10886,13 @@ CombatSkill_50025904 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 萝冠之息
 CombatSkill_50026001 = CombatSkill(
@@ -12011,28 +10920,14 @@ CombatSkill_50026001 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='24.3%|0.9%|0.5%|4.5%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='29.1%|0.9%|0.6%|5.4%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='36.4%|0.9%|0.8%|6.8%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='43.7%|0.9%|1%|8.1%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='48.6%|0.9%|1.2%|9%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='29.1%|0.9%|0.6%|5.4%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='36.4%|0.9%|0.8%|6.8%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='43.7%|0.9%|1%|8.1%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='48.6%|0.9%|1.2%|9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '对自身周边敌方造成<color=#74bc74>木属性伤害</color>，并提高友方全体暴击率。使友方全体获得1枚<img name='
-                '"tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            2,
-            (
-                '对自身周边敌方造成<color=#74bc74>木属性伤害</color>，并提高友方全体暴击率。使友方全体获得1枚<img name='
-                '"tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            3,
             (
                 '对自身周边敌方造成<color=#74bc74>木属性伤害</color>，并提高友方全体暴击率。使友方全体获得1枚<img name='
                 '"tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
@@ -12065,13 +10960,13 @@ CombatSkill_50026004 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 狸仔击
 CombatSkill_50026102 = CombatSkill(
@@ -12098,17 +10993,13 @@ CombatSkill_50026102 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1546.7%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|1855.9%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2319.8%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|2784%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|3093.1%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1546.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|1855.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2319.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|2784%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|3093.1%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),
-        (4, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),
-        (5, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),),
 )
 # 狸仔水流
 CombatSkill_50026104 = CombatSkill(
@@ -12137,15 +11028,11 @@ CombatSkill_50026104 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 波波狸击
 CombatSkill_50026202 = CombatSkill(
@@ -12173,18 +11060,12 @@ CombatSkill_50026202 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1882%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|2258%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2822.7%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|3387.2%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|3763.5%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|2258%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2822.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|3387.2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|3763.5%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),
-        (2, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),
-        (3, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),
-        (4, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),
-        (5, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),),
 )
 # 波狸水流
 CombatSkill_50026204 = CombatSkill(
@@ -12211,17 +11092,13 @@ CombatSkill_50026204 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 大师狸击
 CombatSkill_50026302 = CombatSkill(
@@ -12248,16 +11125,13 @@ CombatSkill_50026302 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='25%|1757.2%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='25%|2108.6%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='25%|2635.8%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='25%|3162.8%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='25%|3514.2%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='25%|1757.2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='25%|2108.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='25%|2635.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='25%|3162.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='25%|3514.2%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),
-        (5, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高自身架势破坏效率，并对敌方造成多段<color=#02a0e9>水属性伤害</color>。'),),
 )
 # 大师水流
 CombatSkill_50026304 = CombatSkill(
@@ -12284,17 +11158,13 @@ CombatSkill_50026304 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 CombatSkill_50026401 = CombatSkill(
     id=50026401,
@@ -12375,31 +11245,13 @@ CombatSkill_50029301 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='814.5%|814.5%|5%|10%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='977.4%|977.4%|5%|10%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1221.6%|1221.6%|5%|10%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1465.8%|1465.8%|5%|10%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1628.7%|1628.7%|5%|10%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1221.6%|1221.6%|5%|10%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1465.8%|1465.8%|5%|10%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1628.7%|1628.7%|5%|10%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，造成<color=#02a0e9>水属性伤害</color>，使友方全体获得1枚<img name="tex_icon_skilldesc_water"'
-                ' /><link=explain#2><color=#02a0e9>水印记</color></link>。当自身处于「高热」状态时，则造成<color=#d2555'
-                '6>火属性伤害</color>。\n「蓄力燃烧」：战斗开始一定时间后，自身暴击率提高。进入「高热」状态后，暴击率进'
-                '一步提高。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方，造成<color=#02a0e9>水属性伤害</color>，使友方全体获得1枚<img name="tex_icon_skilldesc_water"'
-                ' /><link=explain#2><color=#02a0e9>水印记</color></link>。当自身处于「高热」状态时，则造成<color=#d2555'
-                '6>火属性伤害</color>。\n「蓄力燃烧」：战斗开始一定时间后，自身暴击率提高。进入「高热」状态后，暴击率进'
-                '一步提高。'
-            ),
-        ),
-        (
-            5,
             (
                 '攻击敌方，造成<color=#02a0e9>水属性伤害</color>，使友方全体获得1枚<img name="tex_icon_skilldesc_water"'
                 ' /><link=explain#2><color=#02a0e9>水印记</color></link>。当自身处于「高热」状态时，则造成<color=#d2555'
@@ -12435,18 +11287,12 @@ CombatSkill_50029304 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 潜行烈鲨
 CombatSkill_50029401 = CombatSkill(
@@ -12473,24 +11319,15 @@ CombatSkill_50029401 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='434.4%|651.6%|651.6%|5%|10%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='521.2%|781.8%|781.8%|5%|10%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='651.5%|977.4%|977.4%|5%|10%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='781.8%|1172.7%|1172.7%|5%|10%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='868.7%|1302.9%|1302.9%|5%|10%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='434.4%|651.6%|651.6%|5%|10%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='521.2%|781.8%|781.8%|5%|10%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='651.5%|977.4%|977.4%|5%|10%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='781.8%|1172.7%|1172.7%|5%|10%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='868.7%|1302.9%|1302.9%|5%|10%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '攻击敌方，造成<color=#02a0e9>水属性伤害</color>，使友方全体获得1枚<img name="tex_icon_skilldesc_water"'
-                ' /><link=explain#2><color=#02a0e9>水印记</color></link>。当自身处于「高热」状态时，则造成<color=#d2555'
-                '6>火属性伤害</color>。\n「蓄力燃烧」：战斗开始一定时间后，自身暴击率提高。进入「高热」状态后，暴击率进'
-                '一步提高。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '攻击敌方，造成<color=#02a0e9>水属性伤害</color>，使友方全体获得1枚<img name="tex_icon_skilldesc_water"'
                 ' /><link=explain#2><color=#02a0e9>水印记</color></link>。当自身处于「高热」状态时，则造成<color=#d2555'
@@ -12527,11 +11364,11 @@ CombatSkill_50029404 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 潜行狂鲨
 CombatSkill_50029501 = CombatSkill(
@@ -12558,24 +11395,15 @@ CombatSkill_50029501 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='543%|814.2%|814.2%|5%|10%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='651.6%|977.4%|977.4%|5%|10%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='814.4%|1221.6%|1221.6%|5%|10%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='977.2%|1465.8%|1465.8%|5%|10%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1085.8%|1629%|1629%|5%|10%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='543%|814.2%|814.2%|5%|10%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='651.6%|977.4%|977.4%|5%|10%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='814.4%|1221.6%|1221.6%|5%|10%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='977.2%|1465.8%|1465.8%|5%|10%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1085.8%|1629%|1629%|5%|10%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '攻击敌方，造成<color=#02a0e9>水属性伤害</color>，使友方全体获得1枚<img name="tex_icon_skilldesc_water"'
-                ' /><link=explain#2><color=#02a0e9>水印记</color></link>。当自身处于「高热」状态时，则造成<color=#d2555'
-                '6>火属性伤害</color>。\n「蓄力燃烧」：战斗开始一定时间后，自身暴击率提高。进入「高热」状态后，暴击率进'
-                '一步提高。'
-            ),
-        ),
-        (
-            3,
+            1,
             (
                 '攻击敌方，造成<color=#02a0e9>水属性伤害</color>，使友方全体获得1枚<img name="tex_icon_skilldesc_water"'
                 ' /><link=explain#2><color=#02a0e9>水印记</color></link>。当自身处于「高热」状态时，则造成<color=#d2555'
@@ -12612,15 +11440,11 @@ CombatSkill_50029504 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雷霆穿梭
 CombatSkill_50029601 = CombatSkill(
@@ -12649,15 +11473,11 @@ CombatSkill_50029601 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1933.2%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|2319.8%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2899.8%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|3479.7%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|3866.3%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2899.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|3479.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|3866.3%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '提高自身架势破坏效率，并向前冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>。'),
-        (4, '提高自身架势破坏效率，并向前冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>。'),
-        (5, '提高自身架势破坏效率，并向前冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>。'),
-    ),
+    descriptions=((1, '提高自身架势破坏效率，并向前冲刺，对敌方造成<color=#6f75d4>雷属性伤害</color>。'),),
 )
 # 霆剪刺
 CombatSkill_50029604 = CombatSkill(
@@ -12684,13 +11504,13 @@ CombatSkill_50029604 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 风旋
 CombatSkill_50030401 = CombatSkill(
@@ -12717,16 +11537,13 @@ CombatSkill_50030401 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='977%|651.6%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1173%|782%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1466%|977.2%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1759%|1172.8%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1955%|1303.2%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='977%|651.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1173%|782%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1466%|977.2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1759%|1172.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1955%|1303.2%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '持续牵引敌方，造成<color=#d2915d>风属性伤害</color>。'),
-        (3, '持续牵引敌方，造成<color=#d2915d>风属性伤害</color>。'),
-    ),
+    descriptions=((1, '持续牵引敌方，造成<color=#d2915d>风属性伤害</color>。'),),
 )
 # 幼尾击
 CombatSkill_50030404 = CombatSkill(
@@ -12754,16 +11571,12 @@ CombatSkill_50030404 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 大风旋
 CombatSkill_50030501 = CombatSkill(
@@ -12790,15 +11603,15 @@ CombatSkill_50030501 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1300%|324.8%|1.2%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1560%|390%|1.2%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1950%|487.2%|1.2%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2340%|584.8%|1.2%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2600%|650%|1.2%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1300%|324.8%|1.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1560%|390%|1.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1950%|487.2%|1.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2340%|584.8%|1.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2600%|650%|1.2%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            4,
+            1,
             (
                 '持续牵引敌方，造成<color=#d2915d>风属性伤害</color>。命中敌方后，使自身获得「风舞」效果。\n「风舞」：'
                 '提高持有者攻击力。'
@@ -12831,13 +11644,13 @@ CombatSkill_50030504 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((4, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 与风共舞
 CombatSkill_50030601 = CombatSkill(
@@ -12864,29 +11677,15 @@ CombatSkill_50030601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1363.6%|340.4%|1.2%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1635.2%|408.8%|1.2%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2044%|510.8%|1.2%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2452.8%|613.2%|1.2%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2724.4%|681.2%|1.2%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1363.6%|340.4%|1.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1635.2%|408.8%|1.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2044%|510.8%|1.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2452.8%|613.2%|1.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2724.4%|681.2%|1.2%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '持续牵引敌方，造成<color=#d2915d>风属性伤害</color>。命中敌方后，使自身获得「风舞」效果。\n「风舞」：'
-                '提高持有者攻击力。'
-            ),
-        ),
-        (
-            3,
-            (
-                '持续牵引敌方，造成<color=#d2915d>风属性伤害</color>。命中敌方后，使自身获得「风舞」效果。\n「风舞」：'
-                '提高持有者攻击力。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '持续牵引敌方，造成<color=#d2915d>风属性伤害</color>。命中敌方后，使自身获得「风舞」效果。\n「风舞」：'
                 '提高持有者攻击力。'
@@ -12919,13 +11718,13 @@ CombatSkill_50030604 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 光耀连袭
 CombatSkill_50030901 = CombatSkill(
@@ -12952,17 +11751,13 @@ CombatSkill_50030901 = CombatSkill(
     logic_type=9,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='410.4%|8%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='494.8%|8%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='619.6%|8%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='740.4%|8%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='824.8%|8%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='410.4%|8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='494.8%|8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='619.6%|8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='740.4%|8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='824.8%|8%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>。'),
-        (3, '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>。'),
-        (4, '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>。'),),
 )
 # 闪光一击
 CombatSkill_50030904 = CombatSkill(
@@ -12989,18 +11784,13 @@ CombatSkill_50030904 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 绒心炸弹
 CombatSkill_50031302 = CombatSkill(
@@ -13028,28 +11818,14 @@ CombatSkill_50031302 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='33.3%|200%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='40%|240%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='50%|300%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='60%|360%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='66.7%|400%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='40%|240%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='50%|300%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='60%|360%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='66.7%|400%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>，并使友方全体获得2枚<img name="tex_icon_skilldes'
-                'c_light" /><link=explain#8><color=#cfb55d>光印记</color></link>。'
-            ),
-        ),
-        (
-            2,
-            (
-                '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>，并使友方全体获得2枚<img name="tex_icon_skilldes'
-                'c_light" /><link=explain#8><color=#cfb55d>光印记</color></link>。'
-            ),
-        ),
-        (
-            3,
             (
                 '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>，并使友方全体获得2枚<img name="tex_icon_skilldes'
                 'c_light" /><link=explain#8><color=#cfb55d>光印记</color></link>。'
@@ -13084,16 +11860,11 @@ CombatSkill_50031304 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 鬼火吐息
 CombatSkill_50031901 = CombatSkill(
@@ -13122,15 +11893,11 @@ CombatSkill_50031901 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1159.6%|12.5%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1391.8%|12.5%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1740.1%|12.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2087.7%|12.5%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2319.9%|12.5%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1740.1%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2087.7%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2319.9%|12.5%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),
-        (3, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),
-        (4, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),
-    ),
+    descriptions=((1, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),),
 )
 # 般若爪
 CombatSkill_50031903 = CombatSkill(
@@ -13159,11 +11926,11 @@ CombatSkill_50031903 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 狱火爆发
 CombatSkill_50032001 = CombatSkill(
@@ -13192,15 +11959,11 @@ CombatSkill_50032001 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1464.1%|18.8%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1757.1%|18.8%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2196.5%|18.8%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2635.8%|18.8%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2928.5%|18.8%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2196.5%|18.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2635.8%|18.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2928.5%|18.8%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),
-        (4, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),
-        (5, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),
-    ),
+    descriptions=((1, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),),
 )
 # 嗔怨爪
 CombatSkill_50032003 = CombatSkill(
@@ -13260,16 +12023,13 @@ CombatSkill_50032101 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='732%|1098.1%|25%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='878.4%|1317.7%|25%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1098%|1647.1%|25%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1317.8%|1976.9%|25%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1464.2%|2196.5%|25%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='732%|1098.1%|25%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='878.4%|1317.7%|25%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1098%|1647.1%|25%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1317.8%|1976.9%|25%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1464.2%|2196.5%|25%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),
-        (4, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),
-    ),
+    descriptions=((1, '攻击附近敌方，造成<color=#7d5bbc>暗属性伤害</color>，使敌方暗属性架势被破坏效率提高。'),),
 )
 # 狱鬼爪
 CombatSkill_50032103 = CombatSkill(
@@ -13297,16 +12057,12 @@ CombatSkill_50032103 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 旋风突击
 CombatSkill_50035301 = CombatSkill(
@@ -13333,13 +12089,13 @@ CombatSkill_50035301 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1546.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|1855.8%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2319.8%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|2783.8%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|3093.1%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='12.5%|1546.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='12.5%|1855.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12.5%|2319.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='12.5%|2783.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='12.5%|3093.1%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '提高自身架势破坏效率，并向前冲刺，对敌方造成<color=#d2915d>风属性伤害</color>。'),),
+    descriptions=((1, '提高自身架势破坏效率，并向前冲刺，对敌方造成<color=#d2915d>风属性伤害</color>。'),),
 )
 # 旋风羽击
 CombatSkill_50035303 = CombatSkill(
@@ -13366,13 +12122,13 @@ CombatSkill_50035303 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 下压
 CombatSkill_50035401 = CombatSkill(
@@ -13400,17 +12156,12 @@ CombatSkill_50035401 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='438.5%|1.5%|0.4%|7.5%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='526.2%|1.5%|0.5%|9%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='657.7%|1.5%|0.7%|11.3%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='789.2%|1.5%|0.8%|13.5%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='876.9%|1.5%|0.9%|15%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='526.2%|1.5%|0.5%|9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='657.7%|1.5%|0.7%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='789.2%|1.5%|0.8%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='876.9%|1.5%|0.9%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-        (2, '攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-        (3, '攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-        (5, '攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),),
 )
 # 暮鸮猎爪
 CombatSkill_50035404 = CombatSkill(
@@ -13437,13 +12188,13 @@ CombatSkill_50035404 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((4, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 暗影下压
 CombatSkill_50035501 = CombatSkill(
@@ -13472,16 +12223,11 @@ CombatSkill_50035501 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='757.6%|820.9%|1.5%|0.4%|7.5%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='909.2%|985.1%|1.5%|0.5%|9%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1136.4%|1231.2%|1.5%|0.7%|11.3%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1364%|1477.4%|1.5%|0.8%|13.5%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1515.2%|1641.5%|1.5%|0.9%|15%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1136.4%|1231.2%|1.5%|0.7%|11.3%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1364%|1477.4%|1.5%|0.8%|13.5%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1515.2%|1641.5%|1.5%|0.9%|15%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-        (3, '攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-        (4, '攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-        (5, '攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。'),),
 )
 # 夜鸮冲击
 CombatSkill_50035504 = CombatSkill(
@@ -13508,17 +12254,13 @@ CombatSkill_50035504 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 冰锥风暴
 CombatSkill_50035601 = CombatSkill(
@@ -13545,29 +12287,15 @@ CombatSkill_50035601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='4.5%|45.2%|162.9%|244.3%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='4.5%|54.3%|195.5%|293.2%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='4.5%|67.9%|244.3%|366.5%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='4.5%|81.4%|293.2%|439.8%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='4.5%|90.5%|325.8%|488.6%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='4.5%|45.2%|162.9%|244.3%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='4.5%|54.3%|195.5%|293.2%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='4.5%|67.9%|244.3%|366.5%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='4.5%|81.4%|293.2%|439.8%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='4.5%|90.5%|325.8%|488.6%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '对目标敌方发起多轮冰锥攻击，造成<color=#69c0bd>冰属性伤害</color>，并对敌方造成冰冻效果。\n并提高自身'
-                '及搭档的冰属性伤害。'
-            ),
-        ),
-        (
-            4,
-            (
-                '对目标敌方发起多轮冰锥攻击，造成<color=#69c0bd>冰属性伤害</color>，并对敌方造成冰冻效果。\n并提高自身'
-                '及搭档的冰属性伤害。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '对目标敌方发起多轮冰锥攻击，造成<color=#69c0bd>冰属性伤害</color>，并对敌方造成冰冻效果。\n并提高自身'
                 '及搭档的冰属性伤害。'
@@ -13600,13 +12328,13 @@ CombatSkill_50035604 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((5, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 迅愈之风
 CombatSkill_50035701 = CombatSkill(
@@ -13635,11 +12363,11 @@ CombatSkill_50035701 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='5.4%|5%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='6.5%|5%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='8.1%|5%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='9.8%|5%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='10.9%|5%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='8.1%|5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='9.8%|5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='10.9%|5%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '恢复周围友方生命值，并提高友方移动速度。'), (4, '恢复周围友方生命值，并提高友方移动速度。')),
+    descriptions=((1, '恢复周围友方生命值，并提高友方移动速度。'),),
 )
 # 啵丁冲击
 CombatSkill_50035704 = CombatSkill(
@@ -13667,16 +12395,12 @@ CombatSkill_50035704 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 风绒守护
 CombatSkill_50035801 = CombatSkill(
@@ -13704,16 +12428,12 @@ CombatSkill_50035801 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.4%|10%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.8%|10%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='3.6%|10%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='4.3%|10%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='4.7%|10%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.8%|10%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='3.6%|10%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='4.3%|10%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='4.7%|10%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '持续恢复周围友方生命值，并提高友方移动速度。'),
-        (2, '持续恢复周围友方生命值，并提高友方移动速度。'),
-        (5, '持续恢复周围友方生命值，并提高友方移动速度。'),
-    ),
+    descriptions=((1, '持续恢复周围友方生命值，并提高友方移动速度。'),),
 )
 # 绒云冲击
 CombatSkill_50035804 = CombatSkill(
@@ -13740,13 +12460,13 @@ CombatSkill_50035804 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 暗影爪袭
 CombatSkill_50036001 = CombatSkill(
@@ -13773,29 +12493,15 @@ CombatSkill_50036001 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.2%|7.5%|501.6%|501.6%|100%|2%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.3%|9%|601.8%|602%|100%|2%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.4%|11.3%|752.4%|752.4%|100%|2%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.5%|13.5%|903%|902.8%|100%|2%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.5%|15%|1003.2%|1003.2%|100%|2%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.2%|7.5%|501.6%|501.6%|100%|2%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.3%|9%|601.8%|602%|100%|2%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.4%|11.3%|752.4%|752.4%|100%|2%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.5%|13.5%|903%|902.8%|100%|2%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.5%|15%|1003.2%|1003.2%|100%|2%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '使自身与暗属性搭档暴击率提高，连续攻击敌方，造成<color=#7d5bbc>暗属性伤害</color>，并恢复自身生命值。'
-                '赋予敌方「裂伤」效果。\n「裂伤」：每秒对持有者造成无属性伤害。'
-            ),
-        ),
-        (
-            4,
-            (
-                '使自身与暗属性搭档暴击率提高，连续攻击敌方，造成<color=#7d5bbc>暗属性伤害</color>，并恢复自身生命值。'
-                '赋予敌方「裂伤」效果。\n「裂伤」：每秒对持有者造成无属性伤害。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '使自身与暗属性搭档暴击率提高，连续攻击敌方，造成<color=#7d5bbc>暗属性伤害</color>，并恢复自身生命值。'
                 '赋予敌方「裂伤」效果。\n「裂伤」：每秒对持有者造成无属性伤害。'
@@ -13828,13 +12534,13 @@ CombatSkill_50036003 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 辉光甘泉
 CombatSkill_50036401 = CombatSkill(
@@ -13861,13 +12567,13 @@ CombatSkill_50036401 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.7%|0.3%|13.5%|3.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.7%|0.4%|16.2%|4.2%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.7%|0.5%|20.3%|5.3%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.7%|0.6%|24.3%|6.3%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.7%|0.7%|27%|7%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='2.7%|0.3%|13.5%|3.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.7%|0.4%|16.2%|4.2%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.7%|0.5%|20.3%|5.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.7%|0.6%|24.3%|6.3%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.7%|0.7%|27%|7%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '提高友方全体的水属性与光属性伤害，并恢复友方全体生命值。'),),
+    descriptions=((1, '提高友方全体的水属性与光属性伤害，并恢复友方全体生命值。'),),
 )
 # 辉光急流
 CombatSkill_50036404 = CombatSkill(
@@ -13927,17 +12633,13 @@ CombatSkill_50036501 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 萤萤之舞
 CombatSkill_50036503 = CombatSkill(
@@ -13964,22 +12666,15 @@ CombatSkill_50036503 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='5%|0.3%|0.6%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='5%|0.4%|0.7%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='5%|0.5%|0.8%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='5%|0.6%|1%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='5%|0.7%|1.1%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='5%|0.3%|0.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='5%|0.4%|0.7%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='5%|0.5%|0.8%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='5%|0.6%|1%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='5%|0.7%|1.1%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '使友方全体获得护盾，并恢复友方全体生命值。使友方全体获得1枚<img name="tex_icon_skilldesc_light" /><lin'
-                'k=explain#8><color=#cfb55d>光印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '使友方全体获得护盾，并恢复友方全体生命值。使友方全体获得1枚<img name="tex_icon_skilldesc_light" /><lin'
                 'k=explain#8><color=#cfb55d>光印记</color></link>。'
@@ -14012,13 +12707,13 @@ CombatSkill_50036601 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 闪萤之舞
 CombatSkill_50036603 = CombatSkill(
@@ -14045,15 +12740,15 @@ CombatSkill_50036603 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='5%|0.3%|0.5%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='5%|0.4%|0.6%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='5%|0.5%|0.8%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='5%|0.6%|0.9%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='5%|0.6%|1.1%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='5%|0.3%|0.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='5%|0.4%|0.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='5%|0.5%|0.8%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='5%|0.6%|0.9%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='5%|0.6%|1.1%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
+            1,
             (
                 '使友方全体获得护盾，并恢复友方全体生命值。使友方全体获得1枚<img name="tex_icon_skilldesc_light" /><lin'
                 'k=explain#8><color=#cfb55d>光印记</color></link>。'
@@ -14087,17 +12782,12 @@ CombatSkill_50036701 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 晶萤之舞
 CombatSkill_50036703 = CombatSkill(
@@ -14126,27 +12816,13 @@ CombatSkill_50036703 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='5%|0.3%|0.5%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='5%|0.3%|0.6%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='5%|0.4%|0.7%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='5%|0.5%|0.9%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='5%|0.6%|1%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='5%|0.4%|0.7%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='5%|0.5%|0.9%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='5%|0.6%|1%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '使友方全体获得护盾，并恢复友方全体生命值。使友方全体获得1枚<img name="tex_icon_skilldesc_light" /><lin'
-                'k=explain#8><color=#cfb55d>光印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '使友方全体获得护盾，并恢复友方全体生命值。使友方全体获得1枚<img name="tex_icon_skilldesc_light" /><lin'
-                'k=explain#8><color=#cfb55d>光印记</color></link>。'
-            ),
-        ),
-        (
-            5,
             (
                 '使友方全体获得护盾，并恢复友方全体生命值。使友方全体获得1枚<img name="tex_icon_skilldesc_light" /><lin'
                 'k=explain#8><color=#cfb55d>光印记</color></link>。'
@@ -14179,36 +12855,15 @@ CombatSkill_50036801 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.9%|0.6%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.1%|0.7%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.3%|0.8%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.6%|0.9%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.8%|1%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.9%|0.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.1%|0.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.3%|0.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.6%|0.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.8%|1%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '恢复友方全体生命值，使风属性友方恢复能量，并使友方全体获得1枚<img name="tex_icon_skilldesc_wind" /><li'
-                'nk=explain#1><color=#d2915d>风印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '恢复友方全体生命值，使风属性友方恢复能量，并使友方全体获得1枚<img name="tex_icon_skilldesc_wind" /><li'
-                'nk=explain#1><color=#d2915d>风印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '恢复友方全体生命值，使风属性友方恢复能量，并使友方全体获得1枚<img name="tex_icon_skilldesc_wind" /><li'
-                'nk=explain#1><color=#d2915d>风印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '恢复友方全体生命值，使风属性友方恢复能量，并使友方全体获得1枚<img name="tex_icon_skilldesc_wind" /><li'
                 'nk=explain#1><color=#d2915d>风印记</color></link>。'
@@ -14241,13 +12896,13 @@ CombatSkill_50036803 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 呱乐演奏
 CombatSkill_50036901 = CombatSkill(
@@ -14274,29 +12929,15 @@ CombatSkill_50036901 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.2%|0.6%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.3%|0.7%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.3%|0.8%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='0.4%|0.9%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='0.5%|1%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.2%|0.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.3%|0.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.3%|0.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='0.4%|0.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='0.5%|1%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '持续恢复友方全体生命值，使风属性友方恢复能量，并使友方全体获得1枚<img name="tex_icon_skilldesc_wind" /'
-                '><link=explain#1><color=#d2915d>风印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '持续恢复友方全体生命值，使风属性友方恢复能量，并使友方全体获得1枚<img name="tex_icon_skilldesc_wind" /'
-                '><link=explain#1><color=#d2915d>风印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '持续恢复友方全体生命值，使风属性友方恢复能量，并使友方全体获得1枚<img name="tex_icon_skilldesc_wind" /'
                 '><link=explain#1><color=#d2915d>风印记</color></link>。'
@@ -14329,13 +12970,13 @@ CombatSkill_50036903 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 风暴音域
 CombatSkill_50037001 = CombatSkill(
@@ -14362,22 +13003,15 @@ CombatSkill_50037001 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.2%|0.8%|0.5%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.3%|1%|0.6%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.3%|1.2%|0.7%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='0.4%|1.4%|0.9%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='0.5%|1.6%|1%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.2%|0.8%|0.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.3%|1%|0.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.3%|1.2%|0.7%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='0.4%|1.4%|0.9%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='0.5%|1.6%|1%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '持续恢复友方全体生命值，使风属性友方恢复能量，并使友方全体获得1枚<img name="tex_icon_skilldesc_wind" /'
-                '><link=explain#1><color=#d2915d>风印记</color></link>。'
-            ),
-        ),
-        (
-            3,
+            1,
             (
                 '持续恢复友方全体生命值，使风属性友方恢复能量，并使友方全体获得1枚<img name="tex_icon_skilldesc_wind" /'
                 '><link=explain#1><color=#d2915d>风印记</color></link>。'
@@ -14412,15 +13046,11 @@ CombatSkill_50037003 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 摩空速运
 CombatSkill_50037101 = CombatSkill(
@@ -14448,17 +13078,12 @@ CombatSkill_50037101 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='4.2%|1.5%|0.4%|7.5%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='5%|1.5%|0.5%|9%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='6.3%|1.5%|0.7%|11.3%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='7.5%|1.5%|0.8%|13.5%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='8.4%|1.5%|0.9%|15%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='5%|1.5%|0.5%|9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='6.3%|1.5%|0.7%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='7.5%|1.5%|0.8%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='8.4%|1.5%|0.9%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '恢复友方全体生命值，并提高友方全体超限强度。'),
-        (2, '恢复友方全体生命值，并提高友方全体超限强度。'),
-        (4, '恢复友方全体生命值，并提高友方全体超限强度。'),
-        (5, '恢复友方全体生命值，并提高友方全体超限强度。'),
-    ),
+    descriptions=((1, '恢复友方全体生命值，并提高友方全体超限强度。'),),
 )
 # 摩空一击
 CombatSkill_50037103 = CombatSkill(
@@ -14486,18 +13111,12 @@ CombatSkill_50037103 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 绽源之云
 CombatSkill_50039901 = CombatSkill(
@@ -14525,28 +13144,14 @@ CombatSkill_50039901 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.4%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='0.8%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='0.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='0.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='0.9%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '召唤治疗领域，持续恢复友方生命值，并使友方全体获得1枚<img name="tex_icon_skilldesc_water" /><link=expl'
-                'ain#2><color=#02a0e9>水印记</color></link>。'
-            ),
-        ),
-        (
-            2,
-            (
-                '召唤治疗领域，持续恢复友方生命值，并使友方全体获得1枚<img name="tex_icon_skilldesc_water" /><link=expl'
-                'ain#2><color=#02a0e9>水印记</color></link>。'
-            ),
-        ),
-        (
-            4,
             (
                 '召唤治疗领域，持续恢复友方生命值，并使友方全体获得1枚<img name="tex_icon_skilldesc_water" /><link=expl'
                 'ain#2><color=#02a0e9>水印记</color></link>。'
@@ -14580,18 +13185,12 @@ CombatSkill_50039903 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 美味麦种
 CombatSkill_50041901 = CombatSkill(
@@ -14620,14 +13219,11 @@ CombatSkill_50041901 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1%|2.2%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.2%|2.7%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|3.4%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.8%|4%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2%|4.5%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|3.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.8%|4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2%|4.5%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '发射1粒麦种，友方拾取麦种可恢复能量与生命值。'),
-        (3, '发射1粒麦种，友方拾取麦种可恢复能量与生命值。'),
-    ),
+    descriptions=((1, '发射1粒麦种，友方拾取麦种可恢复能量与生命值。'),),
 )
 # 粒粒冲击
 CombatSkill_50041903 = CombatSkill(
@@ -14655,12 +13251,12 @@ CombatSkill_50041903 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (2, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 精选麦种
 CombatSkill_50042001 = CombatSkill(
@@ -14687,18 +13283,13 @@ CombatSkill_50042001 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1%|1.2%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.2%|1.4%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|1.8%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.8%|2.1%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2%|2.4%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1%|1.2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.2%|1.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|1.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.8%|2.1%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2%|2.4%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '发射3粒麦种，友方拾取麦种可恢复能量与生命值。'),
-        (3, '发射3粒麦种，友方拾取麦种可恢复能量与生命值。'),
-        (4, '发射3粒麦种，友方拾取麦种可恢复能量与生命值。'),
-        (5, '发射3粒麦种，友方拾取麦种可恢复能量与生命值。'),
-    ),
+    descriptions=((1, '发射3粒麦种，友方拾取麦种可恢复能量与生命值。'),),
 )
 # 粒粒重击
 CombatSkill_50042003 = CombatSkill(
@@ -14725,17 +13316,13 @@ CombatSkill_50042003 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 播种季节
 CombatSkill_50042101 = CombatSkill(
@@ -14762,17 +13349,13 @@ CombatSkill_50042101 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1%|0.7%|2%|0.9%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.2%|0.9%|2.4%|1.1%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|1.1%|3%|1.4%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.8%|1.3%|3.6%|1.7%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2%|1.4%|4%|1.9%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1%|0.7%|2%|0.9%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.2%|0.9%|2.4%|1.1%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|1.1%|3%|1.4%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.8%|1.3%|3.6%|1.7%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2%|1.4%|4%|1.9%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '发射5粒未成熟麦种，友方拾取未成熟麦种可恢复能量与生命值，5秒后麦种成熟，大幅提高恢复效果。'),
-        (4, '发射5粒未成熟麦种，友方拾取未成熟麦种可恢复能量与生命值，5秒后麦种成熟，大幅提高恢复效果。'),
-        (5, '发射5粒未成熟麦种，友方拾取未成熟麦种可恢复能量与生命值，5秒后麦种成熟，大幅提高恢复效果。'),
-    ),
+    descriptions=((1, '发射5粒未成熟麦种，友方拾取未成熟麦种可恢复能量与生命值，5秒后麦种成熟，大幅提高恢复效果。'),),
 )
 # 大王重击
 CombatSkill_50042103 = CombatSkill(
@@ -14800,17 +13383,12 @@ CombatSkill_50042103 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 震踪踏击
 CombatSkill_50046701 = CombatSkill(
@@ -14838,18 +13416,12 @@ CombatSkill_50046701 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='773.3%|12.5%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='927.9%|12.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1159.9%|12.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1391.9%|12.5%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1546.5%|12.5%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='927.9%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1159.9%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1391.9%|12.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1546.5%|12.5%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),
-        (2, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),
-        (3, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),
-        (4, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),
-        (5, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),
-    ),
+    descriptions=((1, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),),
 )
 # 小岩突击
 CombatSkill_50046704 = CombatSkill(
@@ -14879,10 +13451,10 @@ CombatSkill_50046704 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 震袭连踏
 CombatSkill_50046801 = CombatSkill(
@@ -14911,16 +13483,11 @@ CombatSkill_50046801 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='976.2%|25%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1171.5%|25%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1464.3%|25%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1757.1%|25%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1952.4%|25%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1464.3%|25%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1757.1%|25%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1952.4%|25%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),
-        (3, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),
-        (4, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),
-        (5, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),
-    ),
+    descriptions=((1, '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并提高敌方架势被破坏效率。'),),
 )
 # 重岩突击
 CombatSkill_50046804 = CombatSkill(
@@ -14947,17 +13514,13 @@ CombatSkill_50046804 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 旋转镰刃
 CombatSkill_50046903 = CombatSkill(
@@ -14985,17 +13548,12 @@ CombatSkill_50046903 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='244.3%|977.4%|183.2%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='293.2%|1172.8%|219.9%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='366.5%|1465.8%|274.9%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='439.8%|1759.1%|329.8%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='488.6%|1954.5%|366.5%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='293.2%|1172.8%|219.9%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='366.5%|1465.8%|274.9%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='439.8%|1759.1%|329.8%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='488.6%|1954.5%|366.5%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '对周围敌方造成<color=#d58a6c>地属性伤害</color>。'),
-        (2, '对周围敌方造成<color=#d58a6c>地属性伤害</color>。'),
-        (3, '对周围敌方造成<color=#d58a6c>地属性伤害</color>。'),
-        (4, '对周围敌方造成<color=#d58a6c>地属性伤害</color>。'),
-    ),
+    descriptions=((1, '对周围敌方造成<color=#d58a6c>地属性伤害</color>。'),),
 )
 # 跳跳突袭
 CombatSkill_50046907 = CombatSkill(
@@ -15024,15 +13582,11 @@ CombatSkill_50046907 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 镰舞风暴
 CombatSkill_50047001 = CombatSkill(
@@ -15060,17 +13614,12 @@ CombatSkill_50047001 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='977.4%|814.5%|4.5%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1173%|977.4%|4.5%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1465.8%|1221.5%|4.5%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1759.2%|1466%|4.5%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1954.8%|1628.9%|4.5%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1173%|977.4%|4.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1465.8%|1221.5%|4.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1759.2%|1466%|4.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1954.8%|1628.9%|4.5%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '对周围敌方造成<color=#d58a6c>地属性伤害</color>，并使敌方受到的地属性伤害提高。'),
-        (2, '对周围敌方造成<color=#d58a6c>地属性伤害</color>，并使敌方受到的地属性伤害提高。'),
-        (3, '对周围敌方造成<color=#d58a6c>地属性伤害</color>，并使敌方受到的地属性伤害提高。'),
-        (4, '对周围敌方造成<color=#d58a6c>地属性伤害</color>，并使敌方受到的地属性伤害提高。'),
-    ),
+    descriptions=((1, '对周围敌方造成<color=#d58a6c>地属性伤害</color>，并使敌方受到的地属性伤害提高。'),),
 )
 # 秋日突袭
 CombatSkill_50047007 = CombatSkill(
@@ -15097,13 +13646,13 @@ CombatSkill_50047007 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雷闪
 CombatSkill_50049001 = CombatSkill(
@@ -15130,22 +13679,15 @@ CombatSkill_50049001 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='364.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='437.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='547%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='656.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='729.5%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='364.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='437.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='547%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='656.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='729.5%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '攻击敌方，造成<color=#6f75d4>雷属性伤害</color>，并使友方全体获得1枚<img name="tex_icon_skilldesc_thun'
-                'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '攻击敌方，造成<color=#6f75d4>雷属性伤害</color>，并使友方全体获得1枚<img name="tex_icon_skilldesc_thun'
                 'der" /><link=explain#7><color=#6f75d4>雷印记</color></link>。'
@@ -15178,17 +13720,13 @@ CombatSkill_50049003 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 种子飞射
 CombatSkill_50051601 = CombatSkill(
@@ -15218,20 +13756,12 @@ CombatSkill_50051601 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='4.5%|102.7%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='4.5%|123.2%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='4.5%|154%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='4.5%|184.8%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='4.5%|205.3%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='4.5%|184.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='4.5%|205.3%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '可消耗1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>，'
-                '自身获得「暴击伤害提高·小」效果，提高自身造成的暴击伤害。并发射大量种子，对区域内敌方造成<color=#74bc7'
-                '4>木属性伤害</color>。'
-            ),
-        ),
-        (
-            5,
             (
                 '可消耗1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>，'
                 '自身获得「暴击伤害提高·小」效果，提高自身造成的暴击伤害。并发射大量种子，对区域内敌方造成<color=#74bc7'
@@ -15265,17 +13795,13 @@ CombatSkill_50051604 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 荆棘生长
 CombatSkill_50051701 = CombatSkill(
@@ -15302,15 +13828,15 @@ CombatSkill_50051701 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='9%|41.1%|98.6%|%|%|%|%', text_level=4),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='9%|49.3%|118.3%|%|%|%|%', text_level=4),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='9%|61.6%|147.9%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='9%|73.9%|177.4%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='9%|82.1%|197.1%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='9%|41.1%|98.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='9%|49.3%|118.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='9%|61.6%|147.9%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='9%|73.9%|177.4%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='9%|82.1%|197.1%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            4,
+            1,
             (
                 '可消耗1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>，'
                 '自身获得「暴击伤害提高·大」效果，提高自身造成的暴击伤害。并发射大量种子，对区域内敌方造成<color=#74bc7'
@@ -15345,17 +13871,12 @@ CombatSkill_50051704 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 荆棘领域
 CombatSkill_50051801 = CombatSkill(
@@ -15382,39 +13903,15 @@ CombatSkill_50051801 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='9%|21.9%|49.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='9%|26.3%|59.1%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='9%|32.9%|73.9%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='9%|39.4%|88.7%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='9%|43.8%|98.6%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='9%|21.9%|49.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='9%|26.3%|59.1%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='9%|32.9%|73.9%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='9%|39.4%|88.7%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='9%|43.8%|98.6%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '可消耗1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>，'
-                '自身获得「暴击伤害提高·大」效果，提高自身造成的暴击伤害。并发射大量种子，对区域内敌方造成<color=#74bc7'
-                '4>木属性伤害</color>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '可消耗1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>，'
-                '自身获得「暴击伤害提高·大」效果，提高自身造成的暴击伤害。并发射大量种子，对区域内敌方造成<color=#74bc7'
-                '4>木属性伤害</color>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '可消耗1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>，'
-                '自身获得「暴击伤害提高·大」效果，提高自身造成的暴击伤害。并发射大量种子，对区域内敌方造成<color=#74bc7'
-                '4>木属性伤害</color>。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '可消耗1枚<img name="tex_icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>，'
                 '自身获得「暴击伤害提高·大」效果，提高自身造成的暴击伤害。并发射大量种子，对区域内敌方造成<color=#74bc7'
@@ -15448,17 +13945,13 @@ CombatSkill_50051804 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 丰收领域
 CombatSkill_50053701 = CombatSkill(
@@ -15485,13 +13978,13 @@ CombatSkill_50053701 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.5%|1.5%|0.2%|7.5%|3.6%|0.4%|18%', text_level=0),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.6%|1.5%|0.2%|9%|3.6%|0.5%|21.6%', text_level=0),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.8%|1.5%|0.3%|11.3%|3.6%|0.7%|27%', text_level=0),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1%|1.5%|0.3%|13.5%|3.6%|0.8%|32.4%', text_level=0),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.1%|1.5%|0.4%|15%|3.6%|0.9%|36%', text_level=0),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='0.5%|1.5%|0.2%|7.5%|3.6%|0.4%|18%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='0.6%|1.5%|0.2%|9%|3.6%|0.5%|21.6%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='0.8%|1.5%|0.3%|11.3%|3.6%|0.7%|27%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1%|1.5%|0.3%|13.5%|3.6%|0.8%|32.4%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.1%|1.5%|0.4%|15%|3.6%|0.9%|36%', text_level=1),
     ),
-    descriptions=(),
+    descriptions=((1, '创造丰收领域，持续恢复友方全体生命值，并提高友方全体攻击力与防御力。'),),
 )
 # 丰收之力
 CombatSkill_50053704 = CombatSkill(
@@ -15518,13 +14011,13 @@ CombatSkill_50053704 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 羽翼攻击
 CombatSkill_50054401 = CombatSkill(
@@ -15552,17 +14045,12 @@ CombatSkill_50054401 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='407.2%|5%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='488.6%|5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='610.8%|5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='733%|5%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='814.4%|5%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='488.6%|5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='610.8%|5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='733%|5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='814.4%|5%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方造成<color=#d2915d>风属性伤害</color>，并提高友方全体移动速度。'),
-        (2, '攻击敌方，对敌方造成<color=#d2915d>风属性伤害</color>，并提高友方全体移动速度。'),
-        (3, '攻击敌方，对敌方造成<color=#d2915d>风属性伤害</color>，并提高友方全体移动速度。'),
-        (4, '攻击敌方，对敌方造成<color=#d2915d>风属性伤害</color>，并提高友方全体移动速度。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#d2915d>风属性伤害</color>，并提高友方全体移动速度。'),),
 )
 # 雪绒羽击
 CombatSkill_50054403 = CombatSkill(
@@ -15590,17 +14078,12 @@ CombatSkill_50054403 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 恶灵吸取
 CombatSkill_50055701 = CombatSkill(
@@ -15670,16 +14153,11 @@ CombatSkill_50055703 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 摄灵领域
 CombatSkill_50055801 = CombatSkill(
@@ -15708,20 +14186,13 @@ CombatSkill_50055801 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='88.5%|1.5%|0.9%|7.5%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='106.2%|1.5%|1.1%|9%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='133%|1.5%|1.4%|11.3%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='159.3%|1.5%|1.7%|13.5%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='177%|1.5%|1.9%|15%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='133%|1.5%|1.4%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='159.3%|1.5%|1.7%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='177%|1.5%|1.9%|15%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '对周围敌方造成多次<color=#7d5bbc>暗属性伤害</color>，提高友方全体造成的暴击伤害。使友方全体获得1枚<img'
-                ' name="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
-            ),
-        ),
-        (
-            3,
             (
                 '对周围敌方造成多次<color=#7d5bbc>暗属性伤害</color>，提高友方全体造成的暴击伤害。使友方全体获得1枚<img'
                 ' name="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>。'
@@ -15754,13 +14225,13 @@ CombatSkill_50055803 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 影袭
 CombatSkill_50057301 = CombatSkill(
@@ -15787,13 +14258,13 @@ CombatSkill_50057301 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='501.6%|100%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='601.9%|100%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='752.4%|100%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='902.9%|100%|%|%|%|%|%', text_level=0),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1003.2%|100%|%|%|%|%|%', text_level=0),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='501.6%|100%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='601.9%|100%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='752.4%|100%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='902.9%|100%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1003.2%|100%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(),
+    descriptions=((1, '对周围敌方造成<color=#7d5bbc>暗属性伤害</color>。'),),
 )
 # 小蝠扑击
 CombatSkill_50057303 = CombatSkill(
@@ -15820,13 +14291,13 @@ CombatSkill_50057303 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 暗夜袭
 CombatSkill_50057401 = CombatSkill(
@@ -15856,19 +14327,12 @@ CombatSkill_50057401 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.6%|100%|2%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.4%|100%|2%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.4%|100%|2%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2932%|100%|2%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.7%|100%|2%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2932%|100%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.7%|100%|2%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '对周围敌方造成<color=#7d5bbc>暗属性伤害</color>，并恢复自身生命值。赋予敌方「裂伤」效果。\n「裂伤」：'
-                '每秒对持有者造成无属性伤害。'
-            ),
-        ),
-        (
-            5,
             (
                 '对周围敌方造成<color=#7d5bbc>暗属性伤害</color>，并恢复自身生命值。赋予敌方「裂伤」效果。\n「裂伤」：'
                 '每秒对持有者造成无属性伤害。'
@@ -15901,18 +14365,13 @@ CombatSkill_50057403 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 暗影袭
 CombatSkill_50057501 = CombatSkill(
@@ -15940,28 +14399,14 @@ CombatSkill_50057501 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1629%|100%|2%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.2%|100%|2%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.4%|100%|2%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.8%|100%|2%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.9%|100%|2%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.2%|100%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.4%|100%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.8%|100%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.9%|100%|2%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '对周围敌方造成<color=#7d5bbc>暗属性伤害</color>，并恢复自身生命值。赋予敌方「裂伤」效果。\n「裂伤」：'
-                '每秒对持有者造成无属性伤害。'
-            ),
-        ),
-        (
-            2,
-            (
-                '对周围敌方造成<color=#7d5bbc>暗属性伤害</color>，并恢复自身生命值。赋予敌方「裂伤」效果。\n「裂伤」：'
-                '每秒对持有者造成无属性伤害。'
-            ),
-        ),
-        (
-            5,
             (
                 '对周围敌方造成<color=#7d5bbc>暗属性伤害</color>，并恢复自身生命值。赋予敌方「裂伤」效果。\n「裂伤」：'
                 '每秒对持有者造成无属性伤害。'
@@ -15994,13 +14439,13 @@ CombatSkill_50057503 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 霹雳咚咚
 CombatSkill_50057601 = CombatSkill(
@@ -16027,16 +14472,13 @@ CombatSkill_50057601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.7%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.9%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.7%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1628.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1954.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2931.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3257.7%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '攻击敌方，对敌方造成<color=#6f75d4>雷属性伤害</color>。'),
-        (5, '攻击敌方，对敌方造成<color=#6f75d4>雷属性伤害</color>。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#6f75d4>雷属性伤害</color>。'),),
 )
 # 咚咚头槌
 CombatSkill_50057603 = CombatSkill(
@@ -16063,17 +14505,13 @@ CombatSkill_50057603 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 咩嗷猛击
 CombatSkill_50059901 = CombatSkill(
@@ -16101,17 +14539,12 @@ CombatSkill_50059901 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 十字爪击
 CombatSkill_50059903 = CombatSkill(
@@ -16139,30 +14572,14 @@ CombatSkill_50059903 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.5%|2%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1466%|2%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.5%|2%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2198.5%|2%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443%|2%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1466%|2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.5%|2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2198.5%|2%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443%|2%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '连续攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并赋予敌方「裂伤」效果。使友方全体获得1枚<img nam'
-                'e="tex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>。\n「裂伤」：每秒'
-                '对持有者造成无属性伤害。'
-            ),
-        ),
-        (
-            2,
-            (
-                '连续攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并赋予敌方「裂伤」效果。使友方全体获得1枚<img nam'
-                'e="tex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>。\n「裂伤」：每秒'
-                '对持有者造成无属性伤害。'
-            ),
-        ),
-        (
-            3,
             (
                 '连续攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并赋予敌方「裂伤」效果。使友方全体获得1枚<img nam'
                 'e="tex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>。\n「裂伤」：每秒'
@@ -16196,13 +14613,13 @@ CombatSkill_50060001 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 十字利刃
 CombatSkill_50060003 = CombatSkill(
@@ -16230,30 +14647,14 @@ CombatSkill_50060003 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='244.2%|1384.5%|2%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='293.1%|1661.7%|2%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='366.6%|2076.9%|2%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='439.8%|2491.9%|2%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='488.7%|2769%|2%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='293.1%|1661.7%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='366.6%|2076.9%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='439.8%|2491.9%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='488.7%|2769%|2%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并赋予敌方「裂伤」效果。使友方全体获得1枚<img name="t'
-                'ex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>。\n「裂伤」：每秒对持'
-                '有者造成无属性伤害。'
-            ),
-        ),
-        (
-            2,
-            (
-                '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并赋予敌方「裂伤」效果。使友方全体获得1枚<img name="t'
-                'ex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>。\n「裂伤」：每秒对持'
-                '有者造成无属性伤害。'
-            ),
-        ),
-        (
-            4,
             (
                 '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并赋予敌方「裂伤」效果。使友方全体获得1枚<img name="t'
                 'ex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>。\n「裂伤」：每秒对持'
@@ -16289,11 +14690,11 @@ CombatSkill_50060101 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 十字强袭
 CombatSkill_50060103 = CombatSkill(
@@ -16320,31 +14721,15 @@ CombatSkill_50060103 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='325.7%|1302.9%|2%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='390.9%|1563.5%|2%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='488.7%|1954.8%|2%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='586.4%|2345.7%|2%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='651.6%|2606.3%|2%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='325.7%|1302.9%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='390.9%|1563.5%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='488.7%|1954.8%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='586.4%|2345.7%|2%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='651.6%|2606.3%|2%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并赋予敌方「裂伤」效果。使友方全体获得1枚<img name="t'
-                'ex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>。\n「裂伤」：每秒对持'
-                '有者造成无属性伤害。'
-            ),
-        ),
-        (
-            3,
-            (
-                '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并赋予敌方「裂伤」效果。使友方全体获得1枚<img name="t'
-                'ex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>。\n「裂伤」：每秒对持'
-                '有者造成无属性伤害。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '攻击敌方，造成<color=#d58a6c>地属性伤害</color>，并赋予敌方「裂伤」效果。使友方全体获得1枚<img name="t'
                 'ex_icon_skilldesc_earth" /><link=explain#4><color=#d58a6c>地印记</color></link>。\n「裂伤」：每秒对持'
@@ -16378,29 +14763,15 @@ CombatSkill_50060201 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='76.2%|1.5%|0.2%|7.5%|148%|0.4%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='91.5%|1.5%|0.3%|9%|177.6%|0.4%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='114.3%|1.5%|0.4%|11.3%|222%|0.4%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='137.2%|1.5%|0.5%|13.5%|266.4%|0.4%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='152.5%|1.5%|0.5%|15%|296%|0.4%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='76.2%|1.5%|0.2%|7.5%|148%|0.4%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='91.5%|1.5%|0.3%|9%|177.6%|0.4%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='114.3%|1.5%|0.4%|11.3%|222%|0.4%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='137.2%|1.5%|0.5%|13.5%|266.4%|0.4%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='152.5%|1.5%|0.5%|15%|296%|0.4%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '喷出雾气，对敌方持续造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。赋予敌方「中'
-                '毒」效果。\n「中毒」：每秒对持有者造成无视防御的无属性伤害。'
-            ),
-        ),
-        (
-            4,
-            (
-                '喷出雾气，对敌方持续造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。赋予敌方「中'
-                '毒」效果。\n「中毒」：每秒对持有者造成无视防御的无属性伤害。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '喷出雾气，对敌方持续造成<color=#7d5bbc>暗属性伤害</color>，并使敌方受到的暗属性伤害提高。赋予敌方「中'
                 '毒」效果。\n「中毒」：每秒对持有者造成无视防御的无属性伤害。'
@@ -16435,16 +14806,11 @@ CombatSkill_50060203 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 治愈粉尘
 CombatSkill_50060502 = CombatSkill(
@@ -16473,11 +14839,11 @@ CombatSkill_50060502 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.8%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='2.2%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.7%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3.3%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3.6%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3.3%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3.6%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '持续恢复附近友方的生命值。'), (3, '持续恢复附近友方的生命值。')),
+    descriptions=((1, '持续恢复附近友方的生命值。'),),
 )
 # 啾啾突袭
 CombatSkill_50060505 = CombatSkill(
@@ -16505,17 +14871,12 @@ CombatSkill_50060505 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 医疗快递
 CombatSkill_50060602 = CombatSkill(
@@ -16542,13 +14903,13 @@ CombatSkill_50060602 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.4%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.7%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.2%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.7%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2.2%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '在搭档附近投下医疗包，碰触医疗包会持续恢复生命值。'),),
+    descriptions=((1, '在搭档附近投下医疗包，碰触医疗包会持续恢复生命值。'),),
 )
 # 飞信突袭
 CombatSkill_50060605 = CombatSkill(
@@ -16578,10 +14939,10 @@ CombatSkill_50060605 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|65%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 桃华灵焰
 CombatSkill_50060901 = CombatSkill(
@@ -16610,29 +14971,13 @@ CombatSkill_50060901 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='185.6%|185.6%|0.3%|0.2%|3%|5%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='222.7%|222.7%|0.3%|0.2%|3%|5%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='278.3%|278.3%|0.3%|0.2%|3%|5%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='334%|334%|0.3%|0.2%|3%|5%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='371.1%|371.1%|0.3%|0.2%|3%|5%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='278.3%|278.3%|0.3%|0.2%|3%|5%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='334%|334%|0.3%|0.2%|3%|5%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='371.1%|371.1%|0.3%|0.2%|3%|5%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '凝聚火焰攻击敌方，造成<color=#d25556>火属性伤害</color>，并赋予友方全体「缘」效果。\n「缘」：使持有者'
-                '造成的火属性伤害提高。\n「缘聚」：「缘」效果叠满9层后，获得「缘聚」效果，使持有者造成的火属性伤害额外'
-                '提高。'
-            ),
-        ),
-        (
-            3,
-            (
-                '凝聚火焰攻击敌方，造成<color=#d25556>火属性伤害</color>，并赋予友方全体「缘」效果。\n「缘」：使持有者'
-                '造成的火属性伤害提高。\n「缘聚」：「缘」效果叠满9层后，获得「缘聚」效果，使持有者造成的火属性伤害额外'
-                '提高。'
-            ),
-        ),
-        (
-            4,
             (
                 '凝聚火焰攻击敌方，造成<color=#d25556>火属性伤害</color>，并赋予友方全体「缘」效果。\n「缘」：使持有者'
                 '造成的火属性伤害提高。\n「缘聚」：「缘」效果叠满9层后，获得「缘聚」效果，使持有者造成的火属性伤害额外'
@@ -16667,16 +15012,12 @@ CombatSkill_50060904 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 绮芳缘火
 CombatSkill_50061001 = CombatSkill(
@@ -16704,32 +15045,14 @@ CombatSkill_50061001 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='278.3%|579.9%|0.3%|0.2%|3%|5%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='334%|695.9%|0.3%|0.2%|3%|5%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='417.5%|869.8%|0.3%|0.2%|3%|5%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='501%|1043.8%|0.3%|0.2%|3%|5%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='556.7%|1159.8%|0.3%|0.2%|3%|5%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='334%|695.9%|0.3%|0.2%|3%|5%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='417.5%|869.8%|0.3%|0.2%|3%|5%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='501%|1043.8%|0.3%|0.2%|3%|5%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='556.7%|1159.8%|0.3%|0.2%|3%|5%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '凝聚火焰攻击敌方，造成<color=#d25556>火属性伤害</color>，并赋予友方全体「缘」效果。使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。\n「缘」：使'
-                '持有者造成的火属性伤害提高。\n「缘聚」：「缘」效果叠满9层后，获得「缘聚」效果，使持有者造成的火属性伤'
-                '害额外提高。'
-            ),
-        ),
-        (
-            2,
-            (
-                '凝聚火焰攻击敌方，造成<color=#d25556>火属性伤害</color>，并赋予友方全体「缘」效果。使友方全体获得1枚<i'
-                'mg name="tex_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。\n「缘」：使'
-                '持有者造成的火属性伤害提高。\n「缘聚」：「缘」效果叠满9层后，获得「缘聚」效果，使持有者造成的火属性伤'
-                '害额外提高。'
-            ),
-        ),
-        (
-            5,
             (
                 '凝聚火焰攻击敌方，造成<color=#d25556>火属性伤害</color>，并赋予友方全体「缘」效果。使友方全体获得1枚<i'
                 'mg name="tex_icon_skilldesc_fire" /><link=explain#3><color=#d25556>火印记</color></link>。\n「缘」：使'
@@ -16764,17 +15087,13 @@ CombatSkill_50061004 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 绯霞炽炎
 CombatSkill_50061101 = CombatSkill(
@@ -16878,35 +15197,14 @@ CombatSkill_50063901 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='397.5%|485.6%|4%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='476.6%|582.7%|4%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='595.9%|728.4%|4%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='714.9%|874%|4%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='794.5%|971.1%|4%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='476.6%|582.7%|4%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='595.9%|728.4%|4%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='714.9%|874%|4%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='794.5%|971.1%|4%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '斩击敌方，造成<color=#7d5bbc>暗属性伤害</color>，赋予敌方「束缚」效果，并提高敌方受到的伤害。\n「束缚'
-                '」：使持有者无法移动。'
-            ),
-        ),
-        (
-            2,
-            (
-                '斩击敌方，造成<color=#7d5bbc>暗属性伤害</color>，赋予敌方「束缚」效果，并提高敌方受到的伤害。\n「束缚'
-                '」：使持有者无法移动。'
-            ),
-        ),
-        (
-            4,
-            (
-                '斩击敌方，造成<color=#7d5bbc>暗属性伤害</color>，赋予敌方「束缚」效果，并提高敌方受到的伤害。\n「束缚'
-                '」：使持有者无法移动。'
-            ),
-        ),
-        (
-            5,
             (
                 '斩击敌方，造成<color=#7d5bbc>暗属性伤害</color>，赋予敌方「束缚」效果，并提高敌方受到的伤害。\n「束缚'
                 '」：使持有者无法移动。'
@@ -16939,13 +15237,13 @@ CombatSkill_50063904 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 蓝宝旋转
 CombatSkill_50071301 = CombatSkill(
@@ -16974,14 +15272,11 @@ CombatSkill_50071301 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='855.2%|366.5%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1026%|439.8%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1282.8%|549.7%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1539.2%|659.7%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1710.4%|733%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1282.8%|549.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1539.2%|659.7%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1710.4%|733%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-        (4, '攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。'),),
 )
 # 蓝宝突击
 CombatSkill_50071303 = CombatSkill(
@@ -17010,15 +15305,11 @@ CombatSkill_50071303 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 蓝角旋转
 CombatSkill_50071401 = CombatSkill(
@@ -17045,15 +15336,15 @@ CombatSkill_50071401 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='291.3%|145.6%|178%|1.5%|0.2%|7.5%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='349.5%|174.7%|213.6%|1.5%|0.3%|9%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='436.8%|218.4%|266.9%|1.5%|0.4%|11.3%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='524.1%|262.1%|320.3%|1.5%|0.5%|13.5%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='582.3%|291.2%|355.9%|1.5%|0.5%|15%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='291.3%|145.6%|178%|1.5%|0.2%|7.5%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='349.5%|174.7%|213.6%|1.5%|0.3%|9%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='436.8%|218.4%|266.9%|1.5%|0.4%|11.3%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='524.1%|262.1%|320.3%|1.5%|0.5%|13.5%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='582.3%|291.2%|355.9%|1.5%|0.5%|15%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
+            1,
             (
                 '攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。赋予敌方「蓝结晶」效果。\n「蓝结晶」：降低持有'
                 '者攻击力。'
@@ -17088,15 +15379,11 @@ CombatSkill_50071403 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 蓝晶旋转
 CombatSkill_50071501 = CombatSkill(
@@ -17125,20 +15412,13 @@ CombatSkill_50071501 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='424.8%|121.3%|133.5%|1.5%|0.2%|7.5%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='509.6%|145.6%|160.2%|1.5%|0.3%|9%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='637.2%|182%|200.2%|1.5%|0.4%|11.3%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='764.4%|218.4%|240.2%|1.5%|0.5%|13.5%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='849.2%|242.7%|266.9%|1.5%|0.5%|15%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='637.2%|182%|200.2%|1.5%|0.4%|11.3%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='764.4%|218.4%|240.2%|1.5%|0.5%|13.5%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='849.2%|242.7%|266.9%|1.5%|0.5%|15%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。赋予敌方「蓝结晶」效果。\n「蓝结晶」：降低持有'
-                '者攻击力。'
-            ),
-        ),
-        (
-            4,
             (
                 '攻击敌方，对敌方造成<color=#69c0bd>冰属性伤害</color>。赋予敌方「蓝结晶」效果。\n「蓝结晶」：降低持有'
                 '者攻击力。'
@@ -17173,16 +15453,11 @@ CombatSkill_50071503 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 啾啾火球
 CombatSkill_50074702 = CombatSkill(
@@ -17209,29 +15484,15 @@ CombatSkill_50074702 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='453.5%|302.2%|2.5%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='544%|362.8%|2.5%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='680%|453.4%|2.5%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='816%|544%|2.5%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='907%|604.6%|2.5%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='453.5%|302.2%|2.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='544%|362.8%|2.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='680%|453.4%|2.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='816%|544%|2.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='907%|604.6%|2.5%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '发射火球攻击敌方。自身化作火球冲向敌方，造成<color=#d25556>火属性伤害</color>，自身生命值较高时，暴击'
-                '率提高。'
-            ),
-        ),
-        (
-            4,
-            (
-                '发射火球攻击敌方。自身化作火球冲向敌方，造成<color=#d25556>火属性伤害</color>，自身生命值较高时，暴击'
-                '率提高。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '发射火球攻击敌方。自身化作火球冲向敌方，造成<color=#d25556>火属性伤害</color>，自身生命值较高时，暴击'
                 '率提高。'
@@ -17265,12 +15526,12 @@ CombatSkill_50074704 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (2, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 呼朋引伴
 CombatSkill_50074801 = CombatSkill(
@@ -17298,42 +15559,14 @@ CombatSkill_50074801 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='93%|4.5%|174.4%|174.4%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='111.6%|4.5%|209.3%|209.3%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='139.5%|4.5%|261.6%|261.6%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='167.5%|4.5%|314%|314%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='186.1%|4.5%|348.9%|348.9%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='111.6%|4.5%|209.3%|209.3%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='139.5%|4.5%|261.6%|261.6%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='167.5%|4.5%|314%|314%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='186.1%|4.5%|348.9%|348.9%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '对敌方造成<color=#d25556>火属性伤害</color>，使敌方受到的火属性伤害提高，并获得「糖葫芦」效果。\n「糖'
-                '葫芦」：持有者每次施放奇波特技时，均对敌方造成<color=#d25556>火属性伤害</color>。'
-            ),
-        ),
-        (
-            2,
-            (
-                '对敌方造成<color=#d25556>火属性伤害</color>，使敌方受到的火属性伤害提高，并获得「糖葫芦」效果。\n「糖'
-                '葫芦」：持有者每次施放奇波特技时，均对敌方造成<color=#d25556>火属性伤害</color>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '对敌方造成<color=#d25556>火属性伤害</color>，使敌方受到的火属性伤害提高，并获得「糖葫芦」效果。\n「糖'
-                '葫芦」：持有者每次施放奇波特技时，均对敌方造成<color=#d25556>火属性伤害</color>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '对敌方造成<color=#d25556>火属性伤害</color>，使敌方受到的火属性伤害提高，并获得「糖葫芦」效果。\n「糖'
-                '葫芦」：持有者每次施放奇波特技时，均对敌方造成<color=#d25556>火属性伤害</color>。'
-            ),
-        ),
-        (
-            5,
             (
                 '对敌方造成<color=#d25556>火属性伤害</color>，使敌方受到的火属性伤害提高，并获得「糖葫芦」效果。\n「糖'
                 '葫芦」：持有者每次施放奇波特技时，均对敌方造成<color=#d25556>火属性伤害</color>。'
@@ -17366,13 +15599,13 @@ CombatSkill_50074804 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 恶灵摄取
 CombatSkill_50075001 = CombatSkill(
@@ -17400,16 +15633,12 @@ CombatSkill_50075001 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='219.6%|2.5%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='263.6%|2.5%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='329.5%|2.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='395.4%|2.5%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='439.3%|2.5%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='263.6%|2.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='329.5%|2.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='395.4%|2.5%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='439.3%|2.5%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方造成多次<color=#7d5bbc>暗属性伤害</color>，并使目标攻击力降低。'),
-        (2, '攻击敌方，对敌方造成多次<color=#7d5bbc>暗属性伤害</color>，并使目标攻击力降低。'),
-        (3, '攻击敌方，对敌方造成多次<color=#7d5bbc>暗属性伤害</color>，并使目标攻击力降低。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成多次<color=#7d5bbc>暗属性伤害</color>，并使目标攻击力降低。'),),
 )
 # 大开大合
 CombatSkill_50075003 = CombatSkill(
@@ -17437,18 +15666,12 @@ CombatSkill_50075003 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|0%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|0%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|0%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|0%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|0%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|0%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|0%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|0%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|0%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 森境祝福
 CombatSkill_50075101 = CombatSkill(
@@ -17476,28 +15699,14 @@ CombatSkill_50075101 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1.5%|0.4%|7.5%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.5%|9%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.7%|11.3%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.8%|13.5%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.9%|15%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1.5%|0.5%|9%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1.5%|0.7%|11.3%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1.5%|0.8%|13.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1.5%|0.9%|15%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '立刻解除友方全体被赋予的持续伤害类效果，提高友方全体造成的木属性伤害。使友方全体获得1枚<img name="tex_'
-                'icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            2,
-            (
-                '立刻解除友方全体被赋予的持续伤害类效果，提高友方全体造成的木属性伤害。使友方全体获得1枚<img name="tex_'
-                'icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
-            ),
-        ),
-        (
-            4,
             (
                 '立刻解除友方全体被赋予的持续伤害类效果，提高友方全体造成的木属性伤害。使友方全体获得1枚<img name="tex_'
                 'icon_skilldesc_wood" /><link=explain#5><color=#74bc74>木印记</color></link>。'
@@ -17532,15 +15741,11 @@ CombatSkill_50075104 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 彩虹之雨
 CombatSkill_50075201 = CombatSkill(
@@ -17569,14 +15774,11 @@ CombatSkill_50075201 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='3.6%|1.8%|18%|4%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='3.6%|2.3%|21.6%|4%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='3.6%|2.9%|27%|4%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3.6%|3.6%|32.4%|4%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3.6%|4.1%|36%|4%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='3.6%|2.9%|27%|4%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3.6%|3.6%|32.4%|4%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3.6%|4.1%|36%|4%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '召唤领域，提高领域内友方防御力与获得的治疗效果。'),
-        (3, '召唤领域，提高领域内友方防御力与获得的治疗效果。'),
-    ),
+    descriptions=((1, '召唤领域，提高领域内友方防御力与获得的治疗效果。'),),
 )
 # 盖娅冲撞
 CombatSkill_50075203 = CombatSkill(
@@ -17636,29 +15838,15 @@ CombatSkill_50075301 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='44.6%|141.6%|1.6%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='53.5%|170%|1.6%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='66.9%|212.5%|1.6%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='80.3%|255%|1.6%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='89.2%|283.3%|1.6%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='44.6%|141.6%|1.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='53.5%|170%|1.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='66.9%|212.5%|1.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='80.3%|255%|1.6%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='89.2%|283.3%|1.6%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '发射星光弹，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并赋予敌方「烬灭」效果。\n「烬灭」：降低持有'
-                '者防御力。'
-            ),
-        ),
-        (
-            4,
-            (
-                '发射星光弹，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并赋予敌方「烬灭」效果。\n「烬灭」：降低持有'
-                '者防御力。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '发射星光弹，对敌方造成<color=#7d5bbc>暗属性伤害</color>，并赋予敌方「烬灭」效果。\n「烬灭」：降低持有'
                 '者防御力。'
@@ -17692,17 +15880,12 @@ CombatSkill_50075303 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 木钉援护
 CombatSkill_50075401 = CombatSkill(
@@ -17731,34 +15914,13 @@ CombatSkill_50075401 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='244.3%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='293.2%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='366.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='439.8%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='488.6%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='366.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='439.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='488.6%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '使范围内友方获得护盾。使友方全体获得1枚<img name="tex_icon_skilldesc_earth" /><link=explain#4><color=#'
-                'd58a6c>地印记</color></link>。'
-            ),
-        ),
-        (
-            3,
-            (
-                '使范围内友方获得护盾。使友方全体获得1枚<img name="tex_icon_skilldesc_earth" /><link=explain#4><color=#'
-                'd58a6c>地印记</color></link>。'
-            ),
-        ),
-        (
-            4,
-            (
-                '使范围内友方获得护盾。使友方全体获得1枚<img name="tex_icon_skilldesc_earth" /><link=explain#4><color=#'
-                'd58a6c>地印记</color></link>。'
-            ),
-        ),
-        (
-            5,
             (
                 '使范围内友方获得护盾。使友方全体获得1枚<img name="tex_icon_skilldesc_earth" /><link=explain#4><color=#'
                 'd58a6c>地印记</color></link>。'
@@ -17791,17 +15953,13 @@ CombatSkill_50075404 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 绒心光线
 CombatSkill_50075503 = CombatSkill(
@@ -17829,17 +15987,12 @@ CombatSkill_50075503 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1759.2%|1.8%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2110.8%|1.8%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2638.8%|1.8%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3166.4%|1.8%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3518%|1.8%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='2110.8%|1.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='2638.8%|1.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='3166.4%|1.8%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='3518%|1.8%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>，并根据命中次数提高自身攻击力。'),
-        (2, '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>，并根据命中次数提高自身攻击力。'),
-        (4, '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>，并根据命中次数提高自身攻击力。'),
-        (5, '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>，并根据命中次数提高自身攻击力。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方造成<color=#cfb55d>光属性伤害</color>，并根据命中次数提高自身攻击力。'),),
 )
 # 丝绒砰砰
 CombatSkill_50075505 = CombatSkill(
@@ -17868,16 +16021,11 @@ CombatSkill_50075505 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 烈焰扫射
 CombatSkill_50076401 = CombatSkill(
@@ -17904,13 +16052,13 @@ CombatSkill_50076401 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='353.1%|190.1%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='423.9%|227.9%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='529%|285%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='635.3%|342.1%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='706.2%|380%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='353.1%|190.1%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='423.9%|227.9%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='529%|285%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='635.3%|342.1%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='706.2%|380%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((5, '连续攻击敌方，造成<color=#d25556>火属性伤害</color>。'),),
+    descriptions=((1, '连续攻击敌方，造成<color=#d25556>火属性伤害</color>。'),),
 )
 # 炽龙坚翼
 CombatSkill_50076404 = CombatSkill(
@@ -17939,15 +16087,11 @@ CombatSkill_50076404 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 炽焰煌煌
 CombatSkill_50076501 = CombatSkill(
@@ -17977,13 +16121,10 @@ CombatSkill_50076501 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1086%|271.2%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1302.6%|325.8%|%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='1628.6%|407.4%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1954.1%|488.4%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2171.7%|543%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1954.1%|488.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2171.7%|543%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '连续攻击敌方，造成<color=#d25556>火属性伤害</color>。'),
-        (5, '连续攻击敌方，造成<color=#d25556>火属性伤害</color>。'),
-    ),
+    descriptions=((1, '连续攻击敌方，造成<color=#d25556>火属性伤害</color>。'),),
 )
 # 炽煌坚翼
 CombatSkill_50076504 = CombatSkill(
@@ -18010,18 +16151,13 @@ CombatSkill_50076504 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 龙炎降世
 CombatSkill_50076601 = CombatSkill(
@@ -18048,17 +16184,14 @@ CombatSkill_50076601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='8%|15%|407.3%|542.3%|407.3%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='9.6%|18%|488.5%|651.7%|488.6%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12%|22.5%|610.8%|814.2%|610.7%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='14.4%|27%|733.1%|977.7%|733.1%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='16%|30%|814.3%|1086.1%|814.4%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='8%|15%|407.3%|542.3%|407.3%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='9.6%|18%|488.5%|651.7%|488.6%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='12%|22.5%|610.8%|814.2%|610.7%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='14.4%|27%|733.1%|977.7%|733.1%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='16%|30%|814.3%|1086.1%|814.4%|%|%', text_level=1),
     ),
     descriptions=(
-        (2, '提高自身与火属性搭档的暴击率与暴击伤害。之后连续攻击敌方，造成<color=#d25556>火属性伤害</color>。'),
-        (3, '提高自身与火属性搭档的暴击率与暴击伤害。之后连续攻击敌方，造成<color=#d25556>火属性伤害</color>。'),
-        (4, '提高自身与火属性搭档的暴击率与暴击伤害。之后连续攻击敌方，造成<color=#d25556>火属性伤害</color>。'),
-        (5, '提高自身与火属性搭档的暴击率与暴击伤害。之后连续攻击敌方，造成<color=#d25556>火属性伤害</color>。'),
+        (1, '提高自身与火属性搭档的暴击率与暴击伤害。之后连续攻击敌方，造成<color=#d25556>火属性伤害</color>。'),
     ),
 )
 # 燎焰坚翼
@@ -18086,17 +16219,13 @@ CombatSkill_50076604 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 火焰突击
 CombatSkill_50081201 = CombatSkill(
@@ -18124,16 +16253,12 @@ CombatSkill_50081201 = CombatSkill(
     tag='14',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='1221.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1466%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.4%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2198.8%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1466%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1832.4%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='2198.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2443.2%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '向前冲锋，对敌方造成<color=#d25556>火属性伤害</color>。'),
-        (2, '向前冲锋，对敌方造成<color=#d25556>火属性伤害</color>。'),
-        (3, '向前冲锋，对敌方造成<color=#d25556>火属性伤害</color>。'),
-    ),
+    descriptions=((1, '向前冲锋，对敌方造成<color=#d25556>火属性伤害</color>。'),),
 )
 # 勇力冲撞
 CombatSkill_50081204 = CombatSkill(
@@ -18161,18 +16286,12 @@ CombatSkill_50081204 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 烈火奔袭
 CombatSkill_50081301 = CombatSkill(
@@ -18199,16 +16318,13 @@ CombatSkill_50081301 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='724.8%|724.8%|12.5%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='870%|870%|12.5%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1087.2%|1087.2%|12.5%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1305%|1304.8%|12.5%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1449.6%|1450%|12.5%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='724.8%|724.8%|12.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='870%|870%|12.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1087.2%|1087.2%|12.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1305%|1304.8%|12.5%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1449.6%|1450%|12.5%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (3, '向敌方冲锋，造成<color=#d25556>火属性伤害</color>，并提高敌方架势被破坏效率。'),
-        (5, '向敌方冲锋，造成<color=#d25556>火属性伤害</color>，并提高敌方架势被破坏效率。'),
-    ),
+    descriptions=((1, '向敌方冲锋，造成<color=#d25556>火属性伤害</color>，并提高敌方架势被破坏效率。'),),
 )
 # 灼加冲撞
 CombatSkill_50081304 = CombatSkill(
@@ -18237,11 +16353,11 @@ CombatSkill_50081304 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'), (3, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 烈焰滚滚
 CombatSkill_50081401 = CombatSkill(
@@ -18268,16 +16384,13 @@ CombatSkill_50081401 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='274.6%|823.6%|25%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='329.5%|988.4%|25%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='411.8%|1235.6%|25%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='494.2%|1482.4%|25%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='549.1%|1647.2%|25%|%|%|%|%', text_level=3),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='274.6%|823.6%|25%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='329.5%|988.4%|25%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='411.8%|1235.6%|25%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='494.2%|1482.4%|25%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='549.1%|1647.2%|25%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '向敌方滚动冲锋，造成<color=#d25556>火属性伤害</color>，并提高敌方架势被破坏效率。'),
-        (3, '向敌方滚动冲锋，造成<color=#d25556>火属性伤害</color>，并提高敌方架势被破坏效率。'),
-    ),
+    descriptions=((1, '向敌方滚动冲锋，造成<color=#d25556>火属性伤害</color>，并提高敌方架势被破坏效率。'),),
 )
 # 炎鬃冲撞
 CombatSkill_50081403 = CombatSkill(
@@ -18304,18 +16417,13 @@ CombatSkill_50081403 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 暗影刀刃
 CombatSkill_50081501 = CombatSkill(
@@ -18342,23 +16450,15 @@ CombatSkill_50081501 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='916.4%|122.2%|16%|183.2%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1099.6%|146.6%|20%|219.9%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1374.1%|183.2%|24%|274.9%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1649.1%|219.9%|28%|329.8%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1832.3%|244.3%|32%|366.5%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='916.4%|122.2%|16%|183.2%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1099.6%|146.6%|20%|219.9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1374.1%|183.2%|24%|274.9%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1649.1%|219.9%|28%|329.8%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1832.3%|244.3%|32%|366.5%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '连续攻击敌方，造成<color=#7d5bbc>暗属性伤害</color>，且最后一击可基于敌方已损失生命值造成额外伤害。可'
-                '消耗1枚<img name="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>，造'
-                '成1次超限伤害。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '连续攻击敌方，造成<color=#7d5bbc>暗属性伤害</color>，且最后一击可基于敌方已损失生命值造成额外伤害。可'
                 '消耗1枚<img name="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>，造'
@@ -18393,17 +16493,12 @@ CombatSkill_50081503 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 暗影收割
 CombatSkill_50081601 = CombatSkill(
@@ -18430,31 +16525,15 @@ CombatSkill_50081601 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='513.8%|266.3%|307%|16%|244.3%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='616.5%|319.5%|368.4%|20%|293.2%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='770.7%|399.4%|460.5%|24%|366.5%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='924.8%|479.3%|552.6%|28%|439.8%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1027.5%|532.5%|614%|32%|488.6%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='513.8%|266.3%|307%|16%|244.3%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='616.5%|319.5%|368.4%|20%|293.2%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='770.7%|399.4%|460.5%|24%|366.5%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='924.8%|479.3%|552.6%|28%|439.8%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1027.5%|532.5%|614%|32%|488.6%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            2,
-            (
-                '连续攻击敌方，造成<color=#7d5bbc>暗属性伤害</color>，且最后一击可基于敌方已损失生命值造成额外伤害。可'
-                '消耗1枚<img name="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>，造'
-                '成1次超限伤害。'
-            ),
-        ),
-        (
-            3,
-            (
-                '连续攻击敌方，造成<color=#7d5bbc>暗属性伤害</color>，且最后一击可基于敌方已损失生命值造成额外伤害。可'
-                '消耗1枚<img name="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>，造'
-                '成1次超限伤害。'
-            ),
-        ),
-        (
-            4,
+            1,
             (
                 '连续攻击敌方，造成<color=#7d5bbc>暗属性伤害</color>，且最后一击可基于敌方已损失生命值造成额外伤害。可'
                 '消耗1枚<img name="tex_icon_skilldesc_dark" /><link=explain#9><color=#7d5bbc>暗印记</color></link>，造'
@@ -18488,13 +16567,13 @@ CombatSkill_50081603 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=2),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'),),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 太燃了
 CombatSkill_50081701 = CombatSkill(
@@ -18521,17 +16600,13 @@ CombatSkill_50081701 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='148%|1.5%|0.4%|7.5%|591.9%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='177.6%|1.5%|0.5%|9%|710.4%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='222%|1.5%|0.7%|11.3%|888%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='266.4%|1.5%|0.8%|13.5%|1065.6%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='296%|1.5%|0.9%|15%|1183.8%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='148%|1.5%|0.4%|7.5%|591.9%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='177.6%|1.5%|0.5%|9%|710.4%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='222%|1.5%|0.7%|11.3%|888%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='266.4%|1.5%|0.8%|13.5%|1065.6%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='296%|1.5%|0.9%|15%|1183.8%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '对敌方造成<color=#d25556>火属性伤害</color>，并使敌方受到的火属性伤害提高。'),
-        (3, '对敌方造成<color=#d25556>火属性伤害</color>，并使敌方受到的火属性伤害提高。'),
-        (5, '对敌方造成<color=#d25556>火属性伤害</color>，并使敌方受到的火属性伤害提高。'),
-    ),
+    descriptions=((1, '对敌方造成<color=#d25556>火属性伤害</color>，并使敌方受到的火属性伤害提高。'),),
 )
 # 椒椒冲撞
 CombatSkill_50081703 = CombatSkill(
@@ -18558,13 +16633,13 @@ CombatSkill_50081703 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((3, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 燃尽了
 CombatSkill_50081801 = CombatSkill(
@@ -18591,16 +16666,13 @@ CombatSkill_50081801 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='986.6%|1.5%|0.4%|7.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1183.9%|1.5%|0.5%|9%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1479.8%|1.5%|0.7%|11.3%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1775.8%|1.5%|0.8%|13.5%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1973.1%|1.5%|0.9%|15%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='986.6%|1.5%|0.4%|7.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1183.9%|1.5%|0.5%|9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1479.8%|1.5%|0.7%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1775.8%|1.5%|0.8%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1973.1%|1.5%|0.9%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '对敌方造成<color=#d25556>火属性伤害</color>，并使敌方受到的火属性伤害提高。'),
-        (4, '对敌方造成<color=#d25556>火属性伤害</color>，并使敌方受到的火属性伤害提高。'),
-    ),
+    descriptions=((1, '对敌方造成<color=#d25556>火属性伤害</color>，并使敌方受到的火属性伤害提高。'),),
 )
 # 辣辣冲撞
 CombatSkill_50081803 = CombatSkill(
@@ -18627,13 +16699,13 @@ CombatSkill_50081803 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (4, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 噼啪种子
 CombatSkill_50081901 = CombatSkill(
@@ -18660,17 +16732,13 @@ CombatSkill_50081901 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='363.4%|1.5%|0.2%|7.5%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='436.1%|1.5%|0.3%|9%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='545.1%|1.5%|0.4%|11.3%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='654.1%|1.5%|0.5%|13.5%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='726.8%|1.5%|0.5%|15%|%|%|%', text_level=4),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='363.4%|1.5%|0.2%|7.5%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='436.1%|1.5%|0.3%|9%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='545.1%|1.5%|0.4%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='654.1%|1.5%|0.5%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='726.8%|1.5%|0.5%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '使敌方持续受到<color=#6f75d4>雷属性伤害</color>，并使敌方受到的雷属性伤害提高。'),
-        (3, '使敌方持续受到<color=#6f75d4>雷属性伤害</color>，并使敌方受到的雷属性伤害提高。'),
-        (4, '使敌方持续受到<color=#6f75d4>雷属性伤害</color>，并使敌方受到的雷属性伤害提高。'),
-    ),
+    descriptions=((1, '使敌方持续受到<color=#6f75d4>雷属性伤害</color>，并使敌方受到的雷属性伤害提高。'),),
 )
 # 噼啪打击
 CombatSkill_50081904 = CombatSkill(
@@ -18697,18 +16765,13 @@ CombatSkill_50081904 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 雷云种子
 CombatSkill_50082001 = CombatSkill(
@@ -18737,14 +16800,11 @@ CombatSkill_50082001 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='387.6%|1.5%|0.2%|7.5%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='465.1%|1.5%|0.3%|9%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='581.4%|1.5%|0.4%|11.3%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='697.7%|1.5%|0.5%|13.5%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='775.2%|1.5%|0.5%|15%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='581.4%|1.5%|0.4%|11.3%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='697.7%|1.5%|0.5%|13.5%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='775.2%|1.5%|0.5%|15%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '使敌方持续受到<color=#6f75d4>雷属性伤害</color>，并使敌方受到的雷属性伤害提高。'),
-        (3, '使敌方持续受到<color=#6f75d4>雷属性伤害</color>，并使敌方受到的雷属性伤害提高。'),
-    ),
+    descriptions=((1, '使敌方持续受到<color=#6f75d4>雷属性伤害</color>，并使敌方受到的雷属性伤害提高。'),),
 )
 # 雷云打击
 CombatSkill_50082004 = CombatSkill(
@@ -18772,16 +16832,12 @@ CombatSkill_50082004 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 冰华乱舞
 CombatSkill_50087101 = CombatSkill(
@@ -18811,20 +16867,12 @@ CombatSkill_50087101 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='285%|131.6%|855.1%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='342%|157.9%|1026.1%|%|%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='427.6%|197.3%|1282.7%|%|%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='513.1%|236.8%|1539.2%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='570.1%|263.1%|1710.2%|%|%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='513.1%|236.8%|1539.2%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='570.1%|263.1%|1710.2%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '在前方落下冰锥，造成范围<color=#69c0bd>冰属性伤害</color>，并展开冰菱阵。冰菱持续发射冰束并引发爆炸，'
-                '造成<color=#69c0bd>冰属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_ice" /><link=exp'
-                'lain#6><color=#69c0bd>冰印记</color></link>。'
-            ),
-        ),
-        (
-            5,
             (
                 '在前方落下冰锥，造成范围<color=#69c0bd>冰属性伤害</color>，并展开冰菱阵。冰菱持续发射冰束并引发爆炸，'
                 '造成<color=#69c0bd>冰属性伤害</color>。使友方全体获得1枚<img name="tex_icon_skilldesc_ice" /><link=exp'
@@ -18858,18 +16906,13 @@ CombatSkill_50087103 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 蒜香四溢
 CombatSkill_50089601 = CombatSkill(
@@ -18899,19 +16942,12 @@ CombatSkill_50089601 = CombatSkill(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='498.4%|2%|7.5%|2.5%|37.5%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='598.1%|2%|7.5%|3.1%|45%|%|%', text_level=1),
         SkillLevel(level=3, cool_down=0, sp_cost=0, value='747.6%|2%|7.5%|4.1%|56.3%|%|%', text_level=1),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='897.2%|2%|7.5%|5%|67.5%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='996.8%|2%|7.5%|5.6%|75%|%|%', text_level=5),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='897.2%|2%|7.5%|5%|67.5%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='996.8%|2%|7.5%|5.6%|75%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '空中蓄力后向前冲刺，对沿途敌方造成<color=#74bc74>木属性伤害</color>。命中敌方时留下刺激性烟雾，接触烟'
-                '雾的敌方受到的伤害提高，接触烟雾的友方架势破坏效率提高。'
-            ),
-        ),
-        (
-            5,
             (
                 '空中蓄力后向前冲刺，对沿途敌方造成<color=#74bc74>木属性伤害</color>。命中敌方时留下刺激性烟雾，接触烟'
                 '雾的敌方受到的伤害提高，接触烟雾的友方架势破坏效率提高。'
@@ -18946,16 +16982,11 @@ CombatSkill_50089602 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 充分入味
 CombatSkill_50089701 = CombatSkill(
@@ -18982,22 +17013,15 @@ CombatSkill_50089701 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='83.1%|110.8%|2%|7.5%|2.5%|37.5%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='99.7%|132.9%|2%|7.5%|3.1%|45%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='124.6%|166.1%|2%|7.5%|4.1%|56.3%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='149.5%|199.4%|2%|7.5%|5%|67.5%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='166.1%|221.5%|2%|7.5%|5.6%|75%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='83.1%|110.8%|2%|7.5%|2.5%|37.5%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='99.7%|132.9%|2%|7.5%|3.1%|45%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='124.6%|166.1%|2%|7.5%|4.1%|56.3%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='149.5%|199.4%|2%|7.5%|5%|67.5%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='166.1%|221.5%|2%|7.5%|5.6%|75%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '生气跳跃，三连跳砸，每次砸地都会对一定范围内敌方造成<color=#74bc74>木属性伤害</color>，并留下刺激性烟'
-                '雾。接触烟雾的敌方受到的伤害提高，接触烟雾的友方架势破坏效率提高。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '生气跳跃，三连跳砸，每次砸地都会对一定范围内敌方造成<color=#74bc74>木属性伤害</color>，并留下刺激性烟'
                 '雾。接触烟雾的敌方受到的伤害提高，接触烟雾的友方架势破坏效率提高。'
@@ -19032,15 +17056,11 @@ CombatSkill_50089702 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=4),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (4, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (5, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 耶罗冲刺
 CombatSkill_50093201 = CombatSkill(
@@ -19067,22 +17087,15 @@ CombatSkill_50093201 = CombatSkill(
     logic_type=0,
     tag='14',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1085.9%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1303%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1628.8%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1954.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2171.7%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='1085.9%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='1303%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1628.8%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1954.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='2171.7%|%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
-            3,
-            (
-                '跃至空中蓄力后向前冲刺，对沿途敌方造成<color=#cfb55d>光属性伤害</color>。并获得「灵光狂闪」效果，使自'
-                '身与搭档造成的光属性伤害提高，暴击伤害提高，持续16秒。'
-            ),
-        ),
-        (
-            5,
+            1,
             (
                 '跃至空中蓄力后向前冲刺，对沿途敌方造成<color=#cfb55d>光属性伤害</color>。并获得「灵光狂闪」效果，使自'
                 '身与搭档造成的光属性伤害提高，暴击伤害提高，持续16秒。'
@@ -19115,13 +17128,13 @@ CombatSkill_50093204 = CombatSkill(
     logic_type=0,
     tag='15',
     levels=(
-        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=5),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=5),
+        SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=((2, '攻击敌方，对敌方架势槽造成大量伤害。'), (5, '攻击敌方，对敌方架势槽造成大量伤害。')),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )
 # 睿智勾拳
 CombatSkill_50093301 = CombatSkill(
@@ -19150,21 +17163,13 @@ CombatSkill_50093301 = CombatSkill(
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='916%|610.8%|%|%|%|%|%', text_level=1),
         SkillLevel(level=2, cool_down=0, sp_cost=0, value='1099.5%|732.8%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1374.5%|916.4%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1649%|1099.6%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1832.5%|1221.6%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='1374.5%|916.4%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='1649%|1099.6%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='1832.5%|1221.6%|%|%|%|%|%', text_level=1),
     ),
     descriptions=(
         (
             1,
-            (
-                '连续攻击敌方造成<color=#cfb55d>光属性伤害</color>并将敌方打至空中，随后下落撞击地面，造成<color=#cfb55'
-                'd>光属性伤害</color>。并获得「灵光狂闪」效果，使自身与搭档造成的光属性伤害提高，暴击伤害提高，持续16秒'
-                '。'
-            ),
-        ),
-        (
-            3,
             (
                 '连续攻击敌方造成<color=#cfb55d>光属性伤害</color>并将敌方打至空中，随后下落撞击地面，造成<color=#cfb55'
                 'd>光属性伤害</color>。并获得「灵光狂闪」效果，使自身与搭档造成的光属性伤害提高，暴击伤害提高，持续16秒'
@@ -19199,14 +17204,10 @@ CombatSkill_50093304 = CombatSkill(
     tag='15',
     levels=(
         SkillLevel(level=1, cool_down=0, sp_cost=0, value='251.1%|%|%|%|%|%|%', text_level=1),
-        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=2),
-        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=3),
-        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=3),
+        SkillLevel(level=2, cool_down=0, sp_cost=0, value='351.6%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=3, cool_down=0, sp_cost=0, value='452%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=4, cool_down=0, sp_cost=0, value='552.5%|%|%|%|%|%|%', text_level=1),
+        SkillLevel(level=5, cool_down=0, sp_cost=0, value='652.9%|%|%|%|%|%|%', text_level=1),
     ),
-    descriptions=(
-        (1, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (2, '攻击敌方，对敌方架势槽造成大量伤害。'),
-        (3, '攻击敌方，对敌方架势槽造成大量伤害。'),
-    ),
+    descriptions=((1, '攻击敌方，对敌方架势槽造成大量伤害。'),),
 )

@@ -204,11 +204,11 @@ def test_riding_cannot_use_the_20313_yellow_background_recheck(monkeypatch):
 
 
 @pytest.mark.parametrize('bad', [
-    'yellow', 'unclear', 'riding', 'dash', 'flyup', 'satiety', 'flying', 'plate', 'rare', 'close', 'popup', 'cliff',
+    'unclear', 'riding', 'dash', 'flyup', 'satiety', 'flying', 'plate', 'rare', 'close', 'popup', 'cliff',
 ])
 def test_20307_white_saddle_does_not_authorize_a_tap(monkeypatch, bad):
     ui, spec, _ = _session(monkeypatch, 20307, bad)
-    assert ui.is_mounted() and camp_chest._saddle_colour(ui.device.image) == 'white'
+    assert not ui.is_mounted() and camp_chest._saddle_colour(ui.device.image) == 'white'
     if bad == 'unclear':
         _saddle(ui, background=True, white=129, yellow=97)
     ui.mount_dash_ready.return_value = bad == 'dash'
@@ -222,6 +222,14 @@ def test_20307_white_saddle_does_not_authorize_a_tap(monkeypatch, bad):
     if bad in ('unclear', 'riding', 'dash', 'flyup', 'satiety', 'flying', 'plate', 'cliff'):
         ui.joystick.camera_turn.assert_not_called()
     assert not ui.chest_count
+
+
+def test_20307_yellow_ground_to_the_end_is_still_on_foot(monkeypatch):
+    # Riding is read off the saddle: the ground round the button may stay yellow after the turn of the camera
+    ui, spec, _ = _session(monkeypatch, 20307, 'yellow')
+    assert camps.clear_camp(ui, spec) == DONE
+    ui._mg_dismount.assert_not_called()
+    assert ui.chest_count == 1
 
 
 @pytest.mark.parametrize('landed', [False, True, None])

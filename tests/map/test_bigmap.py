@@ -469,6 +469,17 @@ class TestDrag:
         assert x1 <= p1[0] <= x2 and y1 <= p1[1] <= y2
         assert x1 <= p2[0] <= x2 and y1 <= p2[1] <= y2
 
+    @pytest.mark.parametrize('dx, dy, retry', [(600, 300, 0), (430, 190, 0), (600, 300, 1), (340, 290, 1)])
+    @image('map/bigmap/open.webp')
+    def test_drag_does_not_start_on_the_level_plate(self, main: BigMap, dx, dy, retry):
+        # 弗利斯 12-24 11:29: from (150, 145) and (167, 145), on the plate of the world level, the map did not move
+        from tasks.map.bigmap.bigmap import DRAG_RATIO, on_level_plate
+        moved = main._bigmap_drag(dx, dy, retry=retry)
+        (p1, p2), = [drag[:2] for drag in main.device.drags]
+        assert not on_level_plate(p1)
+        assert moved == pytest.approx(((p2[0] - p1[0]) * DRAG_RATIO, (p2[1] - p1[1]) * DRAG_RATIO))
+        assert moved[0] > 0 and moved[1] > 0
+
 
 class TestNodeIcon:
     @image('map/bigmap/open.webp')
@@ -665,6 +676,31 @@ class GotoMap(SimDevice):
 
         main.bigmap_zoom_set = zoom_set
         return main
+
+
+class TestLevelPlate:
+    def test_a_point_under_the_plate_is_brought_out_from_under_it(self, clock):
+        # 12-24 11:30: 弗利斯城·星脉节点 at (266, 155), the taps opened the page of the world level
+        from module.config.config import Config
+        from tasks.map.bigmap.bigmap import on_level_plate
+        device = GotoMap(clock, centre=(0., -500.))
+        main = device.bind(BigMap(Config('template'), device=device))
+        view = main.bigmap_locate()
+        target = view.world(266., 155.)
+        assert view.screen(*target) == pytest.approx((266., 155.))
+        point = main.bigmap_goto(target)
+        assert point is not None and not on_level_plate(point)
+        assert len(device.drags) == 1
+
+    def test_a_map_that_does_not_scroll_is_zoomed_out(self, clock):
+        from module.config.config import Config
+        from tasks.map.bigmap.bigmap import GOTO_ZOOM_OUT, on_level_plate
+        device = GotoMap(clock, centre=(0., -500.), max_oy=True)
+        main = device.bind(BigMap(Config('template'), device=device))
+        device.on_drag = lambda p1, p2: None
+        point = main.bigmap_goto(main.bigmap_locate().world(266., 155.))
+        assert device.zooms == [GOTO_ZOOM_OUT]
+        assert point is not None and not on_level_plate(point)
 
 
 class TestGotoZoomOut:

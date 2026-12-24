@@ -639,7 +639,11 @@ class World(SpecialWatch, MapControl, BigmapScan):
                     choice = choose_start(walk, None if landing else standing, position, landings, radius=radius,
                                           heights=None)
             max_fly = self._fly_max_dist() if hasattr(self, '_fly_max_dist') else self.FLY_MAX_DIST
-            if self.nav_fly_plane_allowed(plane=plane_id) and not self.nav_has_roof_above(plane_id, position, height):
+            # The same question as the walk asks before it takes off (_should_fly_shortcut): with only the narrower one
+            # here, the chest (313.0, 662.2) under the edge of a roof got a flight as its plan that was never flown,
+            # and "no way to its layer" (12-24)
+            roofed = height is not None and self._nav_target_has_roof(plane_id, position, height=height)
+            if self.nav_fly_plane_allowed(plane=plane_id) and not roofed:
                 # Evaluate open-air direct flight starts (standing or usable landing within max_fly, clear of
                 # closed world gates): rescues 'unresolved' open-air targets and avoids extreme cross-map detours
                 # when a nearby start can fly straight there far sooner.
@@ -690,7 +694,7 @@ class World(SpecialWatch, MapControl, BigmapScan):
                 and height is not None
                 and self.nav_fly_plane_allowed(plane=plane_id)
                 and self.nav_fly_has_stamina is False
-                and self.nav_has_roof_above(plane_id, position, height)
+                and roofed
             ):
                 # Isolated cliff balcony / cave-mouth shelf under a roof: fly onto the nearest open-air
                 # lip of the same connected NavMesh shelf, then walk inside to the under-roof target.
@@ -1184,8 +1188,10 @@ class World(SpecialWatch, MapControl, BigmapScan):
                 if close_by:
                     result = 'arrive'
                 # Out of time is stuck too: she circled or ran at a wall somewhere on the way. The next stop from there
-                # fails the same way (12-22 13:01: two stops lost in 60 s from one spot, then the rest of the leg)
-                trapped = result in ('stuck', 'timeout')
+                # fails the same way (12-22 13:01: two stops lost in 60 s from one spot, then the rest of the leg). A
+                # walk that ended for her HP leaves by a landing as well: on foot past the same enemy they fell from
+                # 31% to 5% in 5 s (12-24 07:38)
+                trapped = result in ('stuck', 'timeout', 'combat')
                 self.route_walk_log(stop, result, start, started)
                 if result == 'arrive':
                     outcome = handler(stop)

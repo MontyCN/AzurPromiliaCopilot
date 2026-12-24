@@ -60,6 +60,7 @@ MOVE_EVERY = {
     'chain': 3.0,
     'move_chain': 3.5,
     'kibo': 2.0,
+    'special': 2.5,
     # A dodge / parry without a flash read: every second, the enemy swings every 2-3 s
     'react_dodge': 1.0,
     'react_parry': 1.0,
@@ -109,7 +110,7 @@ class Objective:
 
 @dataclass
 class ObjectiveAction:
-    # walk, switch, skill, ultimate, heavy, charge, chain, react, kibo
+    # walk, switch, skill, ultimate, heavy, charge, chain, react, kibo, special
     move: str
     # heavy / charge: attacks first; switch: the member's name; react: 'dodge' / 'parry'
     arg: object = None
@@ -117,6 +118,8 @@ class ObjectiveAction:
     hold: int = 0
     # The skill first, its effect is what the move needs (施放星鸣技或星决技获得「蓄电」效果。「蓄电」效果期间，…)
     skill_first: bool = False
+    # The skill after it (施放派生重击后，施放强化星鸣技)
+    skill_after: bool = False
     # chain: ms between taps, 0 for the move's own (a follow-up in its timing: 看准时机点按攻击键)
     gap: int = 0
 
@@ -172,6 +175,9 @@ def _after(text):
         return CN_DIGITS[found.group(1)]
     if '普攻最后一段' in text:  # cn-only: Objective.words
         return 5
+    if '派生重击' in text:  # cn-only: Objective.words
+        # 连按攻击键触发持续攻击，期间长按攻击键，施放派生重击 (芃芃, 芃式截拳: 在普攻第四段过程中长按攻击键)
+        return 4
     return 0
 
 
@@ -187,7 +193,7 @@ def objective_action(text):
     """
     if not text:
         return None
-    # A line of a newer client is not in the words table: its words in either language (転送ポイントを使って先へ進む)
+    # A line of a newer client is not in the table yet: its words in either language
     if has_any_word(text, '传送阵', '继续前进', '前往', '到达', '进入指定位置'):
         return ObjectiveAction('walk')
     if has_word(text, '切换') and has_any_word(text, '星携技', '入场', '留场', '切换至'):
@@ -209,7 +215,11 @@ def objective_action(text):
         return ObjectiveAction('react', 'parry')
     if has_word(text, '星结合击') or has_word(text, '合击') or has_word(text, '架势槽'):
         return ObjectiveAction('kibo')
-    skill_name = re.search(r'^(?:施放|使用|释放)?星鸣技(?:或星决技)?(?:后|获得|，)', text)  # cn-only: Objective.words
+    if has_word(text, '奇波特技'):
+        # 施放炎晶甲的奇波特技与忒拉拉的星鸣技，获得2枚火印记
+        return ObjectiveAction('special', skill_first=has_word(text, '星鸣技'))
+    skill_name = re.search(  # cn-only: Objective.words
+        r'^(?:施放|使用|释放)?星鸣技(?:[或、]星决技)?(?:后|获得|[，,])', text)
     skill_first = bool(skill_name) and (
         has_word(text, '重击') or has_word(text, '蓄力') or has_word(text, '长按') or has_word(text, '连按'))
     if has_word(text, '蓄力'):
@@ -225,7 +235,8 @@ def objective_action(text):
         return ObjectiveAction('heavy', 0, hold=HOLD_THROW)
     if has_word(text, '重击') or text.endswith('长按') or has_word(text, '长按攻击键'):
         # A line wrapped after 长按 (普攻最后一段、星鸣技、星决技后，长按 / 攻击键，施放特殊重击, live 12-18)
-        return ObjectiveAction('heavy', _after(text), skill_first=skill_first)
+        skill_after = bool(re.search(r'重击后[，,]施放[^，,]*星鸣技', text))  # cn-only: Objective.words
+        return ObjectiveAction('heavy', _after(text), skill_first=skill_first, skill_after=skill_after)
     if has_word(text, '追击'):
         # 施放追击第一段后，继续看准时机点按攻击键 (法兰塔): taps in the follow-up's own timing
         return ObjectiveAction('chain', hold=FOLLOWUP_TAPS, gap=FOLLOWUP_GAP, skill_first=has_word(text, '星鸣技'))
@@ -362,6 +373,10 @@ class ObjectiveFight(CombatTechnique, MarkerWalk):
                 self.tech_heavy(after=action.arg or 0, hold_ms=action.hold)
             else:
                 self.tech_heavy(after=action.arg or 0)
+            if action.skill_after:
+                self.tech_skill()
+        elif move == 'special':
+            self.tech_kibo()
         elif move == 'charge':
             if action.hold:
                 self.tech_charge(after=action.arg or 0, hold_ms=action.hold)

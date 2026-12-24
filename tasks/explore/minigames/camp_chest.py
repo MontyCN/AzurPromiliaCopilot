@@ -65,6 +65,13 @@ def _saddle_colour(image):
     return None
 
 
+def _yellow_button(image):
+    """The mount button with what lies round it counts as yellow: riding, or on foot over sand (PL20307, 1.4 m)."""
+    x1, y1, x2, y2 = MOUNT_AREA
+    r, g, b = cv2.split(image[y1:y2, x1:x2].astype(np.int16))
+    return np.count_nonzero((r > 220) & (g > 180) & (b < 170) & (r - b > 60)) >= 200
+
+
 def prepare_camp_arrival(ui, spec, reward, catchable=False):
     """
     PL20307: tapping the white saddle at 1.4m took off and carried the player 24.6m away.
@@ -79,7 +86,7 @@ def prepare_camp_arrival(ui, spec, reward, catchable=False):
         return FAILED
     if ui.field_special_kibo() is not None if catchable else (_protected(ui) or _close_plate(image)):
         return SKIP
-    if ui.is_mounted() and not ui.is_flying():
+    if _yellow_button(image) and not ui.is_flying():
         colour = _saddle_colour(image)
         if colour is None:
             return FAILED

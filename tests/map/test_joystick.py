@@ -1,7 +1,10 @@
 """
 Joystick commands on a fake device that records what MaaTouch would receive.
 """
+import importlib
 import re
+
+import pytest
 
 from tasks.map.control.joystick import (
     CONTACT_CAMERA,
@@ -82,6 +85,25 @@ def test_steer_down_move_release():
     assert device.stuck_cleared >= 3
 
 
+def test_a_mount_is_never_pushed_to_the_run_radius():
+    # Held there for 3 s it goes on by itself after the finger is up (12-24, 12 of 12), at the walk radius never
+    device, state = FakeDevice(), {'mounted': False}
+    joystick = Joystick(device, mounted=lambda: state['mounted'])
+    joystick.steer(0., run=True)
+    assert commands(device.sent[-1])[-1][2:] == angle_to_point(0, RADIUS_RUN)
+    # Mounted on the way: the next look pulls the finger back
+    state['mounted'] = True
+    joystick.steer(0., run=True)
+    assert commands(device.sent[-1])[-1][2:] == angle_to_point(0, RADIUS_WALK)
+    joystick.release()
+    joystick.steer(90., run=True)
+    assert commands(device.sent[-1])[-1][2:] == angle_to_point(90, RADIUS_WALK)
+    # What ends a ride that goes on by itself is a new push out, off the top
+    joystick.rest()
+    touch = commands(device.sent[-1])
+    assert touch[-2][2:] == angle_to_point(90, RADIUS_RUN) and touch[-1][0] == 'u' and not joystick.is_down
+
+
 def test_context_releases():
     device = FakeDevice()
     try:
@@ -121,3 +143,18 @@ def test_jump_and_camera_use_another_contact():
     # The joystick finger was never lifted by the taps
     assert joystick.is_down
     assert not any(re.search(rf'^u {CONTACT_JOYSTICK}$', s, re.M) for s in device.sent)
+
+
+@pytest.mark.parametrize('path', ['tasks.chest.chest.Chest', 'tasks.map.control.control.MapControl',
+                                  'tasks.explore.collectibles.WorldCollectibles'])
+def test_the_stick_of_a_task_knows_the_mount(path):
+    # Chest and WorldExplore have the stick of CombatState: the first lap with the limit flew without it (12-24)
+    module, name = path.rsplit('.', 1)
+    task = getattr(importlib.import_module(module), name)
+    ui = task.__new__(task)
+    ui.device = FakeDevice()
+    assert not ui.joystick.mounted()
+    ui.nav_flying = True
+    assert ui.joystick.mounted()
+    ui.nav_flying, ui.nav_riding = False, True
+    assert ui.joystick.mounted()

@@ -395,13 +395,21 @@ class TestGettingOff:
 
     @staticmethod
     def land(monkeypatch, stamina=False, off_after_sinking=False, flies_on=0., from_touch=0,
-             off_after_looks=99, seen=True, ran_on=0):
+             off_after_looks=99, seen=True, ran_on=0, rest_ends=False):
         nav, clock, touched = _DummyNav(), [0.], []
+        # Where she was when a second touch ended a flight that went on by itself
+        ended = []
         monkeypatch.setattr(control.time, 'time', lambda: clock[0])
         nav.nav_flying = nav._flying = nav._mounted = True
         nav.nav_fly_has_stamina = stamina
-        nav.minimap.update = lambda *_a, **_kw: type('Fix', (), {'position': (
-            (flies_on * clock[0], 0.) if len(touched) >= from_touch else (0., 0.)), 'local': seen, 'camera': 3.})()
+
+        def update(*_a, **_kw):
+            # Where she is counts from the last look, as in the tracker
+            nav.minimap.position = (flies_on * (ended[0] if ended else clock[0]), 0.) \
+                if len(touched) >= from_touch else (0., 0.)
+            return type('Fix', (), {'position': nav.minimap.position, 'local': seen, 'camera': 3.})()
+
+        nav.minimap.update = update
         nav.minimap.position = (0., 0.)
 
         def look():
@@ -425,7 +433,8 @@ class TestGettingOff:
         nav._tap_mount_button_quick = tap
         nav.joystick = type('Stick', (), {
             'camera': 0., 'steer': lambda self, *_a, **_kw: None, 'release': lambda self, after=0.: None,
-            'rest': lambda self: None, 'fly_vertical_release': lambda self: None, 'fly_down': fly_down,
+            'rest': lambda self: ended.append(clock[0]) if rest_ends else None,
+            'fly_vertical_release': lambda self: None, 'fly_down': fly_down,
             'fly_down_hold': lambda self, *_a: touched.append('look by look')})()
         nav.fly_land(quick=True, drop_height=30., target_pos=(0., 0.))
         assert not nav._mounted
@@ -447,6 +456,9 @@ class TestGettingOff:
     def test_one_that_flies_on_sinks_look_by_look(self, monkeypatch):
         assert self.land(monkeypatch, flies_on=9., ran_on=1) == ['look by look', 'tap']
         assert self.land(monkeypatch, flies_on=9., from_touch=1) == [2.5, 'look by look', 'tap']
+
+    def test_a_push_to_the_side_ends_a_flight_that_goes_on(self, monkeypatch):
+        assert self.land(monkeypatch, flies_on=9., rest_ends=True) == [2.5, 2.3, 'tap']
 
     def test_a_lost_minimap_is_no_flying_on(self, monkeypatch):
         # Lands with the stick, but the next flight may sink by touches again

@@ -19,6 +19,7 @@ import unicodedata
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
+from module.base.words import word_pattern
 from module.ocr.ocr import Ocr
 from tasks.base.ui import UI
 
@@ -26,8 +27,8 @@ from tasks.base.ui import UI
 INTERACT_AREA = (735, 110, 1010, 620)
 # Texts the HUD shows instead of the one of the interaction
 HUD_TEXTS = {
-    # The random chests of the field (chest/row.webp) and blueprint chests (puzzle_interact_1 / 25)
-    '开启宝箱': ('宝箱', '木制宝箱', '铜质宝箱', '银质宝箱', '金质宝箱', '神圣宝箱'),
+    # The random chests of the field (chest/row.webp) and blueprint chests (puzzle_interact_1 / 9 / 23 - 27)
+    '开启宝箱': ('宝箱', '木制宝箱', '铁质宝箱', '银质宝箱', '金质宝箱', '神圣宝箱', '暗黑宝箱', '打开宝箱'),
 }
 
 
@@ -50,7 +51,7 @@ def hud_patterns(keyword):
     Returns:
         list[str]: re.fullmatch patterns of OCR_MATCH
     """
-    patterns = [re.escape(text) for text in HUD_TEXTS.get(keyword.cn, ())]
+    patterns = [word_pattern(text) for text in HUD_TEXTS.get(keyword.cn, ())]
     if '{0}' in keyword.cn:
         # The name has a letter at least, punctuation alone is none
         pattern = r'.*\w.*'.join(loose(part) for part in keyword.cn.split('{0}'))

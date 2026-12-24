@@ -110,6 +110,10 @@ class TestSaleCN:
         text = OCR_SALE_DIALOG.ocr_dialog(main.device.image)
         assert text.startswith('是否要离开家园') and not sale_dialog_known(text)
         assert sale_dialog_known('是否确认出售选中的货品？')
+        assert sale_dialog_known('選択した商品を売却しますか？')
+        # Raw materials in the cart: not what this sells, cancelled in both languages
+        assert not sale_dialog_known('确定售卖基础素材么，加工后产品会获得更多收益')
+        assert not sale_dialog_known('基本素材を売却しますか？加工後の製品はより高い利益を得られます。')
 
     @image('home/sale_dialog.webp')
     def test_sale_dialog(self, main: Home):

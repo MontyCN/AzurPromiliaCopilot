@@ -75,7 +75,7 @@ def test_settings():
 
 class TestText:
     @pytest.mark.parametrize('text', [
-        DIALOG, '该账号已在其它设备上登录', '重复登录',
+        DIALOG, '该账号已在其它设备上登录', '重复登录', '你被挤掉了',
         '接続が切断されました\n原因：このアカウントは他のデバイスでログイン中です。', '重複ログインが検出されました。'])
     def test_other_device(self, text):
         assert type(server_notice(text)) is OtherDeviceError

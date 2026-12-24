@@ -90,6 +90,9 @@ MAP_TAP_AREA = (160, 110, 1100, 600)
 MAP_TAP_AREA_WIDE = (150, 75, 1170, 645)
 # Where drags start and end, clear of the pinned-marker bands at all four edges
 DRAG_AREA = (150, 145, 1135, 575)
+# The plate of the world level at the top left (启之星泉, 45-270 x 122-163), with half an icon round it: a drag from
+# it does not move the map, a tap opens the page of the world level (12-24 11:30: 弗利斯城·星脉节点 at (266, 155), hung)
+LEVEL_PLATE = (0, 102, 292, 184)
 # The map moves this much of the finger's way
 DRAG_RATIO = 2 / 3
 # Where a drag that did not move the map starts again, from the centre of DRAG_AREA
@@ -117,6 +120,15 @@ ICON_ACTIVATED_WHITE = 180
 ICON_LOCKED_BR = 100
 ICON_LOCKED_B = 175
 ICON_LOCKED_WHITE = 170
+
+
+def on_level_plate(point):
+    """
+    Returns:
+        bool: If a screen point of the big map lies under the plate of the world level
+    """
+    x1, y1, x2, y2 = LEVEL_PLATE
+    return x1 <= point[0] <= x2 and y1 <= point[1] <= y2
 
 
 def is_teleport_title(text, teleport):
@@ -729,8 +741,10 @@ class BigMap(UI):
         # Keep both ends inside the drag area
         cx = float(np.clip(cx, x1 + abs(fx) / 2, x2 - abs(fx) / 2))
         cy = float(np.clip(cy, y1 + abs(fy) / 2, y2 - abs(fy) / 2))
-        self.device.drag((cx - fx / 2, cy - fy / 2), (cx + fx / 2, cy + fy / 2), point_random=(0, 0, 0, 0),
-                         name='BIGMAP_DRAG')
+        x, y = cx - fx / 2, cy - fy / 2
+        if on_level_plate((x, y)):
+            y, fy = LEVEL_PLATE[3] + 1, y + fy - LEVEL_PLATE[3] - 1
+        self.device.drag((x, y), (x + fx, y + fy), point_random=(0, 0, 0, 0), name='BIGMAP_DRAG')
         return fx * DRAG_RATIO, fy * DRAG_RATIO
 
     def _bigmap_drag_counted(self, *args, **kwargs):
@@ -834,7 +848,7 @@ class BigMap(UI):
             point = view.screen(*position)
             logger.attr('BigmapTarget', f'({point[0]:.0f}, {point[1]:.0f})')
             x1, y1, x2, y2 = area
-            if x1 <= point[0] <= x2 and y1 <= point[1] <= y2:
+            if x1 <= point[0] <= x2 and y1 <= point[1] <= y2 and not on_level_plate(point):
                 self.view = view
                 return point
             if moved is not None and np.hypot(point[0] - moved[0], point[1] - moved[1]) < max(
@@ -851,7 +865,7 @@ class BigMap(UI):
                     continue
                 # At the edge of the map the drag does nothing
                 x1, y1, x2, y2 = MAP_TAP_AREA_WIDE
-                if x1 <= point[0] <= x2 and y1 <= point[1] <= y2:
+                if x1 <= point[0] <= x2 and y1 <= point[1] <= y2 and not on_level_plate(point):
                     logger.info('Bigmap at its edge, target near the edge of the screen')
                     self.view = view
                     return point

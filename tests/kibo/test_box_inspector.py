@@ -143,7 +143,8 @@ def test_occupied_release_count_and_status_pills():
         return kibo_slot_release_status(parchment, 0, 0, ocr_fn=lambda a, n: [text])
 
     assert [pill(t) for t in ('特殊', '家园中', '出战中', '420', '')] == ['特殊', '家园中', '出战中', '', '']
-    assert [pill(t) for t in ('農園内', '出撃中', '騎乗中')] == ['家园中', '出战中', '骑乘中']
+    assert [pill(t) for t in ('農園内', '出撃中', '騎乗中', '編成中')] == [
+        '家园中', '出战中', '骑乘中', '编队中']
     # any other word under a slot protects it as well, and so does a pill that is not read
     assert pill('展示中') == UNKNOWN_PILL
     img[cy + 45:cy + 63, cx - 40:cx + 40] = (190, 205, 220)

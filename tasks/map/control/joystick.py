@@ -27,6 +27,10 @@ from tasks.map.control.camera_drag import TURN_SECONDS, CameraDrag
 JOYSTICK_CENTER = (200, 533)
 # Push radius, screen pixels. The character walks below the run radius and runs from it on
 RADIUS_WALK = 40
+# On a mount, in the air as well, a stick pushed out to 60 px or more within 50 degrees of the top for 3 s goes on by
+# itself after it is let go, at full speed (measured 12-24: 12 of 12; after 2.2 s, at 70 degrees, on foot or at 40 px
+# never). A lift, a slide back or a touch in the middle does not end it, a new push of RADIUS_RUN does. A mount goes as
+# fast at 40 px (8.7 and 8.9 m/s), so it is never pushed further
 RADIUS_RUN = 85
 # Contacts: 0 is used by clicks, the joystick, camera/taps and held flight-vertical action have their own
 CONTACT_JOYSTICK = 1
@@ -80,12 +84,14 @@ def walk_pulse(device, heading, duration_ms, *, hop=False):
 
 
 class Joystick:
-    def __init__(self, device):
+    def __init__(self, device, mounted=None):
         """
         Args:
             device (module.device.device.Device):
+            mounted (callable): () -> bool, if she rides or flies on a mount now
         """
         self.device = device
+        self.mounted = mounted or (lambda: False)
         # Pixels per degree of a camera turn, learnt per config and way of control
         way = 'cloud' if getattr(device, 'is_cloud_web', False) else 'touch'
         self.camera_drag = CameraDrag.shared(getattr(device, 'config', None), way)
@@ -119,11 +125,11 @@ class Joystick:
 
         Args:
             bearing (float): World bearing, degrees
-            run (bool): Push to the run radius
+            run (bool): Push to the run radius, on a mount that is the walk radius
             radius (float): Override the push radius, pixels
         """
         if radius is None:
-            radius = RADIUS_RUN if run else RADIUS_WALK
+            radius = RADIUS_RUN if run and not self.mounted() else RADIUS_WALK
         point = angle_to_point(self.screen_angle(bearing), radius)
         # The view follows a walk
         self.camera_drag.moved()
@@ -174,13 +180,15 @@ class Joystick:
 
     def rest(self):
         """
-        Lift the finger, touch the middle of the stick and lift again. After a long straight flight she once flew on for
-        4 s without the stick (12-23 22:24:38), after 2 s of stick never. Why is not known, a lift that got lost or a
-        stick the game holds; a second touch is meant to end either, not seen live yet
+        Lift the finger and end a ride that goes on by itself (RADIUS_RUN) with a short push to the side, where none
+        begins: she stood 6 to 9 m further each time (12-24, 11 of 11)
         """
         self.release()
         builder = self._builder(CONTACT_JOYSTICK)
-        builder.down(*JOYSTICK_CENTER).commit().wait(40).up().commit()
+        builder.down(*JOYSTICK_CENTER).commit().wait(30)
+        for scale in (.5, 1.):
+            builder.move(*angle_to_point(90, RADIUS_RUN * scale)).commit().wait(20)
+        builder.wait(150).up().commit()
         builder.send()
         self.device.stuck_record_clear()
 
