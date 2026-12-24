@@ -38,7 +38,7 @@ def wait_race_result(ui, spec, course):
             return False
         if ui.appear(POPUP_CONFIRM) or ui.appear(GET_REWARD) or (sent is not None and now - sent > 8.):
             return False
-        # PL10053, 09:08: a finish below three stars shows CHALLENGE CLEARED with the same exit button
+        # PL10053, 09:08: a finish shows CHALLENGE CLEARED with the same exit button
         heading = ui.appear(MG_RACE_FAILED) or ui.appear(MG_RACE_CLEARED)
         exit_visible = ui.appear(MG_RACE_RESULT_EXIT)
         if heading or exit_visible:

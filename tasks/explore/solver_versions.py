@@ -8,8 +8,8 @@ that can win a spot it lost before; shared code (approach, start row, squad) rai
 
 # Challenge type -> version, 1 for the types not listed
 # 12-22: the start row is found from wherever the game offers it (14, 16, 23, 24, 26), one herder for all Dulu (26)
-# 12-24: a seed left behind is flown to again, any seed can be taken first (2)
-SOLVER_VERSION = {2: 2, 14: 2, 16: 2, 23: 2, 24: 2, 26: 2}
+# 12-24: a seed left behind is flown to again, any seed can be taken first (2). The flight as measured (2)
+SOLVER_VERSION = {2: 3, 14: 2, 16: 2, 23: 2, 24: 2, 26: 2}
 # Types with a fight: a higher 星识等级 is worth another try
 FIGHT_TYPES = (3, 12, 13, 23, 28, 29)
 

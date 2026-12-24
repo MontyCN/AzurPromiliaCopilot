@@ -5,11 +5,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tasks.explore.minigames import race, race_finish, race_pilot
+from tasks.explore.minigames import race, race_finish
 from tasks.explore.minigames.data import minigame_spec
 from tasks.map.route.record import RouteRecord
 from tasks.map.world.world import DONE, FAILED
-from tests.explore.test_race_pilot import Rider
+from tests.explore.race_sim import Mount
 
 
 class Record(RouteRecord):
@@ -135,7 +135,7 @@ def test_done_entry_or_no_record_has_nothing_pending():
 
 def test_pilot_counts_a_finish_behind_the_level_up_banner(clock, monkeypatch):
     # PL12081: 13/14 read, the last pickup cleared the HUD before the next read, then the banner
-    rider = Rider(clock, 12081)
+    rider = Mount(clock, 12081)
     total = len(rider.course.seeds)
     seen = {'gone': None}
 
@@ -146,26 +146,16 @@ def test_pilot_counts_a_finish_behind_the_level_up_banner(clock, monkeypatch):
 
     rider.ui._mg_is_challenge_hud = hud
     rider.ui.is_in_main = lambda: seen['gone'] is None or rider.frame <= seen['gone'] + 1
-    monkeypatch.setattr(race.OCR_SEEDS, 'ocr_single_line',
-                        lambda _: (min(rider.count, total - 1), total - min(rider.count, total - 1), total))
-    monkeypatch.setattr(race_pilot, 'read_markers', rider.markers)
-    monkeypatch.setattr(race_pilot, 'fly_pulse', rider.pulse)
-    from alasio.base.timer import Timer
-
-    assert race_pilot.Pilot(rider.ui, rider.course, Timer(rider.course.limit).start(), rider).run()
+    rider.score = lambda _: (min(rider.count, total - 1), total - min(rider.count, total - 1), total)
+    assert rider.fly(monkeypatch)[0]
     assert rider.count == total
 
 
 def test_pilot_still_fails_on_a_screen_change_mid_course(clock, monkeypatch):
-    rider = Rider(clock, 12081)
+    rider = Mount(clock, 12081)
     rider.ui.is_in_main = lambda: rider.count < 5
-    monkeypatch.setattr(race.OCR_SEEDS, 'ocr_single_line', rider.score)
-    monkeypatch.setattr(race_pilot, 'read_markers', rider.markers)
-    monkeypatch.setattr(race_pilot, 'fly_pulse', rider.pulse)
-    from alasio.base.timer import Timer
-
-    assert not race_pilot.Pilot(rider.ui, rider.course, Timer(rider.course.limit).start(), rider).run()
-    assert rider.count == 5
+    assert not rider.fly(monkeypatch)[0]
+    assert 5 <= rider.count < len(rider.course.seeds)
 
 
 def _at_sign(ui, spec, monkeypatch):

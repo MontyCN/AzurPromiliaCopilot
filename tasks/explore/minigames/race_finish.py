@@ -3,8 +3,8 @@
 PL12081, 2026-12-15 09:12:24: 13/14 at 42.7 s, then the HUD and clock went on the last pickup. An
 exploration level-up banner and the achievement toast 「星旅·新芽山谷」 covered the world for a few
 seconds while three chests stood 8-9 m away; the run was logged as failed and left them. PL10053,
-09:07:59: the last pickup at 42.8 s, over the 30 s gold time, opened the CHALLENGE CLEARED screen
-with 结算退出 / 重新挑战 instead.
+09:07:59: the last pickup at 42.8 s opened the CHALLENGE CLEARED screen with 结算退出 / 重新挑战 instead. It comes
+with three stars as well (10041, 12-24 17:17).
 """
 import time
 
@@ -45,7 +45,7 @@ def wait_finish(ui, spec):
         if ui.appear(MG_RACE_CLEARED) and ui.appear(MG_RACE_RESULT_EXIT):
             cleared += 1
             if cleared >= 2 and (not clicked.started() or clicked.reached()):
-                logger.info(f'T02 pl={spec.id}: challenge cleared below three stars, leaving the result')
+                logger.info(f'T02 pl={spec.id}: challenge cleared, leaving the result')
                 ui.device.click(MG_RACE_RESULT_EXIT)
                 clicked.reset()
             continue

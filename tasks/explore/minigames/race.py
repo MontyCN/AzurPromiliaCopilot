@@ -135,6 +135,10 @@ class Obstacle:
 OBSTACLES = {10041: (Obstacle((-66., -366.9), (-44., -366.9), 110., ((-55.5, -370.3), (-56., -363.))),)}
 
 
+# The place of a ring is its foot, the seed in it stands this much higher (130 of the 163 rings of 19 courses)
+RING_UP = 1.5
+
+
 @dataclass(frozen=True)
 class Course:
     entrance: tuple
@@ -145,6 +149,8 @@ class Course:
     limit: int
     boosts: frozenset[int] = frozenset()
     obstacles: tuple[Obstacle, ...] = ()
+    # Middle of the rings that speed a flying mount up (x, z, height), most of them round a seed
+    rings: tuple = ()
 
     @classmethod
     def from_spec(cls, spec: MinigameSpec):
@@ -166,7 +172,8 @@ class Course:
         pads = [spec.object_world_pos(o) for o in spec.objects_by_tag('acc')] if kind == 2 else []
         boosts = frozenset(i for i, seed in enumerate(seeds) if any(math.dist(seed, p) <= 2.4 for p in pads))
         return cls(spec.object_world_pos(entrances[0]), spec.object_world_pos(starts[0]),
-                   seeds, kind, gold, limit, boosts, OBSTACLES.get(spec.id, ()))
+                   seeds, kind, gold, limit, boosts, OBSTACLES.get(spec.id, ()),
+                   tuple((x, z, y + RING_UP) for x, z, y in map(spec.object_world_pos, spec.objects_by_tag('acc'))))
 
 
 def crossed(previous, here, target, radius=2.4, *, max_span=12.):
@@ -781,7 +788,7 @@ def _race(ui, course: Course, timer: Timer) -> bool:
                 interval = elapsed - last_time
                 last_time = elapsed
                 if not ui.is_in_main() or ui.appear(POPUP_CONFIRM) or ui.is_field_combat():
-                    # The CHALLENGE CLEARED screen comes on the last pickup below three stars
+                    # The CHALLENGE CLEARED screen comes on the last pickup
                     return index >= len(course.seeds) - 1 and ui.appear(MG_RACE_CLEARED)
                 active = _active(ui)
                 finish_pair = False
