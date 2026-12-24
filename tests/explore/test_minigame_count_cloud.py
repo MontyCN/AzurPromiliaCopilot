@@ -1,7 +1,7 @@
 """T41 must not tap scenery on a dialogue page or on a false numeric score."""
 from dataclasses import replace
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import cv2
 import numpy as np
@@ -586,7 +586,8 @@ def test_t41_pause_requires_both_templates_after_active_challenge(monkeypatch):
     ui = _rail(monkeypatch, ['pause', 'pause', 'running', 'pause', 'pause', 'pause'])
     assert count_cloud._count(ui, minigame_spec(20404), 5, 12, 32) is None
     ui.device.click.assert_not_called()
-    ui.click_interval.assert_called_once_with(count_cloud.MG_CLOUD_RESUME, interval=2.)
+    # From the second look on, a touch the page did not take is repeated after the interval
+    assert ui.click_interval.call_args_list == [call(count_cloud.MG_CLOUD_RESUME, interval=2.)] * 2
 
 
 def _settlement(*, star=True, doorway=True, heading=True):
