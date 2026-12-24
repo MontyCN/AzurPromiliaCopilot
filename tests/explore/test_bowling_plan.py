@@ -303,6 +303,63 @@ def test_a_large_turn_is_asked_for_at_once(monkeypatch):
     ui.joystick.camera_turn.assert_called_once_with(pytest.approx(149.))
 
 
+def _read(monkeypatch, views):
+    """The barrels on screen show these directions one after the other, None where they are not clear."""
+    views = iter(views)
+    monkeypatch.setattr('tasks.explore.minigames.bowling_view.barrel_yaw', lambda image, spec, expected: next(views))
+
+
+def test_the_direction_comes_from_the_barrels_before_and_after_the_turn(monkeypatch):
+    # 20202 12-24 14:25: the minimap said 339.2°, the view showed 336.6°: no turn, 0/10 and out of the area
+    ui = _rear(monkeypatch, [_frame(50)] * 2 + [_frame(90)] * 2, [(0, 3)] * 4)
+    _read(monkeypatch, [336.6, 340.2])
+    assert plan.aim_planned(ui, 339.2, 340., 10, 3, 0, spec='board')[:2] == (0, 340.2)
+    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(3.4))
+
+
+def test_a_small_error_is_turned_past_and_back(monkeypatch):
+    # A drag of 1.2° is no more than a tap
+    ui = _rear(monkeypatch, [_frame(50)] * 2 + [_frame(90)] * 2 + [_frame(52)] * 2, [(0, 3)] * 6)
+    _read(monkeypatch, [338.8, 346.1, 340.1])
+    assert plan.aim_planned(ui, 339., 340., 10, 3, 0, spec='board')[1] == 340.1
+    assert [c.args[0] for c in ui.joystick.camera_turn.call_args_list] == [pytest.approx(7.2), pytest.approx(-6.1)]
+
+
+def test_a_turn_past_the_lane_comes_back_without_a_reading(monkeypatch):
+    ui = _rear(monkeypatch, [_frame(50)] * 2 + [_frame(90)] * 2 + [_frame(52)] * 2, [(0, 3)] * 6)
+    _read(monkeypatch, [338.8, None, None])
+    assert plan.aim_planned(ui, 339., 340., 10, 3, 0, spec='board')[1] == pytest.approx(340.)
+    assert [c.args[0] for c in ui.joystick.camera_turn.call_args_list] == [pytest.approx(7.2), pytest.approx(-6.)]
+
+
+def test_barrels_that_are_not_clear_leave_the_kept_yaw(monkeypatch):
+    ui = _rear(monkeypatch, [_frame(50)] * 2 + [_frame(90)] * 2, [(0, 3)] * 4)
+    _read(monkeypatch, [None, None])
+    assert plan.aim_planned(ui, 10., 30., 10, 3, 0, spec='board')[:2] == (0, 30.)
+    ui.joystick.camera_turn.assert_called_once_with(pytest.approx(20.))
+
+
+def test_the_turns_for_one_roll_are_limited(monkeypatch):
+    frames = [_frame(v) for i in range(6) for v in [50 + 40 * (i % 2)] * 2]
+    ui = _rear(monkeypatch, frames, [(0, 3)] * 12)
+    _read(monkeypatch, [330.] * 6)
+    assert plan.aim_planned(ui, 330., 340., 10, 3, 0, spec='board')[1] == 330.
+    assert ui.joystick.camera_turn.call_count == plan.TURNS
+
+
+def test_a_view_that_came_back_a_little_beside_is_not_waited_for_until_the_end(monkeypatch):
+    # 14:25:12: 16.9 from the view of the last roll by _difference, .8° beside it. The barrels tell it at once
+    reference = plan._scene(_frame(80))
+    ui = _rear(monkeypatch, [_frame(100)] * 2 + [_frame(30)] * 2, [(3, 2)] * 4)
+    _read(monkeypatch, [335.8, 270.1])
+    assert plan.aim_planned(ui, 336.5, 270., 10, 2, 3, reference, 'board')[:2] == (3, 270.1)
+    # Without them after a while
+    monkeypatch.setattr(plan, 'BACK_AFTER', 0.)
+    ui = _rear(monkeypatch, [_frame(100)] * 3 + [_frame(30)] * 2, [(3, 2)] * 5)
+    _read(monkeypatch, [None] * 5)
+    assert plan.aim_planned(ui, 336.5, 270., 10, 2, 3, reference, 'board')[:2] == (3, 270.)
+
+
 def test_planned_turns_roll_three_times_along_the_plan(monkeypatch):
     spec = minigame_spec(20203)
     lanes = [(205., 3, 3., 14.), (218., 3, 3., 14.)]
@@ -311,7 +368,7 @@ def test_planned_turns_roll_three_times_along_the_plan(monkeypatch):
     aims = iter([(0, lanes[0][0], 'a'), (3, lanes[1][0], 'b'), (5, lanes[0][0], 'c')])
     seen = []
 
-    def aim(ui, yaw, lane, total, remaining, floor, reference):
+    def aim(ui, yaw, lane, total, remaining, floor, reference, spec):
         seen.append((round(yaw, 2), round(lane, 2), remaining, floor, reference))
         return next(aims)
 

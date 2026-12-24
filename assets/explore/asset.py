@@ -87,6 +87,32 @@ MG_BOWLING_ROLL = Asset(
         ),
     )
 )
+# Upper half of a barrel by day from the launch, 15.2 m from the camera (bowling_view.py scales it)
+MG_BOWLING_TOP_DAY = Asset(
+    path=_path_, name='MG_BOWLING_TOP_DAY',
+    search=(40, 230, 1240, 520),
+    match=Template.match_template_luma,
+    similarity=0.42,
+    template=lambda: (
+        Template(
+            area=(627, 324, 674, 351), color=(148, 140, 107)
+            # source='~bowling_top_day_masked.webp'
+        ),
+    )
+)
+# The same barrel by night
+MG_BOWLING_TOP_NIGHT = Asset(
+    path=_path_, name='MG_BOWLING_TOP_NIGHT',
+    search=(40, 230, 1240, 520),
+    match=Template.match_template_luma,
+    similarity=0.42,
+    template=lambda: (
+        Template(
+            area=(611, 324, 658, 351), color=(67, 86, 95)
+            # source='~bowling_top_night_masked.webp'
+        ),
+    )
+)
 # 挑战目标 top-left HUD header during an active open-world challenge
 MG_CHALLENGE_CHECK = Asset(
     path=_path_, name='MG_CHALLENGE_CHECK',

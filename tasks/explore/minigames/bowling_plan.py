@@ -88,7 +88,7 @@ TRAVEL = 24.
 SMALLEST_TURN = 1.8
 # Lanes are searched at this step, degrees
 STEP = .25
-# Expected aiming error of a roll, degrees: the minimap cone and the rear-view drag
+# Expected aiming error of a roll, degrees: the direction read from the barrels and the rear-view drag
 AIM_ERROR = 1.5
 
 
@@ -179,6 +179,19 @@ def spec_rails(spec, origin=None):
     return rails
 
 
+def _middle(best, good, reach=20):
+    """
+    The middle of the run of good bearings round the best one. 20202 12-24 14:25: the first lane had 1.5° to spare
+    beside the front fence and 2° on the other side, the roll 3° beside it met the fence end and left the challenge.
+    """
+    low = high = best
+    while best - low < reach and good(low - 1):
+        low -= 1
+    while high - best < reach and good(high + 1):
+        high += 1
+    return (low + high) // 2
+
+
 def plan_lanes(origin, barrels, rails, shots=3):
     """
     Greedy straight rolls, each at the bearing with the most standing barrels expected under the aiming error.
@@ -199,10 +212,12 @@ def plan_lanes(origin, barrels, rails, shots=3):
         expected = [sum(scores[(i + k) % count] for k in range(-reach, reach + 1)) / (2 * reach + 1)
                     for i in range(count)]
         best = max(range(count), key=lambda i: (expected[i], scores[i]))
-        angle = angles[best]
-        hits = standing.intersection(_ray(origin, angle, barrels, rails))
+        hits = standing.intersection(_ray(origin, angles[best], barrels, rails))
         if not hits:
             break
+        best = _middle(best, lambda i: hits.issubset(_ray(origin, angles[i % count], barrels, rails))) % count
+        angle = angles[best]
+        hits = standing.intersection(_ray(origin, angle, barrels, rails))
         standing -= hits
         far = max(_along(origin, angle, barrels[i])[0] for i in hits)
         lanes.append((angle, len(hits), round(expected[best], 2), far))
@@ -382,23 +397,44 @@ def _difference(a, b):
 SAME_VIEW = 12.
 # Mean difference of consecutive frames of a still view (1.6-4.4 on 20095), the follow camera moves 8-33
 STILL_VIEW = 6.
+# Seconds of still views without a clear reading of the barrels until the view counts as the one of the previous roll.
+# 20202 12-24 14:25:12: the view that came back was .8° beside it, 16.9 by _difference, and was waited for to the end
+BACK_AFTER = 8.
+# Degrees off the lane a roll may start with where the barrels show the direction, and turns until it starts anyway
+AIMED = .8
+TURNS = 4
+# A turn below SMALLEST_TURN is no drag: turn this far past the lane, the next turn comes back onto it
+PAST = 6.
 
 
-def aim_planned(ui, yaw, lane, total, remaining, floor, reference=None):
+def _next_turn(delta, measured):
+    """Degrees to turn for a view that is delta beside the lane, None if it can roll."""
+    if abs(delta) < (AIMED if measured else SMALLEST_TURN):
+        return None
+    return delta if abs(delta) >= SMALLEST_TURN else delta + math.copysign(PAST, delta)
+
+
+def aim_planned(ui, yaw, lane, total, remaining, floor, reference=None, spec=None):
     """
     Turn the rear view from the yaw it came back to onto the next planned lane.
+
+    The barrels on screen tell the direction (bowling_view), before and after each turn. Where they do not, the yaw kept
+    since the transformation counts and one turn is made from it.
 
     Args:
         yaw (float): The yaw of the view now, or of the previous roll
         lane (float): Bearing to roll along
         reference: Scene of the view the previous roll left from: the view must come back to it first
+        spec: The board, None to go by the yaw alone
 
     Returns:
         tuple[int, float, object] | None: (knocked, the yaw aimed, its scene), None if the view never came back
     """
     from tasks.explore.minigames.bowling import _rear_view, read_rolls
+    from tasks.explore.minigames.bowling_view import barrel_yaw
 
-    turned = False
+    turns = 0
+    unread = Timer(BACK_AFTER)
     previous = None
     for _ in ui.loop(skip_first=False, timeout=(25., 2)):
         if ui.appear(POPUP_CONFIRM) or ui.is_in_main():
@@ -419,19 +455,26 @@ def aim_planned(ui, yaw, lane, total, remaining, floor, reference=None):
         previous = state, scene
         if not still:
             continue
-        if turned:
-            return state[0], lane, scene
-        if reference is not None and _difference(scene, reference) >= SAME_VIEW:
-            continue
+        seen = None if spec is None else barrel_yaw(image, spec, yaw)
+        if seen is not None:
+            yaw = seen
+        elif not turns and reference is not None and _difference(scene, reference) >= SAME_VIEW:
+            if spec is None or not unread.started():
+                unread.start()
+                continue
+            if not unread.reached():
+                continue
+            logger.info(f'T19: no clear barrels for {BACK_AFTER:.0f}s, the view counts as the one of the last roll')
         delta = angle_diff(lane, yaw)
-        if abs(delta) < SMALLEST_TURN:
-            # Below the smallest drag
+        turn = _next_turn(delta, seen is not None)
+        if turn is None or turns >= TURNS:
             return state[0], yaw, scene
-        logger.info(f'T19: view {yaw:.1f}°, lane {lane:.1f}°, turning {delta:+.1f}°')
-        if ui.joystick.camera_turn(delta) is False:
+        logger.info(f'T19: view {yaw:.1f}°, lane {lane:.1f}°, turning {turn:+.1f}°')
+        if ui.joystick.camera_turn(turn) is False:
             return state[0], yaw, scene
         ui._mg_settle(.65)
-        turned = True
+        yaw = (yaw + turn) % 360.
+        turns += 1
         previous = None
     logger.warning(f'T19: the rear view did not settle for the roll along {lane:.1f}°')
     return None
