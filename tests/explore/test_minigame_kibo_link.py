@@ -194,6 +194,44 @@ def test_t35_no_second_tap_on_stale_or_wrong_selection():
         assert ui.device.click.call_count == 1
 
 
+def test_t35_a_card_that_took_no_touch_is_touched_again(clock):
+    # A look takes .12 s: the touch came while the last pair was still leaving the board
+    image, args = _deal()
+    board = read_board(image, *args)
+    pair = solve_lianliankan_pair(board.grid)
+    green = _select(image, board, pair[0])
+    frames = [image, image, *[image] * 11, green, *[green] * 11, _clear(image, board, pair), None]
+    ui = _runner(frames)
+    loop = ui.loop
+
+    def quick(**kw):
+        for _ in loop(**kw):
+            yield
+            clock.tick(.12)
+    ui.loop = quick
+    assert play_board(ui, minigame_spec(20275), T35_BOARD_ROI) == FAILED
+    r1, r2 = (f'T35_{r}_{c}' for r, c in pair)
+    assert [str(c.args[0].name) for c in ui.device.click.call_args_list][:4] == [r1, r1, r2, r2]
+
+
+def test_t35_the_exit_is_touched_again_while_the_result_stays(clock):
+    from tasks.explore.minigames import kibo_link
+
+    ui = _runner([object()] * 24)
+    ui.is_in_main = lambda: False
+    ui.appear = lambda button, *a, **k: button in (kibo_link.MG_LINK_RESULT_HEADER, kibo_link.MG_LINK_RESULT_EXIT,
+                                                   kibo_link.MG_LINK_RESULT_THREE)
+    loop = ui.loop
+
+    def quick(**kw):
+        for _ in loop(**kw):
+            yield
+            clock.tick(.12)
+    ui.loop = quick
+    assert kibo_link._result(ui, minigame_spec(20275), 10., 80) == FAILED
+    assert ui.device.click.call_count == 2
+
+
 def test_t35_small_blue_icon_survives_green_background_but_an_unrelated_patch_does_not():
     image, args = _deal()
     board = read_board(image, *args)

@@ -16,6 +16,7 @@ from module.base.button import ClickButton, get_button
 from module.base.lang import game_lang
 from module.device.control import TouchBuilder
 from module.ocr.ocr import Ocr
+from tasks.explore.minigames.look_time import EXIT_AGAIN, older_by
 from tasks.map.world.world import FAILED
 
 
@@ -275,6 +276,7 @@ def _finish_stack(ui, spec, total):
 
     previous = None
     exited = False
+    again = Timer(EXIT_AGAIN)
     gold = False
     score_seen = 0
     for _ in ui.loop(skip_first=False, timeout=20.):
@@ -295,6 +297,9 @@ def _finish_stack(ui, spec, total):
             remember_stack(ui, spec, score_seen, opened=opened)
             return result
         if exited:
+            if again.reached() and (door := _result_exit(ui.device.image)):
+                ui.device.click(door)
+                again.reset()
             continue
         door = _result_exit(ui.device.image)
         if door is None:
@@ -308,6 +313,7 @@ def _finish_stack(ui, spec, total):
             score_seen = score
             ui.device.click(door)
             exited = True
+            again.reset()
         previous = score
     return FAILED
 
@@ -465,13 +471,15 @@ def play_totem(ui, spec):
                 ready = False
                 frame_start = time.monotonic()
                 continue
-            sample = (now - interval / 2, *point)
+            # All leads were measured on a picture PICTURE_AGE old: count from when this one would have been that old
+            due = now + older_by(ui.device)
+            sample = (due - interval / 2, *point)
             # PL10220: daytime samples put the acquisition delay near .75 of
             # an interval. Both left-to-right throws landed right of the base,
             # so allow an extra .13s of carry from that side.
             before = previous
             if track is not None:
-                delay = track.observe(point, now, interval)
+                delay = track.observe(point, due, interval)
                 if delay is None:
                     continue
                 logger.info(f'T16 pl={spec.id}: approach from {track.pending[0]}, '
@@ -495,10 +503,12 @@ def play_totem(ui, spec):
                 if not running(ui) or image is not ui.device.image:
                     return FAILED
                 delay += lead.offset
-                delay -= time.monotonic() - now
+                delay += due - time.monotonic()
                 if delay < .04:
                     track.missed()
                     continue
+            else:
+                delay = max(0., delay + due - now)
             logger.info(f'T16 pl={spec.id}: carrier {point}, interval={interval:.3f}s delay={delay:.3f}s')
             press = TouchBuilder(ui.device)
             if delay:

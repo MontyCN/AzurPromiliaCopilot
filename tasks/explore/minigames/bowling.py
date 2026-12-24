@@ -20,6 +20,7 @@ from module.base.words import variants
 from module.ocr.ocr import DigitCounter, Ocr
 from tasks.explore.minigames.bowling_opening import SWEEP
 from tasks.explore.minigames.data import best_bowling_angles
+from tasks.explore.minigames.look_time import EXIT_AGAIN
 from tasks.map.resource.resource import angle_diff, bearing
 from tasks.map.world.world import FAILED, SKIP
 
@@ -429,6 +430,7 @@ def _leave_bowling(ui, spec=None):
 
         return leave_20009(ui, spec)
     opened = confirmed = False
+    again = Timer(EXIT_AGAIN)
     seen = 0
     for _ in ui.loop(skip_first=False, timeout=(12., 2)):
         if ui.is_in_main():
@@ -436,6 +438,9 @@ def _leave_bowling(ui, spec=None):
         if ui.appear(POPUP_CONFIRM):
             return False
         if confirmed:
+            if again.reached() and ui.appear(MG_BOWLING_LEAVE_CHECK) and _leave_dialog(ui.device.image):
+                ui.device.click(MG_BOWLING_LEAVE)
+                again.reset()
             continue
         if not opened:
             # A stale prompt, a replay without controls or another challenge
@@ -447,9 +452,13 @@ def _leave_bowling(ui, spec=None):
                 ui.device.click(MG_EXIT)
                 seen = 0
                 opened = True
+                again.reset()
             continue
         if not (ui.appear(MG_BOWLING_LEAVE_CHECK) and ui.appear(MG_BOWLING_LEAVE) and ui.appear(POPUP_CANCEL)):
             seen = 0
+            if again.reached() and ui.appear(MG_BOWLING_ROLL) and ui.appear(MG_EXIT):
+                ui.device.click(MG_EXIT)
+                again.reset()
             continue
         seen += 1
         if seen >= 2:
@@ -458,6 +467,7 @@ def _leave_bowling(ui, spec=None):
                 return False
             ui.device.click(MG_BOWLING_LEAVE)
             confirmed = True
+            again.reset()
     return False
 
 

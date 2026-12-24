@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from tasks.explore.minigames import bowling, bowling_plan as plan
+from tasks.explore.minigames import bowling, bowling_plan as plan, look_time
 from tasks.explore.minigames.data import minigame_spec
 from tasks.map.control.waypoint import GotoController
 from tasks.map.resource.resource import angle_diff
@@ -176,7 +176,7 @@ def test_the_roll_is_released_at_the_same_charge_at_every_look_time(clock, monke
 @pytest.mark.parametrize('look', [.1, .3, .65, .8])
 def test_with_the_time_of_the_picture_the_charge_itself_is_the_same(clock, monkeypatch, look):
     gauge = Gauge(clock, monkeypatch, look)
-    monkeypatch.setattr(plan.time, 'time', lambda: clock.now)
+    monkeypatch.setattr(look_time.time, 'time', lambda: clock.now)
     type(gauge.ui.device).frame_time = property(lambda device: clock.now - look)
     try:
         plan.charged_roll(gauge.ui)
@@ -194,7 +194,7 @@ def test_a_board_with_a_weak_roll_keeps_it(clock, monkeypatch, look):
 
 
 def test_the_age_of_the_picture_counts_where_it_is_known(clock, monkeypatch):
-    monkeypatch.setattr(plan.time, 'time', lambda: 100.)
+    monkeypatch.setattr(look_time.time, 'time', lambda: 100.)
     old, new = SimpleNamespace(frame_time=99.4), SimpleNamespace(frame_time=99.9)
     assert plan._release_in(new, .3, .45) - plan._release_in(old, .3, .45) == pytest.approx(.5)
     assert plan._release_in(SimpleNamespace(frame_time=99.8), .3, .45) == pytest.approx(

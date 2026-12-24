@@ -1,6 +1,6 @@
 """A race can remain active on the world HUD while the next destination is already known."""
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import numpy as np
 import pytest
@@ -65,7 +65,10 @@ def test_unfinished_race_waits_for_a_verified_failure_screen(monkeypatch, bad):
     }.get(bad, ['lost'] * 3 + ['world'] * 3)
     ui, spec, course = _session(monkeypatch, ['race'] * 8 + ['gap'] * 2 + result)
     assert race_result.wait_race_result(ui, spec, course) is (bad is None)
-    if bad in (None, 'stays', 'timeout', 'short'):
+    if bad in ('stays', 'timeout'):
+        # The page took no touch while it came in: once more after two seconds
+        assert ui.device.click.call_args_list == [call(MG_RACE_RESULT_EXIT)] * (2 if bad == 'stays' else 4)
+    elif bad in (None, 'short'):
         ui.device.click.assert_called_once_with(MG_RACE_RESULT_EXIT)
     else:
         ui.device.click.assert_not_called()
@@ -104,6 +107,20 @@ def test_blank_first_frame_and_natural_end(monkeypatch):
     assert race_result.wait_race_result(ui, spec, course) is True
     ui.device.click.assert_not_called()
     assert ui.elapsed == 2.5
+
+
+def test_three_quick_looks_at_the_world_do_not_end_a_race(monkeypatch):
+    # A look takes .12 s: three of them are over before a covered clock shows again
+    ui, spec, course = _session(monkeypatch, ['race'] * 2 + ['world'] * 3 + ['race'] * 2, 'race')
+    step = iter([0., .1, .2, .32, .44, .56, .68])
+    loop = ui.loop.side_effect
+
+    def quick(**kw):
+        for _ in loop(**kw):
+            ui.elapsed = next(step)
+            yield
+    ui.loop.side_effect = quick
+    assert race_result.wait_race_result(ui, spec, course) is False
 
 
 def test_unconfirmed_race_prevents_egg_sweep_and_world_handoff(tmp_path, monkeypatch):

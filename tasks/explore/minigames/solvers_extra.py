@@ -25,6 +25,7 @@ from alasio.logger import logger
 from assets.base.popup.asset import GET_REWARD, POPUP_CONFIRM
 from module.ocr.ocr import Ocr
 from tasks.explore.minigames.data import MinigameObject, MinigameSpec, load_minigames
+from tasks.explore.minigames.look_time import EXIT_AGAIN
 from tasks.map.world.world import FAILED, SKIP
 
 # Interior of the board frame, excluding the clock and the reset control. Card centres are measured.
@@ -495,6 +496,7 @@ class ExtraMinigameSolversMixin:
 
         previous = None
         completion = None
+        again = Timer(EXIT_AGAIN)
         for _ in self.loop(skip_first=False, timeout=18.0):
             if self.is_in_main():
                 # Claim unlocked lower tiers, but do not let an iron chest picked
@@ -507,6 +509,9 @@ class ExtraMinigameSolversMixin:
             if self.appear_then_click(GET_REWARD):
                 continue
             if completion is not None:
+                if again.reached() and self.appear(MG_MUSIC_RESULT_END):
+                    self.device.click(MG_MUSIC_RESULT_END)
+                    again.reset()
                 continue
             # PL20213 at dusk: translucent score labels match at 0.835–0.842
             # even on a settled frame. Keep the opaque exit button at full confidence.
@@ -518,6 +523,7 @@ class ExtraMinigameSolversMixin:
                     logger.info(f'T18 pl={spec.id}: completion {value:.2f}%')
                     self.device.click(MG_MUSIC_RESULT_END)
                     completion = value
+                    again.reset()
                 previous = value
             else:
                 previous = None

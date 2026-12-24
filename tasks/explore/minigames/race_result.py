@@ -8,6 +8,11 @@ from alasio.logger import logger
 from assets.base.popup.asset import GET_REWARD, POPUP_CONFIRM
 from assets.explore.race_result.asset import MG_RACE_CLEARED, MG_RACE_FAILED, MG_RACE_RESULT_EXIT
 from module.base.lang import game_lang
+from tasks.explore.minigames.look_time import EXIT_AGAIN
+
+
+# Seconds the world has to show without a sign of the race
+CLEAR_TIME = 1.
 
 
 def _remaining(text, limit):
@@ -32,6 +37,7 @@ def wait_race_result(ui, spec, course):
     clear_views = set()
     last_view = None
     sent = None
+    clicked = clear_since = 0.
     for _ in ui.loop(skip_first=False, timeout=Timer(limit + 15., count=3)):
         now = time.monotonic()
         if getattr(ui.device.image, 'shape', None) != (720, 1280, 3):
@@ -44,14 +50,16 @@ def wait_race_result(ui, spec, course):
         if heading or exit_visible:
             clear_views.clear()
             previous = None
-            if not (heading and exit_visible) or sent is not None or ui.is_in_main() or _active(ui):
+            if (not (heading and exit_visible) or (sent is not None and now - clicked < EXIT_AGAIN) or ui.is_in_main()
+                    or _active(ui)):
                 last_view = None
                 continue
             view = ui.device.image[160:540:4, 320:960:4].tobytes()
             if last_view is not None and last_view != view:
                 logger.info(f'T02 pl={spec.id}: verified race failure, leaving the result')
                 ui.device.click(MG_RACE_RESULT_EXIT)
-                sent = now
+                clicked = now
+                sent = now if sent is None else sent
             last_view = view
             continue
         last_view = None
@@ -77,7 +85,9 @@ def wait_race_result(ui, spec, course):
         if active:
             clear_views.clear()
             continue
+        if not clear_views:
+            clear_since = now
         clear_views.add(ui.device.image[160:540:4, 320:960:4].tobytes())
-        if len(clear_views) >= 3:
+        if len(clear_views) >= 3 and now - clear_since >= CLEAR_TIME:
             return True
     return False

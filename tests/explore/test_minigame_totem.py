@@ -124,6 +124,25 @@ def test_stack_never_places_again_before_count_has_advanced(monkeypatch):
     ui.device.screenshot_interval_set.assert_called_with()
 
 
+@pytest.mark.parametrize('age,wait', [(None, 170), (.2, 170), (.05, 320), (.3, 70), (.6, 0)])
+def test_the_throw_waits_for_the_age_the_leads_were_measured_with(monkeypatch, age, wait):
+    # A picture is .1 s old now, the leads come from pictures about .2 s old: without this it throws .1 s early
+    from tasks.explore.minigames import look_time, totem
+
+    ui = MagicMock()
+    ui.is_in_main.return_value = False
+    ui.appear.side_effect = lambda a: a in (totem.MG_TOTEM_CHECK, totem.MG_TOTEM_PLACE)
+    ui.loop.side_effect = lambda **kw: range(11)
+    ui.device.frame_time = None if age is None else 100. - age
+    monkeypatch.setattr(look_time.time, 'time', lambda: 100.)
+    monkeypatch.setattr(totem, 'stack_count', lambda *args: 0)
+    monkeypatch.setattr(totem, 'carrier', lambda image: (500, 167))
+    monkeypatch.setattr(totem, 'crossing_delay', lambda *args: .17)
+    assert totem.play_totem(ui, minigame_spec(10220)) == FAILED
+    commands = ui.device.touch_send.call_args.kwargs['builder'].commands
+    assert commands[0] == (f'w {wait}\n' if wait else 'd 0 1039 531 100\n')
+
+
 def test_stack_pause_only_ends_after_both_verified_controls():
     from tasks.explore.minigames import totem
 

@@ -20,7 +20,6 @@ Seen on the first planned rolls (wave cl, 12-15 07:18-07:22):
   pen and rolled off to the left.
 """
 import math
-import time
 
 import numpy as np
 from alasio.base.timer import Timer
@@ -29,6 +28,7 @@ from alasio.logger import logger
 from assets.base.popup.asset import POPUP_CONFIRM
 from assets.explore.asset import MG_BOWLING_ROLL
 from module.device.control import TouchBuilder
+from tasks.explore.minigames.look_time import older_by
 from tasks.map.control.joystick import CONTACT_ACTION
 from tasks.map.control.waypoint import GotoController
 from tasks.map.resource.resource import angle_diff
@@ -311,8 +311,6 @@ GAUGE_RATE = .47
 # The reading at the release of the rounds played to their end, above the charge asked: CHARGE .45 was released at 0.58
 # (all ten rolls of 12-21), the first look at or over it
 OVER_CHARGE = .13
-# Seconds from the picture to the release in those rounds, for a device that knows the time of its picture
-PICTURE_AGE = .2
 
 
 def _release_in(device, fill, charge):
@@ -320,11 +318,7 @@ def _release_in(device, fill, charge):
     Returns:
         float: Seconds from now until the gauge is where the release belongs, below 0 when it is past it
     """
-    left = (charge + OVER_CHARGE - fill) / GAUGE_RATE
-    taken = getattr(device, 'frame_time', None)
-    if isinstance(taken, float):
-        left += PICTURE_AGE - max(0., time.time() - taken)
-    return left
+    return (charge + OVER_CHARGE - fill) / GAUGE_RATE + older_by(device)
 
 
 def charged_roll(ui, timeout=6., charge=None):

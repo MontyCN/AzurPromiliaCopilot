@@ -40,6 +40,7 @@ from tasks.explore.minigames.cage_route import _floor
 from tasks.explore.minigames.camps import _close_plate
 from tasks.explore.minigames.cloud_readings import StableDigits
 from tasks.kibo.plate import kibo_plates
+from tasks.explore.minigames.look_time import EXIT_AGAIN
 from tasks.explore.minigames.mole_sight import question_left, screen_angle, visible_moles
 from tasks.explore.minigames.mole_stance import (
     REACH, STOP_MAX, STOP_SHORT, run_and_strike, run_pulse, stance_for, stance_key, strike_tap)
@@ -294,11 +295,15 @@ def _after_complete(ui, spec, stars):
     from tasks.explore.minigames.rewards import collect_result
 
     frames = Timer(1., count=1)
+    again = Timer(EXIT_AGAIN).start()
     for _ in ui.loop(skip_first=False, timeout=10.):
         if ui.appear(POPUP_CONFIRM):
             return FAILED
         if not ui.is_in_main() or ui._mg_is_challenge_hud():
             frames.clear()
+            if again.reached() and (page := _complete_exit(ui.device.image)):
+                ui.device.click(ClickButton(page[0], name='T24_RESULT_EXIT'))
+                again.reset()
         elif frames.start().reached():
             return collect_result(ui, spec, gold=stars == 3)
     return FAILED
@@ -369,6 +374,7 @@ def _wait_result(ui, spec):
     next_sample = 0.
     clock = previous = None
     exited = getattr(ui, '_mole_exit_sent', None) == spec.id
+    again = Timer(EXIT_AGAIN).start()
     sent_at = None
     stars = 0
     for _ in ui.loop(skip_first=False, timeout=8. if exited else limit + 14.):
@@ -388,7 +394,7 @@ def _wait_result(ui, spec):
                 # The chests of the earned tiers stand by the sign
                 ui._mg_claim_all_rewards(spec, require_chest=True)
             return True
-        if not exited:
+        if not exited or again.reached():
             page = _complete_exit(ui.device.image)
             button = page[0] if page else _failure_exit(ui.device.image)
             if button and previous == button:
@@ -398,7 +404,8 @@ def _wait_result(ui, spec):
                 ui._mole_exit_sent = spec.id
                 ui.device.click(ClickButton(button, name='T24_RESULT_EXIT'))
                 exited = True
-                sent_at = time.monotonic()
+                again.reset()
+                sent_at = sent_at or time.monotonic()
             previous = button
     return False
 
