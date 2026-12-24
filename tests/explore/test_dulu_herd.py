@@ -194,6 +194,15 @@ def test_a_dulu_without_its_marker_is_never_pushed(monkeypatch, driver):
     assert any(push for push, _ in pushed)
 
 
+def test_a_ride_on_the_way_does_not_slow_the_herder_down(monkeypatch, driver):
+    # On a mount the stick is pushed 40 px, on foot that is a walk
+    game = Game(minigame_spec(12040), 0, monkeypatch, driver=again(driver))
+    game.nav_riding = game.nav_flying = True
+    monkeypatch.setattr(game, 'appear', lambda button, **kwargs: game.now > 5.)
+    game.play()
+    assert not game.nav_riding and not game.nav_flying
+
+
 def test_a_dialog_ends_the_round_with_the_stick_up(monkeypatch, driver):
     game = Game(minigame_spec(12040), 0, monkeypatch, driver=again(driver))
     monkeypatch.setattr(game, 'appear', lambda button, **kwargs: game.now > 20.)

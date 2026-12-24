@@ -467,6 +467,8 @@ class HerdRound:
             bool: If every Dulu went into the pen
         """
         ui = self.ui
+        # She is on foot in the round. A ride still remembered from the way would push the stick to a walk only
+        ui.nav_riding = ui.nav_flying = False
         try:
             for _ in ui.loop(skip_first=False, timeout=self.clock):
                 if hasattr(ui.device, 'stuck_record_clear'):
