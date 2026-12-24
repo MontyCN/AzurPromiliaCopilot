@@ -470,11 +470,17 @@ class Pilot:
     VIEW_INTERVAL = 1.2
     # Largest push off the view the mount follows
     BANK = 110.
-    # Circling within ORBIT metres for ORBIT_TIME seconds: fly out to LEAVE metres, LEAVE_TIME at most
-    ORBIT = 14.
-    ORBIT_TIME = 8.
+    # Round the seed by ORBIT_TURN degrees within ORBIT metres of it: stop, turn the view onto it and go straight. In
+    # the rounds of 12-18 to 12-24 going past a seed and back to it was 150-236 degrees, a real circle went on to 1217
+    ORBIT = 20.
+    ORBIT_TURN = 270.
     # Slower than this is not going round the seed, m/s
     ORBIT_SPEED = 2.5
+    # Seconds to stop in, at least and at most, and until the view has turned
+    HALT_MIN = .5
+    HALT_TIME = 2.
+    HALT_VIEW = 1.1
+    # Round the same seed again: fly out to LEAVE metres, LEAVE_TIME seconds at most
     LEAVE = 22.
     LEAVE_TIME = 4.
     # Off the line to the seed by more than TURN_SLOW degrees within TURN_NEAR metres: turn slowly
@@ -501,6 +507,14 @@ class Pilot:
     # How far past the seed's height a vertical escape goes, metres; ESCAPE_CLIMB for the climb over an
     # obstacle the grid does not know (a tree, a rock)
     ESCAPE_CLIMB = 15.
+    # That climb starts with pulling back until BACK_FREE metres away, ESCAPE_BACK seconds at most, then to the side for
+    # ESCAPE_SIDE: pressed against a trunk or under its branches she rose 1.7 m in 3.5 s, 2 m further back 20 m in 3 s
+    # (10041, 12-24 14:20:44 and 14:21:14). A mount turns round slowly, about 1 s without going anywhere
+    ESCAPE_BACK = 1.6
+    ESCAPE_SIDE = .8
+    BACK_FREE = 2.5
+    # Metres from the seed where it goes down again
+    OVER_NEAR = 3.
     # How far past the seed's height a vertical escape goes, metres
     ESCAPE_HEIGHT = 5.
     # Longest release to slow down inside the turning circle, seconds, and only from this speed, m/s
@@ -520,6 +534,9 @@ class Pilot:
         self.ui, self.course, self.timer, self.stick = ui, course, timer, stick
         self.seeds = course.seeds
         self.index = index
+        # Until when an escape pulls back from the obstacle, and climbs over one since the last seed
+        self.back = 0.
+        self.overs = 0
         if height is None:
             height = course.seeds[index - 1][2] if index else course.start[2]
         self.altitude = Altitude(height)
@@ -551,8 +568,10 @@ class Pilot:
         self.view = None
         # (index, gap, direction, when its effect shows) of the last hover probe
         self.probe = None
-        # Since when inside ORBIT of the seed, and since when flying out of it
+        # (bearing from the seed, degrees gone round it), the stop out of a circle and the seed it was at, and since
+        # when flying out of it
         self.circling = None
+        self.halt = self.halted = None
         self.leaving = None
         # Lower counter readings in a row, and their value
         self.lower, self.lowered = 0, None
@@ -582,7 +601,7 @@ class Pilot:
                 logger.warning(f'T02: counter reads {score}/{self.total} under {self.index}, taking it')
                 self.index, self.lower, self.lowered = score, 0, None
                 self.detour, self.escape, self.escapes = [], None, []
-                self.circling = self.leaving = None
+                self.circling = self.leaving = self.halt = None
             return False
         self.lower, self.lowered = 0, None
         if score is None or score <= self.index or score > self.total:
@@ -606,8 +625,9 @@ class Pilot:
         self.stalls = 0
         self.escapes = []
         self.escape = None
+        self.overs = 0
         self.detour = []
-        self.circling = self.leaving = None
+        self.circling = self.leaving = self.halt = self.halted = None
         return True
 
     def _counter_due(self, planar):
@@ -731,33 +751,71 @@ class Pilot:
                 self.detour = [back]
                 self.trail = []
 
-    def _leave_orbit(self, planar, now, speed=None):
+    def _leave_orbit(self, here, seed, now, speed=None):
         """
-        PL12061 12:51:01-12:52:13: round orb 1 at 6-12 m for 70 s, every view turn onto it followed
-        by the mount's own circle, the orb on the left again a second later. Inside ORBIT metres for
-        ORBIT_TIME seconds, fly straight out to LEAVE metres, then come in from there along the view.
+        PL12061 12:51:01-12:52:13: round orb 1 at 6-12 m for 70 s. 10041 12-24 14:21:27-51: three times round seed 10.
+        A stick pushed far out for 3 s keeps the mount going when it is let go (joystick.RADIUS_RUN), so no brake and
+        no small push of the pilot did anything, she followed the view round. The push is short enough now; a circle
+        that comes about all the same ends after ORBIT_TURN degrees with a stop, the second one round the same seed by
+        flying out to LEAVE metres.
 
         Returns:
-            bool: If leaving now
+            bool: If flying out now
         """
+        planar = math.dist(here, seed[:2])
         if self.leaving is not None:
             if planar < self.LEAVE and now - self.leaving < self.LEAVE_TIME:
                 return True
             self.leaving = self.circling = None
             return False
-        if planar > self.ORBIT or planar < 4. or self.detour or (speed is not None and speed < self.ORBIT_SPEED):
+        if (planar > self.ORBIT or planar < 2.5 or self.detour or self.escape is not None or self.halt is not None
+                or (speed is not None and speed < self.ORBIT_SPEED)):
             # Out of it, over the seed fixing the height, or not going round it at all: PL10053
             # 21:38:07-13 stood against a rock 9 m from orb 3, planned the way round, and this flew it
             # out instead. Pressed against something is a stall, the escape and its way round take it.
             self.circling = None
             return False
-        if self.circling is None:
-            self.circling = now
-        if now - self.circling > self.ORBIT_TIME:
-            logger.info(f'T02: circling seed {self.index + 1} for {now - self.circling:.0f}s, flying out')
+        side = bearing(seed, here)
+        last, turned = self.circling or (side, 0.)
+        turned += angle_diff(side, last)
+        self.circling = side, turned
+        if abs(turned) < self.ORBIT_TURN:
+            return False
+        self.circling = None
+        if self.halted == self.index:
+            logger.info(f'T02: round seed {self.index + 1} again, flying out')
             self.leaving = now
             return True
+        logger.info(f'T02: round seed {self.index + 1} by {abs(turned):.0f} degrees, stopping')
+        self.halt, self.halted = (now, None), self.index
+        self.stick.rest()
         return False
+
+    def _halting(self, here, seed, camera, now):
+        """
+        Out of a circle: stand, turn the view onto the seed, then go on.
+
+        Returns:
+            str | None: What it does on this look, None if it goes on
+        """
+        if self.halt is None:
+            return None
+        since, turned = self.halt
+        self.stick.release()
+        self.stall = None
+        if turned is None:
+            if now - since < self.HALT_MIN or (
+                    math.hypot(*self.velocity) > self.ORBIT_SPEED and now - since < self.HALT_TIME):
+                return 'stop'
+            self.view = None
+            if not self._turn_view(here, seed, camera, now):
+                self.halt = None
+                return None
+            self.halt = since, now
+        elif now - turned >= self.HALT_VIEW:
+            self.halt = None
+            return None
+        return 'face'
 
     def _marker_camera(self, here, seed, marker, camera):
         """
@@ -1100,16 +1158,15 @@ class Pilot:
         self.stall = None
         self.stick.release()
         if not self.escapes:
-            # A cycle: press again and a step aside (about 5 s), then straight up well over the obstacle,
-            # the seed's side vertically, decided before the first move changes the estimate, the other
-            # side and aside, and the walk grid's way round last. PL10117 12-20 12:24-27: 150 s against
-            # a tree or rock 35 m before orb 4 that the grid does not have; the mount flies, height
-            # clears it. PL12061 21:31:16: 12 m under orb 4, the other vertical side dove 8 m more.
+            # In 700 stalls of the rounds from 12-16 to 12-24 the climb freed her 169 times of 206, the grid's way round
+            # 22 of 24, pressing again 38 of 283, a step aside 8 of 189 and down 1 of 23. So up well over the obstacle
+            # first (PL10117 12-20 12:24-27: 150 s against a tree or rock 35 m before orb 4 that the grid does not
+            # have), then the grid's way, press again, aside, and the seed's side vertically, decided before the first
+            # move changes the estimate. A stick held from the countdown (PL20134) is pressed again first.
             towards = 1 if rise >= 0 else -1
-            self.escapes = [(0, 0.), (0, 70.), (1, 0., self.ESCAPE_CLIMB), (towards, 0.), (-towards, 0.),
-                            (0, -70.), 'detour']
-            if abs(rise) >= self.NEAR_GAP:
-                self.escapes.remove((-towards, 0.))
+            self.escapes = [(1, 0., self.ESCAPE_CLIMB), 'detour', (0, 0.), (0, 70.), (towards, 0.), (0, -70.)]
+            if len(self.trail) < 3:
+                self.escapes.insert(0, (0, 0.))
             if not self.ui.is_flying():
                 # On the ground: no climbing, the grid's way round once pressing again failed
                 self.escapes = [(0, 0.), 'detour', (0, 70.), (0, -70.)]
@@ -1122,6 +1179,12 @@ class Pilot:
                 self.escape = None
                 return
             step = self.escapes.pop(0)
+        self._begin(step, here, seed, now)
+        logger.info(f'T02: no planar motion towards seed {self.index + 1} at {here}, '
+                    f'press again, vertical {step[0]}, aside {step[1]:.0f}')
+
+    def _begin(self, step, here, seed, now):
+        """Start a step of an escape: (vertical input, steering offset, metres past the higher or lower of the two)"""
         vertical, offset = step[:2]
         size = step[2] if len(step) > 2 else self.ESCAPE_HEIGHT
         if not self.ui.is_flying():
@@ -1135,14 +1198,41 @@ class Pilot:
         else:
             target = None
         duration = max(3., size / self.altitude.climb + 1.) if vertical else 1.2
+        self.back = 0.
+        if vertical > 0 and size == self.ESCAPE_CLIMB:
+            self.back = now + self.ESCAPE_BACK
+            duration += self.ESCAPE_BACK + self.ESCAPE_SIDE
+            self.overs += 1
         self.escape = (now + duration, vertical, offset, here, target) if vertical or offset else None
-        logger.info(f'T02: no planar motion towards seed {self.index + 1} at {here}, '
-                    f'press again, vertical {vertical}, aside {offset:.0f}')
+
+    def _climb_back(self, here, seed, now):
+        """
+        The climb over an obstacle: back from it first, then straight up without the stick.
+
+        Returns:
+            bool: If the stick is taken care of on this look
+        """
+        if not self.back or self.escape is None or now >= self.escape[0]:
+            self.back = 0.
+            return False
+        self.stall = None
+        away = math.dist(here, seed[:2]) - math.dist(self.escape[3], seed[:2])
+        if now >= self.back + self.ESCAPE_SIDE or away >= self.BACK_FREE:
+            self.stick.release()
+            return True
+        aim = (bearing(here, seed) + 180.) % 360
+        if now < self.back:
+            self.stick.steer(aim)
+        else:
+            # Not coming back against the view: round to the side
+            self._steer(aim)
+        return True
 
     def _escape_rise(self, here, seed, rise, now):
         """
-        Vertical input while getting free: the escape's own, then hold the new height until 6 m
-        closer to the seed than where it stalled, past the obstacle, or 6 m from the seed.
+        Vertical input while getting free: the escape's own, then hold the new height until 6 m closer to the seed than
+        where it stalled, past the obstacle, or OVER_NEAR from the seed. The second time all the way: the obstacle
+        reaches further than that.
         """
         if self.escape is None:
             return rise
@@ -1159,7 +1249,8 @@ class Pilot:
             until = now
             self.escape = (now, vertical, self.escape[2], origin, target)
         planar = math.dist(here, seed[:2])
-        if vertical and now < until + 5. and planar > min(6., math.dist(origin, seed[:2]) - 6.):
+        near = self.LEVEL + .4 if self.overs > 1 else min(self.OVER_NEAR, math.dist(origin, seed[:2]) - 6.)
+        if vertical and now < until + 5. and planar > near:
             return 0.
         self.escape = None
         return rise
@@ -1236,6 +1327,10 @@ class Pilot:
                 logger.info(f'T02: HUD {self.index}/{total} in {now:.1f}s, height {self.altitude.height:.1f}m')
                 if self.index >= total:
                     return True
+                if self.index + 1 in self.course.climbs and self.previous is not None and ui.is_flying():
+                    logger.info(f'T02: something stands before seed {self.index + 1}, climbing over it')
+                    self.stick.release()
+                    self._begin((1, 0., self.ESCAPE_CLIMB), self.previous[1], self.seeds[self.index], now)
             camera = self.camera.update(fix.camera, now) if valid else None
             if not valid or camera is None:
                 self._release()
@@ -1275,14 +1370,19 @@ class Pilot:
             rise = seed[2] - self.altitude.height
             steer = self._escape_rise(here, seed, rise, now)
             escaping = self.escape is not None and now < self.escape[0] and bool(self.escape[1])
-            if not escaping and self._probe(seed, planar, marker, now, here, camera):
+            crossing = self.escape is not None and bool(self.escape[1])
+            if not crossing and self._probe(seed, planar, marker, now, here, camera):
                 mode = 'probe'
             elif FOLLOW and self.course.kind == 1 and ui.is_flying():
                 mode = self._follow(here, seed, camera, steer, now)
-            elif self._leave_orbit(planar, now, math.hypot(*self.velocity)):
+            elif self._climb_back(here, seed, now):
+                mode = 'back' if now < self.back else 'over'
+            elif self._leave_orbit(here, seed, now, math.hypot(*self.velocity)):
                 # Straight on along the view, out of the circle
                 self._steer(self.stick.camera, run=True)
                 mode = 'leave'
+            elif (halting := self._halting(here, seed, camera, now)) is not None:
+                mode = halting
             else:
                 turned = self._turn_view(here, seed, camera, now)
                 mode = self._steer_planar(here, seed, rise, now) + ('+view' if turned else '')

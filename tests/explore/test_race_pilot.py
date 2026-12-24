@@ -14,6 +14,7 @@ from alasio.base.timer import Timer
 from tasks.explore.minigames import race, race_pilot
 from tasks.explore.minigames.data import minigame_spec
 from tasks.explore.minigames.race_pilot import Altitude, Marker, Pilot, vertical_gap
+from tasks.map.resource.resource import angle_diff, bearing
 
 ALL_COURSES = [10053, 12081, 10048, 10077, 10039, 10041, 10107, 10117, 12061, 20017, 20018, 20039, 20040,
                20041, 20117, 20042, 20116, 20118, 20134]
@@ -24,7 +25,8 @@ class Rider:
 
     def __init__(self, clock, pl, *, climb=4.5, dive=4.5, run=11., walk=4., turn=110., lag=.15,
                  frames=(.4,), pickup=1.6, seed=0, miss_first=False, eye=0., pitch=7.5, noise=.3,
-                 misread=0., held=False, wall=None, flip=None, glide=0., wide=None, cone=0., swing=0., lasting=0.):
+                 misread=0., held=False, wall=None, flip=None, glide=0., wide=None, cone=0., swing=0., lasting=0.,
+                 roof=0., push=40, lock=False):
         self.clock = clock
         self.course = race.Course.from_spec(minigame_spec(pl))
         self.climb, self.dive, self.run_speed, self.walk_speed = climb, dive, run, walk
@@ -44,6 +46,13 @@ class Rider:
         self.flip = flip
         # PL10041: a tree canopy, (x, z, radius, top), that stops planar motion under its top
         self.wall = wall
+        # Within this many metres of the wall something over the rider stops the climb (10041 12-24 14:20:44)
+        self.roof = roof
+        # The push of the stick at full speed, and a mount that goes on by itself after 3 s of a push of 60 px or more
+        # within 50 degrees of the top, until a new push that far (joystick.RADIUS_RUN)
+        self.push, self.lock = push, lock
+        self.pushed, self.far, self.locked = 0., False, False
+        self.rests = 0
         # A drag takes this many seconds to turn the view (CameraDrag, 12-23: about 1.1)
         self.swing, self.turning = swing, 0.
         # A misread lasts this many seconds, the background it comes from does not change between two quick looks
@@ -79,6 +88,9 @@ class Rider:
             return
         self.held = False
         speed = self.run_speed if run else self.walk_speed
+        far = (self.push if radius is None and run else radius or 40) >= 60
+        if far:
+            self.locked = False
         if radius is not None:
             speed = self.walk_speed * radius / 40.
         # The stick is pushed at a screen angle from the joystick's camera; the game turns it with its own.
@@ -86,11 +98,18 @@ class Rider:
         screen = (angle - self.camera + 180.) % 360 - 180.
         if abs(screen) > 120.:
             return
+        self.pushed = self.pushed if far and abs(screen) <= 50. else 0.
+        self.far = far and abs(screen) <= 50.
         self.command = ((angle - self.camera + self.view - 3.) % 360, speed)
         self.point = angle
 
+    def rest(self):
+        self.release()
+        self.locked = False
+        self.rests += 1
+
     def release(self):
-        self.command = None
+        self.command, self.far, self.pushed = None, False, 0.
         if not self.held:
             self.point = None
         self.held = False
@@ -130,6 +149,12 @@ class Rider:
             if self.turning:
                 part = math.copysign(min(abs(self.turning), 126. / self.swing * dt), self.turning)
                 self.view, self.turning = (self.view + part) % 360, self.turning - part
+            if self.lock and self.far:
+                self.pushed += dt
+                self.locked = self.locked or self.pushed >= 3.
+            if self.locked and not self.far:
+                # On along the view, whatever the stick does
+                command = self.view, self.run_speed
             vx, vz = self.velocity
             speed = math.hypot(vx, vz)
             if command is None:
@@ -151,6 +176,9 @@ class Rider:
                 self.velocity = [0., 0.]
             else:
                 self.pos[0], self.pos[1] = x, z
+            if (lift > 0 and self.roof and math.dist(self.pos[:2], self.wall[:2]) < self.wall[2] + self.roof
+                    and self.pos[2] < self.wall[3]):
+                lift = 0
             self.pos[2] += (self.climb if lift > 0 else -self.dive if lift < 0 else 0.) * dt
             if self.count >= len(seeds):
                 continue
@@ -474,19 +502,66 @@ def test_marker_readings_learn_a_fast_climb():
     assert altitude.height > start + 9. and altitude.climb > 5.
 
 
-def test_pilot_flies_out_of_a_circle_round_the_seed(clock):
-    # PL12061 12:51:01-12:52:13 and PL20116 12:47-12:49: round the seed at 6-12 m for minutes
-    rider = Rider(clock, 12061)
-    pilot = Pilot(rider.ui, rider.course, Timer(80.).start(), rider)
-    assert not any(pilot._leave_orbit(9., t) for t in (0., 3., 6.))
-    # Over the seed fixing the height is not circling
-    assert not pilot._leave_orbit(2., 7.)
-    assert not any(pilot._leave_orbit(9., t) for t in (8., 12., 16.))
-    assert pilot._leave_orbit(10., 17.)
-    assert pilot._leave_orbit(15., 18.)
-    # Out at LEAVE metres, or after LEAVE_TIME, it comes back in
-    assert not pilot._leave_orbit(23., 19.)
-    assert pilot.circling is None and pilot.leaving is None
+# 10041 12-24 14:21:28-44: the places of the rider going round seed 10 at (-87.48, -308.48), and the seconds
+ROUND_SEED_10 = (
+    (0., -79.93, -306.04), (.5, -86.69, -300.5), (.7, -92.32, -299.74), (1.3, -95.9, -300.48),
+    (1.6, -104.05, -303.04), (1.9, -105.44, -305.99), (2.1, -104.08, -310.22), (2.6, -102.03, -312.95),
+    (2.9, -97.19, -317.76), (3.1, -93.67, -318.59), (3.3, -90.8, -318.54), (3.9, -87.33, -318.42),
+    (4.2, -79.78, -315.91), (4.5, -76.88, -313.63), (4.7, -74.97, -309.65), (5.4, -74.28, -306.09),
+    (5.6, -74.29, -297.19), (5.9, -76.9, -294.85), (6.1, -80.61, -294.21), (6.6, -83.37, -294.18),
+    (6.9, -90.16, -294.82), (7.1, -92.35, -296.92), (7.3, -93.65, -298.25), (7.7, -94.43, -299.8),
+    (8.3, -95.7, -303.13), (8.6, -97.17, -308.75), (8.8, -96.47, -311.48), (9.1, -95.16, -313.21),
+    (9.7, -93.13, -315.13), (10., -88.87, -317.96), (10.3, -85.46, -317.89),
+)
+
+
+def test_a_circle_round_a_seed_is_stopped_after_one_round(clock):
+    # It went on for 17 s then, until a rule of 8 s inside 14 m flew out
+    rider = Rider(clock, 10041)
+    pilot = Pilot(rider.ui, rider.course, Timer(120.).start(), rider)
+    pilot.index = 9
+    seed = rider.course.seeds[9]
+    began = None
+    for t, x, z in ROUND_SEED_10:
+        assert not pilot._leave_orbit((x, z), seed, t, speed=9.)
+        if pilot.halt is not None:
+            began = t
+            break
+    assert began is not None and began <= 5.
+    pilot.velocity = (9., 0.)
+    assert pilot._halting((x, z), seed, 0., began + .6) == 'stop'
+    # She stands: the view onto the seed, then on
+    pilot.velocity = (.5, 0.)
+    assert pilot._halting((x, z), seed, 0., began + .9) == 'face'
+    assert pilot._halting((x, z), seed, 0., began + 1.5) == 'face'
+    assert pilot._halting((x, z), seed, 0., began + 2.1) is None and pilot.halt is None
+    # Round the same seed once more: out to LEAVE metres, then in again
+    out = [pilot._leave_orbit((x, z), seed, 10. + t, speed=9.) for t, x, z in ROUND_SEED_10[:17]]
+    assert out[-1] and pilot.halt is None
+    assert not pilot._leave_orbit((-87., -284.), seed, 16., speed=9.)
+    assert pilot.leaving is None
+
+
+def test_past_a_seed_and_back_to_it_is_no_circle(clock):
+    rider = Rider(clock, 10041)
+    pilot = Pilot(rider.ui, rider.course, Timer(120.).start(), rider)
+    seed = (0., 0., 100.)
+    # In from the south, past it, round to the left and back: 200 degrees
+    way = [(3., -12.), (3., -4.), (4., 4.), (2., 10.), (-3., 12.), (-7., 9.), (-6., 4.), (-3., 1.)]
+    assert not any(pilot._leave_orbit(here, seed, .4 * i, speed=8.) for i, here in enumerate(way))
+    assert pilot.halt is None
+
+
+def test_a_push_the_game_keeps_is_what_made_the_circles(fly):
+    # 85 px for 3 s and the mount goes on by itself, neither a brake nor a small push does anything. A mount is pushed
+    # 40 px only (joystick.RADIUS_RUN)
+    dynamics = dict(frames=(.25, .3, .28), lag=.15, run=8.5, walk=8.5, climb=6.5, dive=6.5, swing=1.1, lock=True)
+    far, near = ([fly(pl, push=push, seed=30 + i, **dynamics) for pl in (10041, 12061) for i in range(4)]
+                 for push in (85, 40))
+    assert sum(rider.rests for rider, _, _ in far) >= 4
+    assert all(result and not rider.rests for rider, result, _ in near)
+    # The stop ends them: the rounds are won all the same
+    assert all(result for _, result, _ in far)
 
 
 def test_pilot_slows_before_a_seed_only_where_the_course_turns_hard(clock):
@@ -506,18 +581,21 @@ def test_pilot_takes_a_stall_by_the_seed_for_no_circle(clock):
     # PL10053 21:38:07-13: against a rock 9 m from orb 3 with a way round planned, not circling it
     rider = Rider(clock, 10053)
     pilot = Pilot(rider.ui, rider.course, Timer(50.).start(), rider)
-    assert not any(pilot._leave_orbit(9., t, speed=.3) for t in range(0, 20, 2))
+    seed = (0., 0., 100.)
+    ring = [(9. * math.sin(a), 9. * math.cos(a)) for a in range(20)]
+    assert not any(pilot._leave_orbit(here, seed, t, speed=.3) for t, here in enumerate(ring))
     pilot.detour = [(218.0, -435.0)]
-    assert not any(pilot._leave_orbit(9., t, speed=8.) for t in range(20, 40, 2))
+    assert not any(pilot._leave_orbit(here, seed, t, speed=8.) for t, here in enumerate(ring))
+    assert pilot.halt is None
     pilot.detour = []
-    assert not any(pilot._leave_orbit(9., t, speed=8.) for t in (40., 44., 48.))
-    assert pilot._leave_orbit(9., 49., speed=8.)
+    assert not any(pilot._leave_orbit(here, seed, t, speed=8.) for t, here in enumerate(ring[:5]))
+    assert pilot.halt is None
+    assert not pilot._leave_orbit(ring[5], seed, 5., speed=8.) and pilot.halt is not None
 
 
 def test_pilot_climbs_over_an_obstacle_before_the_grid_way_round(clock):
-    # PL10117 12-20 12:24-27: 150 s against a tree or rock the walk grid does not have. Press again and
-    # step aside (about 5 s), then straight up 15 m over the higher of rider and seed; the grid's way
-    # round comes last.
+    # PL10117 12-20 12:24-27: 150 s against a tree or rock the walk grid does not have. In 700 stalls the climb freed
+    # 82 %, the grid's way round 92 %, pressing again 13 %, a step aside 4 %
     from tasks.map.route.walk import load_walk
 
     rider = Rider(clock, 10053)
@@ -525,19 +603,47 @@ def test_pilot_climbs_over_an_obstacle_before_the_grid_way_round(clock):
     rider.ui.minimap.plane = 100000
     pilot = Pilot(rider.ui, rider.course, Timer(50.).start(), rider)
     pilot.index = 2
+    pilot.trail = [(219. - 2. * i, -441.) for i in range(4, 0, -1)]
     seed = rider.course.seeds[2]
     here = (219.15, -441.86)
     pilot._escape(here, seed, 0., 10.)
-    assert pilot.escape is None and not pilot.detour
-    pilot._escape(here, seed, 0., 13.)
-    assert pilot.escape[1:3] == (0, 70.)
-    pilot._escape(here, seed, 0., 16.)
     assert pilot.escape[1] == 1 and pilot.escape[4] == pytest.approx(max(pilot.altitude.height, seed[2]) + 15.)
-    assert not pilot.detour
-    # The way round after the vertical and side steps
-    for t in range(4):
-        pilot._escape(here, seed, 0., 20. + 3 * t)
-    assert pilot.detour
+    # Back from it first, then up without the stick
+    assert pilot._climb_back(here, seed, 10.3)
+    assert abs(angle_diff(rider.point, bearing(here, seed))) == pytest.approx(180.)
+    assert pilot._climb_back(here, seed, 12.) and rider.point is not None
+    # Free of it, or not to be moved: up without the stick
+    assert pilot._climb_back((here[0] - 3., here[1]), seed, 12.) and rider.point is None
+    assert pilot._climb_back(here, seed, 12.5) and rider.point is None
+    pilot._escape(here, seed, 0., 18.)
+    assert pilot.escape is None and pilot.detour
+    # A stick held from the countdown on does nothing: pressed again first
+    pilot = Pilot(rider.ui, rider.course, Timer(50.).start(), rider)
+    pilot._escape(here, seed, 0., 3.)
+    assert pilot.escape is None and not pilot.detour
+
+
+@pytest.mark.parametrize('known', [True, False])
+def test_10041_goes_over_the_trunk_before_seed_7(fly, known, monkeypatch):
+    # 12-24 14:20:33: 49 s for the 12 m from seed 6 to 7. Up is free 2 m back from the trunk only
+    if not known:
+        monkeypatch.setattr(race, 'CLIMB_BEFORE', {})
+    course = race.Course.from_spec(minigame_spec(10041))
+    assert course.climbs == (frozenset((7,)) if known else frozenset())
+    times = []
+    original = Pilot._count
+
+    def count(self, score, now):
+        booked = original(self, score, now)
+        if booked:
+            times.append((self.index, now))
+        return booked
+
+    monkeypatch.setattr(Pilot, '_count', count)
+    rider, result, _ = fly(10041, wall=(-57., -364.6, 2.8, 113.), roof=1.8, frames=(.25, .3, .28), lag=.15, run=8.5,
+                           walk=8.5, climb=7., dive=7., swing=1.1)
+    assert result
+    assert dict(times)[7] - dict(times)[6] < (13. if known else 15.)
 
 
 def test_pilot_counter_rejects_a_far_jump_and_takes_a_steady_lower_count(clock):

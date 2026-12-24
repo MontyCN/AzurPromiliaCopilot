@@ -104,6 +104,12 @@ def _verify_short_start(image):
     return None
 
 
+# Seeds, counted from 1, with something right before them that the walk grid does not have: a flyer climbs over it from
+# the seed before on. 10041 seed 7: a fallen trunk over the water. A walker goes under it, the rider hanging from a
+# mount does not: four rounds of 12-18 to 12-24 stood at it at (-52 to -59, -368) for 16-49 s
+CLIMB_BEFORE = {10041: frozenset((7,))}
+
+
 @dataclass(frozen=True)
 class Course:
     entrance: tuple
@@ -113,6 +119,7 @@ class Course:
     gold: int
     limit: int
     boosts: frozenset[int] = frozenset()
+    climbs: frozenset[int] = frozenset()
 
     @classmethod
     def from_spec(cls, spec: MinigameSpec):
@@ -134,7 +141,7 @@ class Course:
         pads = [spec.object_world_pos(o) for o in spec.objects_by_tag('acc')] if kind == 2 else []
         boosts = frozenset(i for i, seed in enumerate(seeds) if any(math.dist(seed, p) <= 2.4 for p in pads))
         return cls(spec.object_world_pos(entrances[0]), spec.object_world_pos(starts[0]),
-                   seeds, kind, gold, limit, boosts)
+                   seeds, kind, gold, limit, boosts, CLIMB_BEFORE.get(spec.id, frozenset()))
 
 
 def crossed(previous, here, target, radius=2.4, *, max_span=12.):
