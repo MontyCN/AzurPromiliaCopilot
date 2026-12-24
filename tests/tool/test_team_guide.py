@@ -43,6 +43,28 @@ def test_buff_sizes_come_from_the_numbers_of_the_text():
     assert big[0].stat == 'overload' and big[0].size == 1.5
 
 
+def test_a_buff_that_stacks_counts_its_layers_over_a_fight():
+    def size(text, stat, cooldown=24.0):
+        return next(e.size for e in parse_effects(text, cooldown=cooldown) if e.stat == stat)
+
+    # one layer with each 奇波特技: 6 layers of 1.7 % are not there at the start, 10.2 % would be 0.68
+    dust = '施放奇波特技后，自身与搭档的攻击力提高1.7%，至多可叠加6层，持续30秒。'
+    assert 0.4 < size(dust, 'atk') < 0.68
+    # a skill that comes sooner stacks sooner, one that comes after the buff ran out never does
+    assert size(dust, 'atk', cooldown=12.0) > size(dust, 'atk')
+    assert size(dust, 'atk', cooldown=40.0) == 0.4
+    # the limit given for all layers together, no duration
+    splash = '自身施放奇波特技后，友方全体造成的水属性伤害提高2.9%，至多提高29%。'
+    assert 0.6 < size(splash, 'dmg') < 1.0
+    # the ordinary skills come much more often
+    crystal = '自身每次施放奇波技能，使友方全体超限强度提高1.3%，持续30秒，最多叠加10层'
+    assert 0.6 < size(crystal, 'overload') < 0.87
+    # what does not stack is the number of the text
+    assert size('使风属性搭档的超限强度提高12%，持续30秒', 'overload') == 0.8
+    # 24 % is the limit already, not one layer of it
+    assert size('自身每秒提高0.6%攻击力与防御力，至多提高24%，离场时清除此增幅。', 'atk') == 1.5
+
+
 def test_a_direct_damage_dealer_wants_crit_and_its_element_not_overload():
     squad = make_squad(DARK)
     assert squad.main.name == '源千代' and not squad.main.overload

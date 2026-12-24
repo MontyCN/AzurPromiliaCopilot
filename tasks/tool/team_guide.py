@@ -60,6 +60,15 @@ EVOLUTION_WEIGHT = 0.7
 USUAL_SIZE = {'atk': 15.0, 'dmg': 15.0, 'vuln': 10.0, 'crit': 10.0, 'critdmg': 20.0, 'overload': 15.0}
 # A buff lasting this many seconds or less (after each 奇波特技) counts 0.7
 SHORT_BUFF = 8.0
+# A buff that stacks counts its average number of layers over a fight of this many seconds. A squad is chosen for the
+# fights that are hard: the easy ones are over in about a minute whoever carries what, a boss takes three and more
+FIGHT_SECONDS = 180.0
+# Seconds between two layers, by what the text says adds one: 奇波特技 has the cooldown of the kibo's signature (this
+# one when it has none), its two ordinary skills (奇波技能, cooldowns of 3 to 17 s) come about every 5 s together, and
+# a hit, a mark or a second about every second
+SIGNATURE_COOLDOWN = 24.0
+SKILL_GAP = 5.0
+HIT_GAP = 1.0
 # The level rule of swap_allowed: a kibo at most this many levels below may still replace a kibo when its fit is
 # this much higher; a kibo at or below this level, or below this share of its character's level, is replaced freely
 SWAP_SLACK = 5
@@ -129,30 +138,68 @@ def _clause_scope(clause: str, last: str) -> Tuple[str, int]:
     return last, element
 
 
-def _magnitude(stat: str, clause: str, keyword: str) -> float:
+# The limit of a buff that stacks: 至多可叠加6层 / 最多叠加10层 / 最多累计6层, or 至多提高29% for all layers together
+LAYERS_RE = re.compile(r'[至最]多可?(?:叠加|累计)(\d+)层')
+TOTAL_RE = re.compile(r'[至最]多提高(\d+(?:\.\d+)?)%')
+
+
+def _layers(clause: str, percent: float, cooldown: float) -> float:
     """
-    How big a buff is against a usual one: the first percentage after its keyword in the clause, 1.0 when the text
-    gives none; a buff of a few seconds (after each 奇波特技) counts less than one that lasts.
+    Average layers of a stacking buff over a fight, 1.0 for a buff that does not stack.
+
+    Each cast adds one layer and renews the others: 磷粉 lasts 30 s, stacks to 6 and comes with a skill of 24 s
+    cooldown, with layers that run out one by one it never had more than 2.
+
+    Args:
+        clause:
+        percent: what one layer gives
+        cooldown: seconds between two 奇波特技 of the kibo
+    """
+    layers, total = LAYERS_RE.search(clause), TOTAL_RE.search(clause)
+    if layers:
+        limit = float(layers.group(1))
+    elif total and percent:
+        limit = float(total.group(1)) / percent
+    else:
+        return 1.0
+    gap = cooldown if '奇波特技' in clause else SKILL_GAP if '奇波技能' in clause else HIT_GAP
+    lasting = re.search(r'持续(\d+(?:\.\d+)?)秒', clause)
+    if lasting and float(lasting.group(1)) < gap:
+        # gone before the next one comes
+        return 1.0
+    # layer n is there from the n-th cast to the end
+    count = max(int(round(limit)), 1)
+    return max(sum(max(1 - n * gap / FIGHT_SECONDS, 0.0) for n in range(count)), 1.0)
+
+
+def _magnitude(stat: str, clause: str, keyword: str, cooldown: float = SIGNATURE_COOLDOWN) -> float:
+    """
+    How big a buff is against a usual one: the first percentage after its keyword in the clause (times its layers when
+    it stacks), 1.0 when the text gives none; a buff of a few seconds (after each 奇波特技) counts less than one that
+    lasts.
     """
     size = 1.0
     at = clause.find(keyword) if keyword else -1
     if at >= 0 and stat in USUAL_SIZE:
         number = re.search(r'(\d+(?:\.\d+)?)%', clause[at:])
         if number:
-            size = min(max(float(number.group(1)) / USUAL_SIZE[stat], 0.4), 1.5)
+            percent = float(number.group(1))
+            percent *= _layers(clause, percent, cooldown)
+            size = min(max(percent / USUAL_SIZE[stat], 0.4), 1.5)
     lasting = re.search(r'持续(\d+(?:\.\d+)?)秒', clause)
     if lasting and float(lasting.group(1)) <= SHORT_BUFF:
         size *= 0.7
     return round(size, 2)
 
 
-def parse_effects(text: str, values: Sequence[str] = ()) -> List[Effect]:
+def parse_effects(text: str, values: Sequence[str] = (), cooldown: float = SIGNATURE_COOLDOWN) -> List[Effect]:
     """
     Effects of one skill text: the buffs, debuffs, sustain and marks it gives and to whom.
 
     Args:
         text: the description
         values: the values of its {0}, {1} ... (SkillLevel.value of the highest level)
+        cooldown: seconds between two 奇波特技 of the kibo, for the buffs that stack with each one
 
     >>> [e.stat for e in parse_effects('提高暗属性友方攻击力。「黑暗星云」：使持有者受到的暗属性伤害提高。')]
     ['atk', 'vuln']
@@ -171,7 +218,7 @@ def parse_effects(text: str, values: Sequence[str] = ()) -> List[Effect]:
         def add(stat, sc=None, element=None, keyword='', mark=''):
             sc = scope if sc is None else sc
             element = gate if element is None else element
-            out.append(Effect(stat, sc, element, mark, _magnitude(stat, clause, keyword)))
+            out.append(Effect(stat, sc, element, mark, _magnitude(stat, clause, keyword, cooldown)))
 
         for mark in re.findall(r'获得\d+枚\{([a-z]+)\}', clause):
             add('mark', 'team' if scope in ('self', 'enemy') else scope, 0, mark=mark)
@@ -248,8 +295,10 @@ def kibo_profile(name: str) -> Optional[KiboProfile]:
         if special is None or not s.rarity:
             continue
         p = KiboProfile(name=name, species=s.id, element=tuple(s.element), rarity=int(s.rarity), stage=_stage(s))
+        cooldowns = [k.cool_down for k in map(CombatSkill.instances.get, special.signature) if k and k.cool_down]
+        cooldown = min(cooldowns) / 1000 if cooldowns else SIGNATURE_COOLDOWN
         for ident in tuple(special.signature) + tuple(getattr(special, 'traits', ()) or ()):
-            for effect in parse_effects(*_skill_text(ident)):
+            for effect in parse_effects(*_skill_text(ident), cooldown=cooldown):
                 # the same buff told twice (the signature and the trait that explains it) is one buff, the bigger
                 same = next((i for i, e in enumerate(p.effects) if e.key == effect.key), None)
                 if same is None:
