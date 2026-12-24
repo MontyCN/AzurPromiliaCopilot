@@ -5,7 +5,7 @@ import numpy as np
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
-from assets.base.page.asset import LOADING_KIBO, LOADING_SKY, MENU_BACK, MENU_CLOSE
+from assets.base.page.asset import LOADING_HOUSE, LOADING_KIBO, LOADING_SKY, MENU_BACK, MENU_CLOSE
 from assets.base.popup.asset import POPUP_CANCEL, POPUP_CLOSE, POPUP_CONFIRM
 from assets.kibo.card.asset import CARD_BIG
 from assets.kibo.catch.asset import GET_PET_CHECK, STARLINK_CHECK
@@ -20,7 +20,7 @@ from tasks.base.guide import GuideHandler
 RESCUE_WAIT = 6
 # Seconds between two steps
 RESCUE_INTERVAL = 2
-# BACK is the last step: a loading screen nobody knows (is_loading() has two) shows nothing else to press either
+# BACK is the last step: a loading screen nobody knows (is_loading() has three) shows nothing else to press either
 RESCUE_BACK_WAIT = 15
 RESCUE_BACK_LIMIT = 3
 RESCUE_BACK_INTERVAL = 4
@@ -161,7 +161,7 @@ class RescueHandler(GuideHandler):
         Returns:
             bool: On a loading screen of a page: it ends by itself, 25-45 s on a slow device
         """
-        return self.appear(LOADING_SKY) or self.appear(LOADING_KIBO)
+        return self.appear(LOADING_SKY) or self.appear(LOADING_KIBO) or self.appear(LOADING_HOUSE)
 
     def is_catching(self):
         """

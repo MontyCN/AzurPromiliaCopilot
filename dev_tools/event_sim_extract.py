@@ -325,6 +325,13 @@ class Sim:
             'starts': ints(r['staringId']), 'order': r['order'] or 0, 'last': r['latesttime'] or 0,
             'days': r['duration'] or 0} for r in self.rows('shop')}
 
+    def slots(self):
+        """
+        Returns:
+            list[int]: Most articles in each tab of the shop, the hunt vouchers have a page of their own
+        """
+        return [r['maxcount'] for r in sorted(self.rows('shoptype'), key=lambda r: r['id']) if r['type'] == 1]
+
     def kinds(self):
         return {r['id']: {'day': r['limitbyday'] or 0, 'all': r['limitbyall'] or 0} for r in self.rows('goodstype')}
 
@@ -380,6 +387,7 @@ class Sim:
         out['events'], out['options'] = self.events()
         out['labels'] = self.labels()
         out['kinds'] = self.kinds()
+        out['slots'] = self.slots()
         out['goods'] = self.goods()
         out['missions'] = self.missions()
         out['guides'] = self.guides()

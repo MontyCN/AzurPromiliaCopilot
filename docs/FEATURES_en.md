@@ -93,6 +93,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 - Every step is chosen by numbers: the gain on the screen, the chance to fail, the stamina and what is missing for the goal, with data from the game. It never confirms a dialog it does not know.
 - Missing endings first, then missions and rewards, and one go at the endless trial with a high score. Between runs it upgrades the supporters with the items of the event.
 - You can pick one of the two events, all endings only or a certain ending, and limit the time of a turn. The game keeps a run that is not finished, the next turn goes on with it.
+- Missions and ending rewards that are done are claimed the same day, whatever the goal.
 - An event that asks for a part of the story first waits, and the daily report says so. With "Unlock Events Early" on, APC opens it with the game's 提前体验, which changes the order of the story.
 - An event that then wants a quest of its own (such as 开幕，狩猎盛典！) has it played, its story skipped (can be turned off).
 - If the page that opens is not the one of the event, nothing on it is clicked, you get a message and the next try is tomorrow.
@@ -103,7 +104,7 @@ What each task does, which setting decides, and whether it is on by default, in 
 
 **Weekly Remnant, Crisis**
 - Weekly Remnant claims its 3 rewards a week, with the boss chosen by the growth plan.
-- Crisis plays the highest tier the team wins, stages not cleared yet first. In 10 stages the way between the waves is not proven yet (such as 外围清扫): auto leaves them out and the daily report says so, choose one by hand to try it. Turn on "First Clears of Lower Tiers" to do those of the lower tiers too.
+- Crisis plays the highest tier the team wins, stages not cleared yet first. In 12 stages the way between the waves is not proven yet (such as 外围清扫): auto leaves them out and the daily report says so, choose one by hand to try it. Turn on "First Clears of Lower Tiers" to do those of the lower tiers too.
 - Crisis uses up its keys within the week by default. To save keys, set "Use of the Keys" to fixed runs.
 
 **Main Quest Clears, Training**

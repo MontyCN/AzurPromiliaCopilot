@@ -604,11 +604,10 @@ class TestUnknown:
 
 class TestTrial:
     @image('event/sim/jp_sim_trial_60002.webp')
-    def test_skipped_one_is_not_fought_again(self, main: EventSim, monkeypatch):
+    def test_skip(self, main: EventSim, monkeypatch):
         clicks = watch(main, monkeypatch)
-        main.sim_fights = 1
         main.sim_on_trial()
-        assert main.sim_fights == 0 and clicks == ['SIM_TRIAL_SKIP']
+        assert clicks == ['SIM_TRIAL_SKIP']
 
     @image('event/sim/jp_sim_result_60002.webp')
     def test_lost(self, main: EventSim, monkeypatch):
@@ -736,8 +735,32 @@ class TestInterrupted:
         saved = self.play(main, monkeypatch, {'end': 203}, lambda: True, lambda: next(results))
         monkeypatch.setattr(main, 'sim_resume', lambda: None)
         monkeypatch.setattr(main, 'sim_leave', lambda: None)
+        claims = []
+        monkeypatch.setattr(main, 'sim_claim', lambda: claims.append(1) or [])
         assert main.sim_play(SimpleNamespace(reached=lambda: False)) is False
-        assert saved == [] and next(results, None) is None
+        # One ending is reached: what the days so far have earned is claimed, the run stays
+        assert saved == [] and next(results, None) is None and claims == [1]
+
+    @image('event/sim/jp_sim_hub_60002.webp')
+    @pytest.mark.parametrize('goal', ['rewards', 'endings', 'ending_2'])
+    @pytest.mark.parametrize('late', [False, True])
+    def test_claims_for_every_goal(self, main: EventSim, monkeypatch, goal, late):
+        """A run ends, with the time up or not. The goal only decides what is played"""
+        watch(main, monkeypatch)
+        order = []
+        running, times = iter([True, False]), iter([False, late])
+        self.play(main, monkeypatch, {'end': 202}, lambda: next(running), lambda: 'hub')
+        main.config.EventSim.Goal = goal
+        monkeypatch.setattr(main, 'sim_resume', lambda: None)
+        monkeypatch.setattr(main, 'sim_run_over', lambda: True)
+        monkeypatch.setattr(main, 'sim_hub_guides', lambda: None)
+        monkeypatch.setattr(main, 'sim_locked', lambda: False)
+        monkeypatch.setattr(main, 'sim_read_endings', lambda: 5)
+        monkeypatch.setattr(main, 'sim_read_memories', lambda count: set(main.sim.ends))
+        monkeypatch.setattr(main, 'sim_claim', lambda: order.append('claim') or [])
+        monkeypatch.setattr(main, 'sim_endless', lambda missions: order.append('endless'))
+        assert main.sim_play(SimpleNamespace(reached=lambda: next(times))) is not late
+        assert order == (['claim', 'endless'] if goal == 'rewards' and not late else ['claim'])
 
     @image('event/sim/jp_sim_hub_60002.webp')
     def test_does_not_stay(self, main: EventSim, monkeypatch):
@@ -757,21 +780,43 @@ def test_no_page_of_the_game_in_a_sim(name):
             and main.ui_page_appear(page)] == []
 
 
-@pytest.mark.parametrize('ident, end, done, day, again', [
-    # The first and the last direction of 刃鸣 have trials of their own
-    (60002, 201, [], 2, False), (60002, 202, [201], 2, True), (60002, 203, [201, 202], 6, True),
-    (60002, 204, [201, 202, 203], 6, False), (60002, 205, [201, 202, 203, 204], 6, False),
-    # The last trial of a run cannot be skipped
-    (60002, 202, [201], 11, False),
-    # The day was not read
-    (60001, 103, [101, 102], 0, False),
-    (60001, 101, [], 2, True), (60001, 105, [101, 102, 103, 104], 2, False), (60001, 102, [101], 11, False),
-])
 @image('event/sim/jp_sim_result_60002.webp')
-def test_trial_again(main: EventSim, ident, end, done, day, again):
-    main.sim_load(ident)
-    main.state.end, main.state.day, main.sim_ends_done = end, day, set(done)
-    assert main.sim_trial_again() is again
+def test_won_trial_is_left(main: EventSim, monkeypatch):
+    # At once and whatever its score, a refight takes as long as it can save
+    clicks = watch(main, monkeypatch)
+    main.sim_fights = 1
+    main.sim_on_result()
+    assert clicks == ['SIM_RESULT_BACK'] and not main.sim_fighting
+
+
+class TestShop:
+    """The third tab with its six articles, all in one view"""
+    @image('event/sim/jp_sim_market_60002.webp')
+    @pytest.mark.parametrize('slots, drags', [(6, 0), (8, 1)])
+    def test_no_drag_behind_the_last_article(self, main: EventSim, monkeypatch, slots, drags):
+        watch(main, monkeypatch)
+        done = []
+        monkeypatch.setattr(main.device, 'drag', lambda *_, **__: done.append(1), raising=False)
+        monkeypatch.setattr(main.device, 'screenshot', lambda: main.device.image)
+        found = main.sim_shop_scan(None, slots)
+        assert len(found) == 6 and len(done) == drags
+
+    def test_slots(self):
+        assert SimData.load(60002).slots == [6, 8, 6] and SimData.load(60001).slots == []
+
+    @image('event/sim/jp_sim_market_60002.webp')
+    def test_purchases_in_a_row(self, main: EventSim, monkeypatch, fast):
+        clicks = watch(main, monkeypatch)
+        monkeypatch.setattr(main.device, 'screenshot', lambda: main.device.image)
+        goods = main.sim_read_goods()[:2]
+        assert [main.sim.goods[g.ident]['cost'] for g in goods] == [400, 400]
+        main.state.money = 5000
+        # The first one at its price, the second one with a discount
+        numbers = iter([5000, 5000, 4800, 4600, 4600, 4600, 4500, 4260, 4260])
+        monkeypatch.setattr(main, 'sim_read_shop_money', lambda: next(numbers))
+        assert main.sim_goods_buy(goods[0]) and main.state.money == 4600
+        assert main.sim_goods_buy(goods[1]) and main.state.money == 4260
+        assert clicks == ['SIM_GOODS_BUY'] * 2 and next(numbers, None) is None
 
 
 @pytest.mark.parametrize('world', [True, False])

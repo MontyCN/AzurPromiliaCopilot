@@ -40,7 +40,6 @@ from tasks.event.sim.page import (
     SIM_FAILED_AGAIN,
     SIM_FAILED_BACK,
     SIM_REST,
-    SIM_RESULT_AGAIN,
     SIM_RESULT_BACK,
     SIM_TAP,
     SIM_TRAIN,
@@ -61,8 +60,6 @@ SIM_GUIDE_SIMILARITY = 0.9
 SIM_UNKNOWN = 120
 # Seconds in which such a page is tapped once a second, then now and then: the game may be gone
 SIM_TAPPING = 30
-# A trial that was won is fought again for its last score goal if a later run skips it then, see sim_trial_again()
-SIM_FIGHTS = 3
 # Lost ones cost nothing but time
 SIM_FIGHTS_LOST = 6
 # No attribute gets this high, 1,370 is what the runs of the bench reach on average
@@ -91,8 +88,6 @@ class SimRun(SimShop, EventPage):
         self.policy = SimPolicy(self.sim)
         self.state = RunState(self.sim)
         self.sim_attrs_read = None
-        # Endings reached before this run, empty if they were not looked up
-        self.sim_ends_done = set()
         self.sim_guide_timer = Timer(3, count=4)
         self.sim_guild_timer = Timer(1.5, count=3)
         self.sim_guild_close = 0
@@ -114,7 +109,7 @@ class SimRun(SimShop, EventPage):
         self.sim_text_tapped = Timer(SIM_TEXT_TAPPED, count=3)
         # Its panel fades without the button and looks like a text that is still written
         self.sim_text_closing = Timer(1, count=2)
-        # The score counts up, then the stars of its goals come in
+        # The pages of the ending come in slowly
         self.sim_result_timer = Timer(4, count=6)
         self.sim_trial_timer = Timer(4, count=6)
         # If the way into a fight is on screen
@@ -485,8 +480,6 @@ class SimRun(SimShop, EventPage):
     def sim_on_trial(self):
         self.sim_plan, self.sim_read, self.sim_views = None, False, {}
         if self.sim_trial_can_skip():
-            # The result of a skipped one is not fought again
-            self.sim_fights = 0
             self.appear_then_click(SIM_TRIAL_SKIP, interval=5)
             return
         # The skip comes in a moment after the page
@@ -512,36 +505,14 @@ class SimRun(SimShop, EventPage):
         # Two fights of one trial skip six stories, with their questions that is the click limit (CN 12-24)
         self.device.click_record_clear()
         SimFight(config=self.config, device=self.device).combat_execute()
-        self.sim_result_timer.reset()
 
     def sim_on_result(self):
-        if not self.sim_result_timer.reached():
-            return
-        if self.sim_fights and not self.sim_result_full() and self.sim_fights < SIM_FIGHTS and self.sim_trial_again():
-            if self.click_interval(SIM_RESULT_AGAIN, interval=5):
-                logger.info('The trial did not reach its last goal, fight it again')
-                self.sim_fighting = True
-            return
+        """
+        A trial that was won is not fought again for its last goal. Three stars let later runs skip it, but the next run
+        has to fight it at worst, which is the same try for the same time. The goal itself pays ten points of each
+        attribute, a training, and nothing for the final score, an ending or a mission.
+        """
         self.click_interval(SIM_RESULT_BACK, interval=2)
-
-    def sim_trial_again(self):
-        """
-        The last goal is worth ten points of each attribute, a training. Three stars let every later run with this trial
-        skip it, that is two times four minutes.
-
-        Returns:
-            bool: If an ending that is still missing has the trial on hand on its way
-        """
-        end, day = self.state.end, self.state.day
-        if not day:
-            # A run that was taken up behind its last training: no trial is on the first day, so it was not read
-            return False
-        phase = next((i for i in range(1, 4) if day < sum(self.sim.days[:i])), 3)
-        starts = [t['starts'] for t in self.sim.trials.values()
-                  if t['phase'] == phase and not t['hard'] and not t['ending']
-                  and (not t['starts'] or end in t['starts'])]
-        later = set(self.sim.ends) - self.sim_ends_done - {end}
-        return any(not ends or later & set(ends) for ends in starts) if later else False
 
     def sim_on_ending(self):
         """
@@ -794,7 +765,7 @@ class SimRun(SimShop, EventPage):
                     self.sim_guild_close = 0
                 if page in ('outing', 'run'):
                     self.sim_left.clear()
-                if page in ('result', 'ending', 'end'):
+                if page in ('ending', 'end'):
                     self.sim_result_timer.reset()
                 if page not in ('outing', ''):
                     self.sim_leaving = False

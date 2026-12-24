@@ -675,7 +675,8 @@ class ExtraMinigameSolversMixin:
         if start_link_retry(self):
             logger.info(f'T35 pl={spec.id}: silver and bronze already checked, retrying for gold')
             self._mg_settle(2.4)
-        self.device.screenshot_interval_set(0.1)
+        # A card is touched once: after a faster look the board may not take the touch yet
+        self.device.screenshot_interval_set(.3)
         try:
             return play_board(self, spec, T35_BOARD_ROI)
         finally:

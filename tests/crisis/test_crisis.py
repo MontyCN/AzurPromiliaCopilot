@@ -6,6 +6,7 @@ from alasio.testing.screenshot import image
 from alasio.testing.screenshot_device import ScreenshotDevice
 
 from module.config.config import Config
+from module.exception import GameStuckError
 from module.ocr.ocr import BoxedResult
 from tasks.combat import stage_route, tiers
 from tasks.combat.tiers import TierMemory
@@ -385,9 +386,9 @@ def memory(monkeypatch, tmp_path):
 
 
 def test_unproven_scenes():
-    # 10402 on 12-23: she fell on the way to the third place
+    # 10402 on 12-23: she fell on the way to the third place. 10509, 10609: no fight there yet
     unproven = {stage.id for stage in CrisisStage.all() if stage_route.StageRoute.unproven(stage.dungeon_id)}
-    assert unproven == {10101, 10201, 10302, 10402, 10501, 10601, 10304, 10404, 10506, 10606}
+    assert unproven == {10101, 10201, 10302, 10402, 10501, 10601, 10304, 10404, 10506, 10606, 10509, 10609}
 
 
 class TestAuto:
@@ -409,6 +410,23 @@ class TestAuto:
         main = StubCrisis({})
         main.config.CrisisRunsToday.Value = today
         assert main.crisis_runs_auto(keys) == runs
+
+    @pytest.mark.parametrize('stage', ['auto', 'CrisisStage_10403'])
+    def test_a_claim_counts_though_the_way_back_fails(self, day, monkeypatch, stage):
+        # 12-24: the key was claimed, then the game was stuck. The run after the restart has none to spend
+        main = StubCrisis({4: {10403: True}}, keys=9)
+        main.config.Crisis.Stage, main.config.Crisis.KeyUse = stage, 'fixed'
+        main.config.Crisis.DailyRuns = 1
+
+        def combat(cost, limit=0, reserve=0, claim=True):
+            main.combat_claimed = 1
+            raise GameStuckError('Wait too long')
+        monkeypatch.setattr(main, 'combat', combat)
+        with pytest.raises(GameStuckError):
+            main.run()
+        assert main.config.CrisisRunsToday.Value == 1
+        monkeypatch.setattr(main, 'combat', lambda **kwargs: pytest.fail('a second key'))
+        main.run()
 
     def test_first_clears_then_the_rest(self, day):
         main = StubCrisis({6: {10601: False, 10602: False, 10603: True}}, keys=9)

@@ -90,20 +90,30 @@ def play(monkeypatch, steps, device=ReplayDevice, **kwargs):
 
 
 class FadingDevice(ReplayDevice):
-    """The panel of a text loses its button first and looks like a text that goes on"""
+    """The panel of a text loses its button first and looks like a text that goes on, with its arrow or without"""
+    def __init__(self, steps, arrow, **kwargs):
+        super().__init__(steps, **kwargs)
+        self.fading = load('first_text_after').copy()
+        if not arrow:
+            self.fading[630:680, 995:1032] = self.fading[630:680, 1040:1077]
+
     def screenshot(self):
         super().screenshot()
         if self.done and self.done[-1][1] == 'SIM_TEXT_BUTTON' and self.time - self.pressed < self.lag:
-            self.set_image(load('first_text_after'))
+            self.set_image(self.fading)
         return self.image
 
 
-def test_no_tap_on_a_text_that_fades(monkeypatch):
-    # It hit 结束游历 behind it, CN 12-24
+@pytest.mark.parametrize('arrow, page', [(True, 'text_next'), (False, 'text')])
+def test_no_tap_on_a_text_that_fades(monkeypatch, arrow, page):
+    # It hit 结束游历 behind it, CN 12-24 09:07:47. The map must not have a guide, the device takes no other tap then
     main, device = play(monkeypatch, [
-        ('first_text_end', ['SIM_TEXT_BUTTON'], None),
-        ('outing_60002', ['GUIDE_BUBBLE_NEXT', 'SIM_PIN'], None),
-    ], device=FadingDevice, lag=0.9)
+        ('first_text_end', ['SIM_TEXT_BUTTON'], None), ('first_map', ['SIM_PIN'], None),
+    ], device=FadingDevice, lag=0.9, arrow=arrow)
+    image = device.image
+    device.set_image(device.fading)
+    assert main.sim_page() == page
+    device.set_image(image)
     with pytest.raises(Through):
         main.sim_run()
 

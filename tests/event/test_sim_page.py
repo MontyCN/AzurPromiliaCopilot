@@ -228,7 +228,7 @@ class TestRun:
 
     @frame('result_60002')
     def test_result(self, main: EventSim):
-        assert main.sim_page() == 'result' and main.sim_result_full()
+        assert main.sim_page() == 'result'
 
     @frame('end_60001')
     def test_end_60001(self, main: EventSim):
@@ -337,6 +337,12 @@ class TestRun:
         main.sim_load(60002)
         assert main.sim_page() == 'guild'
         assert main.sim_hunts_over() == {3, 4, 5}
+
+    @frame('guild_buy_60002')
+    def test_voucher(self, main: EventSim):
+        # 狩猟パス・4
+        main.sim_load(60002)
+        assert main.sim_page() == 'guild' and main.sim_hunt_shown() == 4
 
     def test_odd_values(self):
         main = object.__new__(EventSim)

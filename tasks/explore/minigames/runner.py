@@ -2173,7 +2173,8 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
                 return FAILED
             if not self.is_in_main() and not self._t31_is_active():
                 self._mg_dismiss_intro(start_drawer=True)
-            self.device.screenshot_interval_set(0.1)
+            # The swaps are told from looks about .3 s apart, faster ones were never tried on this row
+            self.device.screenshot_interval_set(.3)
             try:
                 if not self._t31_wait_shuffle_end(spec) or self._t31_slot is None:
                     logger.warning(f'T31 pl={spec.id}: missing or incomplete shuffle')

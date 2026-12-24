@@ -201,7 +201,7 @@
     "Goal": {
       "zh-CN": {
         "name": "目标",
-        "help": "全部奖励：一直玩到限时任务的奖励全部领完，包括五个结局。全部结局：只补还没有达成的结局。指定结局：只玩到那个结局达成；括号里依次是「花会缘结之约」和「刃鸣！狩猎盛典！」的结局名。",
+        "help": "全部奖励：一直玩到限时任务的奖励全部领完，包括五个结局。全部结局：只补还没有达成的结局。指定结局：只玩到那个结局达成；括号里依次是「花会缘结之约」和「刃鸣！狩猎盛典！」的结局名。目标只决定打哪些局，已经达成的任务和结局奖励每种目标都会领取；无尽试炼只在「全部奖励」下打。",
         "option_i18n": {
           "rewards": "全部奖励",
           "endings": "全部结局",
@@ -214,7 +214,7 @@
       },
       "en-US": {
         "name": "Goal",
-        "help": "All rewards: until every event mission is claimed, the five endings are part of them. All endings: only the endings still missing. One ending: until that one is reached; the names in brackets are those of 花会缘结之约 and 刃鸣！狩猎盛典！.",
+        "help": "All rewards: until every event mission is claimed, the five endings are part of them. All endings: only the endings still missing. One ending: until that one is reached; the names in brackets are those of 花会缘结之约 and 刃鸣！狩猎盛典！. The goal only decides which runs are played: missions and ending rewards that are done are claimed with every goal. The endless trial is only fought for All rewards.",
         "option_i18n": {
           "rewards": "All rewards",
           "endings": "All endings",

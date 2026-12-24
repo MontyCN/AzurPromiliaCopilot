@@ -6,6 +6,17 @@ from alasio.assets.template import Asset, Template
 
 _path_ = 'assets/base/page'
 
+# The loading screen in a fight: the logo of the house below a picture that changes, it fades in and out
+LOADING_HOUSE = Asset(
+    path=_path_, name='LOADING_HOUSE',
+    match=Template.match_template_luma,
+    template=lambda: (
+        Template(
+            area=(556, 592, 724, 648), color=(231, 226, 221)
+            # source='~loading_house.webp'
+        ),
+    )
+)
 # The loading screen before a kibo page: the white emblem on the dark band
 LOADING_KIBO = Asset(
     path=_path_, name='LOADING_KIBO',

@@ -35,9 +35,9 @@ NO_WAY = 65535
 SPOTS = 500
 # Scenes with a way that is not known to lead there: Crisis.Stage = auto leaves their stages out. 637: over boulders to
 # its second place, half of the simulated walks miss it. 620: live on 12-23 she fell off the edge beside a root on the
-# way to the third place. Two won fights take a scene out of here, as 10202 and 10405 did for 630 on 12-23. 6902 has no
-# fight yet, its ways are plain ground.
-UNPROVEN = {620, 637}
+# way to the third place, on 12-24 she won there after a fall. 6902: no fight yet, where it goes down is not known. Two
+# won fights take a scene out of here, as 10202 and 10405 did for 630 on 12-23.
+UNPROVEN = {620, 637, 6902}
 # Metres round the last place she may stand at after the fight there
 FIGHT_METRES = 14.
 # Metres the distance to the first place is off where she is put back after a fall

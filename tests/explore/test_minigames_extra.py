@@ -759,7 +759,7 @@ def test_t31_shell_game_checks_the_tracked_crate_without_opening_the_abandon_dia
     wm._t31_try_crate = lambda sp, pos: opened.append(pos) or False
     assert wm.solve_t31_hidden_wumi_photo(spec) == 'failed'
     assert opened == [ordered_crates(spec)[1]]
-    assert intervals == [(0.1,), ()]
+    assert intervals == [(.3,), ()]
     wm._t31_slot = None
     assert wm.solve_t31_hidden_wumi_photo(spec) == 'failed'
     assert len(opened) == 1

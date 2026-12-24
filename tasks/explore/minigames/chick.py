@@ -359,7 +359,8 @@ def chick_seeds(ui, spec: MinigameSpec):
             # PL10106 09:24 and PL11027 10:07: six dialogue taps were still in the
             # click record, so the sixth flight raised GameTooManyClickError mid-course.
             _forget_clicks(ui, 'STORY_SCENE_LINE')
-            ui.device.screenshot_interval_set(0.1)
+            # A round was measured with a look every .3 s, its camera lock counts looks
+            ui.device.screenshot_interval_set(.3)
             try:
                 result = _collect(ui, spec, seeds)
             except (GameTooManyClickError, GameStuckError):

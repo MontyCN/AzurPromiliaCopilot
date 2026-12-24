@@ -309,11 +309,11 @@ class SimShop(SimPage):
         logger.hr('Sim shop', level=2)
         self.sim_goods_settle()
         self.state.money = self.sim_read_shop_money() or self.state.money
-        tabs = self.sim_shop_tabs()
+        tabs = self.sim_shop_tabs()[:len(self.sim.slots)]
         offers = {}
         for index, tab in enumerate(tabs):
             # The first tab is open
-            for ident in self.sim_shop_scan(tab if index else None):
+            for ident in self.sim_shop_scan(tab if index else None, self.sim.slots[index]):
                 offers.setdefault(ident, index)
         wanted = self.policy.goods_list(self.state, {i: self.sim.price(i) for i in offers})
         logger.attr('SimShopping', [self.sim.goods[i]['name']['cn'] for i in wanted])
@@ -347,20 +347,26 @@ class SimShop(SimPage):
             if self.sim_goods_same(self.sim_goods_settle(), before):
                 return
 
-    def sim_shop_scan(self, tab):
+    def sim_shop_scan(self, tab, slots):
         """
         Args:
             tab (ClickButton | None): None for the one that is open
+            slots (int): Most articles the tab has, no drag looks for more
 
         Returns:
             list[int]: Articles for sale in a tab
         """
         if tab:
             self.sim_shop_open(tab)
-        found = []
+        found, pictures = [], []
 
         def read():
             found.extend(g.ident for g in self.sim_read_goods() if g.ident not in found)
+            # Sold ones too
+            for _, picture in self.sim_goods_buttons():
+                if not any(picture_same(seen, picture) for seen in pictures):
+                    pictures.append(picture)
+            return len(pictures) >= slots
 
         self.sim_shop_views(read)
         # Three tabs with up to three drags each, and the way back to buy
@@ -390,13 +396,16 @@ class SimShop(SimPage):
         Returns:
             bool: If the money went down
         """
-        name = self.sim.goods[goods.ident]['name']['cn']
+        name, cost = self.sim.goods[goods.ident]['name']['cn'], self.sim.goods[goods.ident]['cost']
         before = last = self.state.money
+        # Each article is one purchase, the last one says nothing about this one
+        self.interval_clear(goods.button)
         for _ in self.loop(timeout=12):
             money = self.sim_read_shop_money()
             if money is not None and before is not None and money < before:
-                # The number counts down, half way it would pass for the price of the next article
-                if money == last:
+                # The number counts down, half way it would pass for the price of the next article. It is through at the
+                # price of this one, with a discount when it stands still
+                if money in (last, before - cost):
                     logger.info(f'Bought {name} for {before - money}')
                     self.state.money = money
                     self.device.click_record_clear()

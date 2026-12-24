@@ -449,9 +449,12 @@ class Crisis(Combat):
         logger.attr('CrisisStage', f'{stage.name} {stage.cn.strip()}')
         if not self.crisis_stage_set(stage):
             return False
-        done = self.combat(cost=stage.cost[0][2], limit=limit)
-        if self.combat_claimed and stage.kind == 'regular':
-            self.config.CrisisRunsToday.add(self.combat_claimed)
+        try:
+            done = self.combat(cost=stage.cost[0][2], limit=limit)
+        finally:
+            # A key is spent, whatever happens on the way back to the page (12-24, stuck there after the claim)
+            if self.combat_claimed and stage.kind == 'regular':
+                self.config.CrisisRunsToday.add(self.combat_claimed)
         if done:
             self.combat_call_quests()
         tiers.result(key, stage.difficulty, self)
@@ -700,9 +703,11 @@ class Crisis(Combat):
             self.config.task_delay(minute=SURPRISE_LOOK, server_update=True)
             return
         cost = self.crisis_stage.cost[0][2]
-        done = self.combat(cost=cost, limit=limit)
-        if self.combat_claimed:
-            self.config.CrisisRunsToday.add(self.combat_claimed)
+        try:
+            done = self.combat(cost=cost, limit=limit)
+        finally:
+            if self.combat_claimed:
+                self.config.CrisisRunsToday.add(self.combat_claimed)
         if done:
             self.combat_call_quests()
         if self.combat_defeated:

@@ -37,6 +37,12 @@ from tasks.daily.calls import quests_call
 # Seconds for the page of the stage to come back after a fight was left by its door. The game opens it again by itself,
 # once in 63 visits of KiboSkill it stayed in the world (12-24 05:45, GameStuckError)
 READY_WAIT = 6
+# Seconds after the last tap on a result page: a loading screen is waited for that long (25 to 52 s until the page of
+# the stage in four wins of 12-21 to 12-24, any wait ends after 60 s), a frame of a screen nobody knows is kept, what
+# closes it is looked for. 12-24 10:38 a won fight ended after 60 s on a screen that was not seen by anyone
+RETURN_LOADING = 180
+RETURN_FRAME = 15
+RETURN_RESCUE = 35
 # Blank area at the bottom of the crisis MVP and score pages, a tap goes to the next page
 CRISIS_RESULT_NEXT = ClickButton((560, 640, 720, 690), name='CRISIS_RESULT_NEXT')
 # A fight longer than this is not progressing, let the stuck detector restart the game
@@ -589,7 +595,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
         """
         Pages:
             in: chest popup, or any page after it
-            out: ready page when leaving,
+            out: ready page when leaving, or page_main if the game does not open it again,
                 or loading into the next fight after 再次挑战
 
         Returns:
@@ -602,6 +608,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
         # What the decision on the chest changes
         before = self.combat_done, self.combat_claimed, self.combat_resource
         stuck_timer = Timer(10).start()
+        self._return_since = None
         for _ in self.loop(skip_first=skip_first_screenshot):
             if reopen and not self.is_combat_executing():
                 # The stage may end itself on the way back to the chest: no finger is left down on what comes next
@@ -640,6 +647,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
                         return False
                 else:
                     if self.appear_then_click(RESULT_BACK, interval=3):
+                        self.combat_return_reset()
                         continue
                 continue
             # 主线委托: 返回 / 再次挑战 / 下一关, its buttons sit further left
@@ -651,12 +659,14 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
                         return False
                 else:
                     if self.appear_then_click(MAIN_RESULT_BACK, interval=3):
+                        self.combat_return_reset()
                         continue
                 continue
             if self.handle_combat_result():
                 continue
             # Crisis: MVP -> score -> result with its own 返回
             if self.appear_then_click(CRISIS_RESULT_BACK, interval=3):
+                self.combat_return_reset()
                 continue
             if (self.is_crisis_result() and not self.appear(CRISIS_RESULT_BACK)
                     and self.click_interval(CRISIS_RESULT_NEXT, interval=3)):
@@ -682,7 +692,51 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
                 continue
             if self.handle_reward():
                 continue
+            if self.combat_return():
+                return True
         return True
+
+    def combat_return_reset(self):
+        """
+        The last result page was tapped away
+        """
+        self._return_since = Timer(0).start()
+        self._return_loading = self._return_frame = False
+        self._return_world = Timer(READY_WAIT, count=3)
+        # No BACK: nobody knows what it does on the way out of a fight
+        self.rescue_reset(wait=RETURN_RESCUE, back_wait=RETURN_LOADING)
+
+    def combat_return(self):
+        """
+        One look on the way from the last result page to the page of the stage, at a screen nothing else handled
+
+        Returns:
+            bool: If the game is in the world and stays there, the page of the stage does not come back
+        """
+        if self._return_since is None:
+            return False
+        seconds = self._return_since.current_time()
+        if self.is_loading():
+            if not self._return_loading:
+                self._return_loading = True
+                logger.info(f'Loading after the fight, {seconds:.0f}s after its last page')
+            self._return_world.clear()
+            if seconds < RETURN_LOADING:
+                self.device.stuck_record_clear()
+                self.rescue_reset(wait=RETURN_RESCUE, back_wait=RETURN_LOADING)
+            return False
+        if self.is_in_main():
+            if self._return_world.start().reached():
+                logger.warning('The page of the stage did not come back after the fight, the game is in the world')
+                return True
+            return False
+        self._return_world.clear()
+        if not self._return_frame and seconds > RETURN_FRAME:
+            self._return_frame = True
+            path = save_frame(self.device.image, 'combat', 'return_unknown', keep=50)
+            logger.warning(f'Nothing known {seconds:.0f}s after the last page of the fight: {path}')
+        self.ui_rescue()
+        return False
 
     def is_crisis_result(self):
         """

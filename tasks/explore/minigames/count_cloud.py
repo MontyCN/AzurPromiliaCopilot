@@ -1362,7 +1362,8 @@ def play_cloud_challenge(ui, spec):
     total = len(params['waveTags'].split(';'))
     bronze, gold = int(params['tier1']), int(params['tier3'])
     tolerance = int(params['clickTolerancePixels'])
-    ui.device.screenshot_interval_set(.12)
+    # The searches compare two looks .22-.64 s apart: at .12 s most of them never answer
+    ui.device.screenshot_interval_set(.3)
     try:
         result = _count(ui, spec, total, gold, tolerance)
     finally:

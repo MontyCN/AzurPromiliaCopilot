@@ -129,7 +129,7 @@ def test_actual_first_stack_and_sixth_seed_never_stop_the_first_high_attempt(mon
         assert len(attempts) == 7 and attempts[-1][1] == 7
         chick_ascent.would_repeat_unverified_lift.assert_not_called()
     chick._wait_for_end.assert_called_once_with(ui)
-    assert ui.device.screenshot_interval_set.call_args_list == [call(.1), call()]
+    assert ui.device.screenshot_interval_set.call_args_list == [call(.3), call()]
     ui.device.click_record_clear.assert_not_called()
     # Only the dialogue taps and the flights before a verified seed leave the click guard.
     removed = ui.device.click_record_remove.call_args_list

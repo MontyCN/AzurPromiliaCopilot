@@ -24,7 +24,7 @@ class Rider:
 
     def __init__(self, clock, pl, *, climb=4.5, dive=4.5, run=11., walk=4., turn=110., lag=.15,
                  frames=(.4,), pickup=1.6, seed=0, miss_first=False, eye=0., pitch=7.5, noise=.3,
-                 misread=0., held=False, wall=None, flip=None, glide=0., wide=None, cone=0.):
+                 misread=0., held=False, wall=None, flip=None, glide=0., wide=None, cone=0., swing=0., lasting=0.):
         self.clock = clock
         self.course = race.Course.from_spec(minigame_spec(pl))
         self.climb, self.dive, self.run_speed, self.walk_speed = climb, dive, run, walk
@@ -44,6 +44,10 @@ class Rider:
         self.flip = flip
         # PL10041: a tree canopy, (x, z, radius, top), that stops planar motion under its top
         self.wall = wall
+        # A drag takes this many seconds to turn the view (CameraDrag, 12-23: about 1.1)
+        self.swing, self.turning = swing, 0.
+        # A misread lasts this many seconds, the background it comes from does not change between two quick looks
+        self.lasting, self.wrong = lasting, {}
         self.pos = list(self.course.start)
         self.velocity = [0., 0.]
         self.count = 0
@@ -104,7 +108,11 @@ class Rider:
         pass
 
     def camera_turn(self, degree):
-        self.view = (self.view + degree * self.random.uniform(.8, 1.2)) % 360
+        turned = degree * self.random.uniform(.8, 1.2)
+        if self.swing:
+            self.turning += turned
+        else:
+            self.view = (self.view + turned) % 360
         self.camera = (self.camera + degree) % 360
         self.clock.tick(.3)
 
@@ -119,6 +127,9 @@ class Rider:
         dt = seconds / steps
         seeds = self.course.seeds
         for _ in range(steps):
+            if self.turning:
+                part = math.copysign(min(abs(self.turning), 126. / self.swing * dt), self.turning)
+                self.view, self.turning = (self.view + part) % 360, self.turning - part
             vx, vz = self.velocity
             speed = math.hypot(vx, vz)
             if command is None:
@@ -152,7 +163,7 @@ class Rider:
             self.inside = near
 
     def loop(self, **kwargs):
-        while self.frame < 2000:
+        while self.frame < 6000:
             dt = self.frames[self.frame % len(self.frames)]
             self._advance(self.lag, *self.applied)
             self.applied = (self.command, self.lift)
@@ -162,6 +173,20 @@ class Rider:
             yield None
 
     # Readings
+    def misreads(self, name, value):
+        """The wrong reading of `name` on this look, None for a right one"""
+        until, wrong = self.wrong.get(name, (0., None))
+        if self.clock.now < until:
+            return wrong
+        # As many seconds are misread whatever the look rate
+        dt = self.frames[self.frame % len(self.frames)]
+        chance = self.misread * dt / self.lasting if self.lasting else self.misread
+        if self.random.random() < chance:
+            wrong = value()
+            self.wrong[name] = self.clock.now + self.lasting, wrong
+            return wrong
+        return None
+
     def fix(self, image, rotation=False):
         noise = self.random.uniform(-self.noise, self.noise), self.random.uniform(-self.noise, self.noise)
         if self.cone:
@@ -169,8 +194,9 @@ class Rider:
         camera = (self.view + self.cone_error) % 360
         if self.flip is not None and self.flip[0] <= self.frame < self.flip[1]:
             camera = (camera + 180.) % 360
-        if self.random.random() < self.misread:
-            camera = (camera + self.random.choice((-1, 1)) * self.random.uniform(60, 110)) % 360
+        off = self.misreads('cone', lambda: self.random.choice((-1, 1)) * self.random.uniform(60, 110))
+        if off is not None:
+            camera = (camera + off) % 360
         return SimpleNamespace(position=(self.pos[0] + noise[0], self.pos[1] + noise[1]), plane=100000,
                                camera=camera, local=True, similarity=.95, inlier=.8)
 
@@ -203,8 +229,10 @@ class Rider:
 
     def score(self, image):
         total = len(self.course.seeds)
-        if self.random.random() < self.misread:
-            return 0, 0, 0
+        wrong = self.misreads('counter', lambda: self.random.choice(((0, 0, 0), (min(self.count + 9, total), 0, total))
+                                                                    if self.lasting else ((0, 0, 0),)))
+        if wrong is not None:
+            return wrong
         return self.count, total - self.count, total
 
 
@@ -291,7 +319,7 @@ def test_range_bounds_the_vertical_gap():
 def test_marker_on_the_bottom_edge_puts_the_seed_under_the_rider():
     # PL10107, 01:38:44: 9 m on the bottom edge 1.6 m from the seed, estimated level with it
     altitude = Altitude(157.3)
-    altitude.measure((-114.9, 649.4, 157.3), 1.6, Marker(631, 600, 9), 1.6)
+    altitude.measure((-114.9, 649.4, 157.3), 1.6, Marker(631, 600, 9), 1.6, 0.)
     assert altitude.height >= 157.3 + 7.
 
 
@@ -309,7 +337,7 @@ def test_range_corrects_an_underestimated_climb():
     altitude = Altitude(141.3, climb=4.)
     altitude.move(1, 1.)
     # True climb 8 m/s: 8 m up, 8 m under a seed 16 m above the start at 10 m planar
-    altitude.measure((0., 10., 157.3), 10., Marker(640, 160, 13), 10.)
+    altitude.measure((0., 10., 157.3), 10., Marker(640, 160, 13), 10., 1.)
     assert altitude.height > 147.
 
 
@@ -438,11 +466,11 @@ def test_marker_readings_learn_a_fast_climb():
     altitude = Altitude(230.)
     seed = (0., 10., 250.)
     # 20 m under the seed: the marker on the top edge
-    altitude.measure(seed, 10., Marker(640, 132, 22), 10.)
+    altitude.measure(seed, 10., Marker(640, 132, 22), 10., 0.)
     start = altitude.height
     altitude.move(1, 1.)
     # 13 m up in that second, not 4.5: the seed is now 7 m above
-    altitude.measure(seed, 10., Marker(640, 180, 12), 10.)
+    altitude.measure(seed, 10., Marker(640, 180, 12), 10., 1.)
     assert altitude.height > start + 9. and altitude.climb > 5.
 
 
@@ -518,15 +546,34 @@ def test_pilot_counter_rejects_a_far_jump_and_takes_a_steady_lower_count(clock):
     pilot = Pilot(rider.ui, rider.course, Timer(70.).start(), rider)
     seeds = rider.course.seeds
     pilot.previous = (0., seeds[0][:2])
-    assert pilot._count(1) and pilot.index == 1
-    assert not pilot._count(10) and not pilot._count(10)
+    assert pilot._count(1, 0.) and pilot.index == 1
+    assert not pilot._count(10, 1.) and not pilot._count(10, 2.)
     assert pilot.index == 1
     # By the seed it would have just taken, a jump read twice is booked
     pilot.previous = (0., seeds[3][:2])
-    assert not pilot._count(4) and pilot._count(4) and pilot.index == 4
-    # A booked misread is corrected by three lower readings in a row, never down to zero
-    assert not any(pilot._count(2) for _ in range(3)) and pilot.index == 2
-    assert not any(pilot._count(0) for _ in range(5)) and pilot.index == 2
+    assert not pilot._count(4, 3.) and not pilot._count(4, 3.12) and pilot.index == 1
+    assert pilot._count(4, 3.7) and pilot.index == 4
+    # A booked misread is corrected by lower readings over a second, never down to zero
+    assert not any(pilot._count(2, 5. + .12 * i) for i in range(5)) and pilot.index == 4
+    assert not pilot._count(2, 6.3) and pilot.index == 2
+    assert not any(pilot._count(0, 7. + i) for i in range(5)) and pilot.index == 2
+
+
+@pytest.mark.parametrize('pl', [10053, 20040, 20134])
+def test_quick_looks_do_not_believe_a_misread_that_stays(fly, pl):
+    # A look every .12 s, the view turns for a second after a drag, a misread stays for half a second: three looks
+    # in a row said nothing then, 49 of 96 such rounds were won (90 with a look every .3 s)
+    won = [fly(pl, frames=(.1, .12, .16, .11), lag=.08, run=8.5, walk=8.5, wide=45.,
+               glide=4., climb=6.5, dive=6.5, cone=10., swing=1.1, misread=.15, lasting=.5, seed=2000 + seed)[1]
+           for seed in range(4)]
+    assert sum(won) >= 3
+
+
+def test_a_camera_reading_far_off_needs_a_second():
+    camera = race_pilot.CameraFilter()
+    camera.update(10., 0.)
+    assert [camera.update(90., 1. + .12 * i) for i in range(6)] == [10.] * 6
+    assert camera.update(90., 2.3) == 90.
 
 
 def test_altitude_holds_through_a_jump_until_three_readings_agree():
@@ -536,13 +583,15 @@ def test_altitude_holds_through_a_jump_until_three_readings_agree():
     altitude.anchor(245.)
     # A 25 m range 4 m out with the marker on the top edge: 24.7 m under the orb, a 45 m jump
     top = Marker(640, 132, 25)
-    assert altitude.measure(seed, 4., top, 4.) == 0. and altitude.height == 245.
-    assert altitude.measure(seed, 4., top, 4.) == 0. and altitude.height == 245.
-    # The third agreeing reading is taken
-    altitude.measure(seed, 4., top, 4.)
+    assert altitude.measure(seed, 4., top, 4., 0.) == 0. and altitude.height == 245.
+    # Three looks at .12 s see the same wrong picture
+    assert altitude.measure(seed, 4., top, 4., .12) == 0. and altitude.measure(seed, 4., top, 4., .24) == 0.
+    assert altitude.height == 245.
+    # An agreeing reading a second after the first is taken
+    altitude.measure(seed, 4., top, 4., 1.)
     assert altitude.height < 205.
     # Small corrections pass at once
-    altitude.measure(seed, 4., Marker(640, 132, 22), 4.)
+    altitude.measure(seed, 4., Marker(640, 132, 22), 4., 1.1)
     assert altitude.height == pytest.approx(224.6 - (22 ** 2 - 16) ** .5, abs=1.)
 
 
@@ -551,9 +600,9 @@ def test_a_side_seen_twice_corrects_the_height_although_it_still_moves():
     seed = (0., 0., 240.7)
     altitude = Altitude(232.7)
     altitude.anchor(232.7)
-    assert altitude.measure(seed, 6.4, Marker(425, 566, 20), 6.4) == 0.
+    assert altitude.measure(seed, 6.4, Marker(425, 566, 20), 6.4, 0.) == 0.
     altitude.move(1, .8)
-    altitude.measure(seed, 6.1, Marker(544, 594, 30), 6.1)
+    altitude.measure(seed, 6.1, Marker(544, 594, 30), 6.1, .8)
     assert altitude.height == pytest.approx(240.7 + 29.4, abs=1.)
 
 
@@ -606,12 +655,14 @@ def test_pilot_probe_takes_the_side_from_the_range_held_still(clock, monkeypatch
     seed = (0., 0., 224.6)
     pilot.altitude.height = 245.
     # 20 m off by the range, the estimate above: the first pulse dives
-    assert pilot._probe(seed, 3., Marker(640, 300, 20)) and pulses == [-1]
+    assert pilot._probe(seed, 3., Marker(640, 300, 20), 0.) and pulses == [-1]
+    # The next look still shows the picture from before the pulse
+    assert pilot._probe(seed, 3., Marker(640, 300, 21), .12) and pulses == [-1]
     # The gap grew: the seed is above, climb, and the estimate goes under it
-    assert pilot._probe(seed, 3., Marker(640, 300, 24)) and pulses == [-1, 1]
+    assert pilot._probe(seed, 3., Marker(640, 300, 24), 2.) and pulses == [-1, 1]
     assert pilot.altitude.height < 224.6 - 20.
     # The gap shrank: keep climbing
-    assert pilot._probe(seed, 3., Marker(640, 300, 19)) and pulses == [-1, 1, 1]
+    assert pilot._probe(seed, 3., Marker(640, 300, 19), 4.) and pulses == [-1, 1, 1]
     # Within 4 m of its height, or far off planarly, no probing
-    assert not pilot._probe(seed, 3., Marker(640, 300, 4))
-    assert not pilot._probe(seed, 12., Marker(640, 300, 20))
+    assert not pilot._probe(seed, 3., Marker(640, 300, 4), 6.)
+    assert not pilot._probe(seed, 12., Marker(640, 300, 20), 8.)

@@ -506,6 +506,23 @@ class EventSim(SimStart, SimEndless, SimGrowth, SimRun):
             return ends[1]
         return None
 
+    def sim_claim_early(self):
+        """
+        Missions that count trainings or events are done in the middle of a run as well.
+
+        Pages:
+            in: page of the sim with a run in progress
+            out: page of the sim
+        """
+        count = None
+        for _ in self.loop(timeout=5):
+            count = self.sim_read_endings()
+            if count is not None:
+                break
+        # Locked before the first ending
+        if count:
+            self.sim_claim()
+
     def sim_play(self, limit, extra=True):
         """
         Plays the sim that is loaded until its goal is reached.
@@ -524,16 +541,18 @@ class EventSim(SimStart, SimEndless, SimGrowth, SimRun):
         opened = 0
         while True:
             record = self.sim_record()
+            running = self.appear(SIM_HUB_RUNNING)
+            count = None if running else self.sim_read_endings()
+            # For every goal and also when the time is up: it spends nothing and leaves nothing to choose.
+            # Before the first ending the other pages are locked and have nothing to give
+            missions = [] if running or count == 0 else self.sim_claim()
             if limit.reached() and not self.sim_locked():
                 return False
-            if self.appear(SIM_HUB_RUNNING):
+            if running:
                 self.state.end = record.get('end', 0)
                 self.sim_resume()
             else:
-                count = self.sim_read_endings()
-                # Before the first ending the other pages are locked and have nothing to give
-                missions = self.sim_claim() if count != 0 and self.config.EventSim.Goal == 'rewards' else []
-                if count != 0 and self.sim_endless(missions):
+                if count != 0 and self.config.EventSim.Goal == 'rewards' and self.sim_endless(missions):
                     missions = self.sim_claim()
                 done = self.sim_read_memories(count)
                 end = self.sim_next_end(done, missions, record.get('more', 0), extra)
@@ -546,10 +565,11 @@ class EventSim(SimStart, SimEndless, SimGrowth, SimRun):
                     logger.warning('This direction is not open yet, look again tomorrow')
                     return True
                 self.sim_load(self.sim.id)
-                self.state.end, self.sim_ends_done = end, set(done)
+                self.state.end = end
             result = self.sim_run(until=limit)
             if result != 'hub':
                 self.sim_leave()
+                self.sim_claim_early()
                 return result == 'lost'
             if not self.sim_run_over():
                 # The page came up in between, the run goes on

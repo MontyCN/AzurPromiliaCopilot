@@ -193,6 +193,9 @@ class Altitude:
     JUMP = 12.
     JUMP_AGREE = 5.
     JUMP_READS = 3
+    # Seconds between the first and the last of those, for a side guessed and for one seen
+    JUMP_TIME = .9
+    JUMP_SEEN = .4
 
     def move(self, direction, seconds):
         if direction > 0:
@@ -250,7 +253,7 @@ class Altitude:
         self.offset = (b1 * a22 - a12 * b2) / det
         self.slope = (a11 * b2 - a12 * b1) / det
 
-    def measure(self, seed, planar, marker, forward):
+    def measure(self, seed, planar, marker, forward, now):
         """
         Correct the estimate with a marker reading.
 
@@ -259,6 +262,7 @@ class Altitude:
             planar: Planar distance to the seed, metres
             marker (Marker):
             forward: Planar distance to the seed along the camera's view, metres
+            now (float): Seconds
 
         Returns:
             float: Correction applied, metres
@@ -312,15 +316,16 @@ class Altitude:
         # A side seen on screen twice is no guess: 20118 12-22 18:20:37, the seed at the bottom edge with 20 m, then
         # with 30 m, was refused as two different jumps while the probe went on climbing away from it.
         if abs(self.height - before) > self.JUMP:
-            reads = self.JUMP_READS
+            reads, wait, since = self.JUMP_READS, self.JUMP_TIME, now
             if self.jumped is not None and abs(self.height - self.jumped[0]) <= self.JUMP_AGREE:
-                agree = self.jumped[1] + 1
+                agree, since = self.jumped[1] + 1, self.jumped[2]
             elif self.jumped is not None and seen and (self.height - target) * (self.jumped[0] - target) > 0:
-                agree, reads = self.jumped[1] + 1, 2
+                agree, since = self.jumped[1] + 1, self.jumped[2]
+                reads, wait = 2, self.JUMP_SEEN
             else:
                 agree = 1
-            if agree < reads:
-                self.jumped, self.height = (self.height, agree), before
+            if agree < reads or now - since < wait:
+                self.jumped, self.height = (self.height, agree, since), before
                 return 0.
             self.jumped = None
         else:
@@ -386,17 +391,20 @@ def _outside(value, bounds):
 class CameraFilter:
     """
     The minimap cone can misread by 60-110 degrees for a frame, and flip by about 180 degrees for
-    many frames while the mount hovers. Follow agreeing readings only, a jump after AGREE of them.
+    many frames while the mount hovers. Follow agreeing readings only, a jump after AGREE of them over AGREE_TIME
+    seconds: a misread lasts as long as the ground under it, and a drag takes about a second to turn the view.
     """
 
     JUMP = 25.
     AGREE = 3
+    AGREE_TIME = 1.2
 
     def __init__(self):
         self.camera = None
         self.pending = []
+        self.since = 0.
 
-    def update(self, reading):
+    def update(self, reading, now):
         if reading is None:
             return self.camera
         if self.camera is None or abs(angle_diff(reading, self.camera)) <= self.JUMP:
@@ -405,8 +413,10 @@ class CameraFilter:
             return self.camera
         if self.pending and abs(angle_diff(reading, self.pending[-1])) > 15.:
             self.pending = []
+        if not self.pending:
+            self.since = now
         self.pending.append(reading)
-        if len(self.pending) >= self.AGREE:
+        if len(self.pending) >= self.AGREE and now - self.since >= self.AGREE_TIME:
             self.camera, self.pending = reading, []
         return self.camera
 
@@ -474,11 +484,18 @@ class Pilot:
     # of a lower count correct a booked misread
     JUMP_NEAR = 25.
     LOWER = 3
+    # Seconds a jump of the counter, and a lower count, have to be read for
+    JUMP_TIME = .6
+    LOWER_TIME = 1.2
     # Hover and probe the side within PROBE_NEAR metres of the seed when its range says the height is off
     # by PROBE_GAP or more; each probe is a PROBE_PULSE seconds vertical pulse
     PROBE_NEAR = 8.
     PROBE_GAP = 4.
     PROBE_PULSE = .8
+    # Seconds the speed is measured over: a fix is 0.2-0.3 m off, between two quick looks that is 3 m/s
+    SPEED_TIME = .4
+    # Seconds until a pulse of a flight button shows in the picture
+    PULSE_SEEN = .4
     # Frames in a row off the world HUD before leaving the round
     AWAY = 3
     # How far past the seed's height a vertical escape goes, metres; ESCAPE_CLIMB for the climb over an
@@ -511,8 +528,11 @@ class Pilot:
         self.accounted = 0.
         self.previous = None
         self.velocity = (0., 0.)
+        # Places of the last second or so, the speed is taken over SPEED_TIME of them
+        self.places = []
         self.speed = None
         self.pending = None
+        self.pending_since = self.lower_since = 0.
         self.inside = None
         self.misses = 0
         self.stall = None
@@ -529,7 +549,7 @@ class Pilot:
         self.last = None
         self.picked = None
         self.view = None
-        # (index, gap, direction) of the last hover probe
+        # (index, gap, direction, when its effect shows) of the last hover probe
         self.probe = None
         # Since when inside ORBIT of the seed, and since when flying out of it
         self.circling = None
@@ -546,7 +566,7 @@ class Pilot:
     def total(self):
         return len(self.seeds)
 
-    def _count(self, score):
+    def _count(self, score, now):
         """
         Book the counter: one more at once, a larger jump only when read twice and the rider is by its
         last seed. PL20040 10:10:24: 1/15 read as 10/15 on two frames 1 s into the round, and the pilot
@@ -554,9 +574,11 @@ class Pilot:
         count read on LOWER frames in a row corrects a booked misread.
         """
         if score is not None and score < self.index:
-            self.lower = self.lower + 1 if score == self.lowered else 1
+            if score != self.lowered:
+                self.lower, self.lower_since = 0, now
+            self.lower += 1
             self.lowered = score
-            if self.lower >= self.LOWER and score >= 1:
+            if self.lower >= self.LOWER and now - self.lower_since >= self.LOWER_TIME and score >= 1:
                 logger.warning(f'T02: counter reads {score}/{self.total} under {self.index}, taking it')
                 self.index, self.lower, self.lowered = score, 0, None
                 self.detour, self.escape, self.escapes = [], None, []
@@ -567,7 +589,9 @@ class Pilot:
             self.pending = None
             return False
         if score != self.index + 1 and score != self.pending:
-            self.pending = score
+            self.pending, self.pending_since = score, now
+            return False
+        if score != self.index + 1 and now - self.pending_since < self.JUMP_TIME:
             return False
         if score != self.index + 1 and self.previous is not None \
                 and math.dist(self.previous[1], self.seeds[score - 1][:2]) > self.JUMP_NEAR:
@@ -617,11 +641,25 @@ class Pilot:
             self.stick.fly_down_hold()
         self.vertical = want
 
+    def _measure_speed(self, now, here):
+        self.places = [p for p in self.places if now - p[0] <= 1.5]
+        # The latest place SPEED_TIME ago, on slow looks the last one
+        before = next((p for p in reversed(self.places) if now - p[0] >= self.SPEED_TIME), None)
+        if before is None and self.places and now - self.places[0][0] > .05:
+            before = self.places[0]
+        self.places.append((now, here))
+        if before is None:
+            return
+        span = now - before[0]
+        step = here[0] - before[1][0], here[1] - before[1][1]
+        if math.hypot(*step) <= FlyMotion.SPEED_MAX * span:
+            self.velocity = step[0] / span, step[1] / span
+
     def _release(self):
         self.stick.release()
         self._set_vertical(0)
 
-    def _probe(self, seed, planar, marker, here=(0., 0.), camera=0.):
+    def _probe(self, seed, planar, marker, now, here=(0., 0.), camera=0.):
         """
         Close to the seed and well off its height: hover and find the side by moving. Runs 20-37 lost more
         than half their time more than 4 m off the seed's height, the side cues (row, edge, range trend
@@ -643,7 +681,9 @@ class Pilot:
         self.stick.release()
         self._set_vertical(0)
         if self.probe is not None and self.probe[0] == self.index:
-            _, last, moved = self.probe
+            _, last, moved, seen_from = self.probe
+            if now < seen_from:
+                return True
             direction = moved
             if gap < last - 1.:
                 # Moved towards it: the seed is that way, the range gives how far
@@ -661,7 +701,7 @@ class Pilot:
         seconds = max(.3, min(self.PROBE_PULSE, gap / (2. * rate)))
         fly_pulse(self.ui.device, direction, seconds)
         self.altitude.move(direction, seconds)
-        self.probe = (self.index, gap, direction)
+        self.probe = (self.index, gap, direction, now + seconds + self.PULSE_SEEN)
         return True
 
     # Seconds a flight button may stay without effect, and how far back the way it came is free, metres
@@ -1146,7 +1186,7 @@ class Pilot:
             now = self.timer.current_time()
             dt = now - self.last
             self.last = now
-            if .1 <= dt <= 1.5:
+            if .02 <= dt <= 1.5:
                 self.frame = .7 * self.frame + .3 * dt
             self._account(now)
             if self.timer.reached():
@@ -1191,15 +1231,16 @@ class Pilot:
             fix = ui.minimap.update(ui.device.image, rotation=False)
             valid = (fix.position is not None and fix.local and fix.similarity >= .68 and fix.inlier >= .42)
             planar = math.dist(fix.position, self.seeds[self.index][:2]) if valid else None
-            if self._counter_due(planar) and self._count(_score(ui, total)):
+            if self._counter_due(planar) and self._count(_score(ui, total), now):
                 self.picked = now
                 logger.info(f'T02: HUD {self.index}/{total} in {now:.1f}s, height {self.altitude.height:.1f}m')
                 if self.index >= total:
                     return True
-            camera = self.camera.update(fix.camera) if valid else None
+            camera = self.camera.update(fix.camera, now) if valid else None
             if not valid or camera is None:
                 self._release()
                 self.previous = None
+                self.places = []
                 if lost.start().reached():
                     # Hold still until the minimap reads again, the round runs on regardless
                     logger.warning(f'T02: lost the position at {self.index}/{total}')
@@ -1209,11 +1250,7 @@ class Pilot:
             ui.device.stuck_record_clear()
             stick.camera = (camera + GotoController.CONE_OFFSET) % 360
             here = fix.position
-            if self.previous is not None and .05 < now - self.previous[0] <= 1.5:
-                span = now - self.previous[0]
-                step = here[0] - self.previous[1][0], here[1] - self.previous[1][1]
-                if math.hypot(*step) <= FlyMotion.SPEED_MAX * span:
-                    self.velocity = step[0] / span, step[1] / span
+            self._measure_speed(now, here)
             self.previous = now, here
             seed = self.seeds[self.index]
             planar = math.dist(here, seed[:2])
@@ -1232,13 +1269,13 @@ class Pilot:
                 if (marker is not None and self.picked is not None and now - self.picked <= .8
                         and forward + CAMERA_BACK >= 4. and abs(self.altitude.height - self.altitude.anchored) < 1.):
                     self.altitude.calibrate(marker, max(0., forward), seed)
-                self.altitude.measure(seed, planar, marker, forward)
+                self.altitude.measure(seed, planar, marker, forward, now)
             self._missed(seed, planar, marker, now)
             self._ceiling(here, marker, now)
             rise = seed[2] - self.altitude.height
             steer = self._escape_rise(here, seed, rise, now)
             escaping = self.escape is not None and now < self.escape[0] and bool(self.escape[1])
-            if not escaping and self._probe(seed, planar, marker, here, camera):
+            if not escaping and self._probe(seed, planar, marker, now, here, camera):
                 mode = 'probe'
             elif FOLLOW and self.course.kind == 1 and ui.is_flying():
                 mode = self._follow(here, seed, camera, steer, now)

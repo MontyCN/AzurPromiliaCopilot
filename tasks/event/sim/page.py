@@ -112,9 +112,6 @@ OCR_SIM_TEXT = Ocr((810, 200, 1240, 640), name='OCR_SIM_TEXT')
 
 # 返回 of the result of a trial
 SIM_RESULT_BACK = ClickButton((925, 614, 1065, 626), name='SIM_RESULT_BACK')
-# 再挑战 of a result that can be fought again, and the star of the last score goal
-SIM_RESULT_AGAIN = ClickButton((660, 598, 820, 618), name='SIM_RESULT_AGAIN')
-SIM_RESULT_STAR = (846, 260, 869, 283)
 # 再挑战 of CHALLENGE FAILED, 试炼开始 below the team of a trial
 OCR_SIM_END_SCORE = {
     60001: Ocr((1085, 201, 1200, 229), name='OCR_SIM_END_SCORE'),
@@ -344,13 +341,6 @@ class SimPage:
 
     def sim_trial_can_skip(self):
         return self.appear(SIM_TRIAL_SKIP)
-
-    def sim_result_full(self):
-        """
-        Returns:
-            bool: If the trial reached the last of its three score goals
-        """
-        return self.image_color_count(SIM_RESULT_STAR, color=(255, 220, 60), threshold=190, count=30)
 
     """
     Run page

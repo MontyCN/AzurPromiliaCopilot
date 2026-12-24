@@ -387,7 +387,8 @@ def play_totem(ui, spec):
     opening = Timer(3.).start()
     # Seconds a throw waits for a planned release, less once one was not to be had
     patience = 25.
-    ui.device.screenshot_interval_set(.10)
+    # The flight of the bird is fitted on looks about .3 s apart
+    ui.device.screenshot_interval_set(.3)
     try:
         for _ in ui.loop(skip_first=False, timeout=total * 15 + 40):
             now = time.monotonic()

@@ -101,6 +101,7 @@ class SimData:
         self.labels = data['labels']
         self.kinds = _numbered(data['kinds'])
         self.goods = _numbered(data['goods'])
+        self.slots = data['slots']
         self.missions = data['missions']
         self.guides = _numbered(data['guides'])
         self.effects = _numbered(data['effects'])
