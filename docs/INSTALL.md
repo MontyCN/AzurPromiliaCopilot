@@ -145,6 +145,8 @@ APC 会自己更新：启动时和每天 03:50 例行重启时更新到最新版
 
 - **Windows 提示“Windows 已保护你的电脑”**：安装包没有代码签名，点 **更多信息 → 仍要运行**。杀毒软件误报就把整个文件夹加入信任。
 - **macOS 提示“已损坏”或“无法验证开发者”**：在终端执行 `xattr -dr com.apple.quarantine ~/APC/AzurPromiliaCopilot`（路径按实际修改），再打开。`.app` 要留在文件夹里，不要拖进“应用程序”。
+- **macOS 窗口提示程序在临时目录里运行，或找不到 `deploy.yaml`**：从浏览器下载的程序会被系统挪到临时目录，读不到旁边的文件。退出程序，执行上面那条 `xattr` 命令，再重新打开。
+- **macOS 窗口打开后一直空白**：0.4.17 及更早版本的问题，请重新下载 0.4.18 或更新的版本。
 - **Linux 报 `SUID sandbox helper` 或 `Running as root without --no-sandbox`**：用 `./AzurPromiliaCopilot --no-sandbox` 启动。没有图形界面的机器用网页模式。
 - **一直停在“正在启动后端”**：端口 22467 被占用了，多半是另一个 APC 还开着。关掉它，或者改 `config/deploy.yaml` 的 `Backend.Port`。原因看 `log/<日期>_gui.txt`。
 - **运行出错**：任务日志在 `log/<日期>_apc.txt`，出错时的 log 和截图打包在 `log/error/` 下的 zip 里。反馈时用 **实用工具 → 生成反馈包**：它把需要的内容打包到 `log/feedback/`，去掉 UID、密钥和登录信息，并在日志里给出填好的 issue 链接。APC 不会上传，发出前请自己看一眼。

@@ -1,0 +1,112 @@
+The window on macOS leaves its blank first page (reported by a player, reproduced with 0.4.17)
+
+On macOS nativeTheme emits 'updated' for every assignment of themeSource, the same value too. With the theme on
+'system' (the default) the listener assigned it again on every event, without an end: the renderer got a flood of
+state updates, each of which started the navigation anew, and stayed on the empty root page. Reproduced on the macOS
+15 and 26 runners of GitHub. Now only a changed value is assigned.
+
+diff --git a/webapp/main/app-state.test.ts b/webapp/main/app-state.test.ts
+index 0a1ca1e..3301113 100644
+--- a/webapp/main/app-state.test.ts
++++ b/webapp/main/app-state.test.ts
+@@ -16,6 +16,8 @@ const { nativeThemeStub, stubState } = vi.hoisted(() => {
+   const state = {
+     themeSource: "system",
+     osDark: false,
++    /** macOS emits 'updated' on every assignment, the same value too. */
++    emitsOnSameValue: false,
+     listeners: [] as Array<() => void>,
+     calls: [] as string[],
+   };
+@@ -29,10 +31,11 @@ const { nativeThemeStub, stubState } = vi.hoisted(() => {
+     get themeSource() {
+       return state.themeSource;
+     },
+-    /** Setting the same value is a no-op, any change emits 'updated' once. */
++    /** Any change emits 'updated' once. The same value emits it on macOS only. */
+     set themeSource(value: string) {
+       state.calls.push(`set themeSource=${value}`);
+-      if (state.themeSource === value) return;
++      if (state.themeSource === value && !state.emitsOnSameValue) return;
++      if (state.calls.length > 100) throw new Error("the assignment calls itself");
+       state.themeSource = value;
+       for (const listener of state.listeners) listener();
+     },
+@@ -75,6 +78,7 @@ vi.mock("electron", () => ({
+ async function loadAppState(osDark: boolean, initialThemeSource = "system") {
+   stubState.themeSource = initialThemeSource;
+   stubState.osDark = osDark;
++  stubState.emitsOnSameValue = false;
+   stubState.listeners.length = 0;
+   stubState.calls.length = 0;
+   vi.resetModules();
+@@ -221,8 +225,8 @@ describe("TestSystemThemeListener", () => {
+ 
+   it("does not loop on its own assignment", async () => {
+     // deriveDisplay assigns themeSource, which emits 'updated' on a change.
+-    // The listener re-derives only for 'system', and a same-value assignment
+-    // emits nothing, so the recursion stops after one extra pass.
++    // The listener re-derives only for 'system', where the value is already
++    // set: nothing is assigned again.
+     const { appState } = await loadAppState(true);
+     appState.configTheme = "system";
+     appState.init();
+@@ -230,8 +234,36 @@ describe("TestSystemThemeListener", () => {
+     stubState.calls.length = 0;
+     nativeThemeStub.emitUpdated();
+ 
+-    // one derive pass: one assignment (a no-op, so no further event) and one read
+-    expect(stubState.calls.filter((c) => c.startsWith("set themeSource="))).toHaveLength(1);
++    // one derive pass: one read, no assignment
++    expect(stubState.calls.filter((c) => c.startsWith("set themeSource="))).toHaveLength(0);
+     expect(stubState.calls.filter((c) => c === "get shouldUseDarkColors")).toHaveLength(1);
+   });
++
++  it("does not loop on macOS, where the same value emits 'updated' too", async () => {
++    // The loop flooded the renderer: the window stayed on its blank root page.
++    const { appState } = await loadAppState(false);
++    stubState.emitsOnSameValue = true;
++    appState.configTheme = "system";
++    const notified = vi.fn();
++    appState.onChange(notified);
++    appState.init();
++
++    stubState.osDark = true;
++    nativeThemeStub.emitUpdated();
++
++    expect(appState.displayTheme).toBe("dark");
++    expect(notified).toHaveBeenCalledTimes(1);
++  });
++
++  it("returns to 'system' on macOS without a loop", async () => {
++    const { appState } = await loadAppState(true);
++    stubState.emitsOnSameValue = true;
++    appState.configTheme = "light";
++    appState.init();
++
++    appState.setTheme("system");
++
++    expect(nativeThemeStub.themeSource).toBe("system");
++    expect(appState.displayTheme).toBe("dark");
++  });
+ });
+diff --git a/webapp/main/app-state.ts b/webapp/main/app-state.ts
+index 403aa8a..45e4538 100644
+--- a/webapp/main/app-state.ts
++++ b/webapp/main/app-state.ts
+@@ -158,7 +158,14 @@ class AppState {
+     // override. The 'updated' listener is filtered on configTheme, so this
+     // assignment cannot feed back into deriveDisplay while the override is a
+     // concrete value.
+-    nativeTheme.themeSource = this.configTheme;
++    //
++    // Only a changed value is assigned: on macOS every assignment emits
++    // 'updated', the same value too, so with 'system' an unconditional one
++    // calls itself forever and floods the renderer with state updates. The
++    // window then never leaves its blank root page.
++    if (nativeTheme.themeSource !== this.configTheme) {
++      nativeTheme.themeSource = this.configTheme;
++    }
+     this.displayTheme =
+       this.configTheme === "system" ? (nativeTheme.shouldUseDarkColors ? "dark" : "light") : this.configTheme;
+   }

@@ -11,8 +11,8 @@ the channel serves. Checks:
     1. the bundled python is the one inside toolkit/, and imports module.main of the package
     2. resources/app.asar of the shell == alasio/deploy_data/webapp/app.asar of the wheel
     3. optional (--electron): the shell starts the backend through the bundled python (found by
-       walking up from the exe, cwd elsewhere), /api stays closed without the shell token, and
-       the backend stops when the shell is killed
+       walking up from the exe, cwd elsewhere), the window gets to the app page and loads the web UI
+       in it, /api stays closed without the shell token, and the backend stops when the shell is killed
     4. headless backend: `<toolkit python> gui.py --port P` answers 200 on / (static frontend),
        401 on /api without a login; then with a Backend.Password set, POST /api/auth/login
        returns the session cookie and an authenticated /api request passes the gate
@@ -289,6 +289,28 @@ def port_alive(port):
         return False
 
 
+def check_window(devtools, port, timeout=60):
+    """
+    A running backend says nothing about the window: up to 0.4.18 the one on macOS stayed on its
+    blank root page (deploy/patches/0029). The devtools list of the shell tells where it is.
+    """
+    start = time.time()
+    seen = []
+    while time.time() - start < timeout:
+        try:
+            targets = json.loads(request(devtools, 'GET', '/json/list')[2])
+        except (OSError, ValueError):
+            targets = []
+        seen = [f'{t.get("type")} {t.get("url")}' for t in targets]
+        if any(t.get('type') == 'page' and t.get('url') == 'app://bundle/app' for t in targets) and \
+                any(t.get('type') == 'iframe' and t.get('url', '').startswith(f'http://127.0.0.1:{port}/')
+                    for t in targets):
+            log(f'the window shows the web UI after {time.time() - start:.1f}s: {seen}')
+            return
+        time.sleep(1)
+    fail(f'the window did not get to the web UI within {timeout}s, it is at {seen}')
+
+
 def check_electron(root, port, timeout=150):
     """
     Start the electron shell (needs a display: xvfb-run on linux CI), wait until it brought up
@@ -297,7 +319,8 @@ def check_electron(root, port, timeout=150):
     """
     exe = electron_exe(root)
     set_port(root, port)
-    args = [exe]
+    devtools = port + 100
+    args = [exe, f'--remote-debugging-port={devtools}']
     if sys.platform.startswith('linux'):
         args.append('--no-sandbox')
     env = {k: v for k, v in os.environ.items() if not k.startswith('PYTHON') and k != 'VIRTUAL_ENV'}
@@ -320,6 +343,7 @@ def check_electron(root, port, timeout=150):
                 print(f.read().decode('utf-8', 'replace')[-4000:])
             fail(f'electron did not bring the backend up on port {port} (electron exit={proc.poll()})')
         log(f'electron started the backend, GET / -> 200 after {time.time() - start:.1f}s')
+        check_window(devtools, port)
         log_dir = os.path.join(root, 'log')
         gui_logs = [os.path.join(log_dir, f) for f in os.listdir(log_dir) if f.endswith('_gui.txt')]
         text = ''

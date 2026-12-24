@@ -1,0 +1,107 @@
+macOS: an app started from a temporary folder says what to do; no message to a closed window
+
+An app that still carries the quarantine mark of a browser download is run by macOS from a random read-only folder
+(app translocation), where the project folder is not next to it. The window said "deploy.yaml not found". It now tells
+how to remove the mark. A theme change of the OS that arrives after the window is gone raised "Object has been
+destroyed" in a dialog.
+
+diff --git a/webapp/main/config.test.ts b/webapp/main/config.test.ts
+new file mode 100644
+index 0000000..c512a6c
+--- /dev/null
++++ b/webapp/main/config.test.ts
+@@ -0,0 +1,14 @@
++/** Unit tests for the startup errors of the host. */
++import { describe, expect, it, vi } from "vitest";
++
++vi.mock("electron", () => ({ app: {}, nativeTheme: {}, BrowserWindow: class {}, session: {} }));
++
++describe("TestTranslocated", () => {
++  it("knows the folder macOS runs a downloaded app from", async () => {
++    const { isTranslocated } = await import("./config");
++    const inside = "AzurPromiliaCopilot.app/Contents/MacOS";
++    expect(isTranslocated(`/private/var/folders/3g/x/T/AppTranslocation/3047D4E1/d/${inside}`)).toBe(true);
++    expect(isTranslocated(`/Users/me/APC/AzurPromiliaCopilot/${inside}`)).toBe(false);
++    expect(isTranslocated(`/Applications/${inside}`)).toBe(false);
++  });
++});
+diff --git a/webapp/main/config.ts b/webapp/main/config.ts
+index 34ad237..ff205a4 100644
+--- a/webapp/main/config.ts
++++ b/webapp/main/config.ts
+@@ -22,10 +22,21 @@ interface DeployConfig {
+ // matches the key names in renderer/i18n/Error.json 1:1); the localized
+ // texts live in the renderer, so no raw message is carried here.
+ export interface ConfigError {
+-  type: "ConfigNotFound" | "PythonNotConfigured" | "PythonNotFound" | "GuiPyNotFound";
++  type: "ConfigNotFound" | "AppTranslocated" | "PythonNotConfigured" | "PythonNotFound" | "GuiPyNotFound";
+   currentPath: string;
+ }
+ 
++/**
++ * Whether macOS runs a copy of the app from a random read-only folder (app
++ * translocation). It does so with an app that still carries the quarantine
++ * mark of a browser download, and the project folder is not next to that copy.
++ *
++ * @param startPath Directory of the electron binary
++ */
++export function isTranslocated(startPath: string): boolean {
++  return startPath.includes("/AppTranslocation/");
++}
++
+ // Search for deploy.yaml or deploy.template.yaml.
+ // Walks upward from startPath until a directory containing
+ // config/deploy.yaml or config/deploy.template.yaml is found (the project
+@@ -80,7 +91,7 @@ export function loadConfig(): void {
+   // No config files found
+   if (!deployPath && !templatePath) {
+     appState.configError = {
+-      type: "ConfigNotFound",
++      type: isTranslocated(startPath) ? "AppTranslocated" : "ConfigNotFound",
+       currentPath: startPath,
+     };
+     return;
+diff --git a/webapp/main/shared-state.ts b/webapp/main/shared-state.ts
+index 861c51d..1b9ff0c 100644
+--- a/webapp/main/shared-state.ts
++++ b/webapp/main/shared-state.ts
+@@ -141,7 +141,8 @@ function syncState() {
+ }
+ 
+ function notifyRenderer() {
+-  if (mainWindow) {
++  // The OS can report a theme change after the window is gone (closing the app)
++  if (mainWindow && !mainWindow.isDestroyed()) {
+     mainWindow.webContents.send(IPC_SHARED_STATE_UPDATE, state);
+   }
+ }
+diff --git a/webapp/renderer/i18n/Error.json b/webapp/renderer/i18n/Error.json
+index e4d7d74..8280f32 100644
+--- a/webapp/renderer/i18n/Error.json
++++ b/webapp/renderer/i18n/Error.json
+@@ -6,6 +6,13 @@
+     "zh-TW": "找不到 deploy.yaml 或 deploy.template.yaml",
+     "es-ES": "No se pudo encontrar deploy.yaml o deploy.template.yaml"
+   },
++  "AppTranslocated": {
++    "en-US": "macOS runs this app from a temporary folder, where it cannot reach its own files. Quit it, open Terminal, type xattr -dr com.apple.quarantine followed by a space, drag the whole unpacked folder into the Terminal window, press Enter, then open the app again.",
++    "zh-CN": "macOS 把程序放到了临时目录里运行，读不到它自己的文件。请先退出程序，打开「终端」，输入 xattr -dr com.apple.quarantine 再加一个空格，把解压出来的整个文件夹拖进终端窗口，按回车，然后重新打开程序。",
++    "ja-JP": "macOS がこのアプリを一時フォルダーから実行しているため、必要なファイルを読み込めません。アプリを終了し、「ターミナル」で xattr -dr com.apple.quarantine と半角スペースを入力してから、展開したフォルダー全体をターミナルにドラッグして Enter を押し、もう一度アプリを開いてください。",
++    "zh-TW": "macOS 把程式放到了暫存目錄裡執行，讀不到它自己的檔案。請先結束程式，打開「終端機」，輸入 xattr -dr com.apple.quarantine 再加一個空格，把解壓縮出來的整個資料夾拖進終端機視窗，按 Enter，然後重新打開程式。",
++    "es-ES": "macOS ejecuta la aplicación desde una carpeta temporal y no puede leer sus propios archivos. Ciérrala, abre Terminal, escribe xattr -dr com.apple.quarantine seguido de un espacio, arrastra la carpeta descomprimida completa a la ventana de Terminal, pulsa Intro y vuelve a abrir la aplicación."
++  },
+   "PythonNotConfigured": {
+     "en-US": "Python.PythonExecutable is not configured in deploy.yaml",
+     "zh-CN": "deploy.yaml 中未配置 Python.PythonExecutable",
+diff --git a/webapp/renderer/routes/error/+page.svelte b/webapp/renderer/routes/error/+page.svelte
+index aa8567b..7f135cf 100644
+--- a/webapp/renderer/routes/error/+page.svelte
++++ b/webapp/renderer/routes/error/+page.svelte
+@@ -9,6 +9,7 @@
+   const errorMessage = $derived.by(() => {
+     const key = sharedState.errorKey;
+     if (key === "ConfigNotFound") return t.Error.ConfigNotFound();
++    if (key === "AppTranslocated") return t.Error.AppTranslocated();
+     if (key === "PythonNotConfigured") return t.Error.PythonNotConfigured();
+     if (key === "PythonNotFound") return t.Error.PythonNotFound();
+     if (key === "GuiPyNotFound") return t.Error.GuiPyNotFound();
