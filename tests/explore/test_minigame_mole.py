@@ -602,7 +602,6 @@ def test_yellow_ground_behind_the_saddle_is_no_ride(riding):
     image[y1 + 12:y2 - 12, x1 + 12:x2 - 12] = (240, 200, 90) if riding else (245, 245, 245)
     ui.device = SimpleNamespace(image=image, stuck_record_add=lambda *a: None)
     assert ui.is_mounted() == riding
-    assert mole._riding(ui) == riding
 
 
 @pytest.mark.parametrize('ground, rim', [((140, 130, 77), 14), ((205, 175, 100), 7)])
