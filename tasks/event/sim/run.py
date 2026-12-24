@@ -780,8 +780,6 @@ class SimRun(SimShop, EventPage):
                 continue
             if page.startswith('text') and not self.sim_card_closing.reached():
                 continue
-            if page in ('text', 'text_next') and not self.sim_text_closing.reached():
-                continue
             if page in handlers:
                 unknown.reset()
                 quiet.reset()
