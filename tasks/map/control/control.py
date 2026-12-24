@@ -118,6 +118,9 @@ class MapControl(MountSnackMixin, NavState):
     FLY_SINK_MORE = 1.
     # Metres a flyer needs to turn round before its way back is straight
     FLY_TURN_BACK = 8.
+    # Off in 0.4.18: with the stick held at its edge for some 3 s the game flies on by itself after the release (live
+    # 12-24, 3 of 4 landings), a flyer lands with the stick as before until that is ended first
+    FLY_STANDS = False
     # From this many seconds after the release on she must be seen standing (she does after 0.65)
     FLY_SINK_STANDS = 0.8
     # Seconds after a landing the game still turns the camera behind her. In 363 walks after a landing (12-04 to 12-22)
@@ -1653,7 +1656,7 @@ class MapControl(MountSnackMixin, NavState):
             bool: If the mount hangs still in the air without the stick: a flyer without a stamina bar does, a glider
                 never, and not one that was seen flying on
         """
-        return self.nav_fly_hovers and self.nav_fly_has_stamina is False
+        return self.FLY_STANDS and self.nav_fly_hovers and self.nav_fly_has_stamina is False
 
     def _fly_hover(self, limit=math.inf):
         """
