@@ -1,6 +1,8 @@
 import time
 from types import SimpleNamespace
 
+import pytest
+
 from alasio.testing.screenshot import image
 
 from assets.map.control.asset import (
@@ -178,6 +180,7 @@ class TestMountSatietyDashAndFeed:
         assert harness.counts.get('mount_feed') == 1
         assert harness._nav_mount_feed_cooldown_until > time.time() + 20.0
 
+    @pytest.mark.usefixtures('slow_looks')
     def test_ensure_mount_fed_preserves_raw_ingredients_when_skip_if_only_raw_enabled(self, monkeypatch):
         frames = [
             {'in_main': True, 'mount_avail': True, 'assets': set()},

@@ -11,7 +11,7 @@ from tasks.explore.minigames.challenge_plates import PlateGate
 from tasks.kibo.plate import KiboPlate, guard_plates
 from tasks.kibo.shiny import plate_species
 
-NAMES = PlateGate(None, species=[], label='test').every
+NAMES = PlateGate(None, species=[], label='test').known
 
 
 @pytest.fixture(scope='module')

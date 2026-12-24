@@ -494,6 +494,8 @@ class UI(RescueHandler):
             return False
         if self.handle_duel_leftover():
             return True
+        if self.handle_duel_region():
+            return True
         if self.handle_world_revive():
             return True
         if self.handle_kibo_exchange():

@@ -26,14 +26,17 @@ import difflib
 import re
 import time
 from dataclasses import replace
+from functools import lru_cache
 
 import cv2
 import numpy as np
+from alasio.base.image.imfile import crop
 from alasio.logger import logger
 
 from module.base.lang import game_lang
-from module.base.words import has_any_word
+from module.base.words import has_any_word, variants
 from module.config.config_file import ConfigFile
+from module.ocr.models import OCR_MODEL
 from module.ocr.ocr import Ocr
 from tasks.kibo.keywords.ordinary import ORDINARY_GROUPS
 from tasks.kibo.plate import plate_icon, plate_scale
@@ -56,6 +59,12 @@ NAME_RING = 10
 # by one glyph. 75 plates of 12-23: up to 1.6
 NAME_MIDDLE = {False: -18.8, True: -13.7}
 NAME_OFF = 2.2
+# To the left it may be farther off, a hidden tag moves it to the right: up to 3.0 on 40 plates of camps, 12-24
+NAME_OFF_LEFT = 3.6
+# What looks like the icon and is not proven one: a light on a leaf before a plate without it, with a hidden tag, has
+# the name 2.4 to the right of where it is on a plate with the icon
+NAME_ICON = .55
+NAME_OFF_ICON = 0.
 # JP, 130 plates of 12-23: with the icon .1 to 2.6 farther left. None without it was seen, so none of those is sure. A
 # tag has three glyphs, hidden it moves the name by 9
 NAME_MIDDLE_JP = {True: -14.9}
@@ -69,6 +78,14 @@ NAME_COLOUR = 70
 # How much the plate is enlarged, and the widest gap between two glyphs then
 NAME_ZOOM = 3
 NAME_GAP = 14
+# Logarithm of the likelihood of the name that fits best, and how much more likely it has to be than any other one.
+# Plates of 12-23 and 12-24: 菇噜噜 read as 碧咖咖 -13.9 and 10.5, a part of a name behind grass 7.7
+NAME_FIT = -20.
+NAME_SURE = 8.
+# How much less likely than the text read character by character it may be. A species that is not known is read well: on
+# 271 plates of 12-19 to 12-24 with their own species left out, the name most like it was 10 and more behind the text.
+# Of the right names 17 are farther off
+NAME_OFF_TEXT = 9.
 # KiboSpecies ids whose 闪光 variant has a name of its own (pet.nameSp, second entry): 小浮蝶 浮蝶 幻蝶 森彩灵蝶. Only
 # for these a plain name means a plain kibo
 FLASH_NAMED = frozenset({500043, 500044, 500045, 500185})
@@ -148,8 +165,9 @@ def _name_line(image, plate):
     The name line of a plate enlarged, its glyphs are 8 px high on a far one and read badly as they are.
 
     Returns:
-        tuple[tuple, float, float]: Where the glyphs of the line are on the screen, their width, and how far their
-            middle is off the middle of a plate, both on a plate of normal size
+        tuple[tuple, float, float, bool]: Where the glyphs of the line are on the screen, their width, how far their
+            middle is off the middle of a plate, both on a plate of normal size, and if the icon is proven or surely
+            not there
         str: Why there is none: no glyphs, or the icon or the colour of the name is not that of an ordinary kibo
     """
     x, y = plate.icon
@@ -162,10 +180,14 @@ def _name_line(image, plate):
     luma = cv2.cvtColor(area, cv2.COLOR_RGB2GRAY)
     rows, columns = np.ogrid[:size[1], :size[0]]
     from_icon = np.hypot(columns / NAME_ZOOM + NAME_AREA[0], rows / NAME_ZOOM + NAME_AREA[1])
-    icon = plate_icon(image, plate)
+    icon = sure = plate_icon(image, plate)
     if not icon and (luma[from_icon < NAME_CARD] > 170).mean() >= NAME_CARD_WHITE:
-        # No icon, and not nothing either: a light on a leaf in front of the plate
-        return 'icon'
+        # No proof, and not nothing either: the icon in bad light, or a light on a leaf in front of the plate
+        icon = plate_icon(image, plate, similarity=NAME_ICON)
+        if not icon:
+            return 'icon'
+    else:
+        sure = True
     middle = (NAME_MIDDLE_JP if game_lang() == 'jp' else NAME_MIDDLE).get(icon)
     if middle is None:
         return 'icon'
@@ -184,7 +206,7 @@ def _name_line(image, plate):
         return 'colour'
     box = [int(round(value / NAME_ZOOM * plate.scale)) for value in (first - 6, line.start, last + 7, line.stop)]
     box = (x + left + max(box[0], 0), y + top + box[1], x + left + box[2], y + top + box[3])
-    return box, (last - first + 1) / NAME_ZOOM, ((first + last) / 2 - centre) / NAME_ZOOM
+    return box, (last - first + 1) / NAME_ZOOM, ((first + last) / 2 - centre) / NAME_ZOOM, sure
 
 
 class OcrPlateSpecies(Ocr):
@@ -195,13 +217,44 @@ class OcrPlateSpecies(Ocr):
     def pre_process(self, image):
         return cv2.resize(image, None, fx=self.zoom, fy=self.zoom, interpolation=cv2.INTER_CUBIC)
 
+    def ocr_among(self, image, names):
+        """
+        Args:
+            image (np.ndarray): Screenshot
+            names (dict[str, int]): {name: species id} of every species
+
+        Returns:
+            tuple[str, str, float, float, float]: The text read character by character, the name that fits best, how
+                well (NAME_FIT), how much less than the text (NAME_OFF_TEXT), and how much better than the best other
+                species and the best name with a word of a special kibo before it (NAME_SURE)
+        """
+        start = time.time()
+        lines = _name_lines(tuple(names))
+        text, own, fits = OCR_MODEL.rec_among(self.pre_process(crop(image, self.area, copy=False)), lines)
+        order = np.argsort(-fits)
+        best = lines[order[0]]
+        others = (fits[i] for i in order[1:] if names.get(lines[i]) != names.get(best))
+        fit, sure = float(fits[order[0]]), float(fits[order[0]] - next(others))
+        self._log(f'{text}, {best} {fit:.1f}, {own - fit:.1f} behind the text, {sure:.1f} before the next', start)
+        return text, best, fit, own - fit, sure
+
+
+@lru_cache(maxsize=4)
+def _name_lines(names):
+    """
+    Returns:
+        tuple[str, ...]: The names, and each with every word of a special kibo before it
+    """
+    words = [text for word in SHINY_WORDS for text in variants(word)]
+    return names + tuple(word + name for word in (*words, *(f'{word}の' for word in words)) for name in names)
+
 
 def plate_reading(image, plate, names):
     """
     The species of a plate that surely names an ordinary kibo. A name stands in the middle of its plate, so 「异色」 or
     「星彩」 before it makes the line two glyphs wider, and one glyph off the middle if something hides them: the line
-    has to be as wide as the name and in the middle, and the name read whole. One character of three may be misread if
-    no other species is as close.
+    has to be as wide as the name and in the middle, and no other name, nor one with such a word, may fit the picture
+    nearly as well.
 
     Args:
         image: Screenshot, RGB
@@ -210,7 +263,7 @@ def plate_reading(image, plate, names):
 
     Returns:
         tuple[int, str, str]: KiboSpecies id, 0 if it is not sure, the text read, and why it is not sure: 'size',
-            'edge', 'icon', 'no name', 'colour', 'text' or 'place', '' if it is
+            'edge', 'icon', 'no name', 'colour', 'text', 'special' or 'place', '' if it is
     """
     from tasks.explore.minigames.camp_labels import name_of
     scale = plate_scale(image, plate)
@@ -220,16 +273,26 @@ def plate_reading(image, plate, names):
     found = _name_line(image, plate)
     if isinstance(found, str):
         return 0, '', found
-    box, width, off = found
-    text = OcrPlateSpecies(box, plate.scale).ocr_single_line(image).strip()
-    species = name_of(text, names, names)
-    if species is None:
+    box, width, off, sure = found
+    text, name, fit, behind, before = OcrPlateSpecies(box, plate.scale).ocr_among(image, names)
+    if fit < NAME_FIT or before < NAME_SURE:
         return 0, text, 'text'
-    glyph = NAME_GLYPH_JP if game_lang() == 'jp' else NAME_GLYPH
-    if abs(off) > NAME_OFF or abs(width - len(text) * glyph) > NAME_WIDE:
-        logger.info(f'Plate {text}: {width:.0f} wide, {off:+.0f} off the middle, something may stand before the name')
-        return 0, text, 'place'
-    return species, text, ''
+    if name not in names:
+        return 0, name, 'special'
+    if behind > NAME_OFF_TEXT:
+        return 0, text, 'text'
+    jp = game_lang() == 'jp'
+    if jp and (not sure or name_of(text, names, names) != names[name]):
+        # On JP the text read has to say the same, there are too few plates of it to do without
+        return 0, name, 'text'
+    glyph = NAME_GLYPH_JP if jp else NAME_GLYPH
+    left = NAME_OFF if jp else NAME_OFF_LEFT
+    if (not -left <= off <= (NAME_OFF if sure else NAME_OFF_ICON)
+            or abs(width - len(name) * glyph) > NAME_WIDE):
+        logger.info(f'Plate {name}: {width:.0f} wide, {off:+.1f} off the middle, icon proven: {sure}, something may '
+                    f'stand before the name')
+        return 0, name, 'place'
+    return names[name], name, ''
 
 
 def plate_species(image, plate, names):
@@ -252,7 +315,7 @@ class ShinyRecord:
     """
     config/<config>.kibo_shiny.json: every special kibo the farm met or an egg held, newest last.
     Rows: {'time', 'status' ('seen' | 'caught' | 'left' | 'hatched'), 'name', 'plane', 'position', 'screenshot'},
-    and 'species' (KiboSpecies id) of a caught one if known
+    'species' (KiboSpecies id) of a caught one if known, and 'unread' for a name that could not be read
     """
 
     def __init__(self, file, readonly=False):
@@ -265,7 +328,7 @@ class ShinyRecord:
     def for_config(cls, config):
         return cls(ConfigFile(config, 'kibo_shiny'), readonly=bool(getattr(config, 'is_template_config', False)))
 
-    def add(self, status, name, plane=0, position=None, screenshot='', now=None, species=0):
+    def add(self, status, name, plane=0, position=None, screenshot='', now=None, species=0, unread=False):
         row = {
             'time': int(time.time() if now is None else now),
             'status': status,
@@ -276,10 +339,28 @@ class ShinyRecord:
         }
         if species:
             row['species'] = int(species)
+        if unread:
+            row['unread'] = True
         self.rows.append(row)
         self.rows = self.rows[-SHINY_RECORD_LIMIT:]
         logger.warning(f'[KiboShiny] {status}: {name} at {plane} {row["position"]}')
         return row
+
+    def name_seen(self, name, since, species=0):
+        """
+        The sightings since a time whose name could not be read get the one the catch told.
+
+        Args:
+            name (str): As in add()
+            since (float): Unix time
+            species (int): KiboSpecies id, 0 if unknown
+        """
+        for row in self.rows:
+            if row.get('status') == 'seen' and row.get('time', 0) >= int(since) and row.get('unread'):
+                row['name'] = name
+                del row['unread']
+                if species:
+                    row['species'] = int(species)
 
     def count(self, status, since=0):
         return sum(1 for r in self.rows if r.get('status') == status and r.get('time', 0) >= since)

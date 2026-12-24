@@ -19,6 +19,7 @@ from typing import Iterable, Optional
 
 import cv2
 import numpy as np
+from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.base.popup.asset import GET_REWARD, POPUP_CONFIRM
@@ -597,7 +598,7 @@ class ExtraMinigameSolversMixin:
                         f'with {lead:.3f}s input lead')
             index = 0
             start = _time.monotonic()
-            lost = 0
+            lost = Timer(1.4, count=3)
             timing = {'skipped': 0}
             animated = 0
             initial_origin = origin
@@ -608,14 +609,13 @@ class ExtraMinigameSolversMixin:
                 if not controls_visible(self):
                     # A pressed key can briefly be animated. Do not send further input
                     # until both controls have been independently reacquired.
-                    lost += 1
                     animated += 1
-                    if lost >= 4:
+                    if lost.start().reached():
                         logger.warning(f'T18 pl={spec.id}: lost controls at note {index}/{len(chords)}')
                         return FAILED
                     start = now
                     continue
-                lost = 0
+                lost.clear()
                 if 0.05 <= now - start <= 1.4:
                     frame_time = 0.7 * frame_time + 0.3 * (now - start)
                     origin = clock.update(now, opening_heads(self.device.image), notes)

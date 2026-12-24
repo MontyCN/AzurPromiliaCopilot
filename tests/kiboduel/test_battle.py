@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 from alasio.base.timer import Timer
 from alasio.testing.screenshot import image
 
@@ -247,6 +248,59 @@ def test_choose_stage():
     assert choose_stage([(name, True) for name, _ in rows], 1, record, now=0) is None
 
 
+class RegionPanel(KiboDuel):
+    """The panel 地区等级 with `claims` levels to claim, each shows its kibo `pet_after` seconds later (0: no kibo)"""
+
+    def __init__(self, clock, claims, pet_after):
+        self.clock = clock
+        self.claims = claims
+        self.pet_after = pet_after
+        self.panel = claims > 0
+        self.pet = False
+        self.pet_at = None
+        # Left while a kibo was still to come
+        self.left = False
+        self.clicked = {}
+        self.device = SimpleNamespace(key_back=self.key_back)
+
+    def loop(self, timeout=None, **kwargs):
+        end = self.clock.perf_counter() + timeout
+        while self.clock.perf_counter() < end:
+            self.clock.sleep(0.35)
+            if self.pet_at is not None and self.clock.perf_counter() > self.pet_at:
+                self.pet, self.pet_at = True, None
+            yield
+
+    def key_back(self):
+        self.left = self.left or self.pet_at is not None or self.pet
+        self.panel = False
+
+    def handle_reward(self, **kwargs):
+        return False
+
+    def appear(self, button, interval=0, **kwargs):
+        name = button.name
+        if self.pet:
+            return name == 'GET_PET_CHECK' or name == 'GET_PET_CLOSE'
+        if self.panel:
+            return name in ('DUEL_REGION_CHECK', 'DUEL_MAP_CHECK') or (
+                name == 'DUEL_REGION_CLAIM' and self.claims > 0 and self.pet_at is None)
+        return name == 'DUEL_MAP_CHECK'
+
+    def appear_then_click(self, button, interval=0, **kwargs):
+        now = self.clock.perf_counter()
+        if not self.appear(button) or now - self.clicked.get(button.name, -99) < interval:
+            return False
+        self.clicked[button.name] = now
+        if button.name == 'GET_PET_CLOSE':
+            self.pet = False
+        elif button.name == 'DUEL_REGION_CLAIM':
+            self.claims -= 1
+            if self.pet_after:
+                self.pet_at = now + self.pet_after
+        return True
+
+
 class TestDuelRegion:
     @image('kiboduel/map_village_closed.webp')
     def test_map_closed(self, main: KiboDuel):
@@ -266,6 +320,26 @@ class TestDuelRegion:
         from assets.kiboduel.asset import DUEL_REGION_CHECK, DUEL_REGION_CLAIM
         assert main.appear(DUEL_REGION_CHECK)
         assert main.appear(DUEL_REGION_CLAIM)
+
+    @pytest.mark.parametrize('claims, pet_after', [(0, 0), (1, 0), (1, 3), (2, 3)])
+    def test_claim_waits(self, clock, claims, pet_after):
+        # 12-24: the kibo of the reward came up after the claim had gone on, the panel was open under it
+        region = RegionPanel(clock, claims, pet_after)
+        assert region.duel_region_claim() == claims
+        assert not region.left
+        assert not region.panel and not region.pet
+
+    @image('kiboduel/region_claim.webp')
+    def test_left_open(self, main: KiboDuel):
+        # The return arrow does nothing over the panel
+        backs = []
+        main.device.key_back = lambda: backs.append(1)
+        assert main.handle_duel_region()
+        assert backs == [1]
+
+    @image('kiboduel/map_village_closed.webp')
+    def test_nothing_open(self, main: KiboDuel):
+        assert not main.handle_duel_region()
 
 
 def test_tier_of():

@@ -34,6 +34,9 @@ from tasks.combat.stamina import CHEST_MULTI_MAX, CombatStamina
 from tasks.combat.state import JOYSTICK_RADIUS, WALK_SPIRAL
 from tasks.daily.calls import quests_call
 
+# Seconds for the page of the stage to come back after a fight was left by its door. The game opens it again by itself,
+# once in 63 visits of KiboSkill it stayed in the world (12-24 05:45, GameStuckError)
+READY_WAIT = 6
 # Blank area at the bottom of the crisis MVP and score pages, a tap goes to the next page
 CRISIS_RESULT_NEXT = ClickButton((560, 640, 720, 690), name='CRISIS_RESULT_NEXT')
 # A fight longer than this is not progressing, let the stuck detector restart the game
@@ -392,7 +395,7 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
         """
         return self.appear(COMBAT_APPROACH)
 
-    def approach_fell(self):
+    def approach_got_on(self):
         """
         The way back takes its time too: combat_stall counts from here
         """
@@ -737,6 +740,29 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
             if self.appear_then_click(DEFEAT_REVIVE, interval=3):
                 continue
 
+    def combat_ready_wait(self):
+        """
+        Returns:
+            bool: If the page of the stage came back by itself after a fight that was left
+
+        Pages:
+            in: wherever combat_defeat_exit() ended
+        """
+        for _ in self.loop(skip_first=False, timeout=READY_WAIT):
+            if self.is_combat_ready():
+                return True
+        logger.info('The page of the stage did not come back after the fight')
+        return False
+
+    def combat_reopen(self):
+        """
+        Open the page of the stage of combat() again from anywhere, overridden by the tasks that know the way.
+
+        Returns:
+            bool: If the stage is selected, ready for combat_prepare()
+        """
+        return False
+
     def combat_call_quests(self):
         """
         Runs earn activity and battle pass exp, let their tasks claim it.
@@ -791,9 +817,12 @@ class Combat(FieldCombat, CombatStamina, CombatChestGoal, ApproachWalk):
                 again = not self.combat_cleared_by_hand
                 self.combat_cleared_by_hand = True
                 self.combat_defeat_exit()
-                if again:
+                if again and (self.combat_ready_wait() or self.combat_reopen()):
                     continue
-                logger.warning('Won by hand twice without reaching the chest, no more runs of this stage')
+                if again:
+                    logger.warning('The page of the stage cannot be opened again, no more runs of it')
+                else:
+                    logger.warning('Won by hand twice without reaching the chest, no more runs of this stage')
                 # The limits of a loss hold for the caller (losses of the day, a lower difficulty, tomorrow): with
                 # stamina left the task would come back to the same chest every half hour. combat_result says 'won'
                 self.combat_defeated = True

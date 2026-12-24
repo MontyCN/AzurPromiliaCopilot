@@ -44,6 +44,7 @@ from module.ui.draggable_list import DragList
 from tasks.home.base import known_player_level
 from tasks.home.farm import seed_icons
 from tasks.home.keywords import HomeSeed, HomeShopGoods
+from tasks.home.place import near
 from tasks.home.scene import SCENE_PLANE, HomeBuild
 from tasks.home.seed_shop import (
     OCR_PACK_COST,
@@ -248,14 +249,6 @@ def plant_order(held):
         if fruit is not None:
             out += [fruit] * max(count, 0)
     return sorted(out, key=lambda f: (-f.fields, fruit_order(f)))
-
-
-def near(spot, spots, radius=1.0):
-    """
-    Returns:
-        bool: If a spot is within `radius` metres of one of `spots` (the walks stop ~0.5 m off, a field is 2 m wide)
-    """
-    return any(abs(spot[0] - x) <= radius and abs(spot[1] - z) <= radius for x, z in spots)
 
 
 # Where a spot is tried: where the walk stops, then 0.7 m off it each way

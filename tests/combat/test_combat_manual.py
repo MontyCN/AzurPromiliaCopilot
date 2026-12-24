@@ -169,8 +169,9 @@ class TestWalk:
         main.joystick.steer(0)
         main.combat_chest_step()
         assert main.joystick.moves[1:] == [('release',)]
-        main.combat_chest_step()
-        main.combat_chest_step()
+        for _ in range(2):
+            clock.sleep(0.7)
+            main.combat_chest_step()
         assert main.joystick.moves[2:] == [('turn', -45)]
 
     def test_further_away_twice(self, clock, monkeypatch):
@@ -181,6 +182,7 @@ class TestWalk:
         main.joystick.steer(0)
         moves = []
         for _ in range(5):
+            clock.sleep(0.7)
             assert main.combat_chest_step() == 'walk'
             moves.append(main.joystick.moves[-1][0])
         # Stands, waits until the view stands still, turns to the chest
@@ -207,7 +209,7 @@ class TestWalk:
         assert not main.is_combat_chest_goal()
 
     def test_near(self):
-        # JP: "4m", drawn over the kibo button, 22 degrees to the right: the view turns first
+        # JP: "4m", drawn over the kibo button, 31 degrees to the right: the view turns first
         from module.base.lang import set_game_lang
         set_game_lang('jp')
         try:
@@ -220,7 +222,7 @@ class TestWalk:
             assert main.is_combat_chest_goal()
             assert main.combat_chest_step() == 'walk'
             kind, degree = main.joystick.moves[-1]
-            assert kind == 'turn' and 10 < degree < 25
+            assert kind == 'turn' and 25 < degree < 35
         finally:
             set_game_lang('cn')
 
@@ -337,7 +339,7 @@ class TestExecute:
 class TestCombat:
     """What combat() tells its caller"""
 
-    def run(self, *results, **kwargs):
+    def run(self, *results, back=True, reopen=False, **kwargs):
         main = Combat(config=Config('template', task='Dungeon'),
                       device=ScreenshotDevice(np.zeros((720, 1280, 3), np.uint8)))
         results = list(results)
@@ -355,6 +357,8 @@ class TestCombat:
         main.combat_execute = execute
         main.combat_finish = finish
         main.combat_defeat_exit = lambda: None
+        main.combat_ready_wait = lambda: back
+        main.combat_reopen = lambda: reopen
         main.combat(cost=30, **kwargs)
         return main, results
 
@@ -374,6 +378,27 @@ class TestCombat:
         main, left = self.run('cleared', 'cleared', True)
         assert left == [True]
         assert (main.combat_result, main.combat_claimed, main.combat_defeated) == ('won', 0, True)
+
+    def test_chest_missed_world_instead_of_the_catalog(self):
+        # KiboSkill 12-24 05:45: the game stayed in the world after the fight was left
+        main, _ = self.run('cleared', True, back=False, reopen=True)
+        assert (main.combat_result, main.combat_claimed, main.combat_defeated) == ('won', 1, False)
+
+    def test_chest_missed_and_no_way_back(self):
+        # Ends like the second missed chest, combat_prepare() would wait for the catalog until GameStuckError
+        main, left = self.run('cleared', True, back=False)
+        assert left == [True]
+        assert (main.combat_result, main.combat_claimed, main.combat_defeated) == ('won', 0, True)
+
+    def test_ready_wait(self, monkeypatch):
+        main = Combat(config=Config('template', task='Dungeon'),
+                      device=ScreenshotDevice(np.zeros((720, 1280, 3), np.uint8)))
+        monkeypatch.setattr(main, 'loop', lambda **kwargs: iter(range(3)))
+        shown = [False, False, True]
+        monkeypatch.setattr(main, 'is_combat_ready', lambda: shown.pop(0))
+        assert main.combat_ready_wait()
+        shown = [False] * 3
+        assert not main.combat_ready_wait()
 
     def test_lost_after_a_win(self):
         main, _ = self.run(True, False)

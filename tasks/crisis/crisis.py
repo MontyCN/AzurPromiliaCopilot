@@ -429,6 +429,12 @@ class Crisis(Combat):
         logger.attr('CrisisRuns', f'{runs} of {keys} keys, {days} days left in the week')
         return runs
 
+    def combat_reopen(self):
+        self.ui_ensure(page_crisis)
+        # The page is opened anew
+        self.crisis_column, self.crisis_places, self.crisis_rows_still = {}, {}, False
+        return self.crisis_tier_set(self.crisis_tier) and self.crisis_stage_set(self.crisis_stage)
+
     def crisis_fight(self, stage, tiers, key, limit):
         """
         Returns:

@@ -7,6 +7,7 @@ import math
 import cv2
 import numpy as np
 
+from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from module.ocr.ocr import Ocr
@@ -233,20 +234,22 @@ def ridge_approach(ui, target, via):
         return 'stuck'
     previous = getattr(ui.minimap, 'observer', None)
     peak_hp = 0.
-    hurt = 0
+    hurt = Timer(ui.HURT_SECONDS, count=1)
 
     def ridge_danger():
         # Ordinary world walks keep running after damage above 40% HP.
         # At 91% on PL20241 the player crossed the lip in one frame.
-        nonlocal peak_hp, hurt
+        nonlocal peak_hp
         if (not ui.is_in_main() or ui.appear(POPUP_CONFIRM) or ui.is_mounted() or ui.is_flying()
                 or ui.is_field_combat() or ui.is_auto_fighting() or ui.is_combo() or enemy_bars(ui.device.image)
                 or _protected(ui) or _close_plate(ui.device.image) or not ui.is_hp_bar()):
             return True
         hp = ui.hp_ratio()
         peak_hp = max(peak_hp, hp)
-        hurt = hurt + 1 if hp < peak_hp - ui.HURT_DROP else 0
-        return hurt >= 2 or hp <= ui.FLEE_HP
+        if hp >= peak_hp - ui.HURT_DROP:
+            hurt.clear()
+            return hp <= ui.FLEE_HP
+        return hurt.start().reached() or hp <= ui.FLEE_HP
 
     class LeftBank(Exception):
         pass

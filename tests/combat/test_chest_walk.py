@@ -18,7 +18,8 @@ from tasks.combat.indicator_walk import IndicatorWalk
 
 CHEST_HELD_CENTRE, CHEST_HELD_AXES = IndicatorWalk.centre, IndicatorWalk.axes
 chest_held = IndicatorWalk(None, 'chest').is_held
-FOCAL = 640 / math.tan(math.radians(35))
+# 60 degrees over the 720 px of its height
+FOCAL = 360 / math.tan(math.radians(30))
 READINGS = ['projection', 'mirrored', 'angle']
 
 
@@ -291,3 +292,20 @@ class TestHeld:
         # JP, 12-22: in view near the edge of it
         assert not chest_held(ChestIndicator((1013, 386), 6))
         assert not chest_held(ChestIndicator((640, 300), 6))
+
+
+def test_running_out_is_not_standing(monkeypatch):
+    # Looks every 0.1 s on which the chest hardly moves: she stands from the first frame on that is late enough
+    now = [100.]
+    monkeypatch.setattr('time.time', lambda: now[0])
+    monkeypatch.setattr('time.perf_counter', lambda: now[0])
+    device = type('Device', (), {'frame_time': 0.})()
+    walk = IndicatorWalk(type('Main', (), {'device': device, 'joystick': None})(), 'chest')
+    walk.unsettle()
+    settled = []
+    for _ in range(8):
+        now[0] += 0.1
+        device.frame_time = now[0] - 0.05
+        walk.step_settle(ChestIndicator((640, 300), 9))
+        settled.append(not walk.settling)
+    assert settled.index(True) == 7

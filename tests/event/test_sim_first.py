@@ -80,13 +80,32 @@ class ReplayDevice(ScreenshotDevice):
         pass
 
 
-def play(monkeypatch, steps, **kwargs):
-    device = ReplayDevice(steps, **kwargs)
+def play(monkeypatch, steps, device=ReplayDevice, **kwargs):
+    device = device(steps, **kwargs)
     monkeypatch.setattr('alasio.base.timer.time.perf_counter', device.now)
     main = EventSim(Config('template', task='EventSim'), device=device)
     main.sim_load(60002)
     main.state.end = 201
     return main, device
+
+
+class FadingDevice(ReplayDevice):
+    """The panel of a text loses its button first and looks like a text that goes on"""
+    def screenshot(self):
+        super().screenshot()
+        if self.done and self.done[-1][1] == 'SIM_TEXT_BUTTON' and self.time - self.pressed < self.lag:
+            self.set_image(load('first_text_after'))
+        return self.image
+
+
+def test_no_tap_on_a_text_that_fades(monkeypatch):
+    # It hit 结束游历 behind it, CN 12-24
+    main, device = play(monkeypatch, [
+        ('first_text_end', ['SIM_TEXT_BUTTON'], None),
+        ('outing_60002', ['GUIDE_BUBBLE_NEXT', 'SIM_PIN'], None),
+    ], device=FadingDevice, lag=0.9)
+    with pytest.raises(Through):
+        main.sim_run()
 
 
 class TestFirstOuting:

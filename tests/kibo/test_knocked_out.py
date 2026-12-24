@@ -8,7 +8,7 @@ import pytest
 
 import tasks.kibo.catch as catch
 from module.config.config import Config
-from tasks.kibo.catch import KNOCK_OUTS, KiboCatchUI
+from tasks.kibo.catch import ENTER_SECONDS, KNOCK_OUTS, KiboCatchUI
 from tasks.kibo.kibo import KiboCatch
 from tasks.kibo.special_catch import CALM_SECONDS, SpecialKiboCatch
 from tests.kibo.test_farm import StubFarmKibo
@@ -17,6 +17,7 @@ from tests.kibo.test_special import MARKER, Catcher
 
 class Screen:
     """Star-link mode shows for so many screenshots after it opened, then she is hit"""
+    frame_time = None
     image = None
 
     def __init__(self, looks):
@@ -247,3 +248,58 @@ def test_the_farm_leaves_the_spot(tmp_path):
                    sleep_fn=lambda s: main.now.__setitem__(0, main.now[0] + s))
     keys = [key for key, _ in main.wild_calls]
     assert keys and max(keys.count(key) for key in keys) == KNOCK_OUTS
+
+
+class SlowToOpen(Player):
+    """Star-link mode opens 1.5 to 2 s after the click, the toast takes .7 s to read, a click before that closes it"""
+
+    def __init__(self, now, opens):
+        super().__init__(1000)
+        self.interval_timer = {}
+        self.now, self.opens, self.clicks, self.open = now, opens, [], False
+        self.device.click = lambda button: self.clicks.append(now[0])
+        self.device.screenshot = self.shot
+
+    def shot(self):
+        self.now[0] += .3
+        self.open = len(self.clicks) == 1 and self.now[0] - self.clicks[0] >= self.opens
+        return None
+
+    def is_in_starlink(self):
+        return self.open
+
+    def is_in_main(self):
+        return not self.open
+
+    handle_starlink_enter = KiboCatchUI.handle_starlink_enter
+
+    def is_kibo_box_full_toast(self):
+        self.now[0] += .7
+        return False
+
+    def starlink_aim(self, **kwargs):
+        self.aimed = True
+        self.aim_low_rate = self.aim_full = self.aim_knocked = False
+        return False
+
+    def handle_starlink_exit(self):
+        self.opens = 1e9
+        return True
+
+
+@pytest.mark.parametrize('opens', [.5, 1.2, 1.6, 1.9, 2.5])
+def test_no_click_while_the_mode_opens(monkeypatch, opens):
+    """Live 12-24: two of five tries were ended by the second click, and counted as knocked out"""
+    now = [1000.]
+    monkeypatch.setattr('time.time', lambda: now[0])
+    main = SlowToOpen(now, opens)
+    assert main.catch(card='blue') == 'none'
+    assert len(main.clicks) == 1 and main.aimed and not main.knocked_out
+
+
+def test_the_button_is_clicked_again_if_nothing_opens(monkeypatch):
+    now = [1000.]
+    monkeypatch.setattr('time.time', lambda: now[0])
+    main = SlowToOpen(now, 1e9)
+    assert main.catch(card='blue') == 'refused'
+    assert len(main.clicks) >= 2 and min(b - a for a, b in zip(main.clicks, main.clicks[1:])) >= ENTER_SECONDS

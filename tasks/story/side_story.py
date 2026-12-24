@@ -459,7 +459,8 @@ class SideQuest(SideJournal, StoryQuest):
             QuestState | None: None if the tracker does not show the active side quest
         """
         last = None
-        misses = 0
+        # A step that is done fades out before the next one comes in
+        misses = Timer(1.5, count=1)
         timeout = Timer(8, count=8).start()
         for _ in self.loop(skip_first=skip_first_screenshot):
             if timeout.reached():
@@ -479,12 +480,11 @@ class SideQuest(SideJournal, StoryQuest):
                 state = candidate
                 break
             if state is None:
-                misses += 1
-                if misses >= 2:
+                if misses.start().reached():
                     logger.info(f'Active side quest not on tracker: {entries}')
                     return None
                 continue
-            misses = 0
+            misses.clear()
             if state.target is None and not state.text:
                 last = None
                 continue

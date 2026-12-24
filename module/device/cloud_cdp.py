@@ -2,6 +2,7 @@
 Minimal, thread-safe Chrome DevTools Protocol (CDP) client built on stdlib socket + wsproto.
 Requires zero third-party browser automation packages; wsproto is already pinned in requirements.txt.
 """
+import base64
 import json
 import queue
 import socket
@@ -166,6 +167,61 @@ class CDPClient:
             raise CDPError(method, err.get('code'), err.get('message', str(err)))
         return pending.result if pending.result is not None else {}
 
+    def post(self, method: str, params: dict) -> None:
+        """
+        Send a command nobody waits for. Its answer is thrown away, also when it is an error.
+        """
+        with self._state_lock:
+            self._next_id += 1
+            cmd_id = self._next_id
+        try:
+            self._send_raw(TextMessage(data=json.dumps({'id': cmd_id, 'method': method, 'params': params})))
+        except Exception as e:
+            raise CDPClosedError(f'CDP send failed on {method}: {e}') from e
+
+    @staticmethod
+    def _raise_js_exception(res: dict) -> None:
+        if 'exceptionDetails' in res:
+            details = res['exceptionDetails']
+            desc = (
+                details.get('exception', {}).get('description')
+                or details.get('text')
+                or str(details)
+            )
+            raise RuntimeError(f'JS exception: {desc}')
+
+    def evaluate_blob(self, expression: str, timeout: float = 15.0):
+        """
+        Evaluate a JS expression that gives a Blob, for data too big for `evaluate`: the inspector takes its time to
+        pass a string of megabytes, the bytes of a Blob come through the IO domain.
+
+        Returns:
+            bytes | Any: Content of the blob, or the value if it is something else
+        """
+        res = self.call('Runtime.evaluate', {'expression': expression, 'awaitPromise': True}, timeout=timeout)
+        self._raise_js_exception(res)
+        result = res.get('result', {})
+        object_id = result.get('objectId')
+        if object_id is None:
+            return result.get('value')
+        try:
+            if result.get('className') != 'Blob':
+                raise RuntimeError(f'No blob but {result.get("className")}')
+            handle = 'blob:' + self.call('IO.resolveBlob', {'objectId': object_id}, timeout=timeout)['uuid']
+            chunks = []
+            try:
+                while True:
+                    res = self.call('IO.read', {'handle': handle, 'size': 1 << 24}, timeout=timeout)
+                    data = res.get('data', '')
+                    chunks.append(base64.b64decode(data) if res.get('base64Encoded') else data.encode())
+                    if res.get('eof') or not data:
+                        break
+            finally:
+                self.post('IO.close', {'handle': handle})
+            return chunks[0] if len(chunks) == 1 else b''.join(chunks)
+        finally:
+            self.post('Runtime.releaseObject', {'objectId': object_id})
+
     def evaluate(self, expression: str, await_promise: bool = False, timeout: float = 15.0):
         """
         Evaluate a JS expression and return its JSON-serializable value (returnByValue=True).
@@ -179,14 +235,7 @@ class CDPClient:
             },
             timeout=timeout,
         )
-        if 'exceptionDetails' in res:
-            details = res['exceptionDetails']
-            desc = (
-                details.get('exception', {}).get('description')
-                or details.get('text')
-                or str(details)
-            )
-            raise RuntimeError(f'JS exception: {desc}')
+        self._raise_js_exception(res)
         return res.get('result', {}).get('value')
 
     def _reader_loop(self) -> None:
@@ -197,7 +246,7 @@ class CDPClient:
                 if sock is None:
                     break
                 try:
-                    chunk = sock.recv(65536)
+                    chunk = sock.recv(1 << 20)
                 except socket.timeout:
                     continue
                 except OSError:

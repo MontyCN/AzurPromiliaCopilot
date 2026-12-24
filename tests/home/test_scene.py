@@ -1,6 +1,7 @@
 import os
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from alasio.base.image.imfile import image_load
 
@@ -541,3 +542,37 @@ class TestFieldCard:
         main.device = SimpleNamespace(image=image_load(os.path.join('collection', 'home', f'{name}.webp')))
         assert main.field_selected(good=False)
         assert not main.field_selected(good=True)
+
+
+class TestPackCost:
+    def test_line_further_left(self):
+        # live 2026-12-24 04:40: read as 300, 300, 600 and 600, the box cut the first figure
+        from tasks.home.seed_shop import OCR_PACK_COST
+        rows = image_load(os.path.join('collection', 'home', 'seed_pack_costs.webp'))
+        frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+        costs = []
+        for y in range(0, 160, 40):
+            frame[640:680, 600:800] = rows[y:y + 40]
+            costs.append(OCR_PACK_COST.ocr_single_line(frame))
+        assert costs == [800, 600, 1600, 1600]
+
+    @pytest.mark.parametrize('name, cost', [
+        ('seed_pack_limit', 80), ('seed_pack_hemp', 20), ('seed_pack_melon', 160), ('seed_pack_card_price', 1600)])
+    def test_line(self, name, cost):
+        from tasks.home.seed_shop import OCR_PACK_COST
+        assert OCR_PACK_COST.ocr_single_line(image_load(os.path.join('collection', 'home', f'{name}.webp'))) == cost
+
+    @image('home/seed_pack_card_price.webp')
+    def test_card(self, main: Home):
+        # the price of one on every whole card, the one in use too
+        from tasks.home.seed_shop import card_button, card_price_area, seed_packs
+        from tasks.shop.ui import PriceBarOcr
+        prices = {}
+        for goods, spot, _ in main.seed_shop_cards(list(seed_packs().values())):
+            card = card_button(goods, spot)
+            if card is not None:
+                prices[goods.cn] = PriceBarOcr(card_price_area(card), name='P').ocr_single_line(main.device.image)
+        # the title of the card in use is under its count
+        assert prices == {'红茄种子*10': 80, '糖心包菜种子*10': 60, '金沙南瓜种子*10': 160}
+        middle = card_button(HomeShopGoods.find(2010110), (294, 378))
+        assert PriceBarOcr(card_price_area(middle), name='P').ocr_single_line(main.device.image) == 160

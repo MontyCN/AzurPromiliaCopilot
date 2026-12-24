@@ -414,14 +414,13 @@ def _tier(spec, name):
 
 def _course_over(ui):
     """Two plain world frames with no challenge HUD and no transformed controls."""
-    over = 0
+    over = Timer(1., count=1)
     for _ in ui.loop(skip_first=False, timeout=Timer(3., count=4)):
         if ui.is_in_main() and not ui._mg_is_challenge_hud() and not ui.appear(CHICK_FLIGHT) and not _seed_label(ui):
-            over += 1
-            if over >= 2:
+            if over.start().reached():
                 return True
         else:
-            over = 0
+            over.clear()
     return False
 
 
@@ -445,7 +444,7 @@ def _wait_for_end(ui):
     # Let the game clock expire. Reset the no-progress timer only on a real decrement.
     previous = None
     sample = Timer(3.)
-    clear = 0
+    clear = Timer(1., count=1)
     alive = Timer(20.).start()
     for _ in ui.loop(skip_first=False, timeout=165.):
         # Live 10:51:13 20011: with the clock label unreadable no decrement cleared the stuck
@@ -463,13 +462,12 @@ def _wait_for_end(ui):
                    and ui.match_white(MG_SUBMAP_CHALLENGE_CHECK, threshold=215, similarity=.93))
         if not _seed_label(ui) and not covered:
             if not ui.appear(CHICK_FLIGHT) and ui.is_in_main() and not ui._mg_is_challenge_hud():
-                clear += 1
-                if clear >= 2:
+                if clear.start().reached():
                     return True
             else:
-                clear = 0
+                clear.clear()
             continue
-        clear = 0
+        clear.clear()
         if not sample.reached():
             continue
         sample.reset()
@@ -1209,14 +1207,13 @@ def _collect(ui, spec, seeds):
             if return_to_last_stack(ui, spec, ui.minimap.result, seeds, dest, height):
                 deferred.discard(seeds[0][:2])
                 logger.info('T05 pl=10105: eastern pickup confirmed, return to the last stack')
-    returned = 0
+    returned = Timer(1., count=1)
     for _ in ui.loop(skip_first=False, timeout=Timer(8)):
         if ui.is_in_main() and not ui._mg_is_challenge_hud():
-            returned += 1
-            if returned >= 2:
+            if returned.start().reached():
                 from tasks.explore.minigames.rewards import collect_result
 
                 return collect_result(ui, spec, gold=True)
         else:
-            returned = 0
+            returned.clear()
     return FAILED

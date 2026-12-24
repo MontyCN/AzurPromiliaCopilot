@@ -33,6 +33,8 @@ from tasks.combat.enemy import enemy_bars
 PLATE_BODY = (-13, 38)
 # Plates are looked for in this area: the card column, the buttons and the top bar never carry one
 PLATE_AREA = (100, 40, 1180, 640)
+# The star of lock-on on the body: px of a plate of normal size to a side of PLATE_BODY and below the icon
+PLATE_STAR = (45, 50, 180)
 # The dot of the crosshair in the plain ring looks like the icon (0.66-0.69), a plate is never right on it
 CROSSHAIR_DOT = (640, 360)
 
@@ -153,7 +155,7 @@ def kibo_plates_fast(image, area=PLATE_AREA, similarity=None, pre=0.6):
 
 
 # Sizes of the 「Lv.」 against the template, that of a kibo right before the camera
-LEVEL_SCALES = (.4, .46, .53, .61, .7, .81, .93, 1.07)
+LEVEL_SCALES = (.4, .46, .53, .61, .7, .81, .93, 1.07, 1.23, 1.41)
 # Size of the template's plate against that of a far one, whose icon KIBO_PLATE_ICON is
 LEVEL_FAR = .41
 # The scene is made smaller instead of the template larger: the template is matched at this size
@@ -162,6 +164,9 @@ LEVEL_SEARCH = .52
 LEVEL_COARSE = .42
 LEVEL_PRE = .56
 LEVEL_STEP = 1.15
+# From this size on the sizes around the best one are tried too: a step moves the icon of a big plate by its ring (as of
+# 12-24: 「Lv.」 .84 and no icon, .98 between two)
+LEVEL_BIG = .93
 # From the middle of the 「Lv.」 to that of the icon, on a far plate
 LEVEL_ICON = (24, -2)
 # How far the icon may be from there, plate_icon()
@@ -223,10 +228,13 @@ def kibo_level_plates(image, area=PLATE_AREA, similarity=None):
             res[max(y - th, 0):y + th + 1, max(x - tw, 0):x + tw + 1] = -1
             cx, cy = (x + tw / 2) / zoom, (y + th / 2) / zoom
             best = None
-            for near in (scale / LEVEL_STEP, scale, scale * LEVEL_STEP):
+            sizes = [scale / LEVEL_STEP, scale, scale * LEVEL_STEP]
+            margin = 14 if scale >= LEVEL_BIG else 6
+            # Grows while it is walked through
+            for near in sizes:
                 size = LEVEL_SEARCH / near
-                left, top = max(int(cx - ew / size / 2 - 6), 0), max(int(cy - eh / size / 2 - 6), 0)
-                part = _zoomed(luma[top:int(cy + eh / size / 2 + 6), left:int(cx + ew / size / 2 + 6)], size)
+                left, top = (max(int(at - length / size / 2 - margin), 0) for at, length in ((cx, ew), (cy, eh)))
+                part = _zoomed(luma[top:int(cy + eh / size / 2 + margin), left:int(cx + ew / size / 2 + margin)], size)
                 if part.shape[0] < eh or part.shape[1] < ew:
                     continue
                 close = cv2.matchTemplate(part, exact, cv2.TM_CCOEFF_NORMED)
@@ -234,6 +242,9 @@ def kibo_level_plates(image, area=PLATE_AREA, similarity=None):
                 _, sim, _, (px, py) = cv2.minMaxLoc(close)
                 if best is None or sim > best[0]:
                     best = sim, near, left + (px + ew / 2) / size, top + (py + eh / 2) / size
+                if near is sizes[-1] and scale >= LEVEL_BIG and len(sizes) < 8:
+                    around = best[1] / LEVEL_STEP ** .5, best[1] * LEVEL_STEP ** .5
+                    sizes += [other for other in around if all(abs(other / size - 1) > .02 for size in sizes)]
             if best is None or best[0] < similarity:
                 continue
             sim, near, cx, cy = best
@@ -250,7 +261,7 @@ def kibo_level_plates(image, area=PLATE_AREA, similarity=None):
     return plates
 
 
-def plate_icon(image, plate):
+def plate_icon(image, plate, similarity=None):
     """
     If a plate surely has the icon. The size of a plate found by its 「Lv.」 is known in steps, and its icon, somewhat
     off that size, looks less like the template than a far one does: then its ring has to be there too. A white dot is
@@ -259,6 +270,7 @@ def plate_icon(image, plate):
     Args:
         image: Screenshot, RGB
         plate (KiboPlate):
+        similarity (float): None for a proof, else how much of the icon is enough
 
     Returns:
         bool:
@@ -278,6 +290,8 @@ def plate_icon(image, plate):
                           interpolation=cv2.INTER_AREA if x2 - x1 > size else cv2.INTER_LINEAR)
         best = max(best, *(cv2.matchTemplate(luma, template.image_luma, cv2.TM_CCOEFF_NORMED).max()
                            for template in templates))
+    if similarity is not None:
+        return bool(best >= similarity)
     return bool(best >= templates[0].similarity or best >= ICON_OFF_SIZE and _icon_ring(image, plate))
 
 
@@ -294,6 +308,24 @@ def plate_scale(image, plate):
     sizes = [level.scale for level in kibo_level_plates(image, area=area)
              if math.dist(level.icon, plate.icon) <= 6 * level.scale]
     return sizes[0] if sizes else 0.
+
+
+def plate_over(image, plate, point):
+    """
+    If a plate is that of the kibo with the star of lock-on on it (lockon.lock_star), PLATE_STAR
+
+    Args:
+        image: Screenshot, RGB
+        plate (KiboPlate):
+        point (tuple[int, int]): On the screen
+
+    Returns:
+        float: px of a plate of normal size it is off to a side, inf if it is not
+    """
+    scale = plate_scale(image, plate) or plate.scale
+    side = abs((point[0] - plate.icon[0]) / scale - PLATE_BODY[0])
+    below = (point[1] - plate.icon[1]) / scale
+    return side if side <= PLATE_STAR[0] and PLATE_STAR[1] <= below <= PLATE_STAR[2] else math.inf
 
 
 def _icon_ring(image, plate):

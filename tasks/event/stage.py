@@ -159,6 +159,8 @@ class EventStageRun(EventStageCombat, CombatTeam):
     event_claimed = 0
     # The banners event_stage_top() saw last, for the selection after it. None: read the list
     _event_stages_view = None
+    # The event and the index of the stage selected last, for combat_reopen()
+    _event_stage_selected = None
 
     """
     What is known without the page
@@ -292,6 +294,7 @@ class EventStageRun(EventStageCombat, CombatTeam):
         """
         stages = {s.index: s for s in EventStage.all() if s.event == event.id}
         stage = stages[index]
+        self._event_stage_selected = event, index
         logger.info(f'Event stage {index}: {stage.cn}, level {stage.level}')
         shown, self._event_stages_view = self._event_stages_view, None
         clicked = Timer(2, count=2)
@@ -323,6 +326,12 @@ class EventStageRun(EventStageCombat, CombatTeam):
                 shown = None
         logger.warning(f'Event stage {stage.cn} cannot be selected')
         return None
+
+    def combat_reopen(self):
+        if not self.event_stage_running or self._event_stage_selected is None:
+            return super().combat_reopen()
+        event, index = self._event_stage_selected
+        return self.event_stage_enter(event) and self.event_stage_select(event, index) is not None
 
     def event_stage_cost(self, stage):
         """

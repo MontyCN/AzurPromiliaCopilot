@@ -1,4 +1,7 @@
+from types import SimpleNamespace
+
 import numpy as np
+import pytest
 from alasio.testing.screenshot import image
 
 from assets.combat.finish.asset import (
@@ -457,16 +460,24 @@ class TestHudState:
             assert abs(hp_bar_ratio(frame) - 4568 / 7260) < 0.05
 
     @image('combat/abyss_v_wave2.webp')
-    def test_low_hp_two_frames(self, main: CombatState):
-        # A low reading acts (switch, retreat): it is returned once the next frame agrees with it
+    def test_low_hp_lasts(self, main: CombatState, monkeypatch):
+        # A low reading acts (switch, retreat): it is returned once HP_CONFIRM_SECONDS have no higher one
+        from tasks.combat import state
+        now = [100.]
+        monkeypatch.setattr(state, 'time', SimpleNamespace(time=lambda: now[0]))
         base = main.device.image
         assert abs(main.hp_ratio() - 0.522) < 0.02
         main.device.image = cut_bar(base, 0.15)
         assert abs(main.hp_ratio() - 0.522) < 0.02
         # The same frame read again is no second frame
         assert abs(main.hp_ratio() - 0.522) < 0.02
+        # A quick look later it may be the same effect over the bar
+        now[0] += 0.3
+        main.device.image = cut_bar(base, 0.13)
+        assert abs(main.hp_ratio() - 0.522) < 0.02
+        now[0] += 0.5
         main.device.image = cut_bar(base, 0.12)
-        assert abs(main.hp_ratio() - 0.12) < 0.015
+        assert abs(main.hp_ratio() - 0.15) < 0.015
         # Back up: at once
         main.device.image = base.copy()
         assert abs(main.hp_ratio() - 0.522) < 0.02
@@ -475,6 +486,29 @@ class TestHudState:
         assert abs(main.hp_ratio() - 0.522) < 0.02
         main.device.image = base.copy()
         assert abs(main.hp_ratio() - 0.522) < 0.02
+
+    @pytest.mark.parametrize('hit, every', [(.12, .5), (.15, .6)])
+    @pytest.mark.parametrize('look', [.3, .7])
+    def test_steady_damage_is_seen_before_she_falls(self, monkeypatch, hit, every, look):
+        # Hits faster than HP_CONFIRM_SECONDS: each one is a new reading, none is ever read twice
+        from tasks.combat import state
+        now = [0.]
+        monkeypatch.setattr(state, 'time', SimpleNamespace(time=lambda: 100. + now[0]))
+        monkeypatch.setattr(state, 'hp_bar_ratio', lambda image: image[0])
+        main = CombatState.__new__(CombatState)
+        real, seen = {}, {}
+        while now[0] < 6.:
+            raw = max(.9 - hit * int(now[0] / every + 1e-6), 0.)
+            main.device = SimpleNamespace(image=[raw])
+            hp = main.hp_ratio()
+            for limit in (.45, .2):
+                if raw < limit:
+                    real.setdefault(limit, now[0])
+                if hp < limit:
+                    seen.setdefault(limit, now[0])
+            now[0] += look
+        for limit in (.45, .2):
+            assert seen[limit] - real[limit] <= state.HP_CONFIRM_SECONDS + look + .01
 
     @image('combat/defeat.webp')
     def test_no_bar_defeat(self, main: CombatState):
@@ -529,7 +563,6 @@ class TestLeftOverPages:
 
     @image('combat/chest.webp')
     def test_chest(self, main: Combat):
-        import pytest
         from alasio.testing.screenshot_device import ScreenshotNotProvided
         from tasks.base.page import page_combat_chest
         assert main.ui_get_current_page() == page_combat_chest
@@ -540,7 +573,6 @@ class TestLeftOverPages:
 
     @image('combat/result.webp')
     def test_result(self, main: Combat):
-        import pytest
         from alasio.testing.screenshot_device import ScreenshotNotProvided
         from tasks.base.page import page_combat_result
         assert main.ui_get_current_page() == page_combat_result
@@ -550,7 +582,6 @@ class TestLeftOverPages:
 
     @image('dungeon/main_quest_result.webp')
     def test_main_quest_result(self, main: Combat):
-        import pytest
         from alasio.testing.screenshot_device import ScreenshotNotProvided
         from tasks.base.page import page_main_quest_result
         assert main.ui_get_current_page() == page_main_quest_result
@@ -584,7 +615,7 @@ class TestManualFight:
         main.__dict__['joystick'] = Stick()
         main.combat_manual_reset()
         main.combat_manual_step()
-        assert main.joystick.moves == [('steer', 1, True)]
+        assert main.joystick.moves == [('steer', 2, True)]
         assert not inputs.held and not inputs.taps
 
     @image('combat/manual_wave.webp')

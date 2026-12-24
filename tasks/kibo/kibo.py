@@ -37,6 +37,7 @@ from tasks.kibo.hunt import missing_species
 from tasks.kibo.keywords import KiboSpecies
 from tasks.kibo.stock import CardStockRecord
 from tasks.kibo.target import KIBO_PLANES, SPOT_PRIOR, KiboSpotLog, kibo_spots, target_species
+from tasks.map.resource.const import CAMERA_FOCAL
 from tasks.map.resource.resource import angle_diff
 from tasks.map.route.planner import plan_route
 from tasks.map.route.record import RouteRecord
@@ -67,8 +68,8 @@ KIBO_FACE_SECONDS = 0.15
 # Note: floating plates of ~1.3-1.8 m tall wild kibos (`猪古力`, `红宝虫`, `迅狼`, `霜刃狼`) project at y=250..310
 # even at 5-8 m (ideal Star-link throw range); setting this to 320 caused 4 blind runs (~13.5 m) past every kibo.
 KIBO_FAR_Y = 250
-# Focal length of the camera in px (FOV 60 degrees over 720 px, PetCatchCameraConfig): screen x -> bearing
-FOCAL_PX = 623.5
+# Focal length of the camera in px: screen x -> bearing
+FOCAL_PX = CAMERA_FOCAL
 # Hours before the next try when the run's time is up or the kibo near the teleports ran out
 RETRY_HOURS = 4
 # FarmSpecies as it comes, see module/config/kibo/kibo.args.yaml

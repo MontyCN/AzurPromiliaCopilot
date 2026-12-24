@@ -84,7 +84,8 @@ class QuestJournal(UI):
         self.ui_ensure(page_quest)
         QUEST_TAB.set('main', main=self)
         last = None
-        empty = 0
+        # The text may show while the list loads
+        empty = Timer(1., count=1)
         timeout = Timer(10, count=10).start()
         for _ in self.loop(skip_first=skip_first_screenshot):
             if timeout.reached():
@@ -94,12 +95,13 @@ class QuestJournal(UI):
             if state is None:
                 text = OCR_JOURNAL_EMPTY.ocr_single_line(self.device.image)
                 if has_any_word(text, *JOURNAL_EMPTY):
-                    empty += 1
-                    if empty >= 2:
+                    if empty.start().reached():
                         logger.info('No main quest now')
                         return None
+                else:
+                    empty.clear()
                 continue
-            empty = 0
+            empty.clear()
             if state.same(last):
                 logger.attr('JournalMain', state)
                 return state

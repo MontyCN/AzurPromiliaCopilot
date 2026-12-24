@@ -195,6 +195,7 @@ def test_t02_timeout_cannot_open_rewards(clock):
     ui._mg_claim_all_rewards.assert_not_called()
 
 
+@pytest.mark.usefixtures('slow_looks')
 def test_t02_partial_finish_cannot_claim_gold(monkeypatch, clock):
     ui = _ui()
     ui._mg_is_challenge_hud.side_effect = [True, True, False, False]

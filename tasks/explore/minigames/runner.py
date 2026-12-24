@@ -789,23 +789,22 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
         from tasks.explore.minigames.tiles import _tile_reset_dialog
 
         tapped = confirmed = False
-        clear = seen = 0
+        clear = Timer(1., count=1)
+        seen = Timer(3., count=3)
         for _ in self.loop(skip_first=False, timeout=12.):
             if self.is_in_main():
                 link = self._mg_restart_link()
                 if link is None:
-                    clear += 1
-                    if clear >= 2:
+                    if clear.start().reached():
                         if tapped:
                             logger.info('WorldMinigames: unfinished challenge ended through 放弃挑战')
                         return True
                     continue
-                clear = 0
+                clear.clear()
                 if confirmed:
                     # 02:01:55 (PL20398, back at the cage): the HUD stayed after the confirmed 放弃挑战. A rescue
                     # starts again by itself inside its trigger; this is a fresh start, not the abandoned run.
-                    seen += 1
-                    if seen >= 4:
+                    if seen.start().reached():
                         logger.info('WorldMinigames: 放弃挑战 confirmed, the challenge restarted at its trigger')
                         return True
                     continue
@@ -813,7 +812,7 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
                     logger.info('WorldMinigames: unfinished challenge on screen, 重新挑战 -> 放弃挑战')
                     tapped = True
                 continue
-            clear = 0
+            clear.clear()
             if not tapped or confirmed:
                 continue
             if self.appear(POPUP_CONFIRM):
@@ -2959,21 +2958,20 @@ class WorldMinigames(ExtraMinigameSolversMixin, WorldCollectibles):
         from tasks.combat.enemy import enemy_bars
 
         self.ui_ensure(page_main)
-        clear = 0
+        clear = Timer(1., count=1)
         for _ in self.loop(skip_first=False, timeout=self.MG_TEAM_LEAVE_SECONDS):
             if self._mg_is_challenge_hud():
                 logger.info('WorldMinigames: a challenge is running, the squad stays')
                 return False
             if not self.is_in_main():
-                clear = 0
+                clear.clear()
                 self.ui_additional()
                 continue
             if enemy_bars(self.device.image) or self.is_auto_fighting() or self.is_combo():
-                clear = 0
+                clear.clear()
                 self.field_retreat()
                 continue
-            clear += 1
-            if clear >= 2:
+            if clear.start().reached():
                 return True
         logger.info('WorldMinigames: still in a fight, the squad stays')
         return False

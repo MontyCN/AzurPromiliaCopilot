@@ -66,7 +66,7 @@ class TestApproach:
     def test_ahead(self):
         main = self.fight(self.frame())
         main.combat_manual_step()
-        assert main.joystick.moves == [('steer', 1, True)]
+        assert main.joystick.moves == [('steer', 2, True)]
 
     @pytest.mark.parametrize('point, side', [
         # 危机讨伐 V and VI, 12-22: she ran straight ahead there, the distance went from 19 m to 59 m

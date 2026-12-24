@@ -112,6 +112,8 @@ class SimRun(SimShop, EventPage):
         self.sim_left = Timer(SIM_LEFT, count=4)
         # 下一步 of a text and its last button share their place: the tap on the one may have taken the other
         self.sim_text_tapped = Timer(SIM_TEXT_TAPPED, count=3)
+        # Its panel fades without the button and looks like a text that is still written
+        self.sim_text_closing = Timer(1, count=2)
         # The score counts up, then the stars of its goals come in
         self.sim_result_timer = Timer(4, count=6)
         self.sim_trial_timer = Timer(4, count=6)
@@ -507,6 +509,8 @@ class SimRun(SimShop, EventPage):
         """
         self.sim_fighting = False
         self.sim_fights += 1
+        # Two fights of one trial skip six stories, with their questions that is the click limit (CN 12-24)
+        self.device.click_record_clear()
         SimFight(config=self.config, device=self.device).combat_execute()
         self.sim_result_timer.reset()
 
@@ -805,6 +809,8 @@ class SimRun(SimShop, EventPage):
                 continue
             if page.startswith('text') and not self.sim_card_closing.reached():
                 continue
+            if page in ('text', 'text_next') and not self.sim_text_closing.reached():
+                continue
             if page in handlers:
                 unknown.reset()
                 quiet.reset()
@@ -824,8 +830,8 @@ class SimRun(SimShop, EventPage):
                 unknown.reset()
                 continue
             if page == 'text_button':
-                if self.sim_text_tapped.reached():
-                    self.appear_then_click(SIM_TEXT_BUTTON, interval=1.5)
+                if self.sim_text_tapped.reached() and self.appear_then_click(SIM_TEXT_BUTTON, interval=1.5):
+                    self.sim_text_closing.reset()
                 unknown.reset()
                 continue
             if self.sim_fighting:

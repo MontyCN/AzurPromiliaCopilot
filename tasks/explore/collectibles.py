@@ -3917,6 +3917,8 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
         if hasattr(self, 'goto_no_chest_detour'):
             self.goto_no_chest_detour(Waypoint(probe_pt, threshold=2.0, speed='run', timeout=10.0))
         absent_hits = 0
+        # The icon of a place comes up late too
+        absent = Timer(1., count=1)
         present_hits = 0
         sample_t = Timer(1.6, count=4).start()
         for _ in self.loop(timeout=3.0):
@@ -3929,6 +3931,7 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
                 # projected from that stale position does not show that the challenge marker cleared.
                 if p_now is None or upd.similarity < 0.68 or upd.inlier < 0.42:
                     absent_hits = 0
+                    absent.clear()
                     continue
             else:
                 p_now = p_now or getattr(self.minimap, 'position', None)
@@ -3937,16 +3940,18 @@ class WorldCollectibles(BossCatchMixin, FieldWorldGuard, FieldCombat, ChestOpen,
             )
             if verdict is False:
                 absent_hits += 1
-                if absent_hits >= 2:
+                if absent.start().reached():
                     return True
             elif verdict is True:
                 if stop_kind == 'minigame':
                     absent_hits = 0
+                    absent.clear()
                 present_hits += 1
                 if present_hits >= 2:
                     return False
             elif stop_kind == 'minigame':
                 absent_hits = 0
+                absent.clear()
             if sample_t.reached():
                 break
         if stop_kind != 'minigame' and absent_hits > 0 and present_hits == 0:

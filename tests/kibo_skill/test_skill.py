@@ -305,3 +305,79 @@ class TestRefused:
         monkeypatch.setattr(field, 'skill_batches', lambda *args: None)
         field.run()
         assert field.delays == [{'server_update': True}]
+
+
+class TestStageBack:
+    @pytest.fixture
+    def stage(self, monkeypatch):
+        """12-24 05:45: the stage left into the world, the catalog did not open again"""
+        main = KiboSkill(Config('template', task='KiboSkill'), device=ScreenshotDevice(BLACK))
+        main.steps, main.ready, main.selected = [], [], True
+        # The page may come late: one look per screenshot
+        monkeypatch.setattr(main, 'loop', lambda **kwargs: iter(range(3)))
+        monkeypatch.setattr(main, 'is_combat_ready', lambda: main.ready.pop(0) if main.ready else False)
+        monkeypatch.setattr(main, 'ui_ensure', lambda page: main.steps.append(page.name))
+        monkeypatch.setattr(main, 'dungeon_stage_set', lambda stage: main.steps.append('stage') or main.selected)
+        monkeypatch.setattr(main, 'dungeon_difficulty_set', lambda stage, name: main.steps.append(name) or 1)
+        return main
+
+    def test_casts_go_on_after_the_world(self, stage, monkeypatch):
+        """The visit after the world casts too, a stage that cannot be selected ends the casts"""
+        # the catalog of the start, of the second visit only once it is opened
+        stage.ready = [True]
+        monkeypatch.setattr(stage.device, 'screenshot', lambda: BLACK)
+        monkeypatch.setattr(stage, 'combat_prepare', lambda: stage.steps.append('enter') or True)
+        monkeypatch.setattr(stage, 'skill_on_field', lambda slot: True)
+        monkeypatch.setattr(stage, 'skill_cast', lambda: True)
+        monkeypatch.setattr(stage, 'skill_stage_leave', lambda: stage.steps.append('leave'))
+        done = stage.skill_cast_run({500110: 1}, {500110: 2}, deadline=float('inf'))
+        assert done == {500110: 2}
+        entered = ['page_dungeon_daily', 'stage', 'I']
+        assert stage.steps == [*entered, 'enter', 'leave', *entered, 'enter', 'leave']
+
+    def test_stage_not_found_again(self, stage, monkeypatch):
+        stage.selected = False
+        monkeypatch.setattr(stage, 'combat_prepare', lambda: pytest.fail('no stage to enter'))
+        assert stage.skill_cast_run({500110: 1}, {500110: 2}, deadline=float('inf')) == {}
+
+
+class TestBatchTime:
+    @pytest.fixture
+    def batches(self, monkeypatch, tmp_path):
+        main = KiboSkill(Config('template', task='KiboSkill'), device=ScreenshotDevice(BLACK))
+        main.casts = 0
+        main.now = 1000.
+        monkeypatch.setattr('tasks.kibo_skill.skill.time.time', lambda: main.now)
+        targets = [SkillProgress(species=500110, read=True)]
+        monkeypatch.setattr('tasks.kibo_skill.skill.choose', lambda record, at_hand: targets)
+        for name in ('skill_team_open', 'skill_team_members', 'team_confirm', 'team_squad_activate', 'skill_kibo_set',
+                     'ui_goto_main'):
+            monkeypatch.setattr(main, name, lambda *args: True)
+
+        def scan():
+            main.now += 90
+            return {500110: (1, 0, 0)}
+
+        def cast(slots, wanted, deadline):
+            main.casts += 1
+            main.now += 400
+            return {500110: 3}
+
+        monkeypatch.setattr(main, 'skill_kibo_scan', scan)
+        monkeypatch.setattr(main, 'skill_cast_run', cast)
+        main.record = SkillRecord(ConfigFile('apc', 'kiboskill', folder=str(tmp_path)))
+        return main
+
+    def test_no_batch_for_one_visit(self, batches):
+        """250 s left after the first batch: the changes would take most of it"""
+        batches.skill_batches(batches.record, 10, 1000. + 740, '2026-12-24')
+        assert batches.casts == 1
+
+    def test_next_batch(self, batches):
+        batches.skill_batches(batches.record, 10, 1000. + 1100, '2026-12-24')
+        assert batches.casts == 2
+
+    def test_first_batch_after_the_scan(self, batches):
+        """The scan is done, its batch is not given up for the time the scan took"""
+        batches.skill_batches(batches.record, 10, 1000. + 310, '2026-12-24')
+        assert batches.casts == 1

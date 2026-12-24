@@ -246,6 +246,18 @@ class TestCookWheatNeedAndPlayerLevel:
         assert all(goods.player_level <= 18 for goods, _ in bought_goods)
         assert all(goods.cn not in ('水灵瓜种子*10', '金沙南瓜种子*10') for goods, _ in bought_goods)
 
+        # failed a moment ago with the daily packs: not tried again in the same run, a run later it is
+        from tasks.home.seed_shop import SeedShopRecord
+        failed = bought_goods[0][0]
+        farm.seed_shop_cap = lambda level=None: 10000
+        farm.seed_shop_trip = lambda purchases, *_, **__: (bought_goods.extend(purchases), 100)[1]
+        for daily, tries, out in ((True, 1, True), (False, 1, False), (False, 2, True)):
+            cfg.HomeFarm.BuyDailyPacks = daily
+            bought_goods.clear()
+            farm.farm_buy_seeds(stock={HomeSeed.find('普通金麦种子'): 10}, queued=[], plots=50, hours=4, demand={},
+                                free=12, record=SeedShopRecord('2026-12-24', 0, failed=[failed.id] * tries))
+            assert bought_goods and (failed not in [goods for goods, _ in bought_goods]) == out
+
 
 class TestQueuedDemand:
     def test_queue_covers_the_order(self):

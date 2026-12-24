@@ -9,6 +9,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.base.popup.asset import POPUP_CANCEL, POPUP_CONFIRM
@@ -463,7 +464,8 @@ def _leave_bowling(ui, spec=None):
 def finish_bowling(ui, spec, total, knocked):
     """A low score, an unknown score or the return to the world alone cannot award gold."""
     previous = None
-    markers = misses = 0
+    markers = 0
+    misses = Timer(2., count=2)
     for _ in ui.loop(skip_first=False, timeout=(14., 2)):
         if ui.appear(POPUP_CONFIRM):
             return FAILED
@@ -489,8 +491,7 @@ def finish_bowling(ui, spec, total, knocked):
         if markers >= 2:
             return ui._mg_claim_all_rewards(spec, require_chest=True)
         if not markers:
-            misses += 1
-            if misses >= 3:
+            if misses.start().reached():
                 return FAILED
     return FAILED
 

@@ -450,3 +450,146 @@ def test_the_button_of_the_own_kibo_is_read_for_a_while(states, put_away_at):
     main.kibo_follower_away = lambda: looks.append('away')
     main.special_follower_away()
     assert looks == [1] * put_away_at + ['away']
+
+
+def test_not_where_it_was_thought_to_be(on_the_minimap):
+    """
+    Live 12-24: on the rim of the minimap, so walked to 40 m in its direction. Nothing there, and from the sides of
+    that place its marker showed 34 m off: star-link was tried from there, at the kibo that stood nearest
+    """
+    main = on_the_minimap.place = Place(around(0, 62))
+    blind = [None] * 3
+    main.special_sign = lambda seconds=1.2: blind.pop() if blind else main.special_marker()
+    main.special_around = main.special_marker
+    main._special_at = main._special_icon = None
+    sign = main.special_approach(around(0, 40)[:2])
+    assert sign is not None and sign.distance <= CATCH_METRES
+    assert main.metres() <= CATCH_METRES
+
+
+@pytest.mark.parametrize('markers, plates, rare, far', [
+    ([34], False, False, True), ([25], False, False, False), ([], False, False, False),
+    # The distance was not read
+    ([0], False, False, False),
+    # One close by among them, or its marker is out and its plate shows
+    ([34, 20], False, False, False), ([34], True, False, False),
+    ([34], False, True, False),
+])
+def test_too_far_for_a_card(monkeypatch, markers, plates, rare, far):
+    main = Place(around(0, 20))
+    main._rare = rare
+    main.sign_markers = lambda: [SpecialMarker((640, 200), metres) for metres in markers]
+    monkeypatch.setattr(special_catch, 'special_plates', lambda image: ['SPECIAL'] * plates)
+    assert main.special_too_far() == far
+
+
+def test_no_name_from_a_plate_beside_a_marker_out_of_the_picture():
+    """12-24: an ordinary 冰灵偶 in the picture, the marker of the 异色兔耳鳐 below it for 「behind her」"""
+    main = Place(around(0, 20))
+    main.loop = lambda **kwargs: pytest.fail('a plate is read')
+    assert main.special_read_name(SpecialMarker((620, 595), 34, 'down')) == ''
+
+
+def test_only_the_direction_was_known(on_the_minimap):
+    """The same place walked to: it is searched from there, the sides of an empty place are not gone through"""
+    main = on_the_minimap.place = Place(around(0, 74), icon='riding')
+    main.special_around = lambda: pytest.fail('around an empty place')
+    main._special_at = main._special_icon = None
+    main._special_guess = True
+    sign = main.special_approach(around(0, 40)[:2])
+    assert sign is not None and main.metres() <= CATCH_METRES and not main._special_guess
+
+
+def test_a_place_that_was_seen_is_gone_around(on_the_minimap):
+    main = on_the_minimap.place = Place(around(0, 40), there=False)
+    tried = []
+    main.special_around = lambda: tried.append(main.at)
+    main._special_at = main._special_icon = None
+    assert main.special_approach(around(0, 40)[:2]) is None and tried
+
+
+@pytest.mark.parametrize('off, seen, turns', [
+    (0, True, 0), (60, True, 1), (-140, True, 2),
+    # Close by the marker is out, its plate only shows in the picture
+    (60, False, 1), (-60, False, 2), (180, False, 3),
+])
+def test_in_front_before_star_link(on_the_minimap, off, seen, turns):
+    main = on_the_minimap.place = Place(around(0, 10), camera=-off % 360)
+    turned = []
+
+    def aside(turn):
+        turned.append(turn)
+        main.turn(turn)
+
+    def sign(seconds=1.2):
+        marker = main.special_marker()
+        return marker if seen or not marker.side else None
+
+    main.special_look_aside, main.special_sign = aside, sign
+    found = main.special_front()
+    if turns == 3:
+        assert found is None and main.view == -off % 360
+    else:
+        assert found is not None and not found.side
+    assert len(turned) <= turns
+
+
+def test_no_aim_at_a_marker_out_of_reach(monkeypatch):
+    main = Place(around(0, 34))
+    ended = []
+    main.aim_hold = lambda: SimpleNamespace(offset=(0, 0), move=lambda *args, **kwargs: pytest.fail('looked around'))
+    main.aim_check = lambda: None
+    main.aim_cancel = ended.append
+    main.special_target = lambda near=None: None
+    main.is_target_locked = lambda: False
+    main.sign_markers = lambda: [SpecialMarker((1056, 388), 34, 'right')]
+    assert not main.special_aim() and len(ended) == 1
+
+
+@pytest.mark.parametrize('signs, read', [
+    ([], False), ([SpecialMarker((640, 200), 34)], False), ([SpecialMarker((1056, 388), 12, 'right')], False),
+    ([SpecialMarker((640, 200), 12)], True), ([SpecialMarker((300, 200), 34), SpecialMarker((640, 200), 12)], True),
+])
+def test_a_name_only_beside_a_sign_seen_now(signs, read):
+    """An ordinary plate is in the picture each time, its plain name would tell 闪光"""
+    main = Place(around(0, 10))
+    main.signs = lambda: signs
+    asked = []
+    main.special_read_name = lambda marker=None: asked.append(marker) or '冰灵偶'
+    assert main.special_name_here() == ('冰灵偶' if read else '')
+    assert asked == ([signs[-1]] if read else [])
+
+
+def test_front_does_not_swing():
+    # At the edge a marker tells the side only: 70 to the right, then less back
+    main = Place(around(0, 10))
+    turned = []
+    seen = iter([SpecialMarker((1056, 388), 12, 'right'), SpecialMarker((224, 388), 12, 'left'),
+                 SpecialMarker((224, 388), 12, 'left')])
+    main.special_look_aside = turned.append
+    main.special_sign = lambda seconds=1.2: next(seen, SpecialMarker((640, 200), 12))
+    assert not main.special_front().side
+    assert turned[0] > 0 and 0 > turned[1] >= -turned[0] / 2 and turned[2] < 0
+
+
+@pytest.mark.parametrize('metres, looks', [((34, 12), True), ((34, 0), True), ((34, 30), False)])
+def test_the_nearest_marker_at_the_edge_counts(metres, looks):
+    main = Place(around(0, 12))
+    moved = []
+    hold = SimpleNamespace(offset=(0, 0), move=lambda *args, **kwargs: moved.append(args))
+    main.aim_hold, main.aim_check, main.aim_cancel = lambda: hold, lambda: None, lambda hold: None
+    main.special_target, main.is_target_locked = lambda near=None: None, lambda: False
+    main.sign_markers = lambda: [SpecialMarker((1056, 388), m, 'right') for m in metres]
+    assert not main.special_aim() and bool(moved) == looks
+
+
+def test_on_the_mount_first_where_only_its_direction_is_known(on_the_minimap):
+    """12-24: 16 s of waiting and turning around at 34 m, the marker showed 3 s after the ride began"""
+    main = on_the_minimap.place = Place(around(0, 74), icon='riding')
+    main._special_at = main._special_icon = None
+    main._special_guess = True
+    log = []
+    mount, aside = main.mount_set, main.special_look_aside
+    main.mount_set = lambda ride: log.append('ride') or mount(ride)
+    main.special_look_aside = lambda turn: log.append('turn') or aside(turn)
+    assert main.special_approach(around(0, 40)[:2]) is not None and log[0] == 'ride'

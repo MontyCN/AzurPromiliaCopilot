@@ -13,6 +13,7 @@ import pytest
 
 from module.device.browser import ChromiumProcess, candidate_browsers
 from module.device.cloud_cdp import CDPClient
+from module.device.cloud_frame import frame_to_rgb, split_frame
 
 pytestmark = pytest.mark.skipif(
     os.name != 'nt' or os.environ.get('APC_RUN_WINDOWS_BROWSER_SMOKE') != '1',
@@ -332,6 +333,21 @@ def test_windows_headless_webrtc_h264_video_grabframe(tmp_path):
             right_bgr = img[ih // 2, (5 * iw) // 6]
             assert int(left_bgr[2]) > int(left_bgr[0]) + 80, f'{bpath} left pixel not red: {left_bgr}'
             assert int(right_bgr[0]) > int(right_bgr[2]) + 80, f'{bpath} right pixel not blue: {right_bgr}'
+
+            # The same picture from the decoder, without a PNG: only the green square moves
+            raw = None
+            deadline = time.monotonic() + 10.0
+            while time.monotonic() < deadline and not isinstance(raw, bytes):
+                raw = cdp.evaluate_blob('window.__apcBridge.grabRaw(1000)')
+            assert isinstance(raw, bytes), f'{bpath} gives no raw frame: {raw}'
+            meta, pixels = split_frame(raw)
+            print(os.path.basename(bpath), {k: v for k, v in meta.items() if k != 'layout'})
+            assert 0 <= meta['age'] <= 1000, meta
+            rgb = frame_to_rgb(meta, pixels)
+            if rgb.shape == img.shape:
+                still = np.s_[ih // 2:, :]
+                off = np.abs(rgb[still].astype(int) - img[still][..., ::-1])
+                assert off.mean() < 4, f'{bpath} raw frame off by {off.mean():.1f}: {meta}'
             cdp.call('Browser.close', timeout=3.0)
         finally:
             cdp.close()

@@ -198,7 +198,7 @@ def accepted(ui, spec):
     """
     from tasks.explore.minigames.runner import find_safe_interact_row
 
-    gone = 0
+    gone = Timer(.7, count=1)
     retapped = False
     seen = Timer(1.5).start()
     for _ in ui.loop(skip_first=False, timeout=Timer(5.)):
@@ -210,17 +210,16 @@ def accepted(ui, spec):
             return 'fight'
         if not ui.is_in_main():
             ui.handle_guide_card()
-            gone = 0
+            gone.clear()
             continue
         if _active(ui):
             return True
         hit = find_safe_interact_row(ui.device.image, keywords=ENTRY_ROWS)
         if hit is None:
-            gone += 1
-            if gone >= 2:
+            if gone.start().reached():
                 return True
             continue
-        gone = 0
+        gone.clear()
         if hit[0] in ('调查', '調べる') and seen.reached() and not retapped:
             logger.info(f'T06 pl={spec.id}: the row is still there, tapping it again')
             ui.device.click(hit[1])

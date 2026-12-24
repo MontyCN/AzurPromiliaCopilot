@@ -59,9 +59,10 @@ HP_FILL_CONTRAST = 25
 HP_BLUE_FILL = 0.85
 # Columns before the slot badge where the end of a full blue fill glows: an end there is full (91% and more)
 HP_BLUE_END = 6
-# A lower reading makes the member switch or retreat, see CombatState.hp_ratio(): two frames must agree on it
+# A lower reading makes the member switch or retreat, see CombatState.hp_ratio(): it has to last
 HP_CONFIRM = 0.5
-HP_CONFIRM_DIFF = 0.1
+# Seconds a low reading has to last, an effect over the bar covers two quick looks
+HP_CONFIRM_SECONDS = 0.6
 # Shape similarity of the gold COMBO glyphs, 0.57-1.0 with the counter on screen, 0.1-0.2 without
 COMBO_SIMILARITY = 0.45
 
@@ -225,16 +226,17 @@ class CombatState(UI):
         edges = image[[y1 - 2, y2 + 2], x1:x2 + 1].astype(int)
         return bool(fill.mean() - edges.mean() > HP_BAR_EDGE)
 
-    # The last frame hp_ratio() looked at, its own reading and the value returned
+    # The last frame hp_ratio() looked at and the value returned
     _hp_image = None
-    _hp_raw = None
     _hp_value = 1.
+    # (time.time(), reading) of the last HP_CONFIRM_SECONDS and the one before them
+    _hp_readings = ((0., 1.),)
 
     def hp_ratio(self):
         """
-        A reading below HP_CONFIRM (the field switches at 0.45 and retreats at 0.2) is only returned once the
-        next frame agrees with it, until then the last value stands: one frame with an effect over the bar
-        must not swap or retreat a healthy member.
+        A reading below HP_CONFIRM (the field switches at 0.45 and retreats at 0.2) is not returned as it is but the
+        highest of the last HP_CONFIRM_SECONDS: an effect over the bar must not swap or retreat a healthy member, and
+        HP that goes down hit by hit follows that much later.
 
         Returns:
             float: HP of the member on the field, 0 to 1, from the length of the white/blue fill
@@ -242,13 +244,19 @@ class CombatState(UI):
         image = self.device.image
         if image is self._hp_image:
             return self._hp_value
-        raw = hp_bar_ratio(image)
-        prev = self._hp_raw
-        self._hp_image, self._hp_raw = image, raw
-        if raw >= HP_CONFIRM or (prev is not None and abs(raw - prev) <= HP_CONFIRM_DIFF):
+        raw, now = hp_bar_ratio(image), time.time()
+        readings = (*self._hp_readings, (now, raw))
+        # The newest one from before that time tells what the bar was when it began
+        old = [n for n, (at, _) in enumerate(readings) if now - at >= HP_CONFIRM_SECONDS]
+        readings = readings[old[-1]:] if old else readings
+        fresh_low = raw < HP_CONFIRM <= self._hp_readings[-1][1]
+        self._hp_image, self._hp_readings = image, readings
+        if raw >= HP_CONFIRM or raw >= self._hp_value:
             self._hp_value = raw
         else:
-            logger.info(f'HP {raw:.0%} on one frame, {self._hp_value:.0%} until the next agrees')
+            self._hp_value = min(self._hp_value, max(value for _, value in readings))
+            if fresh_low:
+                logger.info(f'HP {raw:.0%} on one frame, {self._hp_value:.0%} until it lasts')
         return self._hp_value
 
     def is_combat_auto_on(self):

@@ -1,5 +1,5 @@
 """
-Pages of the training sims on the CN client, frames of 2026-12-23
+Pages of the training sims on the CN client, frames of 2026-12-23 and 12-24
 """
 import pytest
 from alasio.testing.screenshot import image
@@ -7,7 +7,7 @@ from alasio.testing.screenshot import image
 from assets.event.sim.asset import SIM_BACK, SIM_EARLY_CHECK
 from tasks.base.guide import read_guide
 from tasks.event.keywords import GameEvent
-from tasks.event.sim import page
+from tasks.event.sim import page, run, shop
 from tasks.event.sim.sim import OCR_SIM_TITLE, EventSim
 
 
@@ -113,3 +113,56 @@ def test_guide_with_a_portrait(main: EventSim):
     assert text == '点击使用结局'
     assert 900 < x1 < x2 < 1200 and 645 < y1 < y2 < 690
     assert main.sim_guide_step(text, '', (x1, y1, x2, y2))
+
+
+@image('event/sim/sim_train_60002.webp')
+def test_level_three(main: EventSim):
+    # Its 3 is none of the known glyphs, the page waited for it until the game counted as stuck
+    main.sim_load(60002)
+    assert main.sim_page() == 'train'
+    training = main.sim_read_training()
+    assert training.level == 3 and training.fail == 0
+
+
+class TestVoucher:
+    @image('event/sim/sim_guild_buy_60002.webp')
+    def test_buy(self, main: EventSim, monkeypatch):
+        # 狩猎凭证·三
+        main.sim_load(60002)
+        assert main.sim_page() == 'guild'
+        assert main.sim_hunt_shown() == 3
+        clicks = []
+        monkeypatch.setattr(main.device, 'click', lambda button, *_, **__: clicks.append(button.name))
+        pick = next(i for i, goods in main.sim.goods.items()
+                    if goods['kind'] == shop.KIND_VOUCHER and goods['order'] == 3)
+        monkeypatch.setattr(main, 'sim_hunt_choice', lambda: pick)
+        main.sim_guild_timer.clear()
+        main.sim_on_guild()
+        assert clicks == ['SIM_HUNT_BUY']
+
+    @image('event/sim/sim_outing_60002.webp')
+    @pytest.mark.parametrize('text, number', [
+        ('狩猎凭证·七', 7), ('狩猎凭证·一', 1), ('狩猎凭证3', 3), ('狩猟手形・5', 5), ('', None), ('冒险公会', None)])
+    def test_number(self, main: EventSim, monkeypatch, text, number):
+        monkeypatch.setattr(shop.OCR_SIM_HUNT, 'ocr_single_line', lambda *_: text)
+        assert main.sim_hunt_shown() == number
+
+
+@image('event/sim/sim_run_60002.webp')
+def test_every_fight_counts_its_own_clicks(main: EventSim, monkeypatch):
+    # The questions about seen stories of two fights of one trial reached the limit
+    calls = []
+
+    class Fight:
+        def __init__(self, **_):
+            pass
+
+        def combat_execute(self):
+            calls.append('fight')
+
+    monkeypatch.setattr(run, 'SimFight', Fight)
+    monkeypatch.setattr(main.device, 'click_record_clear', lambda: calls.append('clear'), raising=False)
+    main.sim_load(60002)
+    main.sim_fight()
+    main.sim_fight()
+    assert calls == ['clear', 'fight'] * 2

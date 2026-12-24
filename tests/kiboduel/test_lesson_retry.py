@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from assets.kiboduel.asset import DUEL_PAUSE
 from module.config.config import Config
 from tasks.kiboduel import record as module
 from tasks.kiboduel.kiboduel import KiboDuel
@@ -82,7 +83,7 @@ def duel(monkeypatch):
     main = KiboDuel.__new__(KiboDuel)
     main.config = Config('template', task='KiboDuel')
     main.calls = []
-    monkeypatch.setattr(type(main.config), 'task_delay', lambda self, **kw: None, raising=False)
+    monkeypatch.setattr(type(main.config), 'task_delay', lambda self, **kw: main.calls.append('delay'), raising=False)
     monkeypatch.setattr('tasks.kiboduel.kiboduel.quests_call', lambda config: main.calls.append('quests'))
     main.record = DuelRecord(FakeFile())
     monkeypatch.setattr(DuelRecord, 'for_config', classmethod(lambda cls, config: main.record))
@@ -98,7 +99,8 @@ def test_lessons_come_after_the_duels_of_the_day(duel):
     duel.duel_once = lambda: duel.calls.append('duel') or True
     duel.duel_lessons = lambda record: duel.calls.append('lessons')
     duel.run()
-    assert duel.calls == ['challenges', 'duel', 'lessons', 'quests']
+    # and after the quests are claimed and the next run is set: a lesson that ends the game costs no second run
+    assert duel.calls == ['challenges', 'duel', 'quests', 'delay', 'lessons']
     duel.calls.clear()
     duel.record.lessons = True
     duel.run()
@@ -121,3 +123,42 @@ def test_lost_lessons_end_the_run(duel):
     duel.lesson_read = lambda: []
     duel.duel_lessons(duel.record)
     assert duel.record.lessons
+
+
+@pytest.mark.parametrize('result', ['held', '', 'victory'])
+def test_a_held_lesson_is_left_by_a_restart(duel, monkeypatch, result):
+    """The guide takes no other touch: the result page never comes, the next lessons go on after the restart"""
+    class Login:
+        def __init__(self, config, device):
+            pass
+
+        def app_restart(self):
+            duel.calls.append('restart')
+
+    monkeypatch.setattr('tasks.kiboduel.kiboduel.Login', Login)
+    duel.device = SimpleNamespace(stuck_record_clear=lambda: None)
+    left = [SimpleNamespace(name='ELEMENT')]
+    duel.lesson_tab = lambda: True
+    duel.lesson_read = lambda: left
+    duel.lesson_claim = lambda: duel.calls.append('claim')
+    duel.loop = lambda **kwargs: iter(())
+    duel.duel_start = lambda: True
+    duel.duel_play = lambda **kwargs: duel.calls.append('play') or result
+    duel.duel_exit = lambda: duel.calls.append('exit')
+    duel.duel_lessons(duel.record)
+    end = 'exit' if result == 'victory' else 'restart'
+    # tried a second time, then not again before days are over
+    assert duel.calls == ['play', end] * 2 + ['claim']
+    assert duel.record.lesson_wait('ELEMENT') > 6 * DAY
+
+
+@pytest.mark.parametrize('result, joined', [('victory', True), ('defeat', True), ('held', False), ('', False)])
+def test_a_leftover_lesson_counts_with_a_result_only(duel, monkeypatch, result, joined):
+    del duel.duel_leftover
+    duel.device = SimpleNamespace(screenshot=lambda: None)
+    duel.appear = lambda button: button is DUEL_PAUSE
+    duel.is_duel_guide = lambda: True
+    duel.duel_play = lambda **kwargs: result
+    duel.duel_lesson_leave = duel.calls.append
+    assert duel.duel_leftover() is joined
+    assert duel.calls == [result]

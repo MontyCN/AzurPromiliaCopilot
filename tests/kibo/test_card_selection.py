@@ -23,7 +23,8 @@ pytestmark = pytest.mark.usefixtures('activity_unread')
 
 class _Frames(_StubTimer):
     def __init__(self, limit, count=0):
-        super().__init__(count + 1 if limit == 9 else limit, count=count)
+        # Asked more often than `count`, like the real one
+        super().__init__(count + 1 if limit in (1., 9) else limit, count=count)
 
 
 class _Column(_StubCatchUI):

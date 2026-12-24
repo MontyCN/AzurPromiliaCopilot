@@ -1,3 +1,4 @@
+from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.combat.team.asset import ACTIVE_1, ACTIVE_3, SLOT_1, SLOT_2, SLOT_3
@@ -118,7 +119,7 @@ class CombatTeam(UI):
         logger.hr('Team active set', level=2)
         logger.info(f'Wanted on the field: slot {slot}')
         # Frames that showed the team without this slot, a smaller team
-        missing = 0
+        missing = Timer(2.5, count=4)
         # Taps on a portrait that did not swap: refused while riding (当前状态不能切换角色) or in a fight
         taps = 0
         for _ in self.loop(skip_first=skip_first_screenshot, timeout=30):
@@ -131,12 +132,11 @@ class CombatTeam(UI):
                 logger.info(f'Slot {slot} is on the field')
                 return True
             if active is not None and slot not in sides:
-                missing += 1
-                if missing >= 5:
+                if missing.start().reached():
                     logger.warning(f'Slot {slot} is not in the team, keep slot {active} on the field')
                     return False
                 continue
-            missing = 0
+            missing.clear()
             if slot in sides:
                 portrait = SIDE_PORTRAITS[sides.index(slot)]
                 # The swap is refused for a moment after the last one or while in a fight,

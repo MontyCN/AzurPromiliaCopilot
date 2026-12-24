@@ -16,7 +16,8 @@ from tasks.base.page import page_home_farm, page_home_seed
 from tasks.home.base import GUIDE_GOLD_LEVEL, home_coin_guide, known_player_level
 from tasks.home.keywords import HomeSeed, HomeSellPrice
 from tasks.home.needs import needs_load
-from tasks.home.seed_shop import HomeSeedShop, plan_seed_purchase, seed_packs, seeds_wanted, shop_seed, stock_with_shop
+from tasks.home.seed_shop import (
+    SEED_TRIES, HomeSeedShop, plan_seed_purchase, seed_packs, seeds_wanted, shop_seed, stock_with_shop)
 from tasks.home.strip import HomeStrip, icon_family
 from tasks.item.icon import item_find
 from tasks.item.keywords import Item
@@ -553,6 +554,8 @@ class HomeFarm(HomeStrip, HomeSeedShop):
             spent = record.budget_used
             held_cost = record.held_cost
             unavailable.update(record.exhausted)
+            # the daily packs were tried a moment ago in this run: the second try is for the next one
+            unavailable.update(record.failed if conf.BuyDailyPacks else record.given_up)
             unavailable.update(order.goods for order in record.holds if order.held_on == record.day)
             needs_reconcile = record.pending is not None or any(order.held_on != record.day for order in record.holds)
         else:
@@ -589,11 +592,15 @@ class HomeFarm(HomeStrip, HomeSeedShop):
         # Older versions could mark the whole day after an unconfirmed click. Use verified pack limits.
         held_today = {order.goods for order in record.holds if order.held_on == record.day}
         purchases = [(goods, goods.limit) for goods, _ in wanted
-                     if goods.id not in record.exhausted and goods.id not in held_today]
+                     if goods.id not in record.exhausted and goods.id not in held_today
+                     and goods.id not in record.given_up]
         needs_reconcile = record.pending is not None or any(order.held_on != record.day for order in record.holds)
         if not purchases and not needs_reconcile:
             if wanted and not held_today and conf.SeedShopDay != record.day:
                 conf.SeedShopDay = record.day
+                missed = [goods.cn for goods, _ in wanted if goods.id in record.given_up]
+                if missed:
+                    logger.warning(f'Not bought today, the shop could not be read in {SEED_TRIES} visits: {missed}')
             return
         cap = self.seed_shop_cap(level)
         budget = cap - record.spent

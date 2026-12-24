@@ -126,6 +126,7 @@ def test_10048_count_actual_openings_and_resolve_ambiguous_stance(monkeypatch, c
 @pytest.mark.parametrize('bad', [
     None, 'stale', 'silver', 'other_finish', 'partial', 'no_claim', 'stale_icon', 'ambiguous', 'no_result',
 ])
+@pytest.mark.usefixtures('slow_looks')
 def test_verified_gold_outweighs_a_late_local_clock_only_for_this_run(monkeypatch, clock, bad):
     from tasks.explore.minigames import race
 

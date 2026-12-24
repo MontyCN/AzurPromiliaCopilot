@@ -154,17 +154,34 @@ class Joystick:
         self.run = run
         self.device.stuck_record_clear()
 
-    def release(self):
+    def release(self, after=0.):
         """
         Lift the finger, the character stops
+
+        Args:
+            after (float): Seconds it stays down before, part of the touch: finer than a frame
         """
         if self.point is None:
             return
         self.camera_drag.moved()
         builder = self._builder(CONTACT_JOYSTICK)
+        if after > 0:
+            builder.wait(int(after * 1000))
         builder.up().commit()
         builder.send()
         self.point = None
+        self.device.stuck_record_clear()
+
+    def rest(self):
+        """
+        Lift the finger, touch the middle of the stick and lift again. After a long straight flight she once flew on for
+        4 s without the stick (12-23 22:24:38), after 2 s of stick never. Why is not known, a lift that got lost or a
+        stick the game holds; a second touch is meant to end either, not seen live yet
+        """
+        self.release()
+        builder = self._builder(CONTACT_JOYSTICK)
+        builder.down(*JOYSTICK_CENTER).commit().wait(40).up().commit()
+        builder.send()
         self.device.stuck_record_clear()
 
     def push(self, bearing, seconds, run=False):
@@ -308,6 +325,15 @@ class Joystick:
             self.action_down(FLY_DOWN_BUTTON)
         elif self.action_point == FLY_DOWN_BUTTON:
             self.action_up()
+
+    def fly_down(self, seconds):
+        """Sink for some seconds, timed by the touch itself: no frame is waited for in between."""
+        self.fly_down_hold(True)
+        builder = self._builder(CONTACT_ACTION)
+        builder.wait(int(seconds * 1000)).up().commit()
+        builder.send()
+        self.action_point = None
+        self.device.stuck_record_clear()
 
     def fly_vertical_release(self):
         """Release any held vertical flight button (`FLY_UP` or `FLY_DOWN`)."""

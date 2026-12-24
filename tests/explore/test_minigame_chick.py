@@ -343,6 +343,7 @@ def test_t05_no_dead_reckoning_or_loot(monkeypatch, bad):
 
 
 @pytest.mark.parametrize('reward', [DONE, FAILED])
+@pytest.mark.usefixtures('slow_looks')
 def test_t05_stacked_seeds_need_matching_count_then_gold_reward(monkeypatch, reward):
     spec = minigame_spec(10101)
     ui = _transformed()
@@ -541,6 +542,7 @@ def test_t05_blocked_column_needs_two_fresh_unchanged_scores(monkeypatch, fault)
     ui.device.click.assert_not_called()
 
 
+@pytest.mark.usefixtures('slow_looks')
 def test_t05_10101_collision_defers_the_whole_column_without_credit(monkeypatch):
     ui = _transformed()
     spec = minigame_spec(10101)

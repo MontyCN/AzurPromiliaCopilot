@@ -11,6 +11,7 @@ import time
 import cv2
 import numpy as np
 from alasio.base.exception import GameStuckError
+from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.base.popup.asset import GET_REWARD, POPUP_CONFIRM
@@ -292,12 +293,13 @@ def _after_complete(ui, spec, stars):
     """Back in the world, open the chests of the earned tiers. Only three stars are gold."""
     from tasks.explore.minigames.rewards import collect_result
 
-    frames = 0
+    frames = Timer(1., count=1)
     for _ in ui.loop(skip_first=False, timeout=10.):
         if ui.appear(POPUP_CONFIRM):
             return FAILED
-        frames = frames + 1 if ui.is_in_main() and not ui._mg_is_challenge_hud() else 0
-        if frames >= 2:
+        if not ui.is_in_main() or ui._mg_is_challenge_hud():
+            frames.clear()
+        elif frames.start().reached():
             return collect_result(ui, spec, gold=stars == 3)
     return FAILED
 
@@ -627,7 +629,7 @@ def _rounds(ui, spec, holes, stance, pace):
     fix_due = 0.
     next_sample = time.monotonic() + 4.
     clock = None
-    end_frames = 0
+    end_frames = Timer(1., count=1)
     # The panel shows up to 10 s after the clock ends, the round started a few seconds before this
     for _ in pace.frames(ui.loop(skip_first=False, timeout=limit + 20)):
         if ui.appear(POPUP_CONFIRM) or ui.appear(GET_REWARD) or ui.is_field_combat():
@@ -636,7 +638,7 @@ def _rounds(ui, spec, holes, stance, pace):
             digits.clear()
             if _clock_only(ui):
                 previous = None
-                end_frames = 0
+                end_frames.clear()
                 now = time.monotonic()
                 if now >= next_sample:
                     clock = _check_countdown(ui, limit, now, clock)
@@ -668,15 +670,16 @@ def _rounds(ui, spec, holes, stance, pace):
                 ui._mg_settle(.8)
                 return FAILED
             previous = ('failed', button) if button else None
-            end_frames = end_frames + 1 if ui.is_in_main() and not ui._mg_is_challenge_hud() else 0
-            if end_frames >= 2:
+            if not ui.is_in_main() or ui._mg_is_challenge_hud():
+                end_frames.clear()
+            elif end_frames.start().reached():
                 if score >= goal:
                     from tasks.explore.minigames.rewards import collect_result
 
                     return collect_result(ui, spec, gold=True)
                 return FAILED
             continue
-        end_frames = 0
+        end_frames.clear()
         now = time.monotonic()
         if now >= next_sample:
             # The 70–90 s round outlasts the device's 60 s wait limit. Require real

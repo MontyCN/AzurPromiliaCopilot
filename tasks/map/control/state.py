@@ -75,6 +75,8 @@ def _icon_colored_pixels(image, area):
 class NavState(UI):
     # The walk hands over to handle_walk_combat() when HP dropped this much since the walk started
     HURT_DROP = 0.04
+    # and stays so for these seconds, an effect over the HP bar covers two quick looks
+    HURT_SECONDS = 0.6
     # Below this HP a fight is not fled on foot, the walk stops and its caller decides (teleport away)
     FLEE_HP = 0.4
     # Seconds between two taps of the follower button
@@ -241,8 +243,8 @@ class NavState(UI):
     # HP of the member on the field, 0 to 1: the HP bar is the same on the world HUD as in a dungeon
     hp_ratio = CombatState.hp_ratio
     _hp_image = CombatState._hp_image
-    _hp_raw = CombatState._hp_raw
     _hp_value = CombatState._hp_value
+    _hp_readings = CombatState._hp_readings
 
     def is_field_combat(self):
         """

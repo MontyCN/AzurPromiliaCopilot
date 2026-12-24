@@ -3,10 +3,12 @@ The marker of a tracked node on the world HUD (追踪 on the big map), the posit
 """
 import math
 
+import pytest
 from alasio.testing.screenshot import image
 
 from tasks.base.ui import UI
 from tasks.map.bigmap.track import TrackedMarker, marker_position, tracked_marker
+from tasks.map.resource.resource import view_angle
 
 
 class TestTrackedMarker:
@@ -17,6 +19,8 @@ class TestTrackedMarker:
         assert marker is not None
         assert abs(marker.point[0] - 225.5) < 4 and abs(marker.point[1] - 338) < 4
         assert marker.distance == 296
+        # The view is to the east, the node north by west: held at the left edge, a green arrow beside it
+        assert marker.held
 
     @image('map/track/tracked_far.webp')
     def test_tracked_far(self, main: UI):
@@ -26,6 +30,7 @@ class TestTrackedMarker:
         assert marker is not None
         assert abs(marker.point[0] - 247.5) < 4 and abs(marker.point[1] - 433) < 4
         assert marker.distance == 712
+        assert marker.held
 
     @image('map/track/tracked_simple.webp')
     def test_tracked_simple(self, main: UI):
@@ -34,6 +39,7 @@ class TestTrackedMarker:
         assert marker is not None
         assert abs(marker.point[0] - 938) < 4 and abs(marker.point[1] - 196) < 4
         assert marker.distance == 179
+        assert marker.held
 
     @image('map/track/untracked.webp')
     def test_untracked(self, main: UI):
@@ -52,9 +58,11 @@ class TestMarkerPosition:
         # The node straight ahead, the camera to the north: the player 50 m south of it
         player = marker_position(TrackedMarker((640, 300), 50), node, 0.)
         assert math.dist(player, (100., 150.)) < 1e-6
-        # At the right edge of a 90 deg view with the camera to the east: the node 45 deg right of east
-        player = marker_position(TrackedMarker((1280, 300), 10), node, 90., fov=90.)
-        assert math.dist(player, (100. - 7.071, 200. + 7.071)) < 0.01
+        # 21.1 degrees right of the middle with the camera to the east, 21.2 for her with the node 1000 m away
+        player = marker_position(TrackedMarker((880, 300), 1000), node, 90.)
+        assert math.dist(player, (100. - 932.6, 200. + 360.9)) < 2.
+        # Held at the edge of the view: its direction is unknown
+        assert marker_position(TrackedMarker((225.5, 340), 296), node, 0.) is None
         # No distance read, no position
         assert marker_position(TrackedMarker((640, 300), 0), node, 0.) is None
         # The HUD distance is 3D: 712 m to 融冬湖·星脉节点 from 弗利斯城邦's landing, 99 m lower, is 705 m on the map
@@ -90,3 +98,29 @@ class TestTrackedEdge:
         # Nothing tracked: 丰饶谷地 is drawn, far from the edge
         from tasks.map.bigmap.track import bigmap_tracked_edge
         assert bigmap_tracked_edge(main.device.image) is None
+
+
+class TestViewAngle:
+    @pytest.mark.parametrize('back', [1., 1.5, 2., 3., 4., 5., 6.])
+    def test_turning_to_a_near_place_settles(self, back):
+        # A turn of the view by the angle, look again, until it is within 8 degrees (tasks/combat/marker_walk.py), with
+        # the camera as far behind her as it is, or closer: a wall
+        for metres in (0.8, 1.4, 2., 2.4, 3., 4., 6., 12.):
+            for start in range(-60, 61, 10):
+                left = float(start)
+                for _ in range(8):
+                    ahead, aside = metres * math.cos(math.radians(left)), metres * math.sin(math.radians(left))
+                    if ahead + back <= 0.3:
+                        break
+                    angle = view_angle(640 + 623.5 * aside / (ahead + back), max(round(metres), 1))
+                    if abs(angle) <= 8.:
+                        break
+                    left -= angle
+                assert abs(angle) <= 8., (back, metres, start, left)
+
+    def test_near_place(self):
+        # 2 m from the chest of 20316 with the camera 1.2 m behind her, 11008 with 5.1 m (live)
+        assert view_angle(554, 2) == pytest.approx(-15.7, abs=.2)
+        assert view_angle(572, 2) == pytest.approx(-12.5, abs=.2)
+        # From CAMERA_BACK on by the distance
+        assert view_angle(848, 22) == pytest.approx(22.6, abs=.2)

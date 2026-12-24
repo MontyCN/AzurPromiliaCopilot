@@ -650,7 +650,7 @@ def defend_scarecrow(ui, spec):
                     if not missing:
                         lost_at = now
                     missing += 1
-                    if missing >= 3:
+                    if missing >= 3 and now - lost_at >= 1.5:
                         if lost_at < deadline - 2.:
                             logger.warning(f'T23 pl={spec.id}: guard lost with {deadline - lost_at:.1f}s left, '
                                            f'scarecrow last at {hp}%, {plan.summary()}')

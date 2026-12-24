@@ -45,6 +45,15 @@ class StuckAndClickMixin:
     # Buttons the game legitimately keeps on screen for a long time (loading, combat)
     stuck_long_wait_list = ['LOGIN_LOADING', 'COMBAT_AUTO_ON', 'COMBAT_PAUSE', 'RESOURCE_DOWNLOADING']
 
+    @property
+    def frame_time(self):
+        """
+        Returns:
+            float | None: time.time() when the picture of the last screenshot came from the game, None if the device
+                does not know it
+        """
+        return None
+
     @cached_property
     def dialog_deque(self):
         """

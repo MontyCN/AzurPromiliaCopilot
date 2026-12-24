@@ -107,7 +107,9 @@ class TestSide:
 class TestBearing:
     def test_on_screen(self):
         assert marker_bearing(SpecialMarker((640, 300), 20), 90.) == pytest.approx(90.)
-        assert marker_bearing(SpecialMarker((1280, 300), 20), 350., fov=90.) == pytest.approx(35.)
+        # 21 degrees for the camera, 26 for her, 5 m before it
+        assert marker_bearing(SpecialMarker((880, 300), 20), 350.) == pytest.approx(16.2, abs=.2)
+        assert marker_bearing(SpecialMarker((880, 300), 0), 350.) == pytest.approx(11.1, abs=.2)
 
     def test_off_screen(self):
         assert marker_bearing(SpecialMarker((227, 360), 20, 'left'), 10.) == pytest.approx(300.)

@@ -55,7 +55,7 @@ def _session(monkeypatch, bad=None, *, left=False):
         pos = ui.minimap.position
         if index == 2:
             pos = {'drift': (-443.27, -118.98), 'far': (-444.1, -119.25)}.get(bad, pos)
-        yaw = {'camera': 210., 'wrong_side': 256., 'off_axis': 227.}.get(bad, 228.4 if left else 260.)
+        yaw = {'camera': 210., 'wrong_side': 256., 'off_axis': 222.}.get(bad, 228.4 if left else 260.)
         return SimpleNamespace(position=pos, local=bad != 'global', camera=yaw,
                                plane=101000 if bad == 'plane' else 100000, similarity=.935, inlier=.85)
 
@@ -97,8 +97,8 @@ def test_11004_delivery_stops_on_a_solid_lid_facing_away(monkeypatch):
     here = ui.minimap.position
     marker = ChestIndicator((698, 595), 2)
     assert math.dist(target, here) == pytest.approx(1.905, abs=.01)
-    assert math.dist(target, indicator_position(marker, here, 257.)) > 3.8
-    assert math.dist(target, indicator_position(marker, here, 77.)) < .43
+    # Held at the bottom of the view: between the camera and her
+    assert math.dist(target, indicator_position(marker, here, 257.)) < .15
     ui._mg_move_to.return_value = False
     assert escort.claim_escort_chest(ui, spec)
     ui._mg_move_to.assert_called_once()
@@ -118,7 +118,7 @@ def test_11004_delivery_left_marker_at_181cm(monkeypatch, bad):
     here = ui.minimap.position
     marker = ChestIndicator((426, 565), 2)
     assert math.dist(target, here) == pytest.approx(1.812, abs=.01)
-    assert math.dist(target, indicator_position(marker, here, 225.4 + 180)) > 1.3
+    assert math.dist(target, indicator_position(marker, here, 225.4)) < .3
     assert escort._delivery_ray_matches(marker, here, 228.4, target)
     assert escort.claim_delivery_chest_here(ui, spec) is (bad is None)
     assert ui.chest_count == int(bad is None)

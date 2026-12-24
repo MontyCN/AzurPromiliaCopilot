@@ -8,7 +8,7 @@ The same letters in the CN and JP client, they are no text of the language. The 
 are read there: 7 px high at 10 m, a template of them is not told apart from grass.
 """
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 
 import cv2
@@ -37,6 +37,13 @@ READ_SCALE = 3
 BODY_BELOW = 1.75
 # Metres to the kibo times the width of the word: 36 px at 10 m
 WIDTH_METRES = 360.
+# Its name is in the middle below the word: px off to a side and down to it, in widths of the word (0.5 down on the
+# plates seen). The plate of another kibo may stand in front of it (12-24, 摩空球 before a 辣鸡)
+NAME_ASIDE = 0.35
+NAME_DOWN = (0.35, 0.8)
+# px around the word to read it alone, and around the last place to find its glow again
+WORD_REACH = (60, 16)
+TRACK_REACH = (170, 110)
 # Skill buttons glow in the same colours
 HUD_AREA = (880, 340, 1280, 720)
 # Around the HP bar of an enemy: the word is above its level, px left and right of the bar's middle, above its top
@@ -58,6 +65,8 @@ class SpecialPlate:
     text: str = WORD
     # As SpecialMarker.side: it is on screen
     side: str = ''
+    # What was read below the word, '' if nothing
+    name: str = ''
 
     @property
     def body(self):
@@ -136,13 +145,65 @@ def read_special(image, point, reach=READ_REACH):
     x2, y2 = min(int(point[0] + reach[0]), width), min(int(point[1] + reach[1]), height)
     if x2 - x1 < 30 or y2 - y1 < 12:
         return None
+    rows = []
     for row in OcrSpecialPlate((x1, y1, x2, y2), name='OCR_SPECIAL_PLATE').detect_and_ocr(image):
-        if is_special_word(row.ocr_text):
-            # The box is in px of the larger picture, from the corner of the area
-            left, top, right, bottom = row.box
-            middle = x1 + ((left + right) // 2 - x1) // READ_SCALE, y1 + ((top + bottom) // 2 - y1) // READ_SCALE
-            return SpecialPlate(middle, max(int((right - left) / READ_SCALE), 30), row.ocr_text)
+        # The box is in px of the larger picture, from the corner of the area
+        left, top, right, bottom = row.box
+        middle = x1 + ((left + right) // 2 - x1) // READ_SCALE, y1 + ((top + bottom) // 2 - y1) // READ_SCALE
+        rows.append((middle, max(int((right - left) / READ_SCALE), 30), row.ocr_text))
+    for middle, width, text in rows:
+        if is_special_word(text):
+            return SpecialPlate(middle, width, text, name=name_below(middle, width, rows))
     return None
+
+
+def name_below(point, width, rows):
+    """
+    Args:
+        point (tuple[int, int]): Middle of the word
+        width (int): Of the word
+        rows (list[tuple]): (middle, width, text) of what was read around it
+
+    Returns:
+        str: Name on the same plate, '' if none was read
+    """
+    names = [(y, text) for (x, y), _, text in rows
+             if abs(x - point[0]) <= NAME_ASIDE * width and NAME_DOWN[0] * width <= y - point[1] <= NAME_DOWN[1] * width
+             and not text.isascii()]
+    return min(names)[1].strip() if names else ''
+
+
+def special_plate_name(image, plate):
+    """
+    Returns:
+        str: Name on the plate with this word. Close by the plate is larger than what is read around a glow
+    """
+    if plate.name:
+        return plate.name
+    (x, y), width = plate.point, plate.width
+    near = read_special(image, (x, int(y + width * 0.35)), reach=(max(width * 1.1, READ_REACH[0]), width * 0.6))
+    return near.name if near is not None else ''
+
+
+def track_special(image, plate):
+    """
+    The glow of a word that was read a moment ago, ~3 ms where a reading takes half a second. It is no proof, before a
+    card flies the word is read again.
+
+    Args:
+        image: Screenshot, RGB
+        plate (SpecialPlate): Where it is expected now
+
+    Returns:
+        SpecialPlate | None:
+    """
+    (x, y), (dx, dy) = plate.point, TRACK_REACH
+    area = (max(x - dx, PLATE_AREA[0]), max(y - dy, PLATE_AREA[1]),
+            min(x + dx, PLATE_AREA[2]), min(y + dy, PLATE_AREA[3]))
+    if area[2] - area[0] < 120 or area[3] - area[1] < 60:
+        return None
+    points = glow_candidates(image, area)
+    return replace(plate, point=min(points, key=lambda p: math.dist(p, plate.point))) if points else None
 
 
 def special_plates(image, area=PLATE_AREA):

@@ -37,6 +37,7 @@ def test_11027_white_label_on_a_tree_needs_both_controls_and_an_exact_count(monk
 
 @pytest.mark.parametrize('error', [GameStuckError, GameTooManyClickError, None])
 @pytest.mark.parametrize('bad', ['one_world', 'popup', 'flight', 'active', None])
+@pytest.mark.usefixtures('slow_looks')
 def test_interrupted_chick_waits_for_world_without_pressing_back(monkeypatch, error, bad):
     ui = _ui()
     ui.phase = 'round'

@@ -628,6 +628,9 @@ class Stroll(FieldWorldGuard, FieldCombat, World):
             if indicator.distance > CENSUS_RANGE:
                 # The indicator shows within 30 m on the ground, 40 m in the air: a longer one is misread
                 continue
+            if indicator.held:
+                # Out of view: its direction is a rough one, and what is written down here is for later
+                continue
             chest = indicator_position(indicator, position, camera + GotoController.CONE_OFFSET)
             if chest is None:
                 continue

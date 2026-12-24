@@ -164,8 +164,9 @@ class MountSnackMixin:
         last_total = 0
         onekey_clicks = 0
         plus_clicks = 0
-        no_food_reads = 0
-        raw_only_reads = 0
+        # The food comes into the bag a moment after the page
+        no_food = Timer(1., count=1)
+        raw_only = Timer(1., count=1)
         saw_snack_bag = False
         stocked = False
         already_stocked = False
@@ -223,22 +224,20 @@ class MountSnackMixin:
                         gains = self._read_snack_row_gains(self.device.image)
                         max_gain = max(gains) if gains else 0
                         if not gains and cur_total == 0:
-                            no_food_reads += 1
-                            if no_food_reads >= 2:
+                            if no_food.start().reached():
                                 logger.info('[MountFeed] No food items in inventory, skipping replenish (10m cooldown)')
                                 phase = 'closing'
                             continue
-                        no_food_reads = 0
+                        no_food.clear()
                         if skip_raw and 0 < max_gain < COOKED_DISH_MIN_SATIETY and cur_total == 0:
-                            raw_only_reads += 1
-                            if raw_only_reads >= 2:
+                            if raw_only.start().reached():
                                 logger.info(
                                     f'[MountFeed] Only raw ingredients available (max +{max_gain} < '
                                     f'{COOKED_DISH_MIN_SATIETY}) and SkipIfOnlyRaw=True; preserving raw materials'
                                 )
                                 phase = 'closing'
                             continue
-                        raw_only_reads = 0
+                        raw_only.clear()
 
                     if onekey_clicks >= 3:
                         stocked = cur_total > 0

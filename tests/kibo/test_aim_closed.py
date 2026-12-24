@@ -47,6 +47,7 @@ def hold_down(hold):
 
 class Screen:
     """Shows the frames one after another, the last one for ever, and keeps what the finger does"""
+    frame_time = None
 
     def __init__(self, frames):
         self.frames = list(frames)

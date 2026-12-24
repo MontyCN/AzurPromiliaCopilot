@@ -476,8 +476,12 @@ class SimPage:
         return chosen[0]
 
     def sim_read_level(self, x, rows):
-        text = SIM_DIGITS.read(self.device.image, (x - 35, rows[0], x + 35, rows[1]))
-        m = re.search(r'LV(\d)', text.replace('|', ''))
+        area = (x - 35, rows[0], x + 35, rows[1])
+        text = SIM_DIGITS.read(self.device.image, area).replace('|', '')
+        m = re.search(r'LV(\d)', text)
+        if not m and 'LV' in text:
+            # Its digit is none of the glyphs
+            m = re.search(r'LV\D{0,2}(\d)', Ocr(area, name='OCR_SIM_LEVEL').ocr_single_line(self.device.image))
         return int(m[1]) if m else None
 
     def sim_read_gain(self, ocr):

@@ -48,6 +48,7 @@ def _screens(frames):
     return ui
 
 
+@pytest.mark.usefixtures('slow_looks')
 def test_level_up_banner_and_toast_are_waited_out_without_a_tap():
     # PL12081, 09:12:24-28: race HUD gone, banner over the world, then the plain world
     ui = _screens(['race', 'banner', 'banner', 'banner', 'world', 'world'])
@@ -55,6 +56,7 @@ def test_level_up_banner_and_toast_are_waited_out_without_a_tap():
     ui.device.click.assert_not_called()
 
 
+@pytest.mark.usefixtures('slow_looks')
 def test_cleared_screen_is_left_by_its_exit_after_two_frames():
     # PL10053, 09:07:59: CHALLENGE CLEARED with 结算退出 / 重新挑战
     ui = _screens(['cleared', 'cleared', 'cleared', 'world', 'world'])
@@ -66,6 +68,11 @@ def test_cleared_screen_is_left_by_its_exit_after_two_frames():
 def test_no_world_after_the_finish_is_no_claim(frames):
     ui = _screens(frames)
     assert not race_finish.wait_finish(ui, minigame_spec(12081))
+
+
+def test_two_quick_looks_without_the_race_hud_are_no_finish():
+    # The HUD is hard to read over bright water for a moment, a look takes 0.3 s
+    assert not race_finish.wait_finish(_screens(['race', 'world', 'world']), minigame_spec(12081))
 
 
 def _claiming_ui(opened, gold_drop=False):

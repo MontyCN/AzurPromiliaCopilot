@@ -276,7 +276,7 @@ class TestWalkCombat:
 
     @image('map/control/hud_on_foot.webp')
     def test_hurt_twice_hands_over(self, main: MapControl):
-        readings = iter([0.98, 0.98, 0.9, 0.85, 0.85, 0.85, 0.3, 0.2])
+        readings = iter([0.98, 0.9, 0.9, 0.98, 0.9, 0.85, 0.85, 0.85, 0.3, 0.2, 0.2])
         main.hp_ratio = lambda: next(readings)
         handled = []
 
@@ -285,18 +285,21 @@ class TestWalkCombat:
             return len(handled) < 2
 
         main.handle_walk_combat = handle
-        state = dict(hp=0., hurt=0, quiet=0.)
+        state = dict(hp=0., hurt=None, quiet=0.)
         now = 0.
         results = []
-        for _ in range(6):
-            now += 0.3
+        for n in range(8):
+            now += 0.35
             results.append(main._walk_combat(state, now))
-        # 0.9 and 0.85 are two drops in a row: handed over, the handler walks on (flees)
-        assert handled and results[:4] == [False, False, False, False]
+            # Two quick looks are an effect over the bar
+            assert bool(handled) == (n >= 6)
+        # Down for HURT_SECONDS: handed over, the handler walks on (flees)
+        assert not any(results)
         # quiet for 3 s, then a further drop: the handler says stop
         state['quiet'] = 0.
         assert main._walk_combat(state, now + 0.3) is False
-        assert main._walk_combat(state, now + 0.6) is True
+        assert main._walk_combat(state, now + 0.6) is False
+        assert main._walk_combat(state, now + 1.) is True
 
     @image('map/control/hud_on_foot.webp')
     def test_flee_while_healthy(self, main: MapControl):

@@ -165,6 +165,14 @@ def place_order(spots, start, walk=None):
     return [spots[i] for i in np.argsort(costs, kind='stable')]
 
 
+def near(spot, spots, radius=1.0):
+    """
+    Returns:
+        bool: If a spot is within `radius` metres of one of `spots` (the walks stop ~0.5 m off, a field is 2 m wide)
+    """
+    return any(abs(spot[0] - x) <= radius and abs(spot[1] - z) <= radius for x, z in spots)
+
+
 def spot_area(spot, areas):
     """
     Returns:
@@ -181,8 +189,8 @@ def place_search(spots, areas, memory, size):
     The spots of a search, those remembered full for `size` left out, in rounds over the areas: in each, from its near
     end until PLACE_RUN full spots in a row, then from its far end the same (the ground by the spawn and the paths is
     built on first, the free ground is further on), then the next area; the next round goes on inwards from both
-    ends. The caller tells how a spot went through the memory before asking for the next one: full (mark, taken) or
-    placed (place), a placement starts the count again.
+    ends. The caller tells how a spot went through the memory before asking for the next one: full (mark, taken,
+    set_aside) or placed (place), a placement starts the count again.
 
     Args:
         spots (list[tuple[float, float]]): In the order to try them, the area of the first one first
@@ -206,7 +214,7 @@ def place_search(spots, areas, memory, size):
             yield spot
             if memory.last == (float(spot[0]), float(spot[1])):
                 run = 0
-            elif memory.is_full(spot, size):
+            elif memory.is_full(spot, size) or spot in memory.red:
                 run += 1
 
     while any(queues.values()):
@@ -228,6 +236,8 @@ class PlaceMemory:
         {"version": 1,
          "fields": [fields the home level allows, 家园扩建等级, fields made],
          "full": {"-59.8,-9.9": [[2, 2]], ...},     # spot -> footprints (short, long) that did not fit there
+         "red": [[-15.5, 17.2]],                   # left out for red ground without a tap, see set_aside()
+         "told": "2026-12-23",                      # the game day the player was told that no ground is free
          "searched": ["2026-12-23", 94, 2, 92, 0], # the game day a search ended without a find: that day, `fields`
                                                     # and `waiting` of then
          "placed": [[-26.1, 19.6, 3], ...],         # what APC put down: x, z, the short side of its footprint
@@ -254,6 +264,8 @@ class PlaceMemory:
             level = HomeLevel.find_or_none(f'HomeLevel_{home_level}')
             self.key = [level.plots, expansion, level.plots - plots] if level is not None else None
         self.full = {k: [tuple(f) for f in v] for k, v in data.get('full', {}).items()}
+        self.red = [tuple(s) for s in data.get('red', [])]
+        self.told = data.get('told')
         self.searched = data.get('searched')
         self.placed = [tuple(p) for p in data.get('placed', [])]
         self.last = tuple(data['last']) if data.get('last') else None
@@ -280,6 +292,7 @@ class PlaceMemory:
         if self.full:
             logger.info(f'Fields {key}, not {self.key}: forget {len(self.full)} full spots')
         self.full = {}
+        self.red = []
         # what APC put down is kept (a player may move it, then a spot is skipped that is free): the totems are found
         # and upgraded from these spots (12-21: the spots of the 12-17 totems were lost with a new home level)
         self.key = key
@@ -312,6 +325,18 @@ class PlaceMemory:
         Something stands on the spot, nothing fits there any more.
         """
         self.mark(spot, FIELD_SIZE)
+        self.red = [red for red in self.red if red != (float(spot[0]), float(spot[1]))]
+
+    def set_aside(self, spot):
+        """
+        The ground of the spot is red, no tap was made there: it is looked at again once no other spot is left, and
+        is taken the second time.
+        """
+        spot = (float(spot[0]), float(spot[1]))
+        if spot in self.red:
+            self.taken(spot)
+        else:
+            self.red.append(spot)
 
     def place(self, spot, size):
         """
@@ -343,6 +368,8 @@ class PlaceMemory:
         self.file.save({
             'fields': self.key,
             'full': {k: [list(f) for f in v] for k, v in self.full.items()},
+            'red': [list(s) for s in self.red],
+            'told': self.told,
             'searched': self.searched,
             'placed': [list(p) for p in self.placed],
             'last': list(self.last) if self.last else None,

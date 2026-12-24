@@ -16,12 +16,14 @@ T03 and T29 install a PlateGate while their objective HUD runs (camps.clear_camp
 WorldMinigames.field_kibo_plates() and camps._close_plate() then hide the attackers' plates from every check, the
 FieldCombat ones included. T12's catch path reads the same tags (camp_labels) before every throw.
 """
+import math
 from contextlib import contextmanager
 
 from alasio.logger import logger
 
 from tasks.explore.minigames.camp_labels import NEAR_TAG, name_of, read_labels, species_names
 from tasks.kibo.keywords import KiboSpecies
+from tasks.kibo.plate import plate_over
 from tasks.kibo.shiny import plate_reading
 from tasks.kibo.special_plate import special_plates
 
@@ -75,20 +77,28 @@ class PlateGate:
         every = {**{kibo.jp: kibo.id for kibo in KiboSpecies.instances.values() if kibo.jp}, **species_names()}
         self.spec = spec
         self.every = every
+        # Every name of the data, also of species that are not found in the wild: a plate is read as the best of these
+        self.known = {name: kibo.id for lang in ('jp', 'cn') for kibo in KiboSpecies.instances.values()
+                      if (name := getattr(kibo, lang))}
         wanted = set(group_species(spec) if species is None else species)
         self.names = {name: kibo.id for kibo in KiboSpecies.instances.values() if kibo.id in wanted
                       for name in (kibo.jp, kibo.cn) if name}
         # Two species may share a name
         every.update(self.names)
+        self.known.update(every)
         self.label = label or f'T{spec.type:02d} pl={spec.id}'
         self.frames = 0
         self.confirmed = False
         # callable(plate) -> bool, where a plate without a readable tag may stand (camp_defeat.in_corridor); None
         # lets such plates through, as inside T03 / T29
         self.corridor = None
-        # If the last filter() saw plates, all of them surely ordinary kibo, the one next to the crosshair its own, and
-        # no other species unless `bystanders`
+        # If the last filter() saw plates, all of them surely ordinary kibo, the one that is locked on its own, and no
+        # other species unless `bystanders`. Without the star of lock-on in the picture, the one next to the crosshair
         self.own = False
+        # If all plates of the last filter() are surely ordinary kibo, and the species of the one that is locked on, 0
+        # if that has none
+        self.sure = False
+        self.locked = 0
         # (name, px) of the plate next to the crosshair on the last filter(), '?' for one that is not surely ordinary
         self.nearest = ('', 0.)
         # If kibo of other species, surely ordinary ones, may stand by when a fight is started. They do not pause it
@@ -142,7 +152,7 @@ class PlateGate:
         if read is None:
             return 0, '', 'special'
         if plate.icon not in read:
-            read[plate.icon] = plate_reading(image, plate, self.every)
+            read[plate.icon] = plate_reading(image, plate, self.known)
         return read[plate.icon]
 
     def is_own(self, image, plate):
@@ -189,7 +199,7 @@ class PlateGate:
                 return False
         return True
 
-    def _read(self, image, plates, close):
+    def _read(self, image, plates, close, star=None):
         others = []
         species = [self.species(image, plate) for plate in plates]
         own = [plate for plate, kibo in zip(plates, species) if kibo in self.names.values()]
@@ -198,6 +208,9 @@ class PlateGate:
                 continue
             if kibo and self.bystanders:
                 continue
+            if self.reading(image, plate)[2] == 'special':
+                others.append(plate)
+                continue
             tags = self._tags(image, plate)
             if any(not self.resolves(label.name) for label in tags):
                 others.append(plate)
@@ -205,11 +218,15 @@ class PlateGate:
                 # T12 bouts: a plate without a readable tag must lie in the camp's spawn corridor
                 others.append(plate)
         # Whatever is let through above, only plates that were read are surely no special kibo
-        names = {kibo: name for name, kibo in self.every.items()}
+        names = {kibo: name for name, kibo in self.known.items()}
         if plates:
             off, kibo = min((plate.distance(SCREEN_CENTER), kibo) for plate, kibo in zip(plates, species))
             self.nearest = (names.get(kibo, '?'), off)
-            self.own = all(species) and kibo in self.names.values() and (self.bystanders or len(own) == len(plates))
+            self.sure = all(species) and (self.bystanders or len(own) == len(plates))
+            if star is not None:
+                off, kibo = min((plate_over(image, plate, star), kibo) for plate, kibo in zip(plates, species))
+                self.locked = kibo = 0 if off == math.inf else kibo
+            self.own = self.sure and kibo in self.names.values()
         # A close plate has no position: any readable name that is not of the group keeps it
         mismatch = bool(others) or (close and any(not self.resolves(label.name) for label in self._labels(image)))
         verdict = PAUSE if mismatch else CLEAR
@@ -241,12 +258,18 @@ class PlateGate:
             return PAUSE if self.frames else STOP
         return PAUSE
 
-    def filter(self, ui, plates):
-        """The plates of other kibo among `plates`, all of them before the objective is confirmed."""
-        self.own, self.nearest = False, ('', 0.)
+    def filter(self, ui, plates, star=None):
+        """
+        Args:
+            star (tuple[int, int]): lock_star() if it is known
+
+        Returns:
+            list[KiboPlate]: The plates of other kibo among `plates`, all of them before the objective is confirmed
+        """
+        self.own, self.sure, self.locked, self.nearest = False, False, 0, ('', 0.)
         if not plates or not self.confirmed:
             return plates
-        return self._read(ui.device.image, plates, False)[1]
+        return self._read(ui.device.image, plates, False, star=star)[1]
 
     def close(self, image):
         """If a close plate on `image` may be another kibo's."""

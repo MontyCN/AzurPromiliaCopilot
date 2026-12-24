@@ -19,6 +19,22 @@ def clock(monkeypatch):
 
 
 @pytest.fixture
+def slow_looks(monkeypatch):
+    """
+    For a test whose loop is a plain list of frames: 0.8 s go by for a Timer each time it is asked, once a look
+    """
+    from alasio.base.timer import Timer
+    reached = Timer.reached
+
+    def look(self):
+        if self.started():
+            self._start = max(self._start - 0.8, 1e-6)
+        return reached(self)
+
+    monkeypatch.setattr(Timer, 'reached', look)
+
+
+@pytest.fixture
 def activity_unread(monkeypatch):
     """quests_call() on a template config: DailyActivity is not read today, its expiry needs the servertime of a task"""
     from module.config.dashboard.dashboard_model import DailyActivity

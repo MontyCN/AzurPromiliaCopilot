@@ -869,7 +869,7 @@ def _rotary(ui, spec, pos, before, goals=(), path=T14_PILLAR_HAMILTONIAN):
         # Either the controls leave and come back, or (PL10210 10:47 wave 7b) they stay while the layer
         # turns: its glyph changed between frames 5849097238 and 5849098167 with the rows in place. Give the
         # turn 1.2 s, then read the parent's counter before the next layer.
-        absent = 0
+        absent, away, gone = 0, False, Timer(.6, count=1)
         turned = Timer(1.2).start()
         # 12:43 (wave 9) PL10203: the 21st turn ran out of this window while two counter reads (up to
         # 1.5 s each) were taken; give the turn and its reads eight seconds.
@@ -879,14 +879,16 @@ def _rotary(ui, spec, pos, before, goals=(), path=T14_PILLAR_HAMILTONIAN):
             labels = {r.ocr_text.strip() for r in OCR_MG_INTERACT.detect_and_ocr(ui.device.image)}
             if not labels.intersection(RINGS):
                 absent += 1
-                if absent >= 2 and _count(ui, wait=1.5, goals=goals) == before + 1:
+                away = away or gone.start().reached()
+                if away and _count(ui, wait=1.5, goals=goals) == before + 1:
                     return DONE
-            elif labels.issuperset(RINGS) and (absent >= 2 or turned.reached()):
-                if absent < 2 and _count(ui, wait=1.5, goals=goals) == before + 1:
+            elif labels.issuperset(RINGS) and (away or turned.reached()):
+                if not away and _count(ui, wait=1.5, goals=goals) == before + 1:
                     return DONE
                 break
             else:
                 absent = 0
+                gone.clear()
         else:
             # 14:37 / 14:40 (wave 11): after the 21st turn on 10203 and the 7th on 10210 the ring controls
             # left and never came back while the objective stayed 0/1. The pillar has locked at its answer;
@@ -1159,11 +1161,12 @@ def altar(ui, spec: MinigameSpec):
         # 16:08:15 (mg-altar7) PL10145: the restoration beam played for seconds after 获取 with the header still up;
         # the claim looked a second later, found no chest and the challenge was abandoned mid-animation. Wait for
         # the header to leave (two reads) before the claim.
-        gone = 0
+        gone = Timer(1., count=1)
         for _ in ui.loop(skip_first=True, timeout=Timer(25., count=10)):
             if ui.is_in_main() and not ui.appear(POPUP_CONFIRM):
-                gone = gone + 1 if not _active(ui) else 0
-                if gone >= 2:
+                if _active(ui):
+                    gone.clear()
+                elif gone.start().reached():
                     break
         else:
             logger.warning(f'T14 pl={spec.id}: the challenge header stayed 25 s after 获取')
@@ -1196,7 +1199,9 @@ def _chests_gone(ui, spec):
         return False
     centre = tuple(sum(c[i] for c in chests) / 3 for i in range(3))
     ui._mg_move_to(spec.plane, centre, threshold=1.0, allow_fly=False, speed='walk', timeout=10.)
-    empty = taps = 0
+    taps = 0
+    # The rows come up a moment after the character stands
+    empty = Timer(1., count=1)
     previous = None
     for _ in ui.loop(skip_first=False, timeout=Timer(8., count=6)):
         if not ui.is_in_main() or getattr(ui.device.image, 'shape', None) != (720, 1280, 3):
@@ -1205,16 +1210,16 @@ def _chests_gone(ui, spec):
         fix = ui.minimap.update(ui.device.image, rotation=False)
         if (fix.position is None or fix.similarity < .68 or fix.inlier < .42
                 or math.dist(fix.position, centre[:2]) > 1.5):
-            empty, previous = 0, None
+            empty.clear()
+            previous = None
             continue
         chests = [r for r in OCR_MG_INTERACT.detect_and_ocr(ui.device.image) if '宝箱' in (r.ocr_text or '')]
         if not chests:
-            empty += 1
-            if empty >= 2:
+            if empty.start().reached():
                 logger.info(f'T14 pl={spec.id}: no 宝箱 row left at the reward cluster, rewards taken')
                 return True
             continue
-        empty = 0
+        empty.clear()
         # 21:32:14 (mg-altar8) PL12062: the gold chest still offered its 宝箱 row at the centre after the tier claim
         # opened nothing. A sole row read twice in place belongs to the cluster: open it (twice at most).
         if len(chests) == 1 and taps < 2 and previous is not None and math.dist(previous, chests[0].center) <= 8.:

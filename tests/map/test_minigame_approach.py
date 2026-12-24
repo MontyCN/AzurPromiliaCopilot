@@ -146,6 +146,8 @@ def test_t17_flight_does_not_accept_lower_layer_inside_radius(monkeypatch):
     nav.minimap.position = (575., 8.8)
     nav.nav_walk = lambda: load_walk(100000)
     nav.nav_fly_has_stamina = False
+    # Two were seen flying on: the landing with the stick is meant here
+    nav.nav_fly_ran_on = 2
     nav.nav_flight_profile = lambda *_a: (287.8, 287.8, 287.8)
     nav.fly_takeoff = lambda **_kw: nav.mount_set(True)
     nav.fly_land = lambda **_kw: nav.mount_set(False)
@@ -300,6 +302,8 @@ def test_t08_20082_land_at_last_safe_platform_frame(monkeypatch, precise, gap, e
     nav.minimap.plane = 101000
     nav.nav_walk = lambda: load_walk(101000)
     nav.nav_fly_has_stamina = False
+    # Two were seen flying on: the landing with the stick is meant here
+    nav.nav_fly_ran_on = 2
     nav.nav_flight_profile = lambda *_a: (265.09, 265.09, 265.09)
     nav.fly_takeoff = lambda **_kw: nav.mount_set(True)
     nav._flying = True

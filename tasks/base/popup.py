@@ -24,7 +24,7 @@ from assets.explore.asset import EXPLORE_PANEL_CHECK, MG_DRAWER_HEADER_JP
 from assets.freebies.asset import SIGNIN_CHECK
 from assets.kiboduel.asset import (
     DUEL_FORFEIT_CHECK, DUEL_FORFEIT_CONFIRM, DUEL_GUIDE_DRAG, DUEL_GUIDE_NEXT, DUEL_GUIDE_REPLACE, DUEL_LEVEL_UP,
-    DUEL_PAUSE)
+    DUEL_PAUSE, DUEL_REGION_CHECK)
 from assets.map.control.asset import MOUNT_ROULETTE_CHECK, SNACK_BAG_CHECK, SNACK_BAG_CLOSE
 from assets.story.asset import (
     STORY_AUTO, STORY_HIDE, STORY_REMIND_OFF, STORY_SKIP, STORY_SKIP_QUESTION, STORY_SUMMARY_CHECK)
@@ -413,6 +413,20 @@ class PopupHandler(ModuleBase):
         if self.appear(DUEL_GUIDE_DRAG) or self.appear(DUEL_GUIDE_NEXT) or self.appear(DUEL_GUIDE_REPLACE):
             return False
         if self.appear_then_click(DUEL_PAUSE, interval=interval):
+            return True
+        return False
+
+    def handle_duel_region(self, interval=3):
+        """
+        The panel 地区等级 left open over the duel map: MENU_BACK seems to show on it but does nothing, the back key
+        closes it.
+
+        Returns:
+            bool: If closed
+        """
+        if self.appear(DUEL_REGION_CHECK, interval=interval):
+            logger.info('Duel region panel left open: close it')
+            self.device.key_back()
             return True
         return False
 

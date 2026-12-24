@@ -208,6 +208,7 @@ STEPS = {
     'Unlock energy door {} for {}': ('解锁能量门 {}（{}）', 'Unlock energy door {} ({})'),
     'Kibo catch': ('捕捉奇波', 'Catch kibo'),
     'Special kibo': ('附近有特殊奇波', 'Special kibo nearby'),
+    'Special kibo, seen once': ('特殊奇波只闪了一眼，再看一次', 'Special kibo seen for a moment, looking again'),
     '珍迹奇波': ('附近有珍迹奇波', 'Rare 珍迹 kibo nearby'),
     'Kibo spot {}': ('奇波点位：{}', 'Kibo spot: {}'),
     'Kibo farm: {} ({}, family={}, target={})': (

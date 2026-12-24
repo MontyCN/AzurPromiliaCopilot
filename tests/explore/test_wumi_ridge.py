@@ -41,6 +41,7 @@ def _update(ui, point, **kw):
     ui.minimap.observer(ui.device.image, SimpleNamespace(**fix))
 
 
+@pytest.mark.usefixtures('slow_looks')
 @pytest.mark.parametrize('bad', [
     'damage', 'fall', 'gap', 'ambiguous', 'unknown', 'weak', 'global', 'plane', 'far_side', 'stale_floor',
     'missing_hp', 'low_hp', 'single_drop', None,

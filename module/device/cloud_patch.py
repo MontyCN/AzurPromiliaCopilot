@@ -679,6 +679,88 @@ APC_RUNTIME_JS = r"""
     };
   }
 
+  // The decoded frames of the stream, read from memory: nothing is drawn, packed or read back from the GPU.
+  // Only the last one is kept, as a copy. A frame itself is closed at once, the decoder has few of them
+  let tap = null;
+  let tapEnd = '';
+  const FIRST_FRAME_WAIT = 300;
+
+  function closeTap(why) {
+    const t = tap;
+    tap = null;
+    tapEnd = why;
+    // Ends the reading only: the track belongs to the page and goes on
+    if (t) t.reader.cancel().catch(() => {});
+  }
+
+  async function copyFrame(t, f) {
+    const at = Date.now();
+    // I420 lies in memory, a copy is nothing. Other frames come from a graphics card and are fetched back less often
+    if (f.format !== 'I420' && t.held && at - t.held.at < 50) return;
+    const { width: w, height: h } = f.visibleRect;
+    const bytes = f.allocationSize();
+    const buf = t.spare && t.spare.byteLength === bytes ? t.spare : new Uint8Array(bytes);
+    t.spare = null;
+    const layout = (await f.copyTo(buf)).map((p) => [p.offset, p.stride]);
+    const { primaries, matrix, fullRange } = f.colorSpace;
+    t.spare = t.held && t.held.buf;
+    const meta = { format: f.format, w, h, bytes, layout, primaries, matrix, full: !!fullRange, turn: f.rotation || 0 };
+    t.held = { at, buf, meta };
+  }
+
+  async function readTap(t) {
+    let why = 'the track ended';
+    try {
+      for (;;) {
+        const { value: f, done } = await t.reader.read();
+        if (done) break;
+        try {
+          if (t !== tap) return;
+          await copyFrame(t, f);
+        } finally {
+          f.close();
+        }
+      }
+    } catch (e) {
+      why = String(e);
+    }
+    if (t === tap) closeTap(why);
+  }
+
+  // The newest decoded frame as a Blob (a line of JSON, then the pixels), or the reason why there is none
+  async function grabRaw(maxAge = 1000) {
+    if (typeof MediaStreamTrackProcessor !== 'function') return 'no MediaStreamTrackProcessor';
+    const v = findVideoEl();
+    if (!videoMetrics(v).ready) return 'no video';
+    const track = v.srcObject && v.srcObject.getVideoTracks ? v.srcObject.getVideoTracks()[0] : null;
+    if (!track) return 'no track';
+    if (tap && tap.track !== track) closeTap('another track');
+    if (track.readyState !== 'live' || track.muted) {
+      closeTap('');
+      return track.muted ? 'the track is muted' : 'the track ended';
+    }
+    if (!tap) {
+      tapEnd = '';
+      try {
+        const reader = new MediaStreamTrackProcessor({ track, maxBufferSize: 1 }).readable.getReader();
+        tap = { track, reader, held: null, spare: null, until: performance.now() + FIRST_FRAME_WAIT };
+      } catch (e) {
+        return String(e);
+      }
+      readTap(tap);
+    }
+    const t = tap;
+    // Waited for once, a track that gives nothing costs no time after that
+    while (t === tap && !t.held && performance.now() < t.until) await new Promise((r) => setTimeout(r, 10));
+    if (t !== tap) return tapEnd || 'another track';
+    if (!t.held) return 'no frame yet';
+    const { at, buf, meta } = t.held;
+    const age = Date.now() - at;
+    if (age > maxAge) return 'no new frame';
+    if (meta.w !== v.videoWidth || meta.h !== v.videoHeight || meta.turn) return 'the size changes';
+    return new Blob([JSON.stringify({ ...meta, at, age }), '\n', buf]);
+  }
+
   function sendKey(code, down) {
     const w = window.__apcWlcg;
     if (!w || typeof w.onKeyBoardEvent !== 'function') return false;
@@ -820,6 +902,8 @@ APC_RUNTIME_JS = r"""
     guardedDown,
     releaseAll,
     grabFrame,
+    grabRaw,
+    endRaw: () => closeTap(''),
     sendKey,
     tapKey,
     imeOpen,

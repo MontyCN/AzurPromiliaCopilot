@@ -10,6 +10,7 @@ Drives the official cloud game in a local Chromium/Edge browser over CDP with:
 - Persistent browser profile under `config/cloud_profile/<config_name>/` for long-lived login credentials.
 """
 import base64
+import collections
 import json
 import re
 import threading
@@ -35,6 +36,7 @@ from module.device.browser import (
     write_session_meta,
 )
 from module.device.cloud_cdp import CDPClient, CDPClosedError, CDPError
+from module.device.cloud_frame import RawFrameError, frame_to_rgb, split_frame
 from module.device.cloud_patch import (
     APC_RUNTIME_JS,
     CLOUDGAME_INDEX_JS_PATTERN,
@@ -68,6 +70,20 @@ _NODE_CONFIRM_LABELS = ('确认', '确定', '进入游戏')
 # WebRTC attaches a 2x2 placeholder track before the first real H.264/HEVC keyframe decodes;
 # require at least 320x180 before treating the video stream as live.
 MIN_CLOUD_VIDEO_SIZE = (320, 180)
+# Seconds after which the last decoded frame is no longer taken for what the game shows. A stream that stands still
+# is looked at through the <video> element then, as the page shows it
+RAW_FRAME_AGE = 1.0
+# A click on a picture older than this many seconds is told in the log: a picture is 0.1 s old when it is given, at
+# most 1.1 s (live 12-24, 3,748 of them), the rest is what the task took to read it
+CLICK_LATE = 2.0
+# Answers of grabRaw() that pass by themselves. Any other one for RAW_FRAME_REFUSED seconds and RAW_FRAME_TRIES looks
+# in a row and this browser is not asked again: a frame that is fetched and cannot be used costs more than the PNG
+# alone. The seconds are for a page that is being replaced, it answers with errors
+RAW_FRAME_PASSING = (
+    'no bridge', 'no video', 'no track', 'another track', 'the track is muted', 'the track ended', 'no frame yet',
+    'no new frame', 'the size changes')
+RAW_FRAME_TRIES = 3
+RAW_FRAME_REFUSED = 10.
 # Seconds for node choice and connection once there is no queue, in a queue that stands still, and in a queue at all:
 # leaving the page gives the place in the queue away, after a maintenance the queue may be longer than any patience
 STREAM_WAIT = 180.
@@ -155,7 +171,6 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
 
     def __init__(self, config):
         super().__init__(config)
-        import collections
         self.detect_record = set()
         self.click_record = collections.deque(maxlen=30)
         self.stuck_timer = Timer(60, count=60).start()
@@ -178,6 +193,16 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
         self._screen_size_checked = False
         self._screen_black_checked = False
         self._screenshot_interval = Timer(0.1)
+        # What was logged about the frames of this browser, each once
+        self._frame_notes: set[str] = set()
+        # Runs while the raw frame is refused for a reason that does not pass by itself, and what came of it
+        self._raw_refused = Timer(RAW_FRAME_REFUSED, count=RAW_FRAME_TRIES - 1)
+        self._raw_over = False
+        # time.time() when the page got the frame of the last capture, or when it was asked for its PNG
+        self._frame_time = 0.
+        # (image, time) of the last captures: a fight by hand captures in a thread, which is ahead of the screenshot
+        self._frame_times = collections.deque(maxlen=4)
+        self._image_time = 0.
         self._screenshot_mime = 'image/png'
         self._screenshot_quality = 1.0
         self.serial = f'cloud_web:{config.config_name or "apc"}'
@@ -245,6 +270,9 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
                 # No fault of a task: the scheduler tries the restart again later, see module/pause.py
                 raise GameNotRunningError(f'Cloud game browser did not start: {last_err}') from last_err
             self._browser = browser
+            self._frame_notes = set()
+            self._raw_refused.clear()
+            self._raw_over = False
             try:
                 self._cdp = CDPClient(ws_url, connect_timeout=10.0)
                 self._setup_cdp_locked(self._cdp)
@@ -745,14 +773,85 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
     Screenshot interface
     """
 
-    def screenshot_method(self) -> np.ndarray:
+    @property
+    def frame_time(self) -> float | None:
+        return self._image_time or None
+
+    def _frame_note(self, text: str, warn: bool = False) -> None:
+        if text not in self._frame_notes:
+            self._frame_notes.add(text)
+            (logger.warning if warn else logger.info)(text)
+
+    @staticmethod
+    def _to_screen_size(image: np.ndarray) -> np.ndarray:
+        """Normalize the 16:9 tiers of the stream (e.g. 854x480 / 1600x900 / 1920x1080) to 1280x720"""
+        height, width = image.shape[:2]
+        if (width, height) == SCREEN_SIZE or abs(width / height - SCREEN_SIZE[0] / SCREEN_SIZE[1]) >= 0.06:
+            return image
+        interpolation = cv2.INTER_AREA if width > SCREEN_SIZE[0] else cv2.INTER_LINEAR
+        return cv2.resize(image, SCREEN_SIZE, interpolation=interpolation)
+
+    def _raw_frame(self) -> np.ndarray | None:
         """
-        Capture one 1280x720 RGB frame directly from `#WelinkGameVideo` (zero web overlays).
+        The newest frame of the decoder, without the detour of a PNG. Sets `_frame_time`.
+
+        Returns:
+            np.ndarray | None: RGB image, None if the page has no such frame: the <video> element is looked at then
+        """
+        if self._raw_over:
+            return None
+        cdp = self._cdp
+        before = time.time()
+        try:
+            data = cdp.evaluate_blob(
+                f'window.__apcBridge ? window.__apcBridge.grabRaw({RAW_FRAME_AGE * 1000:.0f}) : "no bridge"',
+                timeout=10.0,
+            )
+            if not isinstance(data, bytes):
+                raise RawFrameError(data)
+            after = time.time()
+            meta, pixels = split_frame(data)
+            image = self._to_screen_size(frame_to_rgb(meta, pixels))
+        except (CDPClosedError, TimeoutError) as e:
+            raise GameNotRunningError(f'Cloud game CDP call failed: {e}') from e
+        except (RawFrameError, CDPError, RuntimeError) as e:
+            # The first frame of a stream is late, that is no news
+            self._frame_note(f'CloudWeb frame through PNG: {e}', warn=str(e) != 'no frame yet')
+            if str(e) not in RAW_FRAME_PASSING:
+                if self._raw_refused.start().reached():
+                    self._raw_over = True
+                    self._frame_note('CloudWeb frames only through PNG until the browser is started again', warn=True)
+                    # Nobody reads the frames any more, the page need not copy them
+                    self._eval('window.__apcBridge ? window.__apcBridge.endRaw() : null')
+            return None
+        self._raw_refused.clear()
+        # The page runs on the clock of this computer, but nothing relies on it: the page looked between the two
+        age = meta['age'] / 1000
+        self._frame_time = limit_in(meta['at'] / 1000, before - age, after - age)
+        self._frame_note(
+            f'CloudWeb frames from the decoder: {meta["format"]} {meta["w"]}x{meta["h"]} {meta["matrix"]} '
+            f'{"full" if meta["full"] else "limited"}')
+        return image
+
+    def screenshot_method(self) -> np.ndarray:
+        image = self._capture()
+        self._frame_times.append((image, self._frame_time))
+        return image
+
+    def _capture(self) -> np.ndarray:
+        """
+        Capture one 1280x720 RGB frame of the game video (zero web overlays): from the decoder, or as a PNG of
+        `#WelinkGameVideo` where that is not possible.
         """
         if not self.app_process_alive() or self._cdp is None or not self._cdp.is_connected:
             raise GameNotRunningError('Cloud game is not running')
 
+        image = self._raw_frame()
+        if image is not None:
+            return image
+
         for attempt in range(2):
+            self._frame_time = time.time()
             mime_js = json.dumps(self._screenshot_mime)
             frame = self._eval(
                 f'window.__apcBridge ? window.__apcBridge.grabFrame({mime_js}, {self._screenshot_quality}) : null',
@@ -766,11 +865,7 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
                 cv2.cvtColor(img, cv2.COLOR_BGR2RGB, dst=img)
                 h, w = img.shape[:2]
                 if w >= MIN_CLOUD_VIDEO_SIZE[0] and h >= MIN_CLOUD_VIDEO_SIZE[1]:
-                    if (w, h) != SCREEN_SIZE and abs((w / h) - (SCREEN_SIZE[0] / SCREEN_SIZE[1])) < 0.06:
-                        # Normalize 16:9 WebRTC stream tiers (e.g. 854x480 / 1600x900 / 1920x1080) to 1280x720
-                        interp = cv2.INTER_AREA if w > SCREEN_SIZE[0] else cv2.INTER_LINEAR
-                        img = cv2.resize(img, SCREEN_SIZE, interpolation=interp)
-                    return img
+                    return self._to_screen_size(img)
                 logger.warning(f'CloudWeb ignoring pre-keyframe placeholder frame ({w}x{h}), waiting for keyframe...')
 
             # Check whether Welink is temporarily warming up keyframe, reconnecting, or terminated
@@ -819,7 +914,7 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
                 break
 
         self.image = image
-        self._image_time = time.time()
+        self._image_time = next((t for frame, t in list(self._frame_times) if frame is image), self._frame_time)
         self._on_new_screenshot()
         self.screenshot_deque_append(image)
         self.backend_send_preview()
@@ -964,6 +1059,9 @@ class CloudWebDevice(StuckAndClickMixin, DeviceBase):
         x, y = random_rectangle_point(button.button)
         x, y = ensure_int(x, y)
         logger.info('Click %s @ %s' % (point2str(x, y), button))
+        # The taps of multi_click() are not judged by the picture before them
+        if control_check and self.frame_time and time.time() - self.frame_time > CLICK_LATE:
+            logger.info(f'Late click: {button} was seen {time.time() - self.frame_time:.1f}s ago')
         builder = self.touch
         builder.down(x, y).commit().wait(50).up().commit()
         builder.send()

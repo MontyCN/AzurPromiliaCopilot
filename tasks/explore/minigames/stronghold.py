@@ -6,6 +6,7 @@ import re
 import time
 
 import numpy as np
+from alasio.base.timer import Timer
 from alasio.logger import logger
 
 from assets.base.popup.asset import POPUP_CONFIRM
@@ -34,6 +35,7 @@ SWEEP = (11020,)
 SWEEPS = 2
 # Screenshots in a row with another kibo's plate beside a running challenge before it is left alone
 PAUSE_FRAMES = 3
+PAUSE_SECONDS = 1.5
 # Bouts that end on their time limit with the fight still on screen: a live fight, not an inconclusive encounter.
 # PL20092 12-16 16:31:54: the third 24 s bout ended at combo 471, 171k damage, the squad at full HP, and the old
 # three-bout bound left the visit. That many of them don't count toward that bound
@@ -1107,7 +1109,7 @@ def _clear_stronghold(ui, spec):
     road = False
     reacquired = None
     resumed = False
-    lost = 0
+    lost = Timer(2., count=3)
     # PL20090 progressed after the third short encounter at both 0/3
     # and 1/3. PL20322 spent six encounters at 0/3. PL20320 has its
     # own two-level lookout and a longer first fight.
@@ -1166,8 +1168,10 @@ def _clear_stronghold(ui, spec):
                 # as 01/1) does not hide that the objective runs
                 gate.hud(ui.appear(MG_STRONGHOLD_TREASURE))
             verdict = gate.verdict(ui) if gate.confirmed or fighting else 'clear'
+            if paused == 0:
+                paused_at = time.monotonic()
             paused = paused + 1 if verdict == 'pause' else 0
-            if verdict == 'stop' or paused >= PAUSE_FRAMES:
+            if verdict == 'stop' or paused >= PAUSE_FRAMES and time.monotonic() - paused_at >= PAUSE_SECONDS:
                 return SKIP
             if verdict == 'pause':
                 previous = None
@@ -1252,11 +1256,10 @@ def _clear_stronghold(ui, spec):
                 or fix.similarity < .68 or fix.inlier < .42):
             if lookout:
                 return FAILED
-            lost += 1
-            if lost >= 4:
+            if lost.start().reached():
                 return FAILED
             continue
-        lost = 0
+        lost.clear()
         if math.dist(fix.position, spec.pos[:2]) > spec.range:
             return FAILED
         # PL11017 12-20 13:44:51: back at the nest after an out-of-reach spawn, 12 m from the rechecked guard

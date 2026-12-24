@@ -96,6 +96,30 @@ class MapControl(MountSnackMixin, NavState):
     # Metres a flight passes a target aside of and still gets off there, and from which on the rest is a run
     FLY_DROP_ASIDE = 4.
     FLY_TOUCH_RUN = 5.
+    # Closing in on a ledge from hovering: the stick is let go this many seconds of flight ahead of where she glides
+    # over it, pushes of a set length bring her there. Below the speed she hovers, after the timeout she never does
+    FLY_HOVER_AHEAD = 0.3
+    FLY_HOVER_SPEED = 0.8
+    FLY_HOVER_TIMEOUT = 4.
+    FLY_HOVER_PUSHES = 6
+    FLY_HOVER_WITHIN = 1.1
+    # Seconds for one try, a push that is on its way is waited for. There are two tries, then the flight goes on the way
+    # it did without. HP is not looked at meanwhile, an interrupt is
+    FLY_HOVER_LIMIT = 15.
+    # (seconds, metres) of a push from hovering, at FLY_PUSH_SPEED (live 12-23): under 0.2 s hardly anything
+    FLY_PUSH_TABLE = ((0., 0.), (0.15, 0.5), (0.3, 1.5), (0.5, 4.3), (0.8, 7.5), (1.8, 16.5))
+    FLY_PUSH_SPEED = 9.
+    # Seconds of one timed touch to sink before she gets off, then a look. Looked at frame by frame with the stick held,
+    # 0.6 s took 3.4 s, she flew on 12 m meanwhile and stood 9 m off, against 2 m without the sinking (262 landings,
+    # 12-20 to 12-23)
+    FLY_SINK_TOUCH = 2.5
+    # The touch sinks as short as it says, the looks took longer and hid a height estimated too low. Hovering, a second
+    # more costs no distance
+    FLY_SINK_MORE = 1.
+    # Metres a flyer needs to turn round before its way back is straight
+    FLY_TURN_BACK = 8.
+    # From this many seconds after the release on she must be seen standing (she does after 0.65)
+    FLY_SINK_STANDS = 0.8
     # Seconds after a landing the game still turns the camera behind her. In 363 walks after a landing (12-04 to 12-22)
     # she went the wrong way for 69 s in all with the camera of before, 26 s with every reading of these seconds taken
     CAMERA_LAND_TIME = 3.
@@ -281,6 +305,11 @@ class MapControl(MountSnackMixin, NavState):
     nav_mount_speed = None
     # Whether the player's active flying mount has a paraglider stamina bar (moveType=5 glider vs moveType=2/6 flyer)
     nav_fly_has_stamina = None
+    # False for the rest of a flight that went on without the stick, and for all after the second one of a run
+    nav_fly_hovers = True
+    nav_fly_ran_on = 0
+    # Seconds of flight it glides on without the stick, by the last time it did: 0.53 at 8 to 10 m/s, 0.66 after a dash
+    nav_fly_glide_s = 0.55
     # Timestamp of last aerial dismount (guards the ~5 s mount re-summon cooldown)
     nav_fly_land_time = 0.
     # Put the follower kibo away when stuck twice at one spot (nav_follower_away: it is away now, by the walk)
@@ -307,7 +336,7 @@ class MapControl(MountSnackMixin, NavState):
         """
         start = time.time()
         self.device.screenshot()
-        return (start + time.time()) / 2
+        return self.device.frame_time or (start + time.time()) / 2
 
     """
     Walk grid: detours, obstacles, learning
@@ -1543,7 +1572,7 @@ class MapControl(MountSnackMixin, NavState):
         """Hold `FLY_UP` for up to `seconds`, stopping early if stamina dips below `FLY_STAMINA_CLIMB_MIN`."""
         end_t = time.time() + max(seconds, 0.)
         check_stam = self.nav_fly_has_stamina is not False
-        no_stam_streak = 0
+        no_stamina = Timer(1.5, count=2)
         self.joystick.fly_up_hold(True)
         try:
             while time.time() < end_t:
@@ -1559,14 +1588,13 @@ class MapControl(MountSnackMixin, NavState):
                 if check_stam:
                     stam = self.flight_stamina()
                     if stam is None:
-                        no_stam_streak += 1
-                        if no_stam_streak >= 3:
-                            logger.info('Fly climb: 3 airborne frames with no stamina bar -> stamina-free true flyer')
+                        if no_stamina.start().reached():
+                            logger.info('Fly climb: no stamina bar in the air -> stamina-free true flyer')
                             self.nav_fly_has_stamina = False
                             self._nav_mount_profile_save()
                             check_stam = False
                     else:
-                        no_stam_streak = 0
+                        no_stamina.clear()
                         if stam < self.FLY_STAMINA_CLIMB_MIN:
                             logger.info(f'Fly climb stopped early at stamina {stam:.2f}')
                             break
@@ -1614,23 +1642,229 @@ class MapControl(MountSnackMixin, NavState):
         if abs(off) > 35. or remain * abs(math.sin(math.radians(off))) > self.FLY_DROP_ASIDE:
             return None
         tuning = self._nav_flight_tuning()
-        lead = tuning['land_lead_s'] + tuning['land_lead_frame'] * frame + min(descend_s, 2.)
+        # A flyer that stops without the stick sinks on the spot and glides no further than one got off at once
+        lead = tuning['land_lead_s'] + tuning['land_lead_frame'] * frame + (
+            0. if self._fly_stops() else min(descend_s, 2.))
         return remain * math.cos(math.radians(off)) / speed - lead
 
-    def fly_land(self, dismount=True, quick=False, drop_height=0., target_pos=None, delay_s=0.):
+    def _fly_stops(self):
+        """
+        Returns:
+            bool: If the mount hangs still in the air without the stick: a flyer without a stamina bar does, a glider
+                never, and not one that was seen flying on
+        """
+        return self.nav_fly_hovers and self.nav_fly_has_stamina is False
+
+    def _fly_hover(self, limit=math.inf):
+        """
+        Let go of the stick and look until the flyer hangs still
+
+        Args:
+            limit (float): time.time() at which to give up
+
+        Returns:
+            tuple[tuple[float, float] | None, float | None]: Where it hovers, None if it does not come to rest, is lost
+                or no flyer any more; and the bearing of the view, None if the two looks its speed is from, 0.25 s
+                apart or more, do not agree on it: from one quick look to the next a turning view agrees as well
+        """
+        joystick = self.joystick
+        # For the log, should she fly on
+        held = (f"stick at {getattr(joystick, 'point', None)}, down for "
+                f"{time.time() - getattr(joystick, 'down_time', time.time()):.1f}s, "
+                f"other finger {getattr(joystick, 'action_point', None)}")
+        joystick.release()
+        released = start = time.time()
+        last = None
+        again = False
+        speeds = []
+        while True:
+            now = self.map_screenshot()
+            if not self.is_flying() or self.nav_interrupted():
+                return None, None
+            result = self.minimap.update(self.device.image, now=now, rotation=False)
+            if result.position is not None and result.local:
+                self.device.stuck_record_clear()
+                if last is None:
+                    last = (now, result.position, result.camera)
+                elif now - last[0] >= 0.25:
+                    speed = distance(last[1], result.position) / (now - last[0])
+                    speeds.append(f'{now - released:.1f}s {speed:.1f}')
+                    if speed <= self.FLY_HOVER_SPEED:
+                        if again:
+                            logger.info(f'Fly hover: stands after the second touch, m/s by time: {", ".join(speeds)}')
+                        view = None
+                        if None not in (last[2], result.camera) and abs(angle_diff(last[2], result.camera)) <= 15.:
+                            view = (result.camera + GotoController.CONE_OFFSET) % 360.
+                        return result.position, view
+                    if not again and speed > 3. and last[0] - start > 0.8:
+                        logger.info(f"Fly hover: flies on after the release ({held}), stick now "
+                                    f"{getattr(joystick, 'point', None)}, m/s by time: {', '.join(speeds)}, "
+                                    f"touch again")
+                        joystick.rest()
+                        again = True
+                        start = time.time()
+                    last = (now, result.position, result.camera)
+            if now - start > self.FLY_HOVER_TIMEOUT:
+                if last is not None:
+                    logger.info(f'Fly hover: the mount flies on without the stick ({held}), '
+                                f'm/s by time: {", ".join(speeds)}')
+                    # Without a speed it was only not seen
+                    self.nav_fly_ran_on += bool(speeds)
+                    self.nav_fly_hovers = False
+                return None, None
+            if now > limit:
+                return None, None
+
+    def _fly_hover_in(self, target, speed, stands=None):
+        """
+        Over a ledge by pushes from hovering. A flyer cannot turn onto a target nearer than its turning circle: with
+        the stick held it circled three ledges of 12-23 at 5 to 20 m until the time was up. Every push is as long as
+        the way needs, by what the push before really gave.
+
+        Args:
+            target (tuple[float, float]):
+            speed (float): Metres per second at full stick
+            stands (callable): (position) -> bool, whether she can get off there and walk the rest
+
+        Returns:
+            float | None: Metres from the target, hovering; None if it does not hover or the time is up
+        """
+        limit = time.time() + self.FLY_HOVER_LIMIT
+        before = self.minimap.position
+        position, view = self._fly_hover(limit)
+        if position is None:
+            return None
+        if before is not None and distance(before, position) >= 1.:
+            self.nav_fly_glide_s = min(max(distance(before, position) / speed, 0.2), 2.)
+        times, metres = zip(*self.FLY_PUSH_TABLE)
+        # What this mount makes of a push, against the one measured
+        gain = speed / self.FLY_PUSH_SPEED
+        # How far the last push went aside of where it was sent
+        aside = None
+        for count in range(self.FLY_HOVER_PUSHES + 1):
+            remain = distance(position, target)
+            ahead = bearing(position, target)
+            logger.info(f'Fly hover in: {remain:.1f}m left after {count} pushes')
+            if remain <= self.FLY_HOVER_WITHIN or count == self.FLY_HOVER_PUSHES:
+                return remain
+            # Close enough to walk, or past it: turning back takes more room than the walk from here
+            if stands is not None and stands(position):
+                return remain
+            if time.time() > limit:
+                logger.info(f'Fly hover in: not over it after {self.FLY_HOVER_LIMIT:.0f}s, on with the stick')
+                return None
+            # Rather one push more than one too long
+            aim = remain * 0.9 if remain > 3. else remain
+            seconds = float(np.interp(aim / gain, metres, times))
+            if view is not None:
+                # The view turns in flight. The cone may read the wrong way round: half a turn needs a push that went
+                # as far aside
+                turned = angle_diff(view, self.joystick.camera or 0.)
+                if abs(turned) <= 90. or aside is not None and abs(angle_diff(aside, turned)) <= 45.:
+                    self.joystick.camera = self.map_camera = view
+            self.joystick.push(ahead, seconds, run=True)
+            before = position
+            position, view = self._fly_hover(limit)
+            if position is None:
+                return None
+            given = distance(before, position)
+            aside = angle_diff(bearing(before, position), ahead) if given >= 0.5 else None
+            # A push that began with a turn says nothing about the next
+            if aside is not None and abs(aside) < 30.:
+                gain *= min(max(given / aim, 0.6), 1.6)
+
+    def _fly_stands(self, delay_s=0.):
+        """
+        Let go of the stick, touch it a second time and look whether she stands: after a long straight flight she once
+        flew on at 9 m/s without the stick (12-23 22:24:38)
+
+        Args:
+            delay_s (float): Seconds the stick stays down before
+
+        Returns:
+            bool: False if she flies on or is not seen, then this flight lands as one that never stops, and all
+                of them once two were seen flying on. True as well if she is off the mount already
+        """
+        self.joystick.release(delay_s)
+        self.joystick.rest()
+        start = time.time()
+        first = None
+        said = 'not seen where she is'
+        while time.time() - start < self.FLY_SINK_STANDS + 3.:
+            now = self.map_screenshot()
+            if not self.is_flying():
+                return True
+            fix = self.minimap.update(self.device.image, now=now, rotation=False)
+            if fix.position is None or not fix.local or now - start < self.FLY_SINK_STANDS:
+                continue
+            if first is None:
+                first = (now, fix.position)
+            elif now - first[0] >= 0.25:
+                speed = distance(first[1], fix.position) / (now - first[0])
+                said = f'{speed:.1f} m/s {now - start:.1f}s after the release and the second touch'
+                if speed <= 3.:
+                    logger.info(f'Fly land: stands, {said}')
+                    return True
+                self.nav_fly_ran_on += 1
+                break
+        self.nav_fly_hovers = False
+        logger.info(f'Fly land: {said}, land with the stick (seen flying on: {self.nav_fly_ran_on})')
+        return False
+
+    def _fly_sink(self, seconds, height):
+        """
+        Sink on the spot by timed touches, she stands without the stick. Only as long as she is seen to stay there
+
+        Args:
+            seconds (float): As long as the height needs
+            height (float): For the log
+
+        Returns:
+            float: Seconds left to sink look by look with the stick, 0 if she is down
+        """
+        if not self.is_flying():
+            return 0.
+        here = self.minimap.position
+        seconds += self.FLY_SINK_MORE
+        logger.info(f'Fly land: sinking {seconds:.1f}s from ~{height:.0f}m, then off the mount')
+        while True:
+            part = min(seconds, self.FLY_SINK_TOUCH)
+            self.joystick.fly_down(part)
+            seconds -= part
+            now = self.map_screenshot()
+            if seconds <= 0 or not self.is_flying():
+                return 0.
+            fix = self.minimap.update(self.device.image, now=now, rotation=False)
+            moved = None if here is None or fix.position is None or not fix.local else distance(here, fix.position)
+            if moved is None or moved > 5.:
+                logger.info(f"Fly land: {'no position' if moved is None else f'{moved:.1f}m further'} after a touch, "
+                            f'sink the last {seconds:.1f}s look by look')
+                return seconds
+
+    def fly_land(self, dismount=True, quick=False, drop_height=0., target_pos=None, delay_s=0.,
+                 hovering=False):
         """
         Cleanly exit flight: release controls, descend first whenever high above the ground
         (`drop_height > 8.5 m`, preventing fall damage and landing atop canopies/poles) while
         spiraling tightly over `target_pos` so auto-gliding mounts (~5.4 m/s) never drift 30-58 m
         off target, and dismount to foot.
+
+        A flyer that stands without the stick sinks on the spot instead (_fly_sink), `hovering` if it was seen standing.
         """
         if dismount and quick and self.nav_flying:
             self.joystick.fly_vertical_release()
-            if drop_height > 8.5:
+            descend_s = self._fly_descend_seconds(drop_height)
+            sank = descend_s > 0 and self._fly_stops() and (hovering or self._fly_stands(delay_s))
+            if sank:
+                descend_s = self._fly_sink(descend_s, drop_height)
+            if sank and not descend_s:
+                # She may be off it already, on higher ground or in water: a tap would mount her again
+                if self.is_flying() or self.is_mounted():
+                    self._tap_mount_button_quick()
+            elif descend_s:
                 # High-altitude arrival (after climbing over a ridge/canopy): descend safely on the mount
                 # while banking back over `target_pos` so auto-gliding mounts never drift far away.
                 self.joystick.release()
-                descend_s = self._fly_descend_seconds(drop_height)
                 logger.info(f'Fly land: descending {descend_s:.1f}s from ~{drop_height:.0f}m before dismount')
                 self.joystick.fly_down_hold(True)
                 t_desc = time.time()
@@ -1929,21 +2163,38 @@ class MapControl(MountSnackMixin, NavState):
         # before the drop zone; predictive drop-land below handles exact vertical arrival directly.
         controller = GotoController(fly_wp, end=False, camera=self.map_camera, motion=FlyMotion)
         joystick = self.joystick
-        combat = dict(hp=0., hurt=0, quiet=0.)
+        combat = dict(hp=0., hurt=None, quiet=0.)
         climbs = 0
         max_climbs = 4 if (climb_need_m >= 12.0 or true_flyer) else 2
         climbed_s = init_climb
+        # Seconds the finger was on up beyond the ones counted: to clear a wall the lower height counts, to sink before
+        # she gets off the higher. 110 flights of 12-20 to 12-23: 14 m more in one of ten
+        climb_hidden_s = 0.
         descended_s = 0.
         climbing = False
         descending = False
         resting = False
         dashed = 0.
-        landed_frames = 0
-        no_stam_streak = 0
+        # One look later is soon now, an effect over the HUD lasts longer
+        landed = Timer(0.6, count=1)
+        no_stamina = Timer(1.5, count=2)
         best_fly_remain = math.inf
         orbit_sweep = 0.
         wide_sweep = 0.
         orbit_escapes = 0
+        self.nav_fly_hovers = self.nav_fly_ran_on < 2
+        hover_ins = 0
+        # For the line about the landing: since when she is near, and how she got off. "none" is a flight that ended
+        # without one, circled till the time was up for example
+        near_since = None
+        landing = 'none'
+
+        def _landing_log(off):
+            logger.info(f"Flight landing: {'ledge' if target_has_drop else 'open ground'}, {landing}, "
+                        f"{'-' if off is None else f'{off:.1f}'}m off, "
+                        f"{0. if near_since is None else time.time() - near_since:.1f}s from 25m on, "
+                        f'{hover_ins} hovering tries, look {controller.interval:.2f}s')
+
         last_target_bearing = None
         last_stall_pos = None
         last_stall_remain = None
@@ -1961,6 +2212,7 @@ class MapControl(MountSnackMixin, NavState):
             while 1:
                 now = self.map_screenshot()
                 dt = max(0., min(now - prev_t, 1.5))
+                looked = max(0., now - prev_t)
                 prev_t = now
                 for expected in waypoint.expected_end:
                     if callable(expected) and expected():
@@ -1985,30 +2237,29 @@ class MapControl(MountSnackMixin, NavState):
 
                 flying_now = self.is_flying()
                 if not flying_now:
-                    landed_frames += 1
-                    if landed_frames >= 2:
+                    if landed.start().reached():
                         logger.info('GotoFly: touched down out of flight')
                         self.nav_flying = False
                         self.nav_riding = self.is_mounted()
                         self._nav_sync_speed_max(MountMotion if self.nav_riding else MotionModel)
                         return ['stuck']
                 else:
-                    landed_frames = 0
+                    landed.clear()
                     self._nav_observe_mount_satiety()
 
                 stam = self.flight_stamina() if (flying_now and not true_flyer) else None
                 if flying_now and not true_flyer:
                     if stam is None:
-                        no_stam_streak += 1
-                        if no_stam_streak >= 3:
-                            logger.info('GotoFly: 3 airborne frames with no stamina bar -> stamina-free true flyer')
+                        if no_stamina.start().reached():
+                            logger.info('GotoFly: no stamina bar in the air -> stamina-free true flyer')
                             self.nav_fly_has_stamina = False
                             true_flyer = True
                     else:
-                        no_stam_streak = 0
+                        no_stamina.clear()
                 if climbing:
                     # Cap per-frame credited climb dt so a CloudWeb stream stall never fakes +9m of altitude
                     climbed_s += min(dt, tuning['climb_dt_cap'])
+                    climb_hidden_s += looked - min(dt, tuning['climb_dt_cap'])
                     if hasattr(joystick, 'action_keepalive'):
                         joystick.action_keepalive()
                 elif descending or resting:
@@ -2103,6 +2354,45 @@ class MapControl(MountSnackMixin, NavState):
                             sweep = max(orbit_sweep, wide_sweep)
                             logger.info(f'GotoFly {fly_wp}: near-miss/orbit at {remain:.1f}m '
                                         f'(best={best_fly_remain:.1f}m, sweep={sweep:.0f}deg), dropping to foot')
+                if end and near_since is None and remain <= 25.:
+                    near_since = now
+                # A ledge needs her over it, not past it: stop short, close in from hovering
+                hover_drop = False
+                if (
+                    end and true_flyer and target_has_drop and self._fly_stops() and hover_ins < 2
+                    and position is not None and local
+                    and remain <= v_eff * (self.nav_fly_glide_s + self.FLY_HOVER_AHEAD + controller.interval)
+                ):
+                    hover_ins += 1
+                    if climbing or descending:
+                        joystick.fly_vertical_release()
+                        climbing = descending = False
+                    if controller.camera is not None:
+                        joystick.camera = controller.camera
+                    t_hover = time.time()
+                    if climbed_s < climb_budget_s:
+                        # Up first, the wall of the ledge is ahead
+                        joystick.release()
+                        self._fly_climb_pulse(climb_budget_s - climbed_s)
+                        climbed_s = min(climb_budget_s, climbed_s + time.time() - t_hover)
+                    over = self._fly_hover_in(fly_wp.position, v_eff, _over_upper_platform)
+                    now_after = time.time()
+                    if controller.start_time is not None:
+                        controller.start_time += now_after - t_hover
+                    controller.last_position = None
+                    controller.last_time = controller.best_time = steer_since = prev_t = now_after
+                    prev_fly_remain = last_target_bearing = None
+                    best_fly_remain = math.inf
+                    orbit_sweep = wide_sweep = 0.
+                    fly_pos_hist = []
+                    if over is None or self.minimap.position is None:
+                        # Not again in this flight
+                        hover_ins = 2
+                        continue
+                    position, remain = self.minimap.position, over
+                    hover_drop = remain <= (1.6 if target_has_upper_poly else 1.25) or _over_upper_platform(position)
+                    if not hover_drop:
+                        continue
                 if v_eff >= 6.0 and closing and not target_has_drop:
                     drop_radius = max(fly_threshold, min(tuning['drop_cap_m'], tuning['drop_lead_s'] * v_eff))
                 elif target_has_drop:
@@ -2158,7 +2448,7 @@ class MapControl(MountSnackMixin, NavState):
                             orbit_break = True
                             logger.info(f'GotoFly {fly_wp}: confirmed upper platform at {remain:.1f}m, land and walk')
                 # On open ground: get off so early that she comes down on the target, not over it
-                drop_now = False
+                drop_now = hover_drop
                 drop_delay = 0.
                 if end and position is not None and not target_has_drop and not waypoint.precise and not orbit_break:
                     height_left = (max(0., start_y + climbed_s * climb_rate - descended_s * descent_rate - end_y)
@@ -2232,11 +2522,15 @@ class MapControl(MountSnackMixin, NavState):
                         est_drop_m = max(0., start_y + climbed_s * climb_rate - descended_s * descent_rate - end_y)
                     else:
                         est_drop_m = max(0., climbed_s * climb_rate - descended_s * descent_rate)
+                    if self._fly_stops():
+                        # Sinking on the spot costs no metres
+                        est_drop_m += climb_hidden_s * climb_rate
                     if target_has_drop:
                         # Avoid 3s FLY_DOWN drift off narrow pillars; dismount immediately via 80ms MOUNT_BUTTON.
                         # Only add the 0.30s hover-brake frames when we are already right over the target (`<= 1.45m`)
                         # rather than at the `spire_lead_s * v_eff` ballistic lead point (~4.5m out).
-                        est_drop_m = min(est_drop_m, 3.5)
+                        # Hovering over it she always sinks first, on the spot: the approach was cut short high up
+                        est_drop_m = max(est_drop_m, 8.6) if hover_drop else min(est_drop_m, 3.5)
                         joystick.release()
                         if end and remain <= 1.45 and (not target_has_upper_poly or fly_threshold <= 1.35):
                             t_brake = time.time()
@@ -2244,12 +2538,38 @@ class MapControl(MountSnackMixin, NavState):
                                 if time.time() - t_brake >= 0.30:
                                     break
                                 self.map_screenshot()
+                    # Seen standing just now
+                    hovering = hover_drop
+                    if end and not hovering and self._fly_stops() and self._fly_descend_seconds(est_drop_m):
+                        t_stands = time.time()
+                        hovering = self._fly_stands(drop_delay)
+                        if not hovering:
+                            # She is some way on by now: once more round, with the landing of a mount that never stops.
+                            # That one sinks on the way in and needs a straight one, from here she would be too late
+                            past = self.minimap.position
+                            if past is not None:
+                                off = distance(past, waypoint.position)
+                                lead_s = tuning['land_lead_s'] + tuning['land_lead_frame'] * controller.interval + min(
+                                    self._fly_descend_seconds(est_drop_m), 2.)
+                                away_s = min(lead_s + (self.FLY_TURN_BACK - off) / v_eff, 3.)
+                                if away_s > 0.2:
+                                    joystick.hold(bearing(waypoint.position, past), away_s, run=True)
+                            now_after = time.time()
+                            if controller.start_time is not None:
+                                controller.start_time += now_after - t_stands
+                            controller.last_position = None
+                            controller.last_time = controller.best_time = steer_since = prev_t = now_after
+                            prev_fly_remain = last_target_bearing = None
+                            best_fly_remain = math.inf
+                            orbit_sweep = wide_sweep = 0.
+                            fly_pos_hist = []
+                            continue
                     self.fly_land(
                         dismount=end,
                         quick=True,
                         drop_height=est_drop_m,
                         target_pos=waypoint.position if end else None,
-                        **({'delay_s': drop_delay} if drop_delay > 0 else {}),
+                        **({'hovering': True} if hovering else {'delay_s': drop_delay} if drop_delay > 0 else {}),
                     )
                     landed = self.minimap.position
                     if waypoint.precise and end:
@@ -2265,6 +2585,8 @@ class MapControl(MountSnackMixin, NavState):
                     fallback_tol = max(req_tol, waypoint.blocked_threshold, 2.5)
                     if end and landed is not None:
                         landed_dist = distance(landed, waypoint.position)
+                        landing = 'from hovering' if hover_drop else 'in passing'
+                        _landing_log(landed_dist)
                         logger.info(f'GotoFly {fly_wp}: drop-landed at {landed} ({landed_dist:.1f}m from target)')
                         if mesh_g is not None and end_y is not None:
                             landed_in_ys = [
@@ -2635,6 +2957,9 @@ class MapControl(MountSnackMixin, NavState):
                     self.fly_land(dismount=end or command.action != 'arrive')
                     return [command.action]
         finally:
+            if end and near_since is not None and landing == 'none':
+                here = self.minimap.position
+                _landing_log(None if here is None else distance(here, waypoint.position))
             joystick.fly_vertical_release()
             joystick.release()
 
@@ -2784,9 +3109,10 @@ class MapControl(MountSnackMixin, NavState):
             controller.down = True
             controller.down_time = time.time()
             controller.run = joystick.run
-        combat = dict(hp=0., hurt=0, quiet=0.)
-        dismounted = 0
-        riding = unknown_rides = 0
+        combat = dict(hp=0., hurt=None, quiet=0.)
+        dismounted = Timer(0.6, count=1)
+        riding = Timer(0.6, count=1)
+        unknown_rides = 0
         reckon = None
         reckon_relocate = self.RECKON_RELOCATE
         # Where the last fix of the reckoning put her, RELOCATE_STILL
@@ -2824,14 +3150,9 @@ class MapControl(MountSnackMixin, NavState):
             if self.nav_riding:
                 # The game takes a ground mount away in water: swim on with the speeds on foot.
                 # Flying mounts hover cleanly over water, so check both is_mounted() and is_flying().
-                if self.nav_flying:
-                    if not self.is_flying() and not self.is_mounted():
-                        dismounted += 1
-                    else:
-                        dismounted = 0
-                else:
-                    dismounted = dismounted + 1 if not self.is_mounted() else 0
-                if dismounted >= 2:
+                if self.is_mounted() or self.nav_flying and self.is_flying():
+                    dismounted.clear()
+                elif dismounted.start().reached():
                     logger.info('Got off the mount without a tap: water')
                     self.nav_riding = False
                     self.nav_flying = False
@@ -2840,12 +3161,13 @@ class MapControl(MountSnackMixin, NavState):
             elif unknown_rides < self.UNKNOWN_RIDES_MAX:
                 # The walk was planned on foot. A tap on the mount button that the game took late leaves her riding
                 # without it: twice the speed, and the mount turns in circles round the target
-                riding = riding + 1 if self.is_mounted() else 0
-                if riding >= 2:
+                if not self.is_mounted():
+                    riding.clear()
+                elif riding.start().reached():
                     logger.warning(f'Goto {waypoint}: she rides, the walk is on foot, get off')
                     self._nav_count('unknown_ride')
                     unknown_rides += 1
-                    riding = 0
+                    riding.clear()
                     joystick.release()
                     if not self.ensure_on_foot() and self.is_mounted():
                         self.nav_riding = True
@@ -3092,11 +3414,11 @@ class MapControl(MountSnackMixin, NavState):
 
     def _walk_combat(self, state, now):
         """
-        A fight during the walk: 自动战斗中, or HP going down twice in a row. The fight is handed to
+        A fight during the walk: 自动战斗中, or HP that went down for HURT_SECONDS. The fight is handed to
         handle_walk_combat(), which fights or flees.
 
         Args:
-            state (dict): 'hp' highest HP of the walk, 'hurt' frames in a row with less, 'quiet' no check before
+            state (dict): 'hp' highest HP of the walk, 'hurt' time since it is less or None, 'quiet' no check before
 
         Returns:
             bool: True to end the walk with 'combat'
@@ -3104,16 +3426,20 @@ class MapControl(MountSnackMixin, NavState):
         hp = self.hp_ratio()
         if hp > state['hp']:
             state['hp'] = hp
-        state['hurt'] = state['hurt'] + 1 if hp < state['hp'] - self.HURT_DROP else 0
+        if hp >= state['hp'] - self.HURT_DROP:
+            state['hurt'] = None
+        elif state['hurt'] is None:
+            state['hurt'] = now
         if now < state['quiet']:
             return False
-        if state['hurt'] < 2 and not self.is_field_combat():
+        hurt = state['hurt'] is not None and now - state['hurt'] >= self.HURT_SECONDS
+        if not hurt and not self.is_field_combat():
             return False
         self._nav_count('combat')
         if self.handle_walk_combat():
             # Walk on, ask again only if HP keeps going down
             state['hp'] = hp
-            state['hurt'] = 0
+            state['hurt'] = None
             state['quiet'] = now + 3.
             return False
         return True

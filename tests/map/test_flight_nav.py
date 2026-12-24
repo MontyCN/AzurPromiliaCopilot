@@ -916,6 +916,8 @@ def test_goto_fly_holds_dash_during_reverse_uturn_and_updates_landed_height(monk
     nav.minimap.plane = 100000
     nav.map_camera = 200.0
     nav.nav_fly_has_stamina = False
+    # Two were seen flying on: the landing with the stick is meant here
+    nav.nav_fly_ran_on = 2
     nav.is_in_main = lambda: True
     nav.nav_interrupted = lambda: None
     nav._walk_combat = lambda *_a: False
@@ -1174,7 +1176,8 @@ def test_goto_fly_rejects_drop_landing_onto_overhead_cliff_roof(monkeypatch):
         'camera': 0.0,
         'steer': lambda self, *_a, **_kw: None,
         'dash': lambda self: None,
-        'release': lambda self: None,
+        'release': lambda self, after=0.: None,
+        'rest': lambda self: None,
         'fly_vertical_release': lambda self: None,
         'fly_up_hold': lambda self, *_a: None,
         'fly_down_hold': lambda self, *_a: None,
@@ -1428,17 +1431,19 @@ def test_goto_fly_breaks_a_wide_orbit_around_a_flat_target(monkeypatch):
     nav.nav_flight_profile = lambda plane, s, e, h: (105.8, 105.8, 105.8)
     nav._fly_climb_pulse = lambda s: clock.__setitem__(0, clock[0] + s)
     nav.nav_height_set = lambda h, pos=None: None
+    held = [True]
     nav.joystick = type('J', (), {
         'camera': 120.0,
-        'steer': lambda self, *_a, **_kw: None,
+        'steer': lambda self, *_a, **_kw: held.append(True),
         'dash': lambda self: None,
         'hold': lambda self, *_a, **_kw: None,
-        'release': lambda self: None,
+        'release': lambda self, after=0.: held.append(False),
+        'rest': lambda self: None,
         'fly_vertical_release': lambda self: None,
         'fly_up_hold': lambda self, *_a: None,
         'fly_down_hold': lambda self, *_a: None,
     })()
-    # The logged positions from 17.7 m out, then the loop around the target.
+    # The logged positions from 17.7 m out, then the loop around the target. The stick was held: it stands without
     fixes = [(-17.3, 717.1), (-7.5, 719.9), (5.8, 724.2), (15.7, 724.3), (21.8, 718.3), (21.7, 710.7),
              (16.3, 705.3), (6.6, 704.6), (-2.4, 710.1), (-3.3, 720.7), (9.5, 730.6), (22.7, 727.7),
              (26.6, 720.5), (23.4, 713.0), (12.8, 718.6), (16.9, 725.5), (17.7, 734.4), (14.9, 742.3)]
@@ -1450,7 +1455,7 @@ def test_goto_fly_breaks_a_wide_orbit_around_a_flat_target(monkeypatch):
 
     def _upd(img, now=None, rotation=False):
         p = fixes[min(idx[0], len(fixes) - 1)]
-        idx[0] += 1
+        idx[0] += held[-1]
         nav.minimap.position = p
         return type('R', (), {'position': p, 'local': True, 'camera': 120.0})()
 

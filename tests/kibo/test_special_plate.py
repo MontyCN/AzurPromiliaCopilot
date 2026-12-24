@@ -2,6 +2,7 @@
 The signs of a special kibo close by (live 12-22, 岩甲蜥): the word SPECIAL on its plate, the marker above the
 crosshair under the rate of a lock, and that a card flies only at one of them.
 """
+from dataclasses import replace
 from types import SimpleNamespace
 
 import cv2
@@ -10,11 +11,13 @@ import pytest
 
 from module.config.config import Config
 from tasks.combat.enemy import enemy_bars
-from tasks.kibo import special_catch
+from tasks.kibo import catch, shiny, special_catch
 from tasks.kibo.catch import AIM_CANCEL, KiboCatchUI
 from tasks.kibo.marker import SpecialMarker, marker_over_crosshair, special_markers
+from tasks.kibo.plate import KiboPlate
 from tasks.kibo.special_catch import AIM_LOOK, SpecialKiboCatch
-from tasks.kibo.special_plate import SpecialPlate, is_special_word, special_fight_plates, special_plates
+from tasks.kibo.special_plate import (
+    SpecialPlate, is_special_word, name_below, read_special, special_fight_plates, special_plate_name, special_plates)
 
 
 def load(name):
@@ -317,3 +320,248 @@ class TestApproach:
         assert len(main.walks) == len(special_catch.AROUND_TURNS)
         main.special_approach()
         assert len(main.walks) == len(special_catch.AROUND_TURNS)
+
+
+class TestName:
+    """12-24: a 辣鸡 caught, told as 摩空球, whose larger plate stood in front of its own"""
+
+    @staticmethod
+    def namer(frame):
+        main = Aimer([(None, False)])
+        main.device.image = load(f'kibo/{frame}')
+        main.special_sign = lambda seconds=1.2: None
+        main.special_read_name = lambda marker=None: pytest.fail('the plate of another kibo is read')
+        return main
+
+    def test_below_the_word(self):
+        assert self.namer('special_name_calm').special_name_here() == '辣鸡'
+
+    def test_another_plate_in_front(self):
+        assert self.namer('special_name_hidden').special_name_here() == ''
+
+    def test_read_on_the_way(self):
+        main = self.namer('special_name_hidden')
+        main.special_sign = lambda seconds=1.2: pytest.fail('read already')
+        assert main.special_name_here(SpecialPlate((640, 200), 43, name='辣鸡')) == '辣鸡'
+
+    def test_close_by(self):
+        # Larger than what is read around the word
+        plates = special_plates(image := load('kibo/jp_lock_plate'))
+        assert plates[0].name == '' and special_plate_name(image, plates[0]).startswith('星彩')
+
+    @pytest.mark.parametrize('rows, name', [
+        ([((640, 212), 30, 'Lv.58'), ((641, 223), 30, '辣鸡')], '辣鸡'),
+        # Of the plate beside it or far below
+        ([((610, 223), 40, '摩空球')], ''), ([((642, 270), 40, '摩空球')], ''), ([((640, 180), 40, '摩空球')], ''),
+        ([((640, 223), 30, '54.5%')], '')])
+    def test_place(self, rows, name):
+        assert name_below((640, 200), 44, rows) == name
+
+
+class TestFollowed:
+    """12-24: 11 s from the first lock to the throw, every look read the word for half a second"""
+
+    def test_without_reading(self, monkeypatch):
+        image = load('kibo/special_name_calm')
+        plate = special_plates(image)[0]
+        main = Aimer([(None, True)])
+        main.device.image = image
+        monkeypatch.setattr(special_catch, 'read_special', lambda *args, **kwargs: pytest.fail('read'))
+        monkeypatch.setattr(special_catch, 'special_markers', lambda *args: pytest.fail('looked for a marker'))
+        (x, _), sign = SpecialKiboCatch.special_target(main, replace(plate, point=(plate.point[0] + 80, 200)))
+        assert sign == 'plate' and x == pytest.approx(plate.point[0], abs=15) and main._special_tracked
+
+    @staticmethod
+    def aimer(frames):
+        """Its word was read ahead on the look before, the frames are the ones that show the lock"""
+        plate = SpecialPlate((640, 280), 44)
+        main = Aimer([(None, True)])
+
+        def target(near=None):
+            main._special_word, main._special_tracked = plate, True
+            return plate.body, 'plate'
+
+        def screenshot():
+            main.device.image = frames.pop(0) if len(frames) > 1 else frames[0]
+
+        main.special_target, main.aim_screenshot = target, screenshot
+        return main
+
+    def test_read_again_before_the_throw(self):
+        # The word on the frame is 125 px higher than the crosshair needs it
+        image = load('kibo/special_name_calm')
+        ahead = np.roll(image, 125, axis=0)
+        main = self.aimer([np.zeros_like(image), image, ahead])
+        assert main.special_aim() and main.hold.log == ['throw']
+        assert main._special_word.point[1] == pytest.approx(280, abs=8)
+
+    def test_a_glow_is_no_proof(self):
+        main = self.aimer([np.zeros((720, 1280, 3), np.uint8)])
+        assert not main.special_aim() and main.hold.log == ['cancel']
+
+
+@pytest.mark.parametrize('read', ['辣鸡NEW', '辣鸡 NEW', '辣鸡'])
+def test_the_badge_is_no_part_of_the_name(monkeypatch, read):
+    ui = Aimer([(None, False)])
+    ui.caught_kibo = None
+    ui.is_get_pet = lambda: True
+    ui.device.click = lambda button: None
+    monkeypatch.setattr(catch, 'OCR_GET_PET_NAME', SimpleNamespace(ocr_single_line=lambda image: read))
+    assert ui.handle_get_pet() and ui.caught_name == '辣鸡' and ui.caught_kibo.cn == '辣鸡'
+
+
+class TestCovered:
+    """The word hidden, or another kibo at the crosshair too: no throw, and no waiting for ever"""
+
+    @staticmethod
+    def other(monkeypatch, plates, frame='special_name_calm'):
+        main = Aimer([(None, True)])
+        main.device.image = load(f'kibo/{frame}')
+        if plates is not None:
+            monkeypatch.setattr(special_catch, 'guard_plates', lambda image, area=None: plates)
+            monkeypatch.setattr(special_catch, 'has_label', lambda image, plate: True)
+            monkeypatch.setattr(special_catch, 'plate_scale', lambda image, plate: 0.)
+        main._special_word = SpecialPlate((640, 285), 40)
+        return main.special_other_ahead()
+
+    @pytest.mark.parametrize('plate, ahead', [
+        # Its own level
+        (((655, 294), 1.), False),
+        # One before it, one beside it, one whose body is far above the crosshair
+        (((700, 170), 3.4), True), (((900, 294), 1.), False), (((655, 100), 1.), False),
+        # Its plate at the same height as the word
+        (((640, 285), 2.), True)])
+    def test_another_plate(self, monkeypatch, plate, ahead):
+        assert self.other(monkeypatch, [KiboPlate(plate[0], 0.9, plate[1])]) is ahead
+
+    def test_its_own_plate_on_a_frame(self, monkeypatch):
+        assert not self.other(monkeypatch, None)
+
+    @staticmethod
+    def ahead(image, plate):
+        """special_other_ahead() with the body of the word moved to the crosshair"""
+        main = Aimer([(None, True)])
+        main.device.image = np.roll(image, (360 - plate.body[1], 640 - plate.body[0]), axis=(0, 1))
+        main._special_word = replace(plate, point=(640, plate.point[1] + 360 - plate.body[1]))
+        return main.special_other_ahead()
+
+    def test_letters_hidden(self):
+        # 「SPECI」 is a shorter word, its own level is farther from it then
+        image = load('kibo/special_name_calm')
+        x, y = special_plates(image)[0].point
+        image[y - 7:y + 6, x + 10:x + 24] = 60
+        plate = read_special(image, (x, y))
+        assert plate.width < 38 and not self.ahead(image, plate)
+
+    def test_another_one_in_front(self):
+        image = load('kibo/special_name_hidden')
+        assert self.ahead(image, special_plates(image)[0])
+
+    @pytest.mark.parametrize('word, other', [(None, False), (True, True)])
+    def test_given_up_after_a_while(self, monkeypatch, word, other):
+        clock = [100.]
+        monkeypatch.setattr('alasio.base.timer.time.perf_counter', lambda: clock[0])
+        main = TestFollowed.aimer([np.zeros((720, 1280, 3), np.uint8)])
+
+        def ahead():
+            clock[0] += 1.
+            main._special_word = SpecialPlate((640, 280), 44) if word else None
+            return bool(word)
+
+        def loop(**kwargs):
+            for _ in range(200):
+                yield
+
+        main.special_word_ahead, main.special_other_ahead, main.loop = ahead, lambda: other, loop
+        assert not main.special_aim() and main.hold.log == ['cancel'] and main._special_covered
+        assert special_catch.AIM_HIDDEN_SECONDS <= clock[0] - 100 <= special_catch.AIM_HIDDEN_SECONDS + 2
+
+
+class TestUnreadName:
+    @pytest.fixture
+    def record(self, monkeypatch):
+        record = shiny.ShinyRecord(None, readonly=True)
+        monkeypatch.setattr(shiny.ShinyRecord, 'for_config', classmethod(lambda cls, config: record))
+        return record
+
+    @pytest.fixture
+    def told(self, monkeypatch):
+        told = []
+        monkeypatch.setattr('module.notify.notify_shiny', lambda config, **kwargs: told.append(kwargs))
+        return told
+
+    @pytest.mark.parametrize('caught, kept', [('辣鸡', '辣鸡'), ('', '')])
+    def test_caught_and_completed(self, record, told, caught, kept):
+        main = Aimer([(None, False)])
+        main.__dict__['minimap'] = SimpleNamespace(plane=101000, position=(243.9, 184.4))
+        main.special_steps_clear('test')
+        for name in ('special_follower_away', 'special_end'):
+            setattr(main, name, lambda: None)
+        sign = SpecialPlate((640, 285), 40)
+        main.special_approach = lambda *args, **kwargs: sign
+        main.special_name_here = lambda sign=None: ''
+        thrown = []
+
+        def catch_it(marker, kind):
+            thrown.append(kind)
+            main.caught_name = caught
+            return 'caught'
+
+        main.special_catch = catch_it
+        main.field_attack = lambda *args, **kwargs: pytest.fail('attacked')
+        assert main.special_run() == 'caught' and thrown == ['']
+        assert '名字看不清' in told[0]['action'] and '绝不攻击' in told[0]['action']
+        seen, last = record.rows
+        assert (seen['status'], last['status']) == ('seen', 'caught')
+        assert kept in seen['name'] and seen['name'] == last['name']
+        assert bool(seen.get('unread')) == (not caught)
+        assert ('名字看不清' in told[1]['action']) == (not caught)
+
+
+@pytest.mark.parametrize('x', [660, 688, 693, 697, 720])
+def test_after_the_word_where_the_glow_is_ahead_already(x):
+    """The middle of the glow is up to 16 px off that of the word: the finger stood still at the edge of what is near"""
+    image = load('kibo/special_name_hidden')
+    plate = special_plates(image)[0]
+    main = Aimer([(None, True)])
+    main.special_target = lambda near=None: SpecialKiboCatch.special_target(main, near)
+    # The large plate beside it is not what this is about
+    main.special_other_ahead = lambda: False
+    start = [0]
+
+    def screenshot():
+        # Read once in the middle, out of reach of a lock, then it steps aside to x and stands there
+        turned = main.hold.offset[0] - start[0]
+        shift = (x if main.looked > 1 else 760) - plate.point[0] - round(turned * special_catch.AIM_GAIN)
+        main.device.image = np.roll(image, (360 - plate.body[1], shift), axis=(0, 1))
+
+    def loop(**kwargs):
+        for main.looked in range(1, 13):
+            if main.looked == 2:
+                start[0] = main.hold.offset[0]
+            screenshot()
+            yield
+
+    main.loop, main.aim_screenshot = loop, screenshot
+    assert main.special_aim() and main.hold.log[-1] == 'throw' and main.looked <= 5
+
+
+def test_never_locked_and_only_a_glow(monkeypatch):
+    """Another glow was followed: looked for once more instead of ending with a kibo that is not locked from here"""
+    main = TestFollowed.aimer([np.zeros((720, 1280, 3), np.uint8)])
+    main.is_target_locked = lambda: False
+    main.device.image = np.zeros((720, 1280, 3), np.uint8)
+    seen = []
+
+    def ahead():
+        seen.append(1)
+        main._special_word = None
+        return False
+
+    main.special_word_ahead = ahead
+    target, timer = main.special_target, special_catch.Timer
+    main.special_target = lambda near=None: target(near) if not seen else None
+    monkeypatch.setattr(special_catch, 'Timer', lambda limit, count=0: timer(0, count=count))
+    assert not main.special_aim()
+    # Once around from here, then the end
+    assert seen == [1] and len(main.hold.log) == len(AIM_LOOK) + 1

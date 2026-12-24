@@ -51,7 +51,8 @@ LESSON_DAYS = 7
 LESSON_DAYS_MAX = 56
 # Raise it when the lessons are played better (KiboDuel.duel_play with lesson=True): each is tried again at once.
 # Records from before have no version, some of their starts were lost to guide steps fixed since (v0.3.84)
-LESSON_VERSION = 1
+# 2: 点击替换奇波 of 属性克制 is answered on CN too, and so is a touch without a template of its own
+LESSON_VERSION = 2
 
 
 class DuelRecord:

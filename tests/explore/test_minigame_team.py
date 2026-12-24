@@ -218,6 +218,7 @@ class ReadyScreen:
         self.retreats += 1
 
 
+@pytest.mark.usefixtures('slow_looks')
 def test_ready_runs_out_of_the_fight_first(monkeypatch):
     import tasks.combat.enemy as enemy
 

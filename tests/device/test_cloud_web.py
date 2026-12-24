@@ -224,6 +224,7 @@ class TestBrowserAndMeta:
         dev._screenshot_quality = 1.0
         dev._screen_size_checked = False
         dev._screen_black_checked = False
+        dev._raw_frame, dev._frame_times = lambda: None, []
 
         # check_screen_size treats 2x2 placeholder as transient retry (never RequestHumanTakeover)
         assert dev.check_screen_size(np.zeros((2, 2, 3), dtype=np.uint8)) is False

@@ -11,11 +11,13 @@ the top went from 19 m to 59 m while she ran straight ahead. So nothing walks by
 the place is in view.
 """
 import math
+import time
 
 from alasio.base.timer import Timer
 from alasio.logger import logger
 
-from tasks.story.marker import CAMERA_FOV, SCREEN_CENTRE_X
+from tasks.kibo.kibo import FOCAL_PX as FOCAL
+from tasks.story.marker import SCREEN_CENTRE_X
 
 # Runs from here on, walks nearer
 WALK_RUN_METRES = 8
@@ -39,15 +41,37 @@ WALK_SETTLED = 14
 # look is as good as two
 WALK_SETTLE_LOOKS = 4
 WALK_SETTLE_SECONDS = 1.2
+# Seconds after a stop from which a frame counts for that: a run takes 0.35 s to end, and the stream is late as well.
+# With looks every 0.3 s two of them could agree while she still runs out
+WALK_SETTLE_LEAST = 0.6
 # Seconds until a frame shows a turn of the view to its end: 1.2 s measured on frames of 12-22, a frame is late as well.
 # 12-23: looks before that turned again and went past the marker
 WALK_TURN_SECONDS = 1.5
+# Seconds a frame can be old at most: a stream that stands still gives the same one for ever
+FRAME_OLD = 5.
 # Metres a second of a run. A stick held between two slow looks runs past the chest: then only as long as it is far
 WALK_RUN_SPEED = 6
 # Seconds of walking without coming nearer before a way round is tried
 WALK_BLOCKED = 4
 # Degrees off the way to the chest and seconds of the ways round, one after the other: past a rock, then along a wall
 WALK_ROUND = ((50, 0.8), (50, 0.8), (-50, 0.8), (-50, 0.8), (90, 0.8), (-90, 1.6), (90, 3), (-90, 5), (90, 7), (-90, 9))
+
+
+def frame_age(main, looked=0.):
+    """
+    Args:
+        main: With the device the frame is of
+        looked (float): When the look before was
+
+    Returns:
+        float: Seconds since the frame on hand came from the game. In a fight by hand a thread takes them while the last
+            one is looked at: 12-23, on a busy host an input showed 1.6 to 3.2 s later, most of it the frame lying
+            about. Where the device does not know its time: half the time since the look before, at most half a second
+    """
+    now, taken = time.time(), getattr(getattr(main, 'device', None), 'frame_time', None)
+    if taken:
+        return min(max(now - taken, 0.), FRAME_OLD)
+    return min(max(now - looked, 0.) / 2, 0.5) if looked else 0.
 
 
 def view_bearing(target):
@@ -58,8 +82,7 @@ def view_bearing(target):
     Returns:
         float: Degrees from the middle of the view to it, positive to the right
     """
-    focal = SCREEN_CENTRE_X / math.tan(math.radians(CAMERA_FOV / 2))
-    return math.degrees(math.atan2(target.point[0] - SCREEN_CENTRE_X, focal))
+    return math.degrees(math.atan2(target.point[0] - SCREEN_CENTRE_X, FOCAL))
 
 
 class IndicatorWalk:
@@ -78,6 +101,8 @@ class IndicatorWalk:
         """
         self.main = main
         self.name = name
+        # Called with the degrees of each turn of the view
+        self.on_turn = None
         self.reset()
 
     @property
@@ -216,12 +241,16 @@ class IndicatorWalk:
         """
         Standing after a turn or a step: `settling` is 0 once two looks agree
         """
-        if self.turning is not None and not self.turning.reached():
+        age = frame_age(self.main)
+        if self.turning is not None and self.turning.current_time() - age < WALK_TURN_SECONDS:
             # A held indicator stands still while the view turns
+            return
+        if self.still is not None and self.still.current_time() - age < WALK_SETTLE_LEAST:
+            # A frame from before the stop, or she runs out on it
             return
         last, self.last = self.last, target.point
         self.settling -= 1
-        still = self.still is not None and self.still.reached()
+        still = self.still is not None and self.still.current_time() - age > WALK_SETTLE_SECONDS
         if still or last is not None and math.dist(last, target.point) <= WALK_SETTLED:
             self.settling = 0
 
@@ -231,6 +260,8 @@ class IndicatorWalk:
         """
         self.joystick.camera = 0.
         self.joystick.camera_turn(degree)
+        if self.on_turn is not None:
+            self.on_turn(degree)
         self.unsettle()
         self.turning = Timer(WALK_TURN_SECONDS).start()
 

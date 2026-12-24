@@ -61,6 +61,19 @@ class WeeklyRemainCounter(DigitCounter):
 
 
 class Weekly(Combat, CombatDifficulty):
+    # The boss and the difficulty fought, for combat_reopen()
+    _weekly_selected = None
+
+    def combat_reopen(self):
+        if self._weekly_selected is None:
+            return False
+        boss, difficulty = self._weekly_selected
+        self.ui_ensure(page_weekly_remnant)
+        if not self.weekly_boss_set(boss):
+            return False
+        name = DIFFICULTY_NAMES[difficulty - 1]
+        return self.difficulty_set(WEEKLY_DIFFICULTY, name) == name
+
     def weekly_remain_get(self, chest=False, skip_first_screenshot=True):
         """
         Pages:
@@ -264,6 +277,7 @@ class Weekly(Combat, CombatDifficulty):
                 logger.error(f'Lost the fights of {boss.cn} on every difficulty')
                 self.config.task_delay(server_update='04:00')
                 return
+            self._weekly_selected = boss, difficulty
             cost = self.weekly_get_cost(boss, difficulty)
             climb = difficulty not in climbed and self.weekly_climb(boss, difficulty, tiers.cap(key))
             if climb:

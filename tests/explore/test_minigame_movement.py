@@ -348,6 +348,7 @@ def test_solid_cage_and_npc_use_interaction_range_at_the_route_endpoint():
     ([True, True, True], [False, None, False], None),
     ([True, True], [True, True], False),
 ])
+@pytest.mark.usefixtures('slow_looks')
 def test_challenge_icon_needs_consecutive_fresh_absences(monkeypatch, fixes, visible, result):
     from tasks.map.route.planner import RouteStop
 

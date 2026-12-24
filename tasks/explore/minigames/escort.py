@@ -17,7 +17,7 @@ from module.base.lang import game_lang
 from module.base.words import variants
 from module.ocr.ocr import DigitCounter, Ocr
 from tasks.chest.chest import CHEST_INTERACTIONS
-from tasks.chest.indicator import SCREEN_CENTRE_X, ChestIndicator, chest_indicators, indicator_position
+from tasks.chest.indicator import SCREEN_CENTRE_X, chest_indicators, indicator_position
 from tasks.combat.field import FIELD_REFUSED
 from tasks.explore.minigames.data import MinigameSpec
 from tasks.explore.minigames.dulu import _lane_clearance, drive_dulu, escort_hud, pen_flank, pen_gaps, short_rear
@@ -620,17 +620,15 @@ def _delivery_lid(image, icon):
 
 
 def _delivery_ray_matches(marker, here, camera, target):
-    """The chest is between the camera and the player. Reversing the view also swaps left and right."""
-    x, y = marker.point
-    reverse = camera + GotoController.CONE_OFFSET + 180.
+    """The chest is between the camera and the player, its marker held at the bottom of the view."""
+    view = camera + GotoController.CONE_OFFSET
     direction = bearing(here, target)
-    skew = angle_diff(reverse, direction)
+    skew = angle_diff(view + 180., direction)
     # The left marker is much farther from centre at 228° than the
     # right marker at 260°. Keep each side within its observed sector.
-    if (x - SCREEN_CENTRE_X) * skew <= 0 or not -29. <= skew <= 15.:
+    if (marker.point[0] - SCREEN_CENTRE_X) * skew <= 0 or not -29. <= skew <= 15.:
         return False
-    mirrored = ChestIndicator((2 * SCREEN_CENTRE_X - x, y), marker.distance, marker.side)
-    projected = indicator_position(mirrored, here, reverse)
+    projected = indicator_position(marker, here, view)
     return (projected is not None and abs(angle_diff(bearing(here, projected), direction)) <= 15.
             and math.dist(projected, target[:2]) <= .6)
 
@@ -724,7 +722,8 @@ def claim_escort_chest(ui: WorldMinigames, spec: MinigameSpec) -> bool:
         if len(near) != 1 or not near[0].distance or near[0].side:
             return False
         projected = indicator_position(near[0], fix.position, fix.camera + GotoController.CONE_OFFSET)
-        if not projected or math.dist(projected, target) > 1.0:
+        behind = near[0].held and abs(near[0].bearing) > 90.
+        if not projected or behind or math.dist(projected, target) > 1.0:
             return claim_delivery_chest_here(ui, spec)
         rows = ui.interact_rows(CHEST_INTERACTIONS)
         if len(rows) != 1:
@@ -1346,7 +1345,7 @@ def _real_minimap(ui):
 def _herd_wait_out(ui, spec, duration):
     """Stand still until the clock ends the round, then open whatever chests it gave."""
     logger.info(f'T26 pl={spec.id}: plan broke, idle until the round ends')
-    over = 0
+    over = Timer(1.5, count=2)
     for _ in ui.loop(skip_first=False, timeout=Timer(duration + 15.)):
         # Live 19:31:18 20113: a minute without input raised GameStuckError and the
         # wave restarted the game mid-round. Standing still is the plan here.
@@ -1354,13 +1353,12 @@ def _herd_wait_out(ui, spec, duration):
         if hasattr(device, 'stuck_record_clear'):
             device.stuck_record_clear()
         if ui.is_in_main() and not escort_hud(ui):
-            over += 1
-            if over >= 3:
+            if over.start().reached():
                 logger.info(f'T26 pl={spec.id}: round over, claiming its rewards')
                 _herd_rewards(ui, spec, False)
                 return FAILED
         else:
-            over = 0
+            over.clear()
     logger.warning(f'T26 pl={spec.id}: round still running after {duration + 15.:.0f}s')
     return FAILED
 

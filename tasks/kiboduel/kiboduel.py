@@ -5,7 +5,7 @@ from alasio.base.timer import Timer, getnow
 from alasio.logger import logger
 
 from assets.kiboduel.asset import (
-    DUEL_DEFEAT, DUEL_EDIT, DUEL_FORFEIT_CHECK, DUEL_GUIDE_DRAG, DUEL_GUIDE_NEXT, DUEL_GUIDE_REPLACE, DUEL_PAUSE,
+    DUEL_DEFEAT, DUEL_EDIT, DUEL_FORFEIT_CHECK, DUEL_PAUSE,
     DUEL_ROW, DUEL_VICTORY)
 from module.base.lang import game_lang
 from module.exception import SCHEDULER_ERRORS
@@ -163,12 +163,15 @@ class KiboDuel(DuelMaster):
                 or self.appear(DUEL_VICTORY)):
             return False
         logger.hr('Duel leftover', level=2)
-        if self.appear(DUEL_GUIDE_DRAG) or self.appear(DUEL_GUIDE_NEXT) or self.appear(DUEL_GUIDE_REPLACE):
+        if self.is_duel_guide():
             # A duel lesson held by its guide takes no pause (JP 12-18: the pause tapped until too many clicks):
             # its guide is followed and the lesson played to its end
             logger.info('Duel lesson left running: play it')
-            self.duel_play(timeout=LESSON_TIMEOUT, lesson=True)
-        elif not (self.appear(DUEL_DEFEAT) or self.appear(DUEL_VICTORY)):
+            result = self.duel_play(timeout=LESSON_TIMEOUT, lesson=True)
+            self.duel_lesson_leave(result)
+            # One left by a restart is no duel taken part in
+            return result in ('victory', 'defeat')
+        if not (self.appear(DUEL_DEFEAT) or self.appear(DUEL_VICTORY)):
             self.duel_forfeit()
         self.duel_exit()
         return True
@@ -786,6 +789,22 @@ class KiboDuel(DuelMaster):
         opened = [master.stage for master in map(master_of, gates_opened(looked)) if master is not None]
         record.blocked_set(names, quests, opened)
 
+    def duel_lesson_leave(self, result):
+        """
+        Args:
+            result (str): Of duel_play()
+
+        Pages:
+            in: DUEL_VICTORY or DUEL_DEFEAT, or a lesson that was given up
+            out: page_training, or page_main
+        """
+        if result in ('victory', 'defeat'):
+            self.duel_exit()
+            return
+        # The guide takes no other touch, not even the pause. DuelRecord waits days before the lesson is tried again
+        logger.info('The duel lesson has no way out, restart the game')
+        Login(self.config, device=self.device).app_restart()
+
     def duel_lessons(self, record):
         """
         Play the 4 duel lessons of 入门训练 (奇波对决训练): the guide takes the duel through its first minute, then it
@@ -833,7 +852,7 @@ class KiboDuel(DuelMaster):
                 break
             result = self.duel_play(timeout=LESSON_TIMEOUT, lesson=True)
             logger.attr('DuelLesson', f'{card.name}: {result}')
-            self.duel_exit()
+            self.duel_lesson_leave(result)
         self.ui_goto_main()
 
     @alasio_task('KiboDuel')
@@ -856,11 +875,6 @@ class KiboDuel(DuelMaster):
             forfeits += 1
             self.duel_joined()
         done += forfeits
-        if self.config.KiboDuel.Challenge:
-            # After the duels of the day: a lesson may crash the game
-            record = DuelRecord.for_config(self.config)
-            if not record.lessons:
-                self.duel_lessons(record)
         logger.attr('KiboDuelDone', done)
         self.ui_goto_main()
         if done:
@@ -870,3 +884,9 @@ class KiboDuel(DuelMaster):
         else:
             # The duelist was not reached or the duel did not start, try again later today
             self.config.task_delay(minute=60, server_update=True)
+        if self.config.KiboDuel.Challenge:
+            # After the duels of the day and the next run is set: a lesson may crash the game, the way to the duelists
+            # is not made again for it (12-24)
+            record = DuelRecord.for_config(self.config)
+            if not record.lessons:
+                self.duel_lessons(record)

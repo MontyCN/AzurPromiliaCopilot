@@ -195,16 +195,21 @@ class TestExplore:
 
 class TestBeacon:
     @image('map/track/tracked.webp')
-    def test_beacon_fix(self, main: Explore):
+    def test_beacon_fix(self, main: Explore, monkeypatch):
         # 雾叶密林·星脉节点 tracked from the landing of 灰石遗迹: "296m", 3D (the node is 60 m higher, 290 m on the map)
-        # With the camera bearing that puts the node where its marker is, the fix lands near the landing
+        from tasks.explore import explore
+        from tasks.map.bigmap.track import TrackedMarker
         from tasks.map.control.waypoint import GotoController
         node, landing = Teleport.find(1000003), Teleport.find(1000011).landing
         bearing = math.degrees(math.atan2(node.position[0] - landing[0], node.position[1] - landing[1]))
-        offset = math.degrees(math.atan2(226.5 - 640, 640 / math.tan(math.radians(35))))
-        main.minimap.result.camera = bearing - offset - GotoController.CONE_OFFSET
         assert main.nav_beacon_fix() is None
         main.explore_beacon = node
+        # On the capture the view is to the east, the marker held at the left edge: no direction, no position
+        main.minimap.result.camera = 118.
+        assert main.nav_beacon_fix() is None
+        # With the node 20 degrees left of the middle the fix lands near the landing
+        main.minimap.result.camera = bearing + 20. - GotoController.CONE_OFFSET
+        monkeypatch.setattr(explore, 'tracked_marker', lambda *_a, **_kw: TrackedMarker((416, 340), 296))
         fix = main.nav_beacon_fix()
         assert fix is not None and math.dist(fix, landing) < 10
         main.explore_beacon = None

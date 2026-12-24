@@ -313,6 +313,7 @@ def test_score_moves_on_two_equal_readings_also_down_after_a_decoy(monkeypatch):
         'T24 pl=12055: score 0 -> 3/10', 'T24 pl=12055: score 3 -> 1/10', 'T24 pl=12055: score 1 -> 2/10']
 
 
+@pytest.mark.usefixtures('slow_looks')
 def test_full_score_must_be_confirmed_and_gold_reward_claimed(monkeypatch):
     ui, spec, holes, _ = _playback(monkeypatch, [9, 9, 9, 10, 10, 10, None, None], [None] * 8)
     ui._mg_claim_all_rewards.return_value = FAILED
@@ -539,6 +540,7 @@ def test_complete_panel_counts_its_stars(stars):
 
 
 @pytest.mark.parametrize('stars, frames, gold', [(1, 2, False), (3, 2, True), (1, 1, None)])
+@pytest.mark.usefixtures('slow_looks')
 def test_complete_panel_exits_then_opens_the_earned_chests(monkeypatch, stars, frames, gold):
     """12055 09:15: 4/10 showed COMPLETE with one star for 60 s, nothing recognised it."""
     from tasks.explore.minigames import rewards
@@ -722,6 +724,7 @@ def test_follower_put_away_for_the_round_and_back_after(monkeypatch, state):
         ui.follower_set.assert_not_called()
 
 
+@pytest.mark.usefixtures('slow_looks')
 def test_complete_panel_waits_for_its_stars_and_counts_the_score(monkeypatch):
     """20016 09:12: 6/8 read 0/3 stars, the stars had not lit yet."""
     from tasks.explore.minigames import rewards

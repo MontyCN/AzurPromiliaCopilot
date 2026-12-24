@@ -46,6 +46,8 @@ SIM_HUNT_PICTURE = (-40, -40, 40, 25)
 SIM_HUNT_DONE = (-25, -25, 25, 25)
 SIM_HUNT_RIBBON = (-42, 52, 42, 70)
 OCR_SIM_HUNT = Ocr((916, 58, 1090, 88), name='OCR_SIM_HUNT')
+# The number of a voucher is written out on CN
+SIM_HUNT_NUMERALS = str.maketrans('一二三四五六七', '1234567')
 SIM_HUNT_BUY = ClickButton((960, 642, 1080, 662), name='SIM_HUNT_BUY')
 SIM_GUILD_BLANK = ClickButton((750, 170, 770, 190), name='SIM_GUILD_BLANK')
 # The sign left of the title leaves too
@@ -119,6 +121,15 @@ class SimShop(SimPage):
         return {n for n, xy in SIM_HUNT_XY.items() if self.image_color_count(
             area_offset(SIM_HUNT_DONE, xy), color=(223, 193, 127), threshold=235, count=500)}
 
+    def sim_hunt_shown(self):
+        """
+        Returns:
+            int | None: Number of the voucher that is open, 狩猎凭证·三 on CN
+        """
+        text = OCR_SIM_HUNT.ocr_single_line(self.device.image).translate(SIM_HUNT_NUMERALS)
+        m = re.search(r'(\d)\D*$', text)
+        return int(m[1]) if m else None
+
     def sim_on_guild(self):
         self.sim_guild_seen = True
         # A tap on X while the pictures come in is lost, and the page does not take another one for long
@@ -138,15 +149,13 @@ class SimShop(SimPage):
         if pick is None:
             self.sim_hunted = True
             # The voucher that is open covers the close button, which is too pale here for MENU_CLOSE
-            opened = re.search(r'\d\D*$', OCR_SIM_HUNT.ocr_single_line(self.device.image))
-            if opened:
+            if self.sim_hunt_shown():
                 self.click_interval(SIM_GUILD_BLANK, interval=2)
             elif self.click_interval(SIM_GUILD_CLOSE if self.sim_guild_close < 2 else SIM_GUILD_BACK, interval=4):
                 self.sim_guild_close += 1
             return
         number = self.sim.goods[pick]['order']
-        shown = re.search(r'(\d)\D*$', OCR_SIM_HUNT.ocr_single_line(self.device.image))
-        if shown and int(shown[1]) == number:
+        if self.sim_hunt_shown() == number:
             clicked = self.click_interval(SIM_HUNT_BUY, interval=3)
         else:
             x, y = SIM_HUNT_XY[number]

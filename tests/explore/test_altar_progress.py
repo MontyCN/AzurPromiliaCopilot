@@ -238,6 +238,7 @@ def test_10194_does_not_merge_overlapping_or_conflicting_rows(monkeypatch, bad):
     assert altar.repair_progress(rows, goals) is None
 
 
+@pytest.mark.usefixtures('slow_looks')
 def test_10194_twin_rotary_rows_try_the_unconfirmed_child(monkeypatch):
     spec = minigame_spec(10194)
     ui = _ui(spec)
@@ -260,6 +261,7 @@ def test_10194_twin_rotary_rows_try_the_unconfirmed_child(monkeypatch):
     ui.field_fight.assert_not_called()
 
 
+@pytest.mark.usefixtures('slow_looks')
 def test_10194_rotary_checks_parent_progress_after_a_turn(monkeypatch):
     spec = minigame_spec(10194)
     child = child_playable_spec(spec, 10217)
@@ -294,6 +296,7 @@ def test_10203_investigates_the_rotary_pillar_before_its_rings(monkeypatch, case
     assert ui.clicks == (['调查'] if case in ('look', 'never_opens') else [])
 
 
+@pytest.mark.usefixtures('slow_looks')
 def test_resume_runs_only_the_confirmed_unfinished_child(monkeypatch):
     spec = minigame_spec(10200)
     ui = _ui(spec)

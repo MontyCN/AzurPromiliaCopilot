@@ -704,7 +704,8 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
             in: page_main, or inside a story dungeon
         """
         last = None
-        misses = 0
+        # A step that is done fades out before the next one comes in
+        misses = Timer(1.5, count=1)
         timeout = Timer(8, count=8).start()
         for _ in self.loop(skip_first=skip_first_screenshot):
             if timeout.reached():
@@ -722,12 +723,11 @@ class StoryQuest(FieldWorldGuard, StoryCraft, GameTime, QuestJournal, FieldComba
                 if state is not None:
                     break
             if state is None:
-                misses += 1
-                if misses >= 2:
+                if misses.start().reached():
                     logger.info(f'No main quest on the tracker: {entries}')
                     return None
                 continue
-            misses = 0
+            misses.clear()
             if state.target is None and not state.text:
                 # The step's line between two steps: the old one faded out, the next not in yet (live 12-04 at the
                 # end of the 小麦穗 follow, read twice and taken as a step not in the data)

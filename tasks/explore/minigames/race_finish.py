@@ -27,7 +27,8 @@ def wait_finish(ui, spec):
     """
     from tasks.explore.minigames.race import _active
 
-    world = cleared = 0
+    cleared = 0
+    world = Timer(1., count=1)
     clicked = Timer(3.)
     for _ in ui.loop(skip_first=False, timeout=Timer(20., count=10)):
         if ui.appear(POPUP_CONFIRM):
@@ -35,13 +36,12 @@ def wait_finish(ui, spec):
         if ui.is_in_main():
             cleared = 0
             if _active(ui):
-                world = 0
+                world.clear()
                 continue
-            world += 1
-            if world >= 2:
+            if world.start().reached():
                 return True
             continue
-        world = 0
+        world.clear()
         if ui.appear(MG_RACE_CLEARED) and ui.appear(MG_RACE_RESULT_EXIT):
             cleared += 1
             if cleared >= 2 and (not clicked.started() or clicked.reached()):

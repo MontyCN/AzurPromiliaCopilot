@@ -160,6 +160,10 @@ class MainQuestClear(MainQuest, CombatTeam):
             return False
         return super().handle_combat_ready(interval=interval)
 
+    def main_quest_reopen(self):
+        # The page may open on another chapter, or the list at its start
+        return self.main_quest_code is not None and self.main_quest_stage_set(self.main_quest_code)
+
     def chest_is_free(self):
         """
         Returns:
